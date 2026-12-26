@@ -219,21 +219,28 @@ struct ExploreRows<Controls: View, Content: View>: View {
         let feeds = DiscoveryFeeds(saved: savedFeeds), preferences = self.preferences
         let blocks = self.blocks(preferences, feeds)
         let leads = blocks.first?.rows == [.widget(.seasonCountdown)] && preferences.widgetOptions.layout(for: .seasonCountdown) == .compact
-        LazyVStack(alignment: .leading, spacing: surface.hasPicture || surface.isPhone ? Spotlight.gap : 26) {
-            if surface.hasPicture {
-                VStack(alignment: .leading, spacing: 22) {
-                    if leads, let block = blocks.first { row(block, feeds: feeds, preferences: preferences, blocks: blocks) }
-                    controls()
-                }
-            }
-            ForEach(leads ? Array(blocks.dropFirst()) : blocks) { block in row(block, feeds: feeds, preferences: preferences, blocks: blocks) }
-            if preferences.visible.isEmpty {
-                ContentUnavailableView("Make Explore yours", systemImage: "rectangle.stack.badge.plus",
-                    description: Text("Use Customize Explore to show catalog rows or add Home widgets."))
-                    .accessibilityIdentifier("explore-empty-layout")
-            }
+        let spacing: CGFloat = surface.hasPicture || surface.isPhone ? Spotlight.gap : 26
+        Group {
+            // iPhone's reading page is a few rows, so they all stay laid out. A lazy stack kept
+            // adding and dropping the genres at the edge of the screen on iPad, and the app froze.
+            if surface == .phoneReading { VStack(alignment: .leading, spacing: spacing) { rows(blocks, leads: leads, feeds: feeds, preferences: preferences) } }
+            else { LazyVStack(alignment: .leading, spacing: spacing) { rows(blocks, leads: leads, feeds: feeds, preferences: preferences) } }
         }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .discoveryFeedEditor($editor)
+    }
+    @ViewBuilder private func rows(_ blocks: [ExploreBlock], leads: Bool, feeds: DiscoveryFeeds, preferences: ExplorePreferences) -> some View {
+        if surface.hasPicture {
+            VStack(alignment: .leading, spacing: 22) {
+                if leads, let block = blocks.first { row(block, feeds: feeds, preferences: preferences, blocks: blocks) }
+                controls()
+            }
+        }
+        ForEach(leads ? Array(blocks.dropFirst()) : blocks) { block in row(block, feeds: feeds, preferences: preferences, blocks: blocks) }
+        if preferences.visible.isEmpty {
+            ContentUnavailableView("Make Explore yours", systemImage: "rectangle.stack.badge.plus",
+                description: Text("Use Customize Explore to show catalog rows or add Home widgets."))
+                .accessibilityIdentifier("explore-empty-layout")
+        }
     }
     private func row(_ block: ExploreBlock, feeds: DiscoveryFeeds, preferences: ExplorePreferences, blocks: [ExploreBlock]) -> some View {
         let feedID = block.rows.first?.feedID

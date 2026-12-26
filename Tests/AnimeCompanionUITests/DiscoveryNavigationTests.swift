@@ -4,25 +4,8 @@ import UIKit
 /// The same navigation regression runs on iPhone and the 11-inch iPad Pro.
 final class DiscoveryNavigationTests: XCTestCase {
     @MainActor
-    func testPopularSeasonKeepsVisibleResultsPaginationAndFiltersAfterDetails() throws {
-        continueAfterFailure = false
-        XCUIDevice.shared.orientation = .portrait
-        let app = XCUIApplication()
-        // A fresh simulator opens first-run setup on a plain launch. Any --ui-
-        // flag skips it and opens Explore; no preview flag, so the catalog stays live.
-        app.launchArguments = ["--ui-live-catalog"]
-        app.launch()
-        app.openExploreControl("explore-display-options")
-        let options = app.navigationBars["Display options"]
-        XCTAssertTrue(options.waitForExistence(timeout: 10))
-        reveal(app.buttons["explore-display-reset"], scrolling: app, upward: true)
-        app.buttons["explore-display-reset"].tap(); app.buttons["Done"].tap()
-
-        let category = app.buttons["explore-category-seasonal"]
-        reveal(category, scrolling: app, upward: true); category.tap()
-        let scroll = app.scrollViews["discovery-scroll"]
-        XCTAssertTrue(app.textFields["discovery-search"].waitForExistence(timeout: 15))
-        waitForTitles(in: app)
+    func testPopularSeasonKeepsVisibleResultsAndPagesAfterDetails() throws {
+        let app = openPopularSeason(), scroll = app.scrollViews["discovery-scroll"]
 
         for layout in ["List", "Grid"] {
             reveal(app.discoveryLayout, scrolling: scroll, upward: false)
@@ -52,16 +35,19 @@ final class DiscoveryNavigationTests: XCTestCase {
             capture("Popular-Season-Paginated-Return")
         }
         XCTAssertFalse(app.buttons["discovery-more"].exists)
-
-        do {
-            reveal(app.buttons["anime-filters"], scrolling: scroll, upward: false)
-            app.pickAnimeFilters(["sort-rating", "genre-Action"])
-            waitForTitles(in: app)
-            try openVisibleTitleAndReturn(in: app)
-            reveal(app.buttons["anime-filter-active-genre"], scrolling: scroll, upward: false)
-            XCTAssertEqual(app.buttons["anime-filter-active-genre"].label, "Remove Action")
-            XCTAssertTrue(app.staticTexts["discovery-count"].label.contains("AniList rating"))
-        }
+    }
+    /// Apart from the scrolling above: both in one go took longer than a test may on a busy Mac.
+    @MainActor
+    func testPopularSeasonKeepsItsFiltersAfterDetails() throws {
+        let app = openPopularSeason(), scroll = app.scrollViews["discovery-scroll"]
+        choose("Grid", in: app); chooseColumns(4, in: app)
+        reveal(app.buttons["anime-filters"], scrolling: scroll, upward: false)
+        app.pickAnimeFilters(["sort-rating", "genre-Action"])
+        waitForTitles(in: app)
+        try openVisibleTitleAndReturn(in: app)
+        reveal(app.buttons["anime-filter-active-genre"], scrolling: scroll, upward: false)
+        XCTAssertEqual(app.buttons["anime-filter-active-genre"].label, "Remove Action")
+        XCTAssertTrue(app.staticTexts["discovery-count"].label.contains("AniList rating"))
         XCTAssertTrue(app.showsLayout("Grid"))
         // Cards narrower than 140 pt (four per row in a phone or tablet pane) leave
         // the genres to the list; the genre filter above still reads Action.
@@ -70,6 +56,26 @@ final class DiscoveryNavigationTests: XCTestCase {
         if card.frame.width >= 140, !XCUIApplication.isPhone { XCTAssertTrue(genre.exists); XCTAssertTrue(genre.label.contains("Action")) }
         else { XCTAssertFalse(genre.exists) }
         capture("Popular-Season-Grid-Genres-And-Saved-Filters")
+    }
+    @MainActor private func openPopularSeason() -> XCUIApplication {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        let app = XCUIApplication()
+        // A fresh simulator opens first-run setup on a plain launch. Any --ui-
+        // flag skips it and opens Explore; no preview flag, so the catalog stays live.
+        app.launchArguments = ["--ui-live-catalog"]
+        app.launch()
+        app.openExploreControl("explore-display-options")
+        let options = app.navigationBars["Display options"]
+        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        reveal(app.buttons["explore-display-reset"], scrolling: app, upward: true)
+        app.buttons["explore-display-reset"].tap(); app.buttons["Done"].tap()
+
+        let category = app.buttons["explore-category-seasonal"]
+        reveal(category, scrolling: app, upward: true); category.tap()
+        XCTAssertTrue(app.textFields["discovery-search"].waitForExistence(timeout: 15))
+        waitForTitles(in: app)
+        return app
     }
 
     @MainActor

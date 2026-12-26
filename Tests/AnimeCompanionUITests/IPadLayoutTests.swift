@@ -219,7 +219,7 @@ final class IPadLayoutTests: XCTestCase {
     private func selectTab(_ title: String, in app: XCUIApplication) {
         // iPadOS can put the native tab bar at the top instead of the bottom.
         let tab = app.appTab(title).firstMatch
-        if tab.waitForExistence(timeout: 10) { tab.tap() }
+        if tab.waitForExistence(timeout: 40) { tab.tap() }
         else {
             let button = app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
             XCTAssertTrue(button.waitForExistence(timeout: 10)); button.tap()

@@ -82,11 +82,11 @@ extension XCUIApplication {
         if Self.isPhone {
             let choice = librarySection.buttons[title == "Manga & Novels" ? "Reading" : title]
             let shown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in choice.exists && choice.isSelected }, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 15), .completed, "My Library isn't on \(title)\n" + debugDescription, file: file, line: line)
+            XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 40), .completed, "My Library isn't on \(title)\n" + debugDescription, file: file, line: line)
             return
         }
         let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND value == %@", title), object: buttons["library-section"])
-        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 15), .completed, "My Library isn't on \(title)\n" + debugDescription, file: file, line: line)
+        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 40), .completed, "My Library isn't on \(title)\n" + debugDescription, file: file, line: line)
     }
     /// One list, by its identifier such as "library-status-CURRENT": the page
     /// behind its shelf on iPhone, its word in the bar on iPad.

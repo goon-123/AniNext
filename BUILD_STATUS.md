@@ -1,3 +1,25 @@
+## iPhone page style on iPad no longer freezes (0.62.100, build 255)
+
+Everything in builds 227 to 254, plus the changes below. Not on main until it's
+approved.
+
+IPA: building.
+UI tests: running for the changes below.
+
+- **Freeze on iPad**: with Manga & Novels in the iPhone page style and the page scrolled
+  down, opening "…" could freeze AniNext (twice in two test runs). The rows on that page
+  now stay in place instead of being added and dropped at the edge of the screen.
+- **2 across on iPad**: an anime list's "…" offers 2 covers across again (gone since 252).
+
+### Checklist
+
+1. iPad, Explore, Manga & Novels, "…", Page style, iPhone. Scroll to the lists at the end,
+   go to My Library and back, tap "…": the menu opens at once.
+2. The same page on iPhone: scrolling is smooth and every row is there.
+3. iPad, an anime list from Explore, "…", Covers across: 2 is there and works.
+
+---
+
 ## Sheets no longer freeze AniNext (0.62.99, build 254)
 
 Everything in builds 227 to 253, plus the changes below. Not on main until it's

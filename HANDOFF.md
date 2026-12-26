@@ -1,3 +1,19 @@
+## iPhone page style on iPad no longer freezes (0.62.100, build 255)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `ExploreRows` uses a plain `VStack` for `.phoneReading`. Two iPad runs hung at the same
+  step (page scrolled down, away to My Library and back, "…" tapped) with the main thread
+  inside one `flushTransactions`, making the genre row again and again and adding a frame
+  animation each time. The other pages keep the lazy stack: their pinned feeds load when
+  they come on screen.
+- `PhoneAnimeSearchOptions` observes `SeriesGridWidths`, so it knows the width that makes
+  2 across possible.
+- `testMangaPageChangesItsStyleAlone` covers the freeze. `DiscoveryNavigationTests` is two
+  tests now, and iPad tests wait longer for the first tab and for My Library's section.
+
+---
+
 ## Sheets no longer freeze AniNext (0.62.99, build 254)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
