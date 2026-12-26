@@ -42,8 +42,9 @@ UI tests: new tests drag a row, turn it off and on, and open the lists' own page
 Everything in builds 227 to 256, plus the changes below. Not on main until it's
 approved.
 
-IPA: building
-UI tests: new tests cover the marks, the words design and the view button; not finished yet.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51986211238/artifacts/17929010051
+(expires 2027-01-25)
+UI tests: the marks, the words design and the view button passed once on an iPhone simulator.
 
 - **Airing and Dub on covers**: My Library shows a green dot for shows still airing and a
   small DUB, on iPhone shelves and on iPad's wall too. On iPad's first row, under the round
