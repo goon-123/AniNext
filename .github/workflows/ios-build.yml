@@ -624,7 +624,9 @@ jobs:
           name: AnimeCompanion-simulator-tests
       - name: Unpack the compiled tests
         run: |
-          tar -xzf simulator-tests.tar.gz && rm simulator-tests.tar.gz
+          # On lines of their own: a download cut short stops the job here.
+          tar -xzf simulator-tests.tar.gz
+          rm simulator-tests.tar.gz
           sudo mdutil -a -i off || true
       - name: Run the Swift runtime and fixture tests
         env:
@@ -656,7 +658,9 @@ jobs:
           name: AnimeCompanion-simulator-tests
       - name: Unpack the compiled tests
         run: |
-          tar -xzf simulator-tests.tar.gz && rm simulator-tests.tar.gz
+          # On lines of their own: a download cut short stops the job here.
+          tar -xzf simulator-tests.tar.gz
+          rm simulator-tests.tar.gz
           sudo mdutil -a -i off || true
       - name: Run the tests
         env:

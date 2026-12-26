@@ -5,7 +5,8 @@ approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51970348600/artifacts/17922453209
 (expires 2027-01-25)
-UI tests: running for the changes below.
+UI tests: iPhone passes (page style, account switch, both season tests). iPad's are running
+again: the Mac's copy of the tests was cut short in the download, so none had started.
 
 - **Freeze on iPad**: with Manga & Novels in the iPhone page style and the page scrolled
   down, opening "…" could freeze AniNext (twice in two test runs). The rows on that page
