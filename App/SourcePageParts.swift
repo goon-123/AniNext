@@ -124,13 +124,17 @@ struct SourceModeWords: View {
 struct SourceSearchField: View {
     @Binding var text: String
     let prompt: String
+    var identifier = "floating-search-field"
+    /// Opened by a button, it is ready to type in.
+    var opensKeyboard = false
     let submit: () -> Void
     @FocusState private var focused: Bool
     var body: some View {
         HStack(spacing: 7) {
             Image(systemName: "magnifyingglass").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
             TextField(prompt, text: $text).focused($focused).submitLabel(.search).autocorrectionDisabled()
-                .onSubmit { submit(); focused = false }.accessibilityIdentifier("floating-search-field")
+                .onSubmit { submit(); focused = false }.accessibilityIdentifier(identifier)
+                .onAppear { if opensKeyboard { focused = true } }
             if !text.isEmpty || focused {
                 Button { if text.isEmpty { focused = false } else { text = "" } } label: {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).frame(width: 30, height: 38).contentShape(Rectangle())

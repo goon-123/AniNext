@@ -332,7 +332,8 @@ public actor AniListClient {
         }
         """
         var variables: [String: QueryValue] = ["page": .int(page), "sort": .string(sort.aniListValue)]
-        if let mediaID { variables["media"] = .int(mediaID) } else { variables["category"] = .int(1) }
+        // A search covers every category, because episode discussions have their own.
+        if let mediaID { variables["media"] = .int(mediaID) } else if search?.isEmpty != false { variables["category"] = .int(1) }
         if let search, !search.isEmpty { variables["search"] = .string(String(search.prefix(150))) }
         let result: AniListCommunityThreadResult = try await request(query, variables: variables, bypassCache: refresh)
         return CommunityThreadPage(threads: (result.Page.threads ?? []).map(\.value), hasNextPage: result.Page.pageInfo?.hasNextPage == true && page < 200)
@@ -357,24 +358,105 @@ public actor AniListClient {
         return CommunityThreadPage(threads: threads, hasNextPage: result.values.contains { $0.pageInfo?.hasNextPage == true } && page < 200)
     }
 
+    /// With the account's token AniList also says which comments that account likes.
     public func communityComments(threadID: Int, page: Int = 1, sort: CommunityCommentSort = .oldest,
-                                  refresh: Bool = false) async throws -> CommunityCommentPage {
+                                  refresh: Bool = false, token: String? = nil) async throws -> CommunityCommentPage {
         guard threadID > 0, (1...200).contains(page) else { throw ServiceError.invalidResponse }
+        // The most liked of 100 comments at a time, which is all of them in most conversations.
+        let top = sort == .top, size = top ? 50 : 25, first = top ? page * 2 - 1 : page
+        let comments = "pageInfo { hasNextPage } threadComments(threadId: $id, sort: $sort) { id comment(asHtml: true) createdAt likeCount isLiked user { name } childComments }"
         let query = """
-        query CommunityComments($id: Int!, $page: Int!, $sort: [ThreadCommentSort]) {
-          Thread(id: $id) { id title body(asHtml: true) mediaCategories { id type isAdult title { romaji english userPreferred } coverImage { large medium } bannerImage } }
-          Page(page: $page, perPage: 25) {
-            pageInfo { hasNextPage }
-            threadComments(threadId: $id, sort: $sort) {
-              id comment(asHtml: true) createdAt likeCount user { name } childComments
+        query CommunityComments($id: Int!, $page: Int!, $sort: [ThreadCommentSort]\(top ? ", $next: Int!" : "")) {
+          Thread(id: $id) { id title body(asHtml: true) replyCount likeCount isLiked isLocked mediaCategories { id type isAdult title { romaji english userPreferred } coverImage { large medium } bannerImage } }
+          Page(page: $page, perPage: \(size)) { \(comments) }
+          \(top ? "Next: Page(page: $next, perPage: \(size)) { \(comments) }" : "")
+        }
+        """
+        var variables: [String: QueryValue] = ["id": .int(threadID), "page": .int(first), "sort": .string(sort.aniListValue)]
+        if top { variables["next"] = .int(first + 1) }
+        let result: AniListCommunityCommentResult = try await request(query, variables: variables, token: token, bypassCache: refresh)
+        guard let thread = result.Thread else { throw ServiceError.message("This AniList discussion was removed or is unavailable.") }
+        var found = (result.Page.threadComments ?? []).map { $0.value() }
+        if top {
+            var seen = Set(found.map(\.id))
+            found += (result.Next?.threadComments ?? []).map { $0.value() }.filter { seen.insert($0.id).inserted }
+            found = found.enumerated().sorted { ($0.element.score ?? 0, $1.offset) > ($1.element.score ?? 0, $0.offset) }.map(\.element)
+        }
+        let last = result.Next ?? result.Page
+        return CommunityCommentPage(title: thread.title ?? "Discussion", body: thread.body, comments: found,
+            hasNextPage: last.pageInfo?.hasNextPage == true && page < (top ? 100 : 200), media: thread.mediaCategories,
+            likes: thread.likes, replyCount: thread.replyCount, isLocked: thread.isLocked == true)
+    }
+    /// The most liked comment without a spoiler in each conversation, in one request.
+    public func communityHighlights(threadIDs: [Int]) async throws -> [Int: CommunityComment] {
+        let ids = Array(Set(threadIDs.filter { $0 > 0 })).sorted()
+        guard !ids.isEmpty, ids.count <= 8 else { throw ServiceError.invalidResponse }
+        let selections = ids.map { "t\($0): Page(page: 1, perPage: 25) { threadComments(threadId: \($0), sort: ID) { id comment(asHtml: true) createdAt likeCount user { name } } }" }.joined(separator: "\n")
+        let result: [String: AniListCommunityCommentResult.CommentPage?] = try await request("query CommunityHighlights { \(selections) }")
+        return result.reduce(into: [:]) { best, item in
+            guard let id = Int(item.key.dropFirst()), let page = item.value else { return }
+            best[id] = CommunityHighlight.best((page.threadComments ?? []).map { $0.value() })
+        }
+    }
+    /// Saved conversations as they are now. One that was removed is left out.
+    public func communityThreads(ids: [Int], refresh: Bool = false) async throws -> [CommunityThread] {
+        let ids = Array(Set(ids.filter { $0 > 0 })).sorted()
+        guard !ids.isEmpty, ids.count <= 50 else { throw ServiceError.invalidResponse }
+        let query = """
+        query CommunitySaved($ids: [Int]) {
+          Page(page: 1, perPage: 50) {
+            threads(id_in: $ids) {
+              id title replyCount repliedAt createdAt user { name }
+              mediaCategories { id type isAdult title { romaji english userPreferred } coverImage { large medium } bannerImage }
             }
           }
         }
         """
-        let result: AniListCommunityCommentResult = try await request(query, variables: ["id": .int(threadID), "page": .int(page), "sort": .string(sort.aniListValue)], bypassCache: refresh)
-        guard let thread = result.Thread else { throw ServiceError.message("This AniList discussion was removed or is unavailable.") }
-        return CommunityCommentPage(title: thread.title ?? "Discussion", body: thread.body,
-            comments: (result.Page.threadComments ?? []).map { $0.value() }, hasNextPage: result.Page.pageInfo?.hasNextPage == true && page < 200, media: thread.mediaCategories)
+        let result: AniListCommunityThreadResult = try await request(query, variables: ["ids": .ints(ids)], bypassCache: refresh)
+        return (result.Page.threads ?? []).map(\.value)
+    }
+    /// Likes it, or takes the like back. AniList answers how it is now.
+    public func toggleLike(_ target: CommunityLikeTarget, token: String) async throws -> CommunityLikes {
+        guard target.id > 0 else { throw ServiceError.invalidResponse }
+        let query = """
+        mutation ToggleLike($id: Int, $type: LikeableType) {
+          ToggleLikeV2(id: $id, type: $type) { ... on Thread { likeCount isLiked } ... on ThreadComment { likeCount isLiked } }
+        }
+        """
+        let result: AniListLikeResult = try await request(query, variables: ["id": .int(target.id), "type": .string(target.aniListValue)], token: token)
+        guard let item = result.ToggleLikeV2, let liked = item.isLiked else { throw ServiceError.message("AniList did not confirm the like. Refresh and try again.") }
+        return CommunityLikes(count: max(item.likeCount ?? 0, liked ? 1 : 0), isLiked: liked)
+    }
+    public func reply(threadID: Int, to parent: Int? = nil, text: String, token: String) async throws -> CommunityComment {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard threadID > 0, !text.isEmpty else { throw ServiceError.message("Write something first.") }
+        let query = """
+        mutation SaveReply($thread: Int, $parent: Int, $comment: String) {
+          SaveThreadComment(threadId: $thread, parentCommentId: $parent, comment: $comment) { id comment(asHtml: true) createdAt likeCount isLiked user { name } }
+        }
+        """
+        var variables: [String: QueryValue] = ["thread": .int(threadID), "comment": .string(text)]
+        if let parent { variables["parent"] = .int(parent) }
+        let result: AniListReplyResult = try await request(query, variables: variables, token: token)
+        guard let comment = result.SaveThreadComment else { throw ServiceError.message("AniList did not confirm the reply. Refresh before sending it again.") }
+        return comment.value()
+    }
+    /// A new conversation in AniList's Anime category, about these shows.
+    public func startThread(title: String, body: String, mediaIDs: [Int], token: String) async throws -> CommunityThread {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines), body = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty, !body.isEmpty else { throw ServiceError.message("Write a title and a first message.") }
+        let query = """
+        mutation StartThread($title: String, $body: String, $categories: [Int], $media: [Int]) {
+          SaveThread(title: $title, body: $body, categories: $categories, mediaCategories: $media) {
+            id title body(asHtml: true) replyCount repliedAt createdAt user { name }
+            mediaCategories { id type isAdult title { romaji english userPreferred } coverImage { large medium } bannerImage }
+          }
+        }
+        """
+        let result: AniListStartResult = try await request(query, variables: ["title": .string(title), "body": .string(body),
+            "categories": .ints([1]), "media": .ints(mediaIDs.filter { $0 > 0 })], token: token)
+        guard let thread = result.SaveThread else { throw ServiceError.message("AniList did not confirm the conversation. Look for it before starting it again.") }
+        return thread.value
     }
 
     public func explore(_ selection: SeasonSelection, refresh: Bool = false, includeAdult: Bool = false) async throws -> ExploreResponse {

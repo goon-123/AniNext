@@ -19,12 +19,14 @@ public enum CommunitySource: String, CaseIterable, Identifiable, Codable, Sendab
 }
 
 public enum CommunityFilter: String, CaseIterable, Identifiable, Sendable {
-    case general, season, myShows, episodes
+    case general, season, myShows, episodes, saved
     public var id: String { rawValue }
     public static let feedCases: [Self] = [.season, .myShows]
+    /// The parts of the Community page.
+    public static let pageCases: [Self] = [.myShows, .season, .saved]
     public var feedFilter: Self { Self.feedCases.contains(self) ? self : .season }
     public var title: String {
-        switch self { case .general: return "General Anime"; case .season: return "This Season"; case .myShows: return "My Shows"; case .episodes: return "Episode Discussions" }
+        switch self { case .general: return "General Anime"; case .season: return "This Season"; case .myShows: return "My Shows"; case .episodes: return "Episode Discussions"; case .saved: return "Saved" }
     }
 }
 
@@ -36,10 +38,11 @@ public enum CommunityThreadSort: String, CaseIterable, Identifiable, Sendable {
 }
 
 public enum CommunityCommentSort: String, CaseIterable, Identifiable, Sendable {
-    case oldest, newest
+    case top, newest, oldest
     public var id: String { rawValue }
-    public var title: String { self == .oldest ? "Oldest first" : "Newest first" }
-    public var aniListValue: String { self == .oldest ? "ID" : "ID_DESC" }
+    public var title: String { self == .top ? "Most liked" : (self == .oldest ? "Oldest first" : "Newest first") }
+    /// AniList can't order by likes: those pages are read oldest first and ordered here.
+    public var aniListValue: String { self == .newest ? "ID_DESC" : "ID" }
 }
 
 public struct CommunityMedia: Codable, Hashable, Sendable {
@@ -102,10 +105,24 @@ public struct CommunityComment: Identifiable, Hashable, Sendable {
     public let body: String
     public let createdAt: Date?
     public let score: Int?
+    /// Liked by the connected account.
+    public let isLiked: Bool
     public let replies: [CommunityComment]
-    public init(id: Int, author: String, body: String, createdAt: Date?, score: Int?, replies: [CommunityComment] = []) {
-        self.id = id; self.author = author; self.body = body; self.createdAt = createdAt; self.score = score; self.replies = replies
+    public init(id: Int, author: String, body: String, createdAt: Date?, score: Int?, isLiked: Bool = false, replies: [CommunityComment] = []) {
+        self.id = id; self.author = author; self.body = body; self.createdAt = createdAt; self.score = score; self.isLiked = isLiked; self.replies = replies
     }
+}
+
+/// How many people like something, and whether the connected account does.
+public struct CommunityLikes: Equatable, Sendable {
+    public var count: Int
+    public var isLiked: Bool
+    public init(count: Int, isLiked: Bool) { self.count = count; self.isLiked = isLiked }
+}
+public enum CommunityLikeTarget: Hashable, Sendable {
+    case thread(Int), comment(Int)
+    public var id: Int { switch self { case .thread(let id), .comment(let id): return id } }
+    var aniListValue: String { switch self { case .thread: return "THREAD"; case .comment: return "THREAD_COMMENT" } }
 }
 
 public struct CommunityThreadPage: Codable, Sendable {
@@ -120,8 +137,14 @@ public struct CommunityCommentPage: Sendable {
     public let comments: [CommunityComment]
     public let hasNextPage: Bool
     public let media: [CommunityMedia]?
-    public init(title: String, body: String?, comments: [CommunityComment], hasNextPage: Bool, media: [CommunityMedia]? = nil) {
+    public let likes: CommunityLikes?
+    public let replyCount: Int?
+    /// Nobody can reply any more.
+    public let isLocked: Bool
+    public init(title: String, body: String?, comments: [CommunityComment], hasNextPage: Bool, media: [CommunityMedia]? = nil,
+                likes: CommunityLikes? = nil, replyCount: Int? = nil, isLocked: Bool = false) {
         self.title = title; self.body = body; self.comments = comments; self.hasNextPage = hasNextPage; self.media = media
+        self.likes = likes; self.replyCount = replyCount; self.isLocked = isLocked
     }
 }
 
@@ -183,7 +206,11 @@ struct AniListCommunityThread: Decodable, Sendable {
     let replyCount: Int?
     let repliedAt: Int?
     let createdAt: Int?
+    var likeCount: Int? = nil
+    var isLiked: Bool? = nil
+    var isLocked: Bool? = nil
     let mediaCategories: [CommunityMedia]?
+    var likes: CommunityLikes? { likeCount.map { CommunityLikes(count: $0, isLiked: isLiked == true) } }
     var value: CommunityThread {
         CommunityThread(source: .aniList, threadID: id, title: title ?? "Untitled discussion", author: user?.name,
             activityAt: (repliedAt ?? createdAt).map { Date(timeIntervalSince1970: Double($0)) }, commentCount: replyCount,
@@ -197,10 +224,11 @@ struct AniListCommunityComment: Decodable, Sendable {
     let user: AniListCommunityUser?
     let createdAt: Int?
     let likeCount: Int?
+    var isLiked: Bool? = nil
     let childComments: [AniListCommunityComment]?
     func value(depth: Int = 0) -> CommunityComment {
         CommunityComment(id: id, author: user?.name ?? "Deleted user", body: comment ?? "[Comment unavailable]",
-            createdAt: createdAt.map { Date(timeIntervalSince1970: Double($0)) }, score: likeCount,
+            createdAt: createdAt.map { Date(timeIntervalSince1970: Double($0)) }, score: likeCount, isLiked: isLiked == true,
             replies: depth < 30 ? (childComments ?? []).map { $0.value(depth: depth + 1) } : [])
     }
 }
@@ -213,4 +241,12 @@ struct AniListCommunityCommentResult: Decodable, Sendable {
     struct CommentPage: Decodable, Sendable { let pageInfo: PageInfo?; let threadComments: [AniListCommunityComment]? }
     let Thread: AniListCommunityThread?
     let Page: CommentPage
+    /// The page after it, read together for "Most liked".
+    var Next: CommentPage? = nil
 }
+struct AniListLikeResult: Decodable, Sendable {
+    struct Item: Decodable, Sendable { let likeCount: Int?; let isLiked: Bool? }
+    let ToggleLikeV2: Item?
+}
+struct AniListReplyResult: Decodable, Sendable { let SaveThreadComment: AniListCommunityComment? }
+struct AniListStartResult: Decodable, Sendable { let SaveThread: AniListCommunityThread? }

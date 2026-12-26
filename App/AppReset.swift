@@ -65,6 +65,7 @@ final class AppResetCoordinator: ObservableObject {
             }
             MangaSourceCookieJar.shared.clearAll()
             EpisodeReminders.shared.removeAll()
+            NewsListening.shared.stop(); NewsAlertCenter.shared.turnOff()
             HTTPCookieStorage.shared.removeCookies(since: .distantPast)
             let credentials = URLCredentialStorage.shared
             for (space, entries) in credentials.allCredentials {

@@ -169,8 +169,10 @@ public actor NewsClient {
     private var feeds: [NewsSource: NewsCachedFeed] = [:]
     private var restored = false
     private var cached: (Date, NewsSnapshot)?
-    private var images: [String: (Date, URL?)] = [:]
-    private var imageTasks: [String: Task<URL?, Never>] = [:]
+    /// What a publisher's page shows besides its text, which is never kept.
+    private struct Page: Sendable { let image: URL?; let trailer: Trailer? }
+    private var pages: [String: (Date, Page)] = [:]
+    private var pageTasks: [String: Task<Page, Never>] = [:]
     public init(transport: any HTTPTransport = URLSessionTransport(), directory: URL? = NewsClient.defaultDirectory) {
         self.transport = transport; self.directory = directory
         self.series = SeriesNewsClient(transport: transport, directory: directory)
@@ -260,23 +262,33 @@ public actor NewsClient {
         // pages just to look for image metadata when an enclosure is absent.
         guard article.source != .liveChart else { return nil }
         guard article.source.accepts(article.url) else { return nil }
-        if let (date, image) = images[article.id], Date().timeIntervalSince(date) < 7 * 86400 { return image }
-        if let task = imageTasks[article.id] { return await task.value }
+        return await page(for: article).image
+    }
+    /// The video of a story about a trailer, when its page shows one.
+    public func trailer(for article: NewsArticle) async -> Trailer? {
+        guard NewsTopic.trailers.matches(article), article.source.accepts(article.url) else { return nil }
+        if let video = NewsTrailer.video(at: article.url) { return video }
+        guard article.source != .liveChart else { return nil }
+        return await page(for: article).trailer
+    }
+    private func page(for article: NewsArticle) async -> Page {
+        if let (date, page) = pages[article.id], Date().timeIntervalSince(date) < 7 * 86400 { return page }
+        if let task = pageTasks[article.id] { return await task.value }
         let transport = self.transport
-        let task = Task<URL?, Never> {
+        let task = Task<Page, Never> {
             do {
                 var request = URLRequest(url: article.url); request.timeoutInterval = 12
                 request.setValue("AnimeCompanion/1.1 RSS reader", forHTTPHeaderField: "User-Agent")
                 let (data, response) = try await transport.data(for: request)
                 try HTTPValidation.check(response)
-                guard data.count <= 2_000_000, let html = String(data: data, encoding: .utf8) else { return nil }
-                return NewsImageMetadata.image(in: html, relativeTo: article.url)
-            } catch { return nil }
+                guard data.count <= 2_000_000, let html = String(data: data, encoding: .utf8) else { return Page(image: nil, trailer: nil) }
+                return Page(image: NewsImageMetadata.image(in: html, relativeTo: article.url), trailer: NewsTrailer.find(in: html))
+            } catch { return Page(image: nil, trailer: nil) }
         }
-        imageTasks[article.id] = task
-        let image = await task.value
-        images[article.id] = (Date(), image); imageTasks[article.id] = nil
-        if images.count > 400 { images = images.filter { Date().timeIntervalSince($0.value.0) < 86400 } }
-        return image
+        pageTasks[article.id] = task
+        let page = await task.value
+        pages[article.id] = (Date(), page); pageTasks[article.id] = nil
+        if pages.count > 400 { pages = pages.filter { Date().timeIntervalSince($0.value.0) < 86400 } }
+        return page
     }
 }

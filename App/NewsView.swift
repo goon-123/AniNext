@@ -2,7 +2,19 @@ import SwiftUI
 import SafariServices
 import AnimeCore
 
+/// The latest anime news as a front page. For one series it lists that series'
+/// headlines.
 struct NewsView: View {
+    var anime: Anime? = nil
+    var initialCollection: NewsCollection = .latest
+    var body: some View {
+        GeometryReader { geometry in
+            NewsScreen(anime: anime, initialCollection: initialCollection, viewport: SpotlightViewport(geometry))
+        }.background(Theme.background)
+    }
+}
+
+private struct NewsScreen: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.stackNavigator) private var navigator
     @EnvironmentObject private var mangaBaka: MangaBakaStore
@@ -10,8 +22,9 @@ struct NewsView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
-    var anime: Anime? = nil
-    var initialCollection: NewsCollection = .latest
+    let anime: Anime?
+    let initialCollection: NewsCollection
+    let viewport: SpotlightViewport
     @AppStorage("news.readingHistory") private var historyJSON = ""
     @AppStorage("news.reader.v1") private var readerJSON = ""
     @AppStorage("news.preferences.v1") private var preferencesJSON = ""
@@ -32,11 +45,32 @@ struct NewsView: View {
     @State private var reader = NewsReaderState()
     @State private var preferences = NewsPreferences()
     @State private var appliedCollection = false
-    private var library: [NewsLibraryTitle] {
-        let anime = store.visibleEntries.filter { $0.status != .dropped }.compactMap(\.media).map(NewsLibraryTitle.init(anime:))
-        let written = mangaBaka.library.filter { $0.state != "dropped" }.compactMap(\.series)
-            .filter { $0.isVisible(contentFilter: store.mangaBakaContent) }.map { NewsLibraryTitle(title: $0.displayTitle, aliases: $0.searchTitles) }
-        return anime + written
+    @State private var library = NewsLibrary()
+    @State private var libraryVersion = 0
+    /// What the feeds, filters and library add up to, worked out away from the screen.
+    @State private var page: NewsPage?
+    @State private var searching = false
+    @State private var header = HeaderPlace()
+    @State private var playing: String?
+    @State private var planned: [String: String] = [:]
+    @State private var planning = Set<String>()
+    @State private var choosing: NewsPlanningChoice?
+    @State private var planProblem: String?
+    /// The tapped notification this page is already opening.
+    @State private var alertSeen: URL?
+
+    /// Which library the names were taken from.
+    private struct LibraryKey: Equatable { let entries: [LibraryEntry]; let written: Int; let adult: Bool; let content: String }
+    private var libraryKey: LibraryKey {
+        var written = Hasher()
+        for entry in mangaBaka.library { written.combine(entry.id); written.combine(entry.state); written.combine(entry.series == nil) }
+        return LibraryKey(entries: store.entries, written: written.finalize(), adult: store.includeAdult, content: store.mangaBakaContent.saved)
+    }
+    private struct PageKey: Equatable {
+        let articles: [NewsArticle], query: NewsFeedQuery, preferences: NewsPreferences, reader: NewsReaderState, history: NewsReadingHistory, library: Int
+    }
+    private var pageKey: PageKey {
+        PageKey(articles: articles, query: effectiveQuery, preferences: preferences, reader: reader, history: history, library: libraryVersion)
     }
     private var effectiveQuery: NewsFeedQuery {
         var value = query; value.unreadOnly = unreadFilter.wrappedValue
@@ -45,24 +79,19 @@ struct NewsView: View {
     private var unreadFilter: Binding<Bool> {
         anime == nil ? $unreadOnly : $seriesUnreadOnly
     }
-    private var filtered: [NewsArticle] {
-        let title = anime.map(NewsLibraryTitle.init(anime:))
-        let relevant = articles.filter { title?.matches($0) ?? true }
-        return NewsFeed.articles(relevant, query: effectiveQuery, preferences: preferences, reader: reader, history: history, library: library)
-            .filter { title?.matches($0) ?? true }
-    }
+    private var filtered: [NewsArticle] { page?.stories.flatMap(\.articles) ?? [] }
     private var hasFilters: Bool { query.topic != .all || query.source != nil || query.timeRange != .all || !query.text.isEmpty || unreadFilter.wrappedValue }
     private var usesRows: Bool { compact || !query.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-    private var showsFeatured: Bool { !usesRows && query.sort == .newest && (query.collection == .latest || query.collection == .forYou) }
+    private var showsFeatured: Bool { !usesRows && query.sort == .newest }
 
     var body: some View {
         Group {
             if let anime, !store.isVisible(anime) { ContentUnavailableView("Adult content is hidden", systemImage: "eye.slash") }
-            else { headlines }
+            else if anime != nil { headlines.searchable(text: $query.text, prompt: "Search stories and publishers") }
+            else { frontPage }
         }
         .navigationTitle(anime == nil ? "Anime News" : "Headlines")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $query.text, prompt: "Search stories and publishers")
         .toolbar { toolbar }
         .appSettingsSheet(isPresented: $appSettings)
         .task {
@@ -70,52 +99,207 @@ struct NewsView: View {
             history = decode(historyJSON) ?? NewsReadingHistory()
             reader = decode(readerJSON) ?? NewsReaderState()
             preferences = decode(preferencesJSON) ?? NewsPreferences()
-            var value = reader; value.migrate(history); readerJSON = encode(value)
-            reader = value
+            var value = reader; value.migrate(history)
+            if value != reader { readerJSON = encode(value); reader = value }
             await load()
+            openAlert()
+        }
+        .task(id: libraryKey) {
+            let anime = store.visibleEntries.filter { $0.status != .dropped }.compactMap(\.media), content = store.mangaBakaContent
+            let written = mangaBaka.library.filter { $0.state != "dropped" }.compactMap(\.series).filter { $0.isVisible(contentFilter: content) }
+            let names = await Task.detached(priority: .userInitiated) {
+                NewsLibrary(anime.map(NewsLibraryTitle.init(anime:)) + written.map { NewsLibraryTitle(title: $0.displayTitle, aliases: $0.searchTitles) })
+            }.value
+            guard !Task.isCancelled else { return }
+            library = names; libraryVersion += 1
+        }
+        .task(id: pageKey) {
+            let articles = self.articles, query = effectiveQuery, preferences = self.preferences, reader = self.reader, history = self.history, library = self.library, anime = self.anime
+            let made = await Task.detached(priority: .userInitiated) {
+                NewsPage(articles: articles, query: query, preferences: preferences, reader: reader, history: history, library: library, series: anime.map(NewsLibraryTitle.init(anime:)))
+            }.value
+            guard !Task.isCancelled, page != made else { return }
+            page = made
         }
         .onChange(of: readerJSON) { _, value in reader = decode(value) ?? NewsReaderState() }
         .onChange(of: historyJSON) { _, value in history = decode(value) ?? NewsReadingHistory() }
         .onChange(of: preferencesJSON) { _, value in preferences = decode(value) ?? NewsPreferences() }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await load() } } }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await load(); openAlert() } } }
+        .onReceive(NewsAlertCenter.shared.$opened) { url in
+            guard let url, url != alertSeen else { return }
+            alertSeen = url
+            Task { await load(); openAlert() }
+        }
         .refreshable { await load(refresh: true) }
         .sheet(item: $selected) { ArticleBrowser(url: $0.url).ignoresSafeArea() }
         .sheet(isPresented: $feedSettings) {
             NewsPreferencesView(preferences: Binding(get: { preferences }, set: { preferences = $0; preferencesJSON = encode($0) }), compact: $compact)
         }
+        .sheet(item: $choosing) { choice in NewsPlanningView(choice: choice) { planned[choice.id] = $0 } }
+        .alert("That didn\u{2019}t work", isPresented: Binding(get: { planProblem != nil }, set: { if !$0 { planProblem = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(planProblem ?? "") }
     }
 
+    // MARK: The front page
+
+    private var frontPage: some View {
+        let stories = page?.stories ?? []
+        let lead = compact || searching ? nil : stories.first
+        let rest = lead == nil ? stories : Array(stories.dropFirst())
+        let mine = query.collection == .latest && !hasFilters && !searching ? Array((page?.mine ?? []).prefix(10)) : []
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                if let lead {
+                    NewsLead(story: lead, title: page?.titles[lead.id], isRead: isRead(lead), isSaved: isSaved(lead), viewport: viewport, header: header,
+                             listen: stories.map(\.lead), plan: store.isSignedIn ? plan(for: lead) : nil, playing: $playing, actions: actions)
+                } else {
+                    Color.clear.frame(height: viewport.top + 8)
+                    SpotlightTopMarker(top: viewport.top - Spotlight.header - 4, header: header).id("news-top")
+                }
+                VStack(alignment: .leading, spacing: 26) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if searching {
+                            HStack(spacing: 10) {
+                                SourceSearchField(text: $query.text, prompt: "Search stories and publishers", identifier: "news-search-field", opensKeyboard: true) {}
+                                Button("Cancel") { searching = false; query.text = "" }.font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44).accessibilityIdentifier("news-search-cancel")
+                            }
+                        }
+                        Picker("News collection", selection: $query.collection) {
+                            ForEach(NewsCollection.allCases, id: \.self) { Text($0.label).tag($0) }
+                        }.pickerStyle(.segmented).accessibilityIdentifier("news-collections")
+                        topicChips
+                    }
+                    if let error { NoticeView(message: error) { Task { await load(refresh: true) } } }
+                    if query.collection == .history { readingHighlights }
+                    if !mine.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HomeWidgetHeader(title: "About your library")
+                            HomeShelf { ForEach(mine) { story in NewsLibraryCard(story: story, isRead: isRead(story), width: viewport.isWide ? 300 : 236, open: open) } }
+                        }
+                    }
+                    if query.collection == .latest && !hasFilters && !searching { doors }
+                    headlineList(rest, count: stories.count)
+                }.padding(.horizontal, viewport.inset).padding(.top, lead == nil ? 0 : 18).padding(.bottom, 32)
+            }.frame(width: viewport.width, alignment: .leading)
+        }
+        .environment(\.homeShelfInset, viewport.width < HomeView.maximumWidth ? viewport.inset : 0)
+        .ignoresSafeArea(.container, edges: .top).scrollDismissesKeyboard(.interactively)
+        .background(Theme.background).modifier(NewsBar(place: header, onPicture: lead != nil))
+        .accessibilityIdentifier("news-list")
+    }
+    private var topicChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(NewsTopic.allCases, id: \.self) { topic in
+                    Button { query.topic = topic } label: { SpotlightChip(title: topic.label, selected: query.topic == topic) }
+                        .buttonStyle(.plain).accessibilityIdentifier("news-topic-\(topic.rawValue)")
+                        .accessibilityAddTraits(query.topic == topic ? .isSelected : [])
+                }
+            }
+        }.contentMargins(.horizontal, viewport.inset, for: .scrollContent).padding(.horizontal, -viewport.inset)
+    }
+    private var doors: some View {
+        HStack(spacing: 12) {
+            Button { navigator?.openSchedule() } label: { NewsDoor(title: "Schedules", detail: "What airs this week", symbol: "calendar", picture: doorPicture(0)) }
+                .accessibilityLabel("Schedules").accessibilityIdentifier("news-open-schedule")
+            NavigationLink(value: AnimeVisualsRoute(anime: nil)) { NewsDoor(title: "Visuals", detail: "New key art", symbol: "photo.on.rectangle", picture: doorPicture(1)) }
+                .accessibilityLabel("Visuals").accessibilityIdentifier("news-open-visuals")
+        }.buttonStyle(.plain)
+    }
+    /// Something on now, with its wide picture.
+    private func doorPicture(_ index: Int) -> URL? {
+        let pictures = store.watching.compactMap(\.media).compactMap { $0.bannerImage.flatMap(URL.init(string:)) }
+        return pictures.indices.contains(index) ? pictures[index] : pictures.first
+    }
+    private func headlineList(_ stories: [NewsStory], count: Int) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(query.collection == .latest ? "Headlines" : query.collection.label).wideText(21).accessibilityAddTraits(.isHeader)
+                    if page != nil { Text(countText(count)).font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("news-results-count") }
+                }
+                Spacer(minLength: 6)
+                if loading { ProgressView().controlSize(.small) }
+                if hasFilters { Button("Reset") { resetFilters() }.font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44).accessibilityIdentifier("news-reset-filters") }
+            }
+            if query.collection == .forYou {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Stories about your anime, manga and novels, and the topics you follow." + (mangaBaka.hasMoreLibrary ? " Load more of your written library for more matches." : "")).font(.subheadline).foregroundStyle(.secondary)
+                    Button("Choose your interests") { feedSettings = true }.font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).buttonStyle(.plain).frame(minHeight: 44).accessibilityIdentifier("news-choose-interests")
+                }
+            }
+            if (loading || page == nil) && count == 0 && (query.collection == .latest || query.collection == .forYou) {
+                ProgressView("Loading headlines…").frame(maxWidth: .infinity).padding(30)
+            }
+            let columns = viewport.width >= 900 && !typeSize.isAccessibilitySize ? 2 : 1
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 32, alignment: .top), count: columns), alignment: .leading, spacing: 0) {
+                ForEach(stories) { row($0) }
+            }
+            if page != nil, count == 0, !loading || query.collection == .saved || query.collection == .history { empty }
+            feedStatus
+        }
+    }
+    private func countText(_ count: Int) -> String {
+        "\(count) \(count == 1 ? "story" : "stories")" + (query.source.map { " · " + $0.label } ?? "") + (unreadFilter.wrappedValue && query.collection != .history ? " · Unread" : "")
+    }
+    private func row(_ story: NewsStory) -> some View {
+        NewsHeadlineRow(story: story, title: page?.titles[story.id], followed: query.collection == .forYou && page?.titles[story.id] == nil ? followedTopic(story) : nil,
+                        compact: compact, isRead: isRead(story), isSaved: isSaved(story),
+                        plan: store.isSignedIn ? plan(for: story) : nil, playing: $playing, actions: actions)
+    }
+    private var actions: NewsStoryActions {
+        NewsStoryActions(open: open, openExternally: openExternal, save: { toggleSaved($0) }, markRead: { toggleRead($0) },
+                         source: { query.source = $0 }, plan: { story in Task { await addToPlanning(story) } })
+    }
+    private func isRead(_ story: NewsStory) -> Bool { story.articles.contains(where: reader.isRead) }
+    private func isSaved(_ story: NewsStory) -> Bool { story.articles.contains(where: reader.isSaved) }
+    private func followedTopic(_ story: NewsStory) -> String? {
+        NewsTopic.allCases.first { topic in topic != .all && preferences.followedTopics.contains(topic) && story.articles.contains(where: topic.matches) }.map { "You follow \($0.label)" }
+    }
+    /// The story behind a tapped notification.
+    private func openAlert() {
+        let alerts = NewsAlertCenter.shared
+        guard anime == nil, let url = alerts.opened else { return }
+        let article = articles.first { $0.url == url }
+        guard article != nil || !loading else { return }
+        alerts.opened = nil; alertSeen = nil
+        // It may have left the feeds since the notification came.
+        if let article { open(article) }
+        else if let source = NewsSource.allCases.first(where: { $0.accepts(url) }) { selected = NewsArticle(title: "", url: url, publishedAt: nil, imageURL: nil, source: source) }
+    }
+
+    // MARK: Add to Planning
+
+    private func plan(for story: NewsStory) -> NewsPlanState? {
+        guard let name = story.articles.lazy.compactMap(NewsAnnouncement.title).first else { return nil }
+        if let done = planned[story.id] { return NewsPlanState(name: name, label: done, isDone: true, isBusy: false) }
+        return NewsPlanState(name: name, label: "Add to Planning", isDone: false, isBusy: planning.contains(story.id))
+    }
+    @MainActor private func addToPlanning(_ story: NewsStory) async {
+        guard let name = plan(for: story)?.name, planned[story.id] == nil, planning.insert(story.id).inserted else { return }
+        defer { planning.remove(story.id) }
+        do {
+            let found = (try await store.aniList.search(name, includeAdult: store.includeAdult).media ?? []).filter { store.isVisible($0) }
+            if let anime = NewsAnnouncement.match(name, in: found) {
+                if store.entry(for: anime.id) != nil { planned[story.id] = "In your library"; return }
+                try await store.save(anime: anime, progress: 0, status: .planning)
+                planned[story.id] = "In Planning"
+            } else { choosing = NewsPlanningChoice(id: story.id, name: name, found: found) }
+        } catch is CancellationError {} catch { planProblem = error.localizedDescription }
+    }
+
+    // MARK: One series
+
     private var headlines: some View {
-        let values = filtered
+        let values = page?.stories.map(\.lead) ?? []
         return ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
-                if anime != nil || query.text.isEmpty { masthead }
-                if anime == nil {
-                    Picker("News collection", selection: $query.collection) {
-                        ForEach(NewsCollection.allCases, id: \.self) { Text($0.label).tag($0) }
-                    }.pickerStyle(.segmented).accessibilityIdentifier("news-collections")
-                }
+                masthead
                 topicStrip
                 filterSummary(count: values.count)
-                if query.collection == .forYou {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "sparkles").foregroundStyle(Theme.accent)
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text("A little more you").font(.headline)
-                            Text("Stories about series in your anime, manga and novel libraries, plus the topics you follow.")
-                                .font(.caption).foregroundStyle(.secondary)
-                            if mangaBaka.hasMoreLibrary { Text("Load more of your written library for more title matches.").font(.caption).foregroundStyle(.secondary) }
-                            Button("Choose your interests") { feedSettings = true }.font(.subheadline.weight(.semibold))
-                                .accessibilityIdentifier("news-choose-interests")
-                        }
-                    }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(.cyan.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
-                }
                 feedStatus
-                if loading && values.isEmpty && (query.collection == .latest || query.collection == .forYou) {
-                    ProgressView("Loading headlines…").frame(maxWidth: .infinity).padding(30)
-                }
                 if let error { NoticeView(message: error) { Task { await load(refresh: true) } } }
-                if query.collection == .history { readingHighlights }
                 stories(values)
                 if !values.isEmpty {
                     Text("You’re caught up with this selection. Pull down for the latest headlines.")
@@ -130,26 +314,6 @@ struct NewsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(anime.displayTitle).font(.title2.bold())
                 Text("Series news from recent feeds and Anime Corner’s title search, including other seasons.").font(.caption).foregroundStyle(.secondary)
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(alignment: .top) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(Date(), format: .dateTime.weekday(.wide).month(.wide).day()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        Text("Your anime briefing").font(.title2.bold())
-                    }
-                    Spacer(minLength: 8)
-                    Button { feedSettings = true } label: {
-                        Image(systemName: "slider.horizontal.3").font(.title3).foregroundStyle(Theme.accent)
-                            .frame(width: 44, height: 44).background(Theme.surface, in: Circle())
-                    }.buttonStyle(.plain).accessibilityLabel("Customize news").accessibilityIdentifier("news-customize")
-                }
-                HStack(spacing: 10) {
-                    NavigationLink(value: AnimeVisualsRoute(anime: nil)) { Label("Visuals", systemImage: "photo.on.rectangle").frame(maxWidth: .infinity, minHeight: 44) }
-                        .accessibilityIdentifier("news-open-visuals")
-                    Button { navigator?.openSchedule() } label: { Label("Schedules", systemImage: "calendar").frame(maxWidth: .infinity, minHeight: 44) }
-                        .accessibilityIdentifier("news-open-schedule")
-                }.font(.subheadline.weight(.medium)).buttonStyle(.bordered).tint(Theme.accent)
             }
         }
     }
@@ -171,17 +335,19 @@ struct NewsView: View {
     private func filterSummary(count: Int) -> some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(anime != nil || query.collection == .latest ? "Latest headlines" : query.collection.label).font(.title3.bold())
-                Text("\(count) \(count == 1 ? "story" : "stories")" + (query.source.map { " · " + $0.label } ?? "") + (unreadFilter.wrappedValue && query.collection != .history ? " · Unread" : ""))
+                Text("Latest headlines").font(.title3.bold())
+                Text(countText(count))
                     .font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("news-results-count")
             }
             Spacer(minLength: 6)
             if loading { ProgressView().controlSize(.small) }
             if hasFilters { Button("Reset") { resetFilters() }.font(.caption).accessibilityIdentifier("news-reset-filters") }
-            filtersMenu(count: count)
+            filtersMenu(count: count) {
+                Image(systemName: "line.3.horizontal.decrease").frame(width: 44, height: 44).background(Theme.surface, in: Circle())
+            }
         }
     }
-    private func filtersMenu(count: Int) -> some View {
+    private func filtersMenu(count: Int, @ViewBuilder label: () -> some View) -> some View {
         Menu {
             Picker("Publisher", selection: $query.source) {
                 Text("All sources").tag(NewsSource?.none)
@@ -197,8 +363,13 @@ struct NewsView: View {
             Button("Mark this selection as read", systemImage: "checkmark.circle") {
                 var value = reader; for article in filtered { value.markRead(article) }; saveReader(value)
             }.disabled(count == 0)
-            Button("Customize news", systemImage: "slider.horizontal.3") { feedSettings = true }
-        } label: { Image(systemName: "line.3.horizontal.decrease").frame(width: 44, height: 44).background(Theme.surface, in: Circle()) }
+            if anime == nil {
+                Button("Read headlines aloud", systemImage: "speaker.wave.2") { NewsListening.shared.start(page?.stories.map(\.lead) ?? []) }.disabled(count == 0)
+                Button("Refresh", systemImage: "arrow.clockwise") { Task { await load(refresh: true) } }.disabled(loading).accessibilityIdentifier("news-refresh")
+            }
+            Button("Customize news", systemImage: "slider.horizontal.3") { feedSettings = true }.accessibilityIdentifier(anime == nil ? "news-customize" : "news-customize-menu")
+            if anime == nil { Button("Account and settings", systemImage: "gearshape") { appSettings = true } }
+        } label: { label() }
             .accessibilityLabel("Filter and sort news").accessibilityIdentifier("news-sources")
     }
     @ViewBuilder private var feedStatus: some View {
@@ -243,22 +414,23 @@ struct NewsView: View {
                     ForEach(remaining) { card($0) }
                 }
             }
-        } else if !loading || query.collection == .saved || query.collection == .history {
-            VStack(spacing: 13) {
-                Image(systemName: query.collection == .saved ? "bookmark" : "newspaper").font(.largeTitle).foregroundStyle(.secondary)
-                Text(emptyTitle).font(.headline)
-                Text(emptyMessage).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                if hasFilters { Button("Clear filters") { resetFilters() }.buttonStyle(.bordered) }
-                if let anime, let url = SeriesNewsClient.publisherSearchURL(for: anime) {
-                    Link("Search publisher archive", destination: url).buttonStyle(.bordered)
-                }
-                if query.collection == .forYou || preferences.enabledSources.isEmpty { Button("Customize news") { feedSettings = true }.buttonStyle(.bordered) }
-            }.padding(30).frame(maxWidth: .infinity).accessibilityIdentifier("news-empty")
-        }
+        } else if page != nil, !loading { empty }
+    }
+    private var empty: some View {
+        VStack(spacing: 13) {
+            Image(systemName: query.collection == .saved ? "bookmark" : "newspaper").font(.largeTitle).foregroundStyle(.secondary)
+            Text(emptyTitle).font(.headline)
+            Text(emptyMessage).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            if hasFilters { Button("Clear filters") { resetFilters() }.buttonStyle(.bordered) }
+            if let anime, let url = SeriesNewsClient.publisherSearchURL(for: anime) {
+                Link("Search publisher archive", destination: url).buttonStyle(.bordered)
+            }
+            if query.collection == .forYou || preferences.enabledSources.isEmpty { Button("Customize news") { feedSettings = true }.buttonStyle(.bordered) }
+        }.padding(30).frame(maxWidth: .infinity).accessibilityIdentifier("news-empty")
     }
     private func card(_ article: NewsArticle, featured: Bool = false) -> some View {
         NewsStoryCard(article: article, featured: featured, compact: usesRows, isRead: reader.isRead(article), isSaved: reader.isSaved(article),
-            reason: query.collection == .forYou ? reason(for: article) : nil,
+            reason: nil,
             open: open, openExternally: openExternal, save: { toggleSaved($0) }, markRead: { toggleRead($0) }, source: { query.source = $0 })
     }
     private var readingHighlights: some View {
@@ -275,18 +447,19 @@ struct NewsView: View {
                     }.buttonStyle(.plain)
                 }
             }.padding(.top, 10)
-        }.font(.subheadline.weight(.semibold)).padding(16).background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+        }.font(.subheadline.weight(.semibold)).padding(16).background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
     @ToolbarContentBuilder private var toolbar: some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            Button { Task { await load(refresh: true) } } label: { Image(systemName: "arrow.clockwise") }
-                .disabled(loading).accessibilityLabel("Refresh news").accessibilityIdentifier("news-refresh")
             if anime != nil {
+                Button { Task { await load(refresh: true) } } label: { Image(systemName: "arrow.clockwise") }
+                    .disabled(loading).accessibilityLabel("Refresh news").accessibilityIdentifier("news-refresh")
                 Button { feedSettings = true } label: { Image(systemName: "slider.horizontal.3") }
                     .accessibilityLabel("Customize news").accessibilityIdentifier("news-customize")
-            }
-            if anime == nil {
-                Button { appSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("Account and settings")
+            } else {
+                Button { if searching { query.text = "" }; searching.toggle() } label: { Image(systemName: "magnifyingglass") }
+                    .accessibilityLabel("Search news").accessibilityIdentifier("news-search-open")
+                filtersMenu(count: page?.stories.count ?? 0) { Image(systemName: "slider.horizontal.3") }
             }
         }
     }
@@ -307,16 +480,21 @@ struct NewsView: View {
         case .latest: return preferences.enabledSources.isEmpty ? "Enable a publisher in Customize news to fill your feed." : "Pull down to refresh or try again a little later."
         }
     }
-    private func reason(for article: NewsArticle) -> String? {
-        if let title = NewsFeed.matchingTitles(article, library: library).first { return "In your library · \(title)" }
-        if let topic = NewsTopic.allCases.first(where: { $0 != .all && preferences.followedTopics.contains($0) && $0.matches(article) }) { return "You follow · \(topic.label)" }
-        return nil
-    }
     private func resetFilters() { let collection = query.collection; query = NewsFeedQuery(); query.collection = collection; unreadFilter.wrappedValue = false }
-    private func toggleSaved(_ article: NewsArticle) { var value = reader; value.toggleSaved(article); saveReader(value) }
+    /// Every publisher's story of the same news.
+    private func together(_ article: NewsArticle) -> [NewsArticle] {
+        page?.stories.first { $0.articles.contains { $0.id == article.id } }?.articles ?? [article]
+    }
+    private func toggleSaved(_ article: NewsArticle) {
+        var value = reader
+        let saved = together(article).filter(value.isSaved)
+        if saved.isEmpty { value.toggleSaved(article) } else { saved.forEach { value.toggleSaved($0) } }
+        saveReader(value)
+    }
     private func toggleRead(_ article: NewsArticle) {
         var value = reader
-        if value.isRead(article) { value.markUnread(article) } else { value.markRead(article) }
+        let all = together(article)
+        if all.contains(where: value.isRead) { all.forEach { value.markUnread($0) } } else { all.forEach { value.markRead($0) } }
         saveReader(value)
     }
     private func open(_ article: NewsArticle) {
@@ -331,7 +509,7 @@ struct NewsView: View {
     }
     private func recordRead(_ article: NewsArticle) {
         var updated = history; updated.record(article); history = updated; historyJSON = encode(updated)
-        var state = reader; state.markRead(article); saveReader(state)
+        var state = reader; for story in together(article) { state.markRead(story) }; saveReader(state)
     }
     @MainActor private func load(refresh: Bool = false) async {
         guard anime.map({ store.isVisible($0) }) ?? true, !loading else { return }

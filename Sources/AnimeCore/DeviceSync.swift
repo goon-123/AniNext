@@ -17,7 +17,7 @@ public enum DeviceSyncPreferences {
         "series.appearance.style.v1", "series.more-info.layout.v1", "series.layout.anime.v1",
         "series.layout.manga.v1", "series.layout.reader.v1", "series.artwork.anilist-logo-fallback.v1",
         "series.artwork.anilist-banner-fallback.v1", "series.artwork.anilist-poster-fallback.v1",
-        "community.destination.v1", "community.episodeOffsets.v1", "manga.chaptersNewestFirst",
+        "community.destination.v1", "community.episodeOffsets.v1", CommunityReading.storageKey, "manga.chaptersNewestFirst",
         "schedule.releaseType", "schedule.libraryOnly", "schedule.weekly.mode", "schedule.weekly.layout", "schedule.airing.layout",
         "playback.enabled", "playback.autoMarkEpisodes", "playback.completionThreshold", "playback.player",
         "playback.audioFilter", "playback.torrentSort", "torbox.files.sort",

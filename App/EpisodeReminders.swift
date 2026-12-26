@@ -84,9 +84,12 @@ extension EpisodeReminders: UNUserNotificationCenterDelegate {
     }
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                             withCompletionHandler completionHandler: @escaping () -> Void) {
-        let anime = response.notification.request.content.userInfo["anime"] as? Int
+        let info = response.notification.request.content.userInfo
+        let anime = info["anime"] as? Int, story = (info["news"] as? String).flatMap(URL.init(string:))
         DispatchQueue.main.async {
-            MainActor.assumeIsolated { EpisodeReminders.shared.opened = anime }
+            MainActor.assumeIsolated {
+                if let story { NewsAlertCenter.shared.tapped(story) } else { EpisodeReminders.shared.opened = anime }
+            }
             completionHandler()
         }
     }

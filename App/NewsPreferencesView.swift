@@ -5,7 +5,9 @@ struct NewsPreferencesView: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var preferences: NewsPreferences
     @Binding var compact: Bool
+    @ObservedObject private var alerts = NewsAlertCenter.shared
     @State private var mutedText = ""
+    @State private var refused = false
     var body: some View {
         AppNavigationStack {
             Form {
@@ -18,6 +20,11 @@ struct NewsPreferencesView: View {
                 } header: { Text("Your interests") } footer: {
                     Text("For You combines these topics with title matches from your libraries. Dubs start followed. Topics are inferred from headlines and publisher categories.")
                 }
+                Section {
+                    Toggle(isOn: Binding(get: { alerts.isOn }, set: { on in
+                        if on { Task { if await !alerts.turnOn() { refused = true } } } else { alerts.turnOff() }
+                    })) { Label("Alerts for your library", systemImage: "bell.badge") }.accessibilityIdentifier("news-library-alerts")
+                } footer: { Text("A notification when a series in your library is in the news. AniNext looks when you open it, and in the background when iOS lets it, so an alert can come later than the story. Publishers and muted words below apply too.") }
                 Section {
                     ForEach(NewsSource.allCases, id: \.self) { source in
                         Toggle(source.label, isOn: Binding(get: { preferences.enabledSources.contains(source) }, set: { enabled in
@@ -43,5 +50,9 @@ struct NewsPreferencesView: View {
                 }
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("news-preferences-done") } }
         }.presentationDetents([.large])
+            .alert("Notifications are off", isPresented: $refused) {
+                Button("Open Settings") { if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) } }
+                Button("Not now", role: .cancel) {}
+            } message: { Text("Allow notifications for AniNext in Settings to get these alerts.") }
     }
 }

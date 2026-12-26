@@ -67,7 +67,7 @@ public enum NewsTimeRange: String, CaseIterable, Sendable {
     }
 }
 
-public struct NewsPreferences: Codable, Sendable {
+public struct NewsPreferences: Codable, Equatable, Sendable {
     public var enabledSources: Set<NewsSource> = Set(NewsSource.allCases)
     public var followedTopics: Set<NewsTopic> = [.dubs]
     public var mutedKeywords: [String] = []
@@ -75,7 +75,7 @@ public struct NewsPreferences: Codable, Sendable {
 }
 
 /// Device-local reading status and metadata bookmarks survive feed changes and relaunches.
-public struct NewsReaderState: Codable, Sendable {
+public struct NewsReaderState: Codable, Equatable, Sendable {
     public private(set) var saved: [NewsArticle] = []
     public private(set) var readDates: [String: Date] = [:]
     public private(set) var migratedHistory = false
@@ -104,7 +104,7 @@ public struct NewsReaderState: Codable, Sendable {
 public struct NewsLibraryTitle: Sendable {
     public let title: String
     public let aliases: [String]
-    private let phrases: Set<String>
+    fileprivate let phrases: Set<String>
     public init(title: String, aliases: [String] = []) {
         self.title = title; self.aliases = aliases
         phrases = Set(([title] + aliases).map(NewsFeed.normalized).filter { !$0.isEmpty })
@@ -119,7 +119,38 @@ public struct NewsLibraryTitle: Sendable {
     }
 }
 
-public struct NewsFeedQuery: Sendable {
+/// Every library title by its names, so a headline is looked up word by word
+/// instead of being compared with each title.
+public struct NewsLibrary: Sendable {
+    private var names: [String: Int] = [:]
+    private var titles: [String] = []
+    private var longest = 0
+    public init(_ library: [NewsLibraryTitle] = []) {
+        titles = library.map(\.title)
+        for (index, title) in library.enumerated() {
+            for phrase in title.phrases where names[phrase] == nil {
+                names[phrase] = index
+                longest = max(longest, phrase.reduce(1) { $1 == " " ? $0 + 1 : $0 })
+            }
+        }
+    }
+    /// The first library title the headline names.
+    public func title(in article: NewsArticle) -> String? {
+        guard longest > 0 else { return nil }
+        let words = NewsFeed.normalized(article.title).split(separator: " ")
+        var found: Int?
+        for start in words.indices {
+            var phrase = ""
+            for word in words[start..<min(words.count, start + longest)] {
+                phrase += phrase.isEmpty ? String(word) : " " + word
+                if let index = names[phrase], index < found ?? .max { found = index }
+            }
+        }
+        return found.map { titles[$0] }
+    }
+}
+
+public struct NewsFeedQuery: Equatable, Sendable {
     public var collection: NewsCollection = .latest
     public var topic: NewsTopic = .all
     public var source: NewsSource?
@@ -157,6 +188,11 @@ public enum NewsFeed {
     public static func articles(_ articles: [NewsArticle], query: NewsFeedQuery, preferences: NewsPreferences,
                                 reader: NewsReaderState, history: NewsReadingHistory, library: [NewsLibraryTitle],
                                 now: Date = Date()) -> [NewsArticle] {
+        self.articles(articles, query: query, preferences: preferences, reader: reader, history: history, library: NewsLibrary(library), now: now)
+    }
+    public static func articles(_ articles: [NewsArticle], query: NewsFeedQuery, preferences: NewsPreferences,
+                                reader: NewsReaderState, history: NewsReadingHistory, library: NewsLibrary,
+                                now: Date = Date()) -> [NewsArticle] {
         let personal = query.collection == .saved || query.collection == .history
         let input: [NewsArticle]
         switch query.collection {
@@ -184,8 +220,7 @@ public enum NewsFeed {
                 guard search.allSatisfy({ text.contains($0) }), !muted.contains(where: { (" " + text + " ").contains(" " + $0 + " ") }) else { return false }
             }
             if query.collection == .forYou {
-                let headline = normalized(article.title)
-                guard library.contains(where: { $0.matches(headline: headline) })
+                guard library.title(in: article) != nil
                     || preferences.followedTopics.contains(where: { $0 != .all && $0.matches(article) }) else { return false }
             }
             return seen.insert(storyKey(article)).inserted

@@ -77,9 +77,8 @@ final class NewsExperienceUITests: XCTestCase {
         capture("Latest", app)
         select("For You", app)
         waitForCount(2, app)
-        let followed = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "In your library")).firstMatch
-        reveal(followed, in: app)
-        XCTAssertTrue(followed.exists)
+        // The picture names the library title the story is about.
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label == %@", "Dubs · Phase 2 tracked title")).firstMatch.waitForExistence(timeout: 5))
         capture("For-You", app)
         select("Latest", app)
         let dubs = app.buttons["news-topic-dubs"]
@@ -87,12 +86,8 @@ final class NewsExperienceUITests: XCTestCase {
         waitForCount(2, app)
         app.buttons["news-reset-filters"].tap()
         waitForCount(7, app)
-        let search = app.searchFields.firstMatch
-        if !search.isHittable {
-            let searchButton = app.navigationBars.buttons["Search"]
-            if searchButton.exists { searchButton.tap() }
-            else { app.scrollViews["news-list"].swipeDown() }
-        }
+        app.buttons["news-search-open"].tap()
+        let search = app.textFields["news-search-field"]
         XCTAssertTrue(search.waitForExistence(timeout: 10)); search.tap(); search.typeText("Paper")
         waitForCount(1, app)
         let submit = app.keyboards.buttons.matching(NSPredicate(format: "label ==[c] %@", "search")).firstMatch
@@ -140,6 +135,35 @@ final class NewsExperienceUITests: XCTestCase {
         XCTAssertTrue(status.label.contains("Anime Corner") || app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Anime Corner")).count > 0)
         capture("Partial-Feed", app)
     }
+    /// The front page: its picture story, headlines read aloud, the library row and alerts.
+    @MainActor func testFrontPageReadsAloudAndOffersLibraryAlerts() {
+        let app = launch()
+        waitForCount(7, app)
+        XCTAssertTrue(app.buttons["news-story-harbor-dub"].exists, "The newest story leads")
+        let listen = app.buttons["news-listen"]
+        reveal(listen, in: app, upward: false); listen.tap()
+        let title = app.staticTexts["news-listening-title"]
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.label.hasPrefix("Phase 2 tracked title"))
+        app.buttons["news-listening-next"].tap()
+        let next = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", "Moonlit Relay"), object: title)
+        XCTAssertEqual(XCTWaiter.wait(for: [next], timeout: 5), .completed)
+        capture("Listening", app)
+        app.buttons["news-listening-stop"].tap()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 5))
+        let mine = app.buttons["news-mine-harbor-dub"]
+        reveal(mine, in: app)
+        capture("Library-Row", app)
+        let visuals = app.buttons["news-open-visuals"]
+        reveal(visuals, in: app)
+        let trailer = app.buttons["news-story-summer-trailer"]
+        reveal(trailer, in: app)
+        capture("Headlines", app)
+        openPreferences(app)
+        toggle(app.switches["news-library-alerts"], to: "1", app)
+        app.buttons["news-preferences-done"].tap()
+        waitForCount(7, app)
+    }
     @MainActor private func reveal(_ item: XCUIElement, in app: XCUIApplication, upward: Bool = true) {
         // These journeys only use the News feed and its own preferences form.
         // Target that surface directly instead of scanning unrelated app sheets
@@ -177,9 +201,9 @@ final class NewsExperienceUITests: XCTestCase {
         button.tap()
     }
     @MainActor private func openPreferences(_ app: XCUIApplication) {
+        app.buttons["news-sources"].tap()
         let button = app.buttons["news-customize"]
-        reveal(button, in: app, upward: false)
-        button.tap()
+        XCTAssertTrue(button.waitForExistence(timeout: 5)); button.tap()
         XCTAssertTrue(app.navigationBars["Customize News"].waitForExistence(timeout: 10))
     }
     @MainActor private func toggle(_ row: XCUIElement, to value: String, _ app: XCUIApplication) {

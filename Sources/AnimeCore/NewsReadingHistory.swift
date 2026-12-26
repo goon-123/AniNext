@@ -5,7 +5,7 @@ public enum NewsPeriod: String, CaseIterable, Codable, Sendable {
     public var label: String { self == .week ? "This week" : "This month" }
     public var days: Int { self == .week ? 7 : 30 }
 }
-public struct NewsRead: Codable, Sendable {
+public struct NewsRead: Equatable, Codable, Sendable {
     public let article: NewsArticle
     public let date: Date
 }
@@ -15,7 +15,7 @@ public struct PopularNewsArticle: Identifiable, Sendable {
     public var id: String { article.id }
 }
 /// Local reading history, not an invented publisher-wide popularity metric.
-public struct NewsReadingHistory: Codable, Sendable {
+public struct NewsReadingHistory: Codable, Equatable, Sendable {
     public private(set) var reads: [NewsRead]
     public init() { reads = [] }
     public mutating func record(_ article: NewsArticle, at date: Date = Date()) {

@@ -1,3 +1,25 @@
+## New Community and News pages (0.62.105, build 260)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `CommunityFeedView` reads at most eight shows per request and three requests by itself;
+  `CommunityFeedParts` splits what is ready from what waits for an episode. Highlights come
+  from `communityHighlights` (eight threads per request) for ready threads only.
+- `CommunityShelf` (stored as `CommunityReading`, synced) holds saved conversations and the
+  replies last seen. `CommunityTalk` holds a conversation's likes and own replies.
+- AniList can't sort comments by likes: `top` reads two pages of 50 and sorts them.
+- `NewsScreen` works its `NewsPage` out off the main actor from `PageKey`. `NewsLibrary` looks
+  headlines up by words. `NewsFeed.stories` groups by title, kind of news, numbers and date.
+- `NewsLead` never shows a picture wider than 1.35 times its own pixels.
+- `NewsAlertCenter` (device only, `news.libraryAlerts.v1`) needs `fetch` in
+  `UIBackgroundModes` and its id in `BGTaskSchedulerPermittedIdentifiers`; `NewsListening`
+  needs `audio`. The YouTube frame loads with the bundle id as its address, which YouTube
+  asks for.
+- `--ui-community-preview` (with `--ui-phase2-preview`) has made-up conversations that keep
+  likes and replies: `CommunityPreview.swift`.
+
+---
+
 ## One set of options for My Library, larger marks on covers (0.62.104, build 259)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

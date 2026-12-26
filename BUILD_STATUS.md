@@ -1,3 +1,46 @@
+## New Community and News pages (0.62.105, build 260)
+
+Everything in builds 227 to 259, plus the changes below. Not on main until it's
+approved.
+
+IPA: building
+UI tests: not run yet.
+
+- **Community** opens with your shows in a row of round covers, then "Ready to read"
+  (episodes you've watched, and general talk) and "Watch first" (episodes still to watch,
+  hidden, with a Watch button). A hidden conversation opens by itself once its episode is
+  marked watched.
+- **Best comment**: each conversation that is ready shows its most liked comment.
+- **Like and reply** in AniNext with the connected AniList account, and **start a
+  conversation** with the + button. The magnifier searches conversations.
+- **Save a conversation**: it stays under Saved, with a count of new replies.
+- **News** opens with the first story and its picture, shown no larger than it stays sharp.
+  Under it: a row about your library, Schedules and Visuals as pictures, then the headlines.
+- **One story, once**: the same news from several publishers is one story; "3 publishers"
+  shows each one's own.
+- **Listen** reads the headlines aloud, also with the screen off. A bar above the tabs
+  pauses, skips and stops.
+- **Trailers** play in the list, and a story about a new anime has **Add to Planning**.
+- **Alerts for your library** (News options, Customize news; off until turned on): a
+  notification when a series in your library is in the news.
+- Refresh, Customize news and Settings are in News' one options button.
+
+### Checklist
+
+1. Community, from Home: tap a cover, then again; My Shows, This Season and Saved.
+2. Open a conversation: like a comment, reply to one, and check them on AniList.
+3. Save a conversation: it's under Saved and shows new replies later.
+4. Mark an episode watched: its conversation moves from "Watch first" to "Ready to read".
+5. +: the form opens. Only post if you want to; it's public on AniList.
+6. News: the large picture is sharp and the text easy to read, in dark and light.
+7. Listen, then lock the phone: it goes on, with the lock screen's buttons.
+8. "publishers", "Trailer" and "Add to Planning" on stories that have them.
+9. Customize news: turn on Alerts for your library and allow notifications.
+10. Search, filters, unread only, saved stories, history and compact layout still work.
+11. iPad: the same two pages, two columns when wide.
+
+---
+
 ## One set of options for My Library, larger marks on covers (0.62.104, build 259)
 
 Everything in builds 227 to 258, plus the changes below. Not on main until it's

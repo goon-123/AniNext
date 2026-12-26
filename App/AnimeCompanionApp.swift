@@ -9,6 +9,7 @@ struct AnimeCompanionApp: App {
     init() { DesignUpdate.apply(.standard) }
     var body: some Scene {
         WindowGroup { AppSessionHost() }
+            .backgroundTask(.appRefresh(NewsAlertCenter.task)) { await NewsAlertCenter.shared.checkInBackground() }
     }
 }
 
@@ -30,6 +31,7 @@ struct AppSessionView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var reset: AppResetCoordinator
+    @State private var newsTaps = 0
     @State private var launchFinished = false
     @State private var launchRevealing = false
     @State private var launchContentReady = false
@@ -62,6 +64,11 @@ struct AppSessionView: View {
                 .onReceive(EpisodeReminders.shared.$opened) { id in
                     guard let id else { return }
                     navigation.openAnime(id); EpisodeReminders.shared.opened = nil
+                }
+                .onReceive(NewsAlertCenter.shared.$taps) { count in
+                    // News itself opens the story once its headlines are there.
+                    guard count > newsTaps else { return }
+                    newsTaps = count; navigation.openNews(.forYou)
                 }
                 .environmentObject(seanime)
                 .environmentObject(navigation)
@@ -98,6 +105,7 @@ struct AppSessionView: View {
                     OfflineDownloadStore.shared.setActive(phase == .active)
                     deviceSync.setActive(phase == .active)
                     if phase == .background {
+                        NewsAlertCenter.shared.schedule()
                         Task { await deviceSync.pause() }
                         Task { await mangaBaka.api.persistCache() }
                     }
@@ -107,6 +115,12 @@ struct AppSessionView: View {
                     async let library: Void = store.refreshLibraryIfNeeded()
                     async let dubbed: Void = store.exploreDubs.keepUpdated(using: store.dubs)
                     _ = await (library, dubbed)
+                    guard NewsAlertCenter.shared.isOn, !Task.isCancelled else { return }
+                    let content = store.mangaBakaContent
+                    let titles = store.visibleEntries.filter { $0.status != .dropped }.compactMap(\.media).map(NewsLibraryTitle.init(anime:))
+                        + mangaBaka.library.filter { $0.state != "dropped" }.compactMap(\.series).filter { $0.isVisible(contentFilter: content) }
+                            .map { NewsLibraryTitle(title: $0.displayTitle, aliases: $0.searchTitles) }
+                    await NewsAlertCenter.shared.check(using: store.news, library: titles)
                 }
     }
     @MainActor private func syncCompletedEpisode(_ completed: PlaybackEpisode) async {
@@ -654,7 +668,7 @@ private struct FloatingWebsiteCheck: View {
     @ObservedObject private var libraryBar = LibraryBarPresence.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        WebsiteCheckPill().padding(.bottom, libraryBar.shown ? 138 : 74).frame(maxHeight: .infinity, alignment: .bottom)
+        VStack(spacing: 8) { NewsListeningBar(); WebsiteCheckPill() }.padding(.bottom, libraryBar.shown ? 138 : 74).frame(maxHeight: .infinity, alignment: .bottom)
             .animation(AppMotion.content(reduceMotion), value: libraryBar.shown)
     }
 }

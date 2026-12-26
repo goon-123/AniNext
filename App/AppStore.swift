@@ -72,7 +72,7 @@ final class AppStore: ObservableObject {
             UserDefaults.standard.set(true, forKey: "explore.poster.immersive-v2")
         }
         #if DEBUG
-        NewsPreview.resetIfNeeded()
+        NewsPreview.resetIfNeeded(); CommunityPreview.resetIfNeeded()
         news = NewsPreview.active ? NewsClient(transport: NewsPreviewTransport(), directory: nil) : NewsClient()
         let discoveryPreview = ProcessInfo.processInfo.arguments.contains("--ui-discovery-preview")
         let phaseTwoPreview = ProcessInfo.processInfo.arguments.contains("--ui-phase2-preview")
@@ -97,6 +97,7 @@ final class AppStore: ObservableObject {
         }
         if DesignTourPreview.active { aniList = AniListClient(transport: DesignTourAnimeTransport(), minimumRequestInterval: 0) }
         else if UnifiedExplorePreview.active { aniList = AniListClient(transport: UnifiedAnimePreviewTransport(), minimumRequestInterval: 0) }
+        else if phaseTwoPreview && CommunityPreview.active { aniList = AniListClient(transport: CommunityPreviewTransport(), minimumRequestInterval: 0) }
         else if phaseTwoPreview { aniList = AniListClient(transport: PhaseTwoPreviewTransport(), minimumRequestInterval: 0) }
         else { aniList = discoveryPreview ? AniListClient(transport: DiscoveryPreviewTransport(), minimumRequestInterval: 0) : AniListClient() }
         exploreCache = PerformancePreview.persistExplore ? ExploreCache(directory: PerformancePreview.cacheDirectory())
@@ -284,6 +285,35 @@ final class AppStore: ObservableObject {
         savedAt = nil; libraryError = nil; savingMedia = []; loadingLibrary = false
         undoRecords = [:]; trackingMessages = [:]
         lastTrackedAnime = nil
+    }
+    // MARK: Community
+
+    /// The account is used for reading only to know what it likes, so reading works without one.
+    private var communityToken: String? {
+        #if DEBUG
+        if CommunityPreview.active { return "preview" }
+        #endif
+        return token.flatMap { $0.isExpired ? nil : $0.accessToken }
+    }
+    var canTalk: Bool { communityToken != nil }
+    func communityComments(threadID: Int, page: Int, sort: CommunityCommentSort, refresh: Bool) async throws -> CommunityCommentPage {
+        do { return try await aniList.communityComments(threadID: threadID, page: page, sort: sort, refresh: refresh, token: communityToken) }
+        catch ServiceError.unauthorized where communityToken != nil {
+            return try await aniList.communityComments(threadID: threadID, page: page, sort: sort, refresh: refresh)
+        }
+    }
+    func toggleLike(_ target: CommunityLikeTarget) async throws -> CommunityLikes {
+        try await aniList.toggleLike(target, token: talkingToken())
+    }
+    func reply(threadID: Int, to parent: Int?, text: String) async throws -> CommunityComment {
+        try await aniList.reply(threadID: threadID, to: parent, text: text, token: talkingToken())
+    }
+    func startConversation(title: String, body: String, about anime: Anime?) async throws -> CommunityThread {
+        try await aniList.startThread(title: title, body: body, mediaIDs: anime.map { [$0.id] } ?? [], token: talkingToken())
+    }
+    private func talkingToken() throws -> String {
+        guard let communityToken else { throw ServiceError.message("Connect AniList to like and reply.") }
+        return communityToken
     }
     private func validToken() throws -> OAuthToken {
         guard let token, !token.isExpired else { throw ServiceError.unauthorized }
