@@ -126,21 +126,6 @@ struct RelatedAnimeCard: View {
     }
 }
 
-struct DetailPersonCard: View {
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    let name: String
-    let imageURL: URL?
-    var role: String? = nil
-    var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            ArtworkImage(url: imageURL, pointSize: sizeClass == .regular ? 142 : 106) { image in image.resizable().scaledToFill() } placeholder: { Theme.surface }
-                .frame(width: sizeClass == .regular ? 120 : 90, height: sizeClass == .regular ? 142 : 106).clipShape(RoundedRectangle(cornerRadius: 7))
-            Text(name).font(.caption.weight(.semibold)).lineLimit(2, reservesSpace: true).foregroundStyle(.primary)
-            if let role { Text(role).font(.caption2).foregroundStyle(.secondary).lineLimit(2, reservesSpace: true) }
-        }.frame(width: sizeClass == .regular ? 120 : 90, alignment: .leading)
-    }
-}
-
 struct AnimeDubSchedule: View {
     let anime: Anime
     let progress: LibraryDubProgress?
@@ -218,5 +203,3 @@ struct AnimeDubSchedule: View {
         }.padding(.vertical, 3)
     }
 }
-
-

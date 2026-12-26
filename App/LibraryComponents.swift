@@ -6,6 +6,8 @@ import AnimeCore
 struct LibraryAnimeRow: View {
     @Environment(\.showsListStatus) private var showsStatus
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.libraryMarks) private var marks
+    @EnvironmentObject private var dubs: ExploreDubStore
     let entry: LibraryEntry
     let anime: Anime
     var dub: LibraryDubProgress? = nil
@@ -17,12 +19,20 @@ struct LibraryAnimeRow: View {
         SeriesListRow(posterWidth: coverWidth) {
             AnimeLink(id: anime.id) {
                 SeriesRowContent(title: anime.displayTitle, posterWidth: coverWidth) {
-                    AnimePoster(anime: anime, dub: dub, identifierPrefix: "library", cornerRadius: 0)
+                    AnimePoster(anime: anime, dub: dub, identifierPrefix: "library", cornerRadius: 0,
+                                badgeStyle: marks == .cover ? .compact : .none, showsRating: false)
                         .overlay { SeriesCoverProgress(value: completion) }
                 } details: {
-                    if showsStatus { AnimeListStatusBadge(entry: entry, identifier: "library-list-status-\(anime.id)") }
-                    Text("Watched \(entry.progressValue)/\(anime.episodes.map(String.init) ?? "?")")
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    if showsStatus || marks == .words {
+                        HStack(spacing: 8) {
+                            if showsStatus { AnimeListStatusBadge(entry: entry, identifier: "library-list-status-\(anime.id)") }
+                            if marks == .words { words }
+                        }
+                    }
+                    HStack(spacing: 8) {
+                        Text("Watched \(entry.progressValue)/\(anime.episodes.map(String.init) ?? "?")").foregroundStyle(.secondary)
+                        rating
+                    }.font(.caption.monospacedDigit())
                     LibraryNextEpisodeLabel(entry: entry, anime: anime)
                 }
             }.buttonStyle(.plain).accessibilityIdentifier("library-entry-\(anime.id)")
@@ -30,6 +40,19 @@ struct LibraryAnimeRow: View {
             AnimeGenres(anime: anime).accessibilityIdentifier("library-genres-\(anime.id)")
         }
         .modifier(LibraryEntryActions(entry: entry, anime: anime))
+    }
+    /// "Airing" and "Dub", instead of marks on the cover.
+    @ViewBuilder private var words: some View {
+        if anime.isCurrentlyAiring { LibraryMarkWords.airing(size: 8).font(.caption).accessibilityLabel("Airing").accessibilityIdentifier("library-airing-\(anime.id)") }
+        if (dubs.progress(for: anime) ?? dub)?.hasAvailableDub == true {
+            LibraryMarkWords.dub.font(.caption).accessibilityLabel("English dub available").accessibilityIdentifier("library-dub-\(anime.id)")
+        }
+    }
+    @ViewBuilder private var rating: some View {
+        if let score = anime.averageScore {
+            let value = (Double(score) / 10).formatted(.number.precision(.fractionLength(1)))
+            LibraryMarkWords.score(value).accessibilityLabel("AniList rating \(value) out of 10").accessibilityIdentifier("library-rating-\(anime.id)")
+        }
     }
     private var completion: Double? {
         guard let total = anime.episodes, total > 0 else { return nil }

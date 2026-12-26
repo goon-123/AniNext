@@ -173,34 +173,6 @@ public enum CommunityEpisodeTitle {
     }
 }
 
-/// Official website URLs only. No unauthenticated JSON, scraping, mirrors or embedded third-party readers.
-public enum CommunityBrowserLinks {
-    public static func reddit(filter: CommunityFilter, anime: Anime? = nil, episode: Int? = nil) -> URL {
-        var parts = URLComponents(string: "https://www.reddit.com/r/anime/search/")!
-        var query: String
-        if let anime {
-            let names = [anime.title?.romaji, anime.title?.english, anime.title?.userPreferred].compactMap { $0 }
-            let unique = Array(Set(names)).sorted().map { "\"\($0.replacingOccurrences(of: "\"", with: ""))\"" }
-            query = "(" + unique.joined(separator: " OR ") + ")"
-            if let episode { query += " \"Episode \(episode)\" flair_name:Episode" }
-        } else {
-            switch filter {
-            case .episodes: query = "flair_name:Episode"
-            case .season: query = "flair_name:Episode"
-            case .general: query = "flair_name:Discussion"
-            case .myShows: query = "flair_name:Discussion"
-            }
-        }
-        parts.queryItems = [URLQueryItem(name: "q", value: query), URLQueryItem(name: "restrict_sr", value: "on"),
-                            URLQueryItem(name: "sort", value: "new"), URLQueryItem(name: "t", value: filter == .season ? "month" : "all")]
-        return parts.url!
-    }
-    public static func myAnimeList(anime: Anime?) -> URL {
-        if let id = anime?.idMal, id > 0 { return URL(string: "https://myanimelist.net/anime/\(id)/_/forum")! }
-        return URL(string: "https://myanimelist.net/forum/?board=1")!
-    }
-}
-
 // AniList DTOs stay internal; childComments is a Json scalar and must NOT have a GraphQL selection set.
 struct AniListCommunityUser: Decodable, Sendable { let name: String? }
 struct AniListCommunityThread: Decodable, Sendable {

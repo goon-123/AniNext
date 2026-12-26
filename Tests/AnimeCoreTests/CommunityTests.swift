@@ -114,31 +114,6 @@ final class CommunityTests: XCTestCase {
         do { _ = try await client.communityComments(threadID: 100); XCTFail("Removed thread must report unavailable") }
         catch { XCTAssertTrue(error.localizedDescription.contains("unavailable")) }
     }
-    func testMALReadsActualPostBodiesAndReconstructsPaginationOnOfficialHost() async throws {
-        let transport = CommunityTransport(#"{"data":{"title":"Show Episode 1","posts":[{"id":10,"body":"<p>Real post</p>","created_at":"2026-10-29T12:00:00+00:00","created_by":{"name":"Reader"}}]},"paging":{"next":"https://untrusted.example/ignored"}}"#)
-        let client = MALCommunityClient(transport: transport, minimumRequestInterval: 0)
-        let result = try await client.comments(threadID: 100, clientID: "registered-id", page: 2)
-        XCTAssertEqual(result.comments.first?.body, "<p>Real post</p>")
-        XCTAssertEqual(result.comments.first?.author, "Reader")
-        XCTAssertNil(result.comments.first?.score)
-        XCTAssertTrue(result.hasNextPage)
-        let captured = await transport.lastRequest()
-        let request = try XCTUnwrap(captured)
-        XCTAssertEqual(request.url?.host, "api.myanimelist.net")
-        XCTAssertTrue(request.url?.query?.contains("offset=25") == true)
-        XCTAssertEqual(request.value(forHTTPHeaderField: "X-MAL-CLIENT-ID"), "registered-id")
-        XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
-    }
-    func testRedditFallbackUsesOfficialPageWithSeasonNameIntact() {
-        let anime = Anime(id: 42, title: "Show Season 2")
-        let url = CommunityBrowserLinks.reddit(filter: .episodes, anime: anime, episode: 1)
-        XCTAssertEqual(url.host, "www.reddit.com")
-        // Foundation's URL.path drops a trailing slash on Linux but preserves it on Darwin.
-        XCTAssertTrue(["/r/anime/search", "/r/anime/search/"].contains(url.path))
-        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "q" }?.value ?? ""
-        XCTAssertTrue(query.contains("Show Season 2")); XCTAssertTrue(query.contains("Episode 1"))
-        XCTAssertFalse(url.path.contains(".json"))
-    }
 }
 
 private actor CommunityTransport: HTTPTransport {

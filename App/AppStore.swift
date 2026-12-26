@@ -49,9 +49,6 @@ final class AppStore: ObservableObject {
         legacyIncludeAdult: UserDefaults.standard.bool(forKey: "content.includeAdult")) {
         didSet {
             UserDefaults.standard.set(mangaBakaContent.saved, forKey: MangaBakaContentFilter.storageKey)
-            // Compatibility for old app versions/backups; the current UI reads
-            // only the shared manga rating selection.
-            UserDefaults.standard.set(mangaBakaContent.allowsMatureSources, forKey: "manga.showMatureSources")
         }
     }
     @Published var automaticallyComplete = UserDefaults.standard.object(forKey: "tracking.automaticallyComplete") as? Bool ?? true {
@@ -66,8 +63,8 @@ final class AppStore: ObservableObject {
     @Published var lastTrackedAnime: Anime?
 
     init() {
-        // Retire the old website-metadata preference; all native tracking uses AniList.
-        UserDefaults.standard.removeObject(forKey: "metadata.source")
+        // Values earlier builds saved and nothing reads anymore.
+        for key in DeviceSyncPreferences.retiredKeys { UserDefaults.standard.removeObject(forKey: key) }
         // Apply the requested immersive default once; subsequent display choices stay saved.
         if !UserDefaults.standard.bool(forKey: "explore.poster.immersive-v2") {
             UserDefaults.standard.set(true, forKey: "explore.poster.fillScreen")
@@ -83,7 +80,7 @@ final class AppStore: ObservableObject {
            !ProcessInfo.processInfo.arguments.contains("--ui-keep-ipad-layout") {
             UserDefaults.standard.set(TabletLayout.fullWidth.rawValue, forKey: TabletLayout.preferenceKey)
             for key in [DeviceView.storageKey, LibraryLook.storageKey, ReadingPageLook.storageKey, SourcePageLook.storageKey,
-                        SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey] { UserDefaults.standard.removeObject(forKey: key) }
+                        SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey, LibraryMarksLook.storageKey] { UserDefaults.standard.removeObject(forKey: key) }
         }
         if ProcessInfo.processInfo.arguments.contains("--ui-ipad-split-preview") {
             UserDefaults.standard.set(TabletLayout.sideBySide.rawValue, forKey: TabletLayout.preferenceKey)
@@ -111,7 +108,6 @@ final class AppStore: ObservableObject {
             if ProcessInfo.processInfo.arguments.contains("--ui-library-design-preview") {
                 UserDefaults.standard.set("list", forKey: "library.layout")
                 UserDefaults.standard.set("list", forKey: SeriesCollection.libraryAnime.layoutKey)
-                UserDefaults.standard.set(2, forKey: "library.columns")
                 UserDefaults.standard.set("Last updated", forKey: "library.sort")
                 // Exercise upgrading the old thumbnail defaults in native layout tests.
                 let pad = UIDevice.current.userInterfaceIdiom == .pad
@@ -138,7 +134,6 @@ final class AppStore: ObservableObject {
             UserDefaults.standard.set("All", forKey: "schedule.releaseType")
             UserDefaults.standard.set(false, forKey: "schedule.libraryOnly")
             UserDefaults.standard.set("continuous", forKey: "schedule.weekly.mode")
-            UserDefaults.standard.set("Airing Now", forKey: "schedule.page")
             UserDefaults.standard.set("list", forKey: "schedule.weekly.layout")
             UserDefaults.standard.set(StreamAudioFilter.all.rawValue, forKey: "playback.audioFilter")
             UserDefaults.standard.set(TorrentSort.seeders.rawValue, forKey: "playback.torrentSort")
@@ -158,7 +153,6 @@ final class AppStore: ObservableObject {
         #endif
         // Freeze the migration once so later AniList changes cannot change MangaBaka.
         UserDefaults.standard.set(mangaBakaContent.saved, forKey: MangaBakaContentFilter.storageKey)
-        UserDefaults.standard.set(mangaBakaContent.allowsMatureSources, forKey: "manga.showMatureSources")
     }
 
     func setAdultContentEnabled(_ enabled: Bool) {

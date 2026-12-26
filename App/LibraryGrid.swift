@@ -14,27 +14,7 @@ enum SeriesLayoutDefaults {
     /// Its choice stays on the phone: the other one is shared with iPad.
     static let phoneAnimeKey = "phone.animeBrowse.layout.v1"
     static let prepared: Void = {
-        let defaults = UserDefaults.standard
-        // The Anime tab's old “per row” menu saved a count its grid never used.
-        let flag = "library.grid.migrated.v1"
-        if !defaults.bool(forKey: flag) {
-            defaults.set(true, forKey: flag)
-            if let old = defaults.object(forKey: "library.columns") as? Int, old > 0 {
-                let pad = UIDevice.current.userInterfaceIdiom == .pad
-                defaults.set(min(old, SeriesGridLayout.maximumCount), forKey: SeriesCollection.libraryAnime.columnsKey(regular: pad))
-            }
-        }
-        // Anime Explore's “See all” used one count for every window.
-        let explore = "collections.animeBrowse.migrated.v1"
-        if !defaults.bool(forKey: explore) {
-            defaults.set(true, forKey: explore)
-            if let old = defaults.object(forKey: "discovery.columns") as? Int, old > 0 {
-                let pad = UIDevice.current.userInterfaceIdiom == .pad
-                let key = SeriesCollection.animeBrowse.columnsKey(regular: pad)
-                if defaults.object(forKey: key) == nil { defaults.set(min(old, SeriesGridLayout.maximumCount), forKey: key) }
-            }
-        }
-        SeriesCollection.migrate(defaults)
+        SeriesCollection.migrate(.standard)
     }()
 }
 

@@ -89,15 +89,18 @@ struct LibraryPage<Content: View, Bar: View>: View {
     @ViewBuilder let bar: () -> Bar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.libraryStyle) private var style
+    @AppStorage(LibraryMarksLook.storageKey) private var marks = ""
     @State private var refreshing = false
     @State private var id = UUID()
 
     var body: some View {
-        switch style {
-        case .wall: wall
-        case .shelves: shelves
-        case .list: onePage
-        }
+        Group {
+            switch style {
+            case .wall: wall
+            case .shelves: shelves
+            case .list: onePage
+            }
+        }.environment(\.libraryMarks, LibraryMarksLook(saved: marks))
     }
 
     // MARK: iPhone
@@ -197,6 +200,11 @@ struct LibraryPage<Content: View, Bar: View>: View {
             }
         }
     }
+}
+
+private struct LibraryMarksKey: EnvironmentKey { static let defaultValue = LibraryMarksLook.cover }
+extension EnvironmentValues {
+    var libraryMarks: LibraryMarksLook { get { self[LibraryMarksKey.self] } set { self[LibraryMarksKey.self] = newValue } }
 }
 
 /// List or covers, and how many go across, one tap away on a list's own page.

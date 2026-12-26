@@ -51,33 +51,17 @@ final class DeviceSyncSchedulerTests: XCTestCase {
     }
 
     @MainActor
-    func testRapidLocalChangesUploadAfterOneDebounce() async {
-        let edited = expectation(description: "debounced edit check")
-        var calls = 0
-        let scheduler = DeviceSyncScheduler(interval: .seconds(3600), editDelay: .milliseconds(20)) {
-            calls += 1; if calls == 2 { edited.fulfill() }
-        }
-        defer { scheduler.stop() }
-        scheduler.activate(); await scheduler.waitForCurrentSync()
-        XCTAssertEqual(calls, 1)
-        for _ in 0..<20 { scheduler.localChange() }
-        await fulfillment(of: [edited], timeout: 2)
-        await scheduler.waitForCurrentSync()
-        XCTAssertEqual(calls, 2)
-    }
-
-    @MainActor
     func testPeriodicChecksPauseInTheBackgroundAndResumeImmediately() async {
         let periodic = expectation(description: "automatic periodic checks")
         var calls = 0
-        let scheduler = DeviceSyncScheduler(interval: .milliseconds(20), editDelay: .milliseconds(10)) {
+        let scheduler = DeviceSyncScheduler(interval: .milliseconds(20)) {
             calls += 1; if calls == 3 { periodic.fulfill() }
         }
         defer { scheduler.stop() }
         scheduler.activate(); await fulfillment(of: [periodic], timeout: 2)
         scheduler.deactivate(); await scheduler.waitForCurrentSync()
         let pausedCount = calls
-        scheduler.requestNow(); scheduler.localChange()
+        scheduler.requestNow();
         await scheduler.waitForCurrentSync()
         XCTAssertEqual(calls, pausedCount)
         scheduler.activate(); await scheduler.waitForCurrentSync()
@@ -95,7 +79,7 @@ final class DeviceSyncSchedulerTests: XCTestCase {
         }
         scheduler.activate(); await fulfillment(of: [began], timeout: 2)
         scheduler.stop(); await scheduler.waitForCurrentSync()
-        scheduler.activate(); scheduler.requestNow(); scheduler.localChange()
+        scheduler.activate(); scheduler.requestNow();
         await scheduler.waitForCurrentSync()
         XCTAssertEqual(calls, 1); XCTAssertEqual(completedWrites, 0)
     }

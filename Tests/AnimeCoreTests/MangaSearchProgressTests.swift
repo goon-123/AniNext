@@ -46,7 +46,6 @@ final class MangaSearchProgressTests: XCTestCase {
             XCTAssertNotEqual(MangaProgressPolicy.consentKey(for: original), MangaProgressPolicy.consentKey(for: different))
         }
         XCTAssertFalse(DeviceSyncPreferences.keys.contains(MangaProgressPolicy.consentKey(for: original)))
-        XCTAssertTrue(DeviceSyncPreferences.keys.contains(MangaSearchPreferences.storageKey))
     }
     func testSourceMatchingNeverChoosesAnotherAccountsLink() {
         let one = link(), two = link(account: "account-two", date: 200)
@@ -54,30 +53,10 @@ final class MangaSearchProgressTests: XCTestCase {
         XCTAssertNil(MangaProgressPolicy.link(for: title().id, accountID: nil, links: [one, two]))
         XCTAssertNil(MangaProgressPolicy.link(for: title(source: "other").id, accountID: "account-one", links: [one, two]))
     }
-    func testSearchSelectionHasAnExplicitBoundAndRoundTripsInSavedOrder() {
-        let selected = MangaSearchPreferences(sourceIDs: ["", "a", "a", "b", "c", "d", "e", "f"])
-        XCTAssertEqual(selected.sourceIDs, ["a", "b", "c", "d", "e"])
-        XCTAssertEqual(MangaSearchPreferences(saved: selected.saved), selected)
-        XCTAssertTrue(MangaSearchPreferences(saved: "{bad").sourceIDs.isEmpty)
-        XCTAssertTrue(MangaSearchPreferences(saved: nil).sourceIDs.isEmpty)
+    func testEachSearchKnowsWhatItNeeds() {
         XCTAssertTrue(StorySearchScope.sources.needsInstalledSources)
         XCTAssertFalse(StorySearchScope.sources.needsAnime || StorySearchScope.sources.needsReading)
         XCTAssertFalse(StorySearchScope.anime.needsInstalledSources || StorySearchScope.novels.needsInstalledSources)
-    }
-    func testSearchSelectionExcludesDisabledMissingAndHiddenAdultSources() throws {
-        func installed(_ name: String, adult: Bool = false, enabled: Bool = true) throws -> InstalledMangaExtension {
-            let package = "eu.kanade.tachiyomi.extension.en." + name
-            let source: [String: Any] = ["index": 0, "id": name, "name": name, "language": "en", "homeURL": "https://owned.example", "supportsLatest": true]
-            let descriptor: [String: Any] = ["name": name, "packageName": package, "apiVersion": "1.6", "versionCode": 1, "versionName": "1.6.0", "apkURL": "https://owned.example/source.apk", "contentWarning": adult ? 2 : 0, "sha256": String(repeating: "a", count: 64), "sources": [source]]
-            let inspection: [String: Any] = ["packageName": package, "versionName": "1.6.0", "sources": [source]]
-            return try .init(descriptor: JSONDecoder().decode(MangaExtensionDescriptor.self, from: JSONSerialization.data(withJSONObject: descriptor)),
-                inspection: JSONDecoder().decode(MangaExtensionInspection.self, from: JSONSerialization.data(withJSONObject: inspection)), enabled: enabled)
-        }
-        let safe = try installed("safe"), adult = try installed("adult", adult: true), disabled = try installed("disabled", enabled: false)
-        func reference(_ value: InstalledMangaExtension) -> MangaSourceReference { .init(installation: value, source: value.sources[0]) }
-        let prefs = MangaSearchPreferences(sourceIDs: [reference(disabled).id, reference(adult).id, "removed", reference(safe).id])
-        XCTAssertEqual(prefs.sources(in: [safe, adult, disabled], allowMature: false).map(\.id), [reference(safe).id])
-        XCTAssertEqual(prefs.sources(in: [safe, adult, disabled], allowMature: true).map(\.id), [reference(adult).id, reference(safe).id])
     }
     func testLinkingIsEnoughForAutomaticUpdatesUnlessSwitchedOff() {
         let one = link(), otherAccount = link(account: "account-two")

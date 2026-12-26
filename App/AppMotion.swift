@@ -10,22 +10,6 @@ enum AppMotion {
     }
 }
 
-/// Stable-size placeholders and real content use the same light arrival motion.
-struct ContentArrival: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    var delay = 0.0
-    @State private var appeared = false
-    func body(content: Content) -> some View {
-        content.opacity(appeared ? 1 : 0)
-            .task {
-                guard !appeared else { return }
-                await Task.yield()
-                guard !Task.isCancelled else { return }
-                withAnimation(AppMotion.content(reduceMotion).delay(reduceMotion ? 0 : min(delay, 0.12))) { appeared = true }
-            }
-    }
-}
-
 struct HomeRowPlaceholder: View {
     @Environment(\.panelFill) private var fill
     var height: CGFloat = 132

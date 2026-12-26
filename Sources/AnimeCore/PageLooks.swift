@@ -89,3 +89,14 @@ public struct SeasonTile: Hashable, Identifiable, Sendable {
             .sorted { (AnimeSeason.allCases.firstIndex(of: $0.selection.season) ?? 0) < (AnimeSeason.allCases.firstIndex(of: $1.selection.season) ?? 0) }
     }
 }
+
+/// Where My Library says that a show is airing and dubbed.
+public enum LibraryMarksLook: String, CaseIterable, Sendable {
+    /// A green dot and DUB on the cover.
+    case cover
+    /// Words under the title, with nothing on the picture.
+    case words
+    public static let storageKey = "library.marks.look.v1"
+    public init(saved: String?) { self = saved.flatMap(Self.init(rawValue:)) ?? .cover }
+    public var title: String { self == .cover ? "On the cover" : "Under the title" }
+}

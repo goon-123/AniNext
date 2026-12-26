@@ -76,17 +76,6 @@ final class WatchFirstPresentationTests: XCTestCase {
         let movie = try XCTUnwrap(entry(media: ["format": "MOVIE", "episodes": 1]).media)
         XCTAssertEqual(PlaybackEpisodeSelection.initial(anime: movie, entry: nil, resumeEpisode: nil, requestedEpisode: 5), 1)
     }
-    func testEpisodeListIsBoundedPaginatedAndDoesNotInventUnknownTotals() throws {
-        let anime = try XCTUnwrap(entry(media: ["episodes": 100]).media)
-        XCTAssertEqual(AnimeEpisodeCatalog.episodes(anime: anime, visibleLimit: 24), Array(1...24))
-        XCTAssertEqual(AnimeEpisodeCatalog.episodes(anime: anime, visibleLimit: 120), Array(1...100))
-        XCTAssertTrue(AnimeEpisodeCatalog.episodes(anime: anime, visibleLimit: 0).isEmpty)
-        XCTAssertTrue(AnimeEpisodeCatalog.episodes(anime: Anime(id: 10, title: "Unknown"), visibleLimit: 24).isEmpty)
-        let movie = try XCTUnwrap(entry(media: ["format": "MOVIE"]).media)
-        XCTAssertEqual(AnimeEpisodeCatalog.episodes(anime: movie, visibleLimit: 24), [1])
-        let huge = try XCTUnwrap(entry(media: ["episodes": Int.max]).media)
-        XCTAssertEqual(AnimeEpisodeCatalog.episodes(anime: huge, visibleLimit: Int.max).count, 100_000)
-    }
     func testAiringGroupsKeepUnknownAndUpcomingOutOfReadyAndCaughtUp() {
         XCTAssertEqual(AiringWatchlistGroup(state: .behind), .ready)
         XCTAssertEqual(AiringWatchlistGroup(state: .caughtUp), .caughtUp)

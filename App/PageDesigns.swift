@@ -9,6 +9,11 @@ struct PageDesignsSettingsView: View {
     @AppStorage(HomePictureLook.storageKey) private var picture = ""
     var body: some View {
         Form {
+            Section {
+                LibraryMarksPicker().accessibilityIdentifier("settings-library-marks")
+            } header: { Text("My Library") } footer: {
+                Text("A green dot and DUB on each cover, or words under the title with nothing on the picture. Also in My Library's own options.")
+            }
             SourcePageLookSection()
             Section {
                 Picker("Tiles", selection: Binding(get: { SeasonTilesLook(saved: seasons) }, set: { seasons = $0.rawValue })) {
@@ -25,6 +30,16 @@ struct PageDesignsSettingsView: View {
                 Text("On iPhone. Anime always fills the screen. Also in Home's … menu.")
             }
         }.navigationTitle(SettingsPage.pageDesigns.title).navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Where My Library says that a show is airing and dubbed.
+struct LibraryMarksPicker: View {
+    @AppStorage(LibraryMarksLook.storageKey) private var saved = ""
+    var body: some View {
+        Picker("Airing and Dub", selection: Binding(get: { LibraryMarksLook(saved: saved) }, set: { saved = $0.rawValue })) {
+            ForEach(LibraryMarksLook.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
     }
 }
 

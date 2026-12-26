@@ -101,7 +101,7 @@ public struct SettingsItem: Identifiable, Hashable, Sendable {
 public enum SettingsIndex {
     public static let items: [SettingsItem] = [
         // Appearance & layout
-        .init("Series title placement", "Titles below covers or on them, in every grid", "card cards cover covers grid overlay classic poster name text position below under on top library explore stacks feeds", .appearance, .cardTitles),
+        .init("Series title placement", "Titles below covers or on them, in Explore, sources, search and feeds", "card cards cover covers grid overlay classic poster name text position below under on top library explore stacks feeds", .appearance, .cardTitles),
         .init("Theme", "Light, dark or matching your device", "appearance dark mode light mode system night colour color scheme", .appearance, .theme),
         .init("Accent color", "The color of buttons and highlights", "colour tint theme custom highlight", .appearance, .theme),
         .init("Background & cards", "The app's background style", "canvas black oled amoled surface theme color colour", .appearance, .theme),
@@ -110,6 +110,7 @@ public enum SettingsIndex {
         .init("iPhone or iPad view", "Use either device's pages on this one", "switch phone tablet layout design style mode", .tabletLayout),
         .init("Manga & Novels page", "The iPhone's or the iPad's", "iphone ipad style design switch explore manga novels page picture formats", .tabletLayout),
         .init("My Library layout", "Shelves or a wall of covers", "iphone ipad style design switch phone tablet", .tabletLayout),
+        .init("Airing and Dub in My Library", "On the cover, or as words under the title", "style design switch green dot dub airing badge marks rating library cover", .pageDesigns),
         .init("Source page", "Source header, clean, new and popular, or the earlier page", "style design switch manga source browse toolbar search layout", .pageDesigns),
         .init("Season tiles", "Winter, spring, summer and fall on Explore", "style design switch seasons anime kinds colors covers explore tiles", .pageDesigns),
         .init("Manga on Home's picture", "A sharp cover, a cover beside the text, or full screen", "style design switch blurry spotlight cover novel home picture", .pageDesigns),

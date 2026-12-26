@@ -10,10 +10,10 @@ enum DisplayScope: String {
 /// Each tab has independent preferences; narrow windows only constrain rendering.
 struct PosterPreferences: DynamicProperty {
     @AppStorage var listWidth: Double
-    @AppStorage var gridWidth: Double
+    /// Explore's rows of covers.
     @AppStorage var shelfWidth: Double
-    @AppStorage var columns: Int
     @AppStorage("library.shared.grid.minimum.v1") var libraryGridMinimum = 140.0
+    /// Explore's picture on top.
     @AppStorage var featuredHeight: Double
     @AppStorage("explore.poster.fillScreen") var fillFeaturedScreen = true
     @AppStorage("explore.poster.balanced") var balancedFeatured = false
@@ -35,30 +35,19 @@ struct PosterPreferences: DynamicProperty {
             defaults.set(true, forKey: migrationKey)
         }
         _listWidth = AppStorage(wrappedValue: listDefault, listKey)
-        _gridWidth = AppStorage(wrappedValue: pad ? 360 : 280, "\(scope.rawValue).poster.grid")
-        _shelfWidth = AppStorage(wrappedValue: pad ? 150 : 110, "\(scope.rawValue).poster.shelf")
-        _featuredHeight = AppStorage(wrappedValue: pad ? 700 : 620, "\(scope.rawValue).poster.featured")
-        // Preserve the previously saved library density.
-        _columns = AppStorage(wrappedValue: pad ? 4 : 2, scope == .library ? "library.columns" : "discovery.columns")
+        _shelfWidth = AppStorage(wrappedValue: pad ? 150 : 110, "explore.poster.shelf")
+        _featuredHeight = AppStorage(wrappedValue: pad ? 700 : 620, "explore.poster.featured")
     }
 
-    var preferredColumns: Int { min(8, max(1, columns)) }
-    var gridPosterWidth: CGFloat { CGFloat(min(480, max(120, gridWidth))) }
     func listPosterWidth(in width: CGFloat) -> CGFloat {
         CGFloat(PosterLayout.listWidth(preferred: listWidth, availableWidth: Double(width)))
-    }
-    func fittingColumns(in width: CGFloat, accessible: Bool = false, split: Bool = false) -> Int {
-        PosterLayout.columns(requested: preferredColumns, availableWidth: Double(width), minimumWidth: accessible || split ? 160 : 80)
     }
     func reset() {
         let pad = !PhoneDesign.isOn
         listWidth = PosterLayout.defaultListWidth(isTablet: pad)
-        gridWidth = pad ? 360 : 280; shelfWidth = pad ? 150 : 110
-        columns = pad ? 4 : 2
         libraryGridMinimum = 140
         SeriesGridDensity.resetAll(SeriesCollection.allCases.filter { $0.isLibrary == (scope == .library) })
-        featuredHeight = pad ? 700 : 620
-        if scope == .explore { fillFeaturedScreen = true; balancedFeatured = false }
+        if scope == .explore { shelfWidth = pad ? 150 : 110; featuredHeight = pad ? 700 : 620; fillFeaturedScreen = true; balancedFeatured = false }
     }
 }
 
@@ -87,7 +76,8 @@ struct DisplayOptionsView: View {
                 } footer: {
                     Text("Each page remembers its own choice, separately for phone-width and iPad-width windows. You can also pinch a grid, or use the grid button beside Grid and List. Narrow windows never shrink covers below a readable size.")
                 }
-                CardTitlesSection()
+                // My Library's covers have their own words; every other grid follows this.
+                if preferences.scope == .explore { CardTitlesSection() }
                 Section("Grid view") {
                     sizeControl("Grid cover size", value: preferences.$libraryGridMinimum, range: 100...260, key: "grid-size")
                     Text("Used by pages set to Automatic, here and in My Library. Larger sizes fit fewer titles per row.")
@@ -129,8 +119,8 @@ struct DisplayOptionsView: View {
 }
 
 /// Where grids put titles, chosen by tapping the sample card that looks right.
-/// One choice for every grid, so it's in Appearance & layout as well as each
-/// tab's Display options.
+/// One choice for every grid outside My Library, so it's in Appearance & layout as
+/// well as Explore's Display options.
 struct CardTitlesSection: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var titles = SeriesTitleStyle()
@@ -144,7 +134,7 @@ struct CardTitlesSection: View {
             .accessibilityElement(children: .contain).accessibilityIdentifier("card-title-placement")
             .settingsAnchor(.cardTitles)
         } header: { Text("Series title placement") } footer: {
-            Text("Changes every grid right away: My Library, Explore, sources, search, discovery feeds and stacks.")
+            Text("Changes every grid right away: Explore, sources, search, discovery feeds and stacks. My Library's covers have their own options.")
         }
     }
     private func choice(_ placement: SeriesTitlePlacement) -> some View {

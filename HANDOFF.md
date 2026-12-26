@@ -6,8 +6,13 @@ IPA link, CI and phone checks: see BUILD_STATUS.md.
   `CoverWallTile.leadingCorner` draws the dot, `dubMark` the DUB, in every look. First-row
   tiles on iPad (`place.isTop`) say both in the line under the title.
 - `LibraryPage` takes its `collection`, for `LibraryViewMenu` in `onePage`'s toolbar.
-- Four designs for airing, Dub and rating are waiting for a pick; the rating still shows as
-  before.
+- `LibraryMarksLook` (`library.marks.look.v1`, per device) picks marks on the cover or words.
+  `LibraryPage` hands it down as `\.libraryMarks`; `CoverWallTile` and `LibraryAnimeRow` read
+  it. With words, every cover in a grid keeps room for the line, so rows stand level.
+- `LibraryAnimeRow` shows the rating in its text; `AnimePoster(showsRating: false)`.
+- Removed: unused views and Core types, and settings nothing read. The stored values are in
+  `DeviceSyncPreferences.retiredKeys`, deleted at launch; old backups that hold them restore
+  without them. Shelf and featured sizes are Explore's alone now (`explore.poster.*`).
 
 ---
 

@@ -115,7 +115,27 @@ final class LibraryPresentationUITests: XCTestCase {
         view.tap(); app.tapMenuItem("List")
         let list = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in dubbed.exists && dubbed.label.contains("Watched 8/26") }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [list], timeout: 20), .completed, dubbed.label)
+        // The rating stands in the text here, and off the cover.
+        let rating = app.descendants(matching: .any).matching(identifier: "library-rating-1").firstMatch
+        XCTAssertTrue(rating.exists, app.debugDescription)
+        XCTAssertGreaterThan(rating.frame.minX, app.descendants(matching: .any).matching(identifier: "library-poster-art-1").firstMatch.frame.maxX)
         capture("View-List")
+    }
+
+    /// The other design: "Airing" and "Dub" are words, and pictures stay clean.
+    @MainActor func testAiringAndDubCanBeWordsInstead() {
+        let app = launch(extra: ["-library.marks.look.v1", "words"])
+        let dubbed = app.buttons["library-entry-1"].firstMatch, airing = app.buttons["library-entry-990101"].firstMatch
+        if !XCUIApplication.isPhone { app.chooseLibraryLayout("Grid") }
+        app.revealInContent(dubbed)
+        XCTAssertTrue(dubbed.label.contains("Dub"), dubbed.label); XCTAssertFalse(dubbed.label.contains("DUB"), dubbed.label)
+        XCTAssertTrue(airing.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(airing.label.contains("Airing"), airing.label)
+        capture("Words-Covers")
+        app.chooseLibraryLayout("List")
+        app.revealInContent(airing)
+        XCTAssertTrue(app.staticTexts["library-airing-990101"].exists, app.debugDescription)
+        capture("Words-List")
     }
 
     @MainActor private func launch(extra: [String] = []) -> XCUIApplication {

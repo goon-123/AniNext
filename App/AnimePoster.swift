@@ -19,12 +19,14 @@ struct AnimePoster: View {
     var cornerRadius: CGFloat = 14
     var artworkIdentifierPrefix: String? = nil
     var badgeStyle: AnimePosterBadgeStyle = .compact
+    /// Off where the rating stands in the text instead.
+    var showsRating = true
 
     var body: some View {
         AnimeRowArtwork(anime: anime, identifierPrefix: artworkIdentifierPrefix ?? identifierPrefix)
             .overlay {
                 if badgeStyle != .none {
-                    AnimePosterBadges(anime: anime, dub: dub, identifierPrefix: identifierPrefix, style: badgeStyle)
+                    AnimePosterBadges(anime: anime, dub: dub, identifierPrefix: identifierPrefix, style: badgeStyle, showsRating: showsRating)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: cornerRadius))
@@ -40,6 +42,7 @@ struct AnimePosterBadges: View {
     var dub: LibraryDubProgress? = nil
     var identifierPrefix = "explore"
     var style: AnimePosterBadgeStyle = .compact
+    var showsRating = true
     @Environment(\.seriesTitleOverlaid) private var titleOverlaid
 
     private var hasDub: Bool { (dubs.progress(for: anime) ?? dub)?.hasAvailableDub == true }
@@ -65,7 +68,7 @@ struct AnimePosterBadges: View {
                                 .accessibilityHint("Open series details for dubbed episode counts and schedules")
                                 .accessibilityIdentifier("\(identifierPrefix)-dub-\(anime.id)")
                         }
-                        if let score = anime.averageScore {
+                        if showsRating, let score = anime.averageScore {
                             HStack(spacing: metrics.spacing) {
                                 Image(systemName: "star.fill").foregroundStyle(Color.yellow)
                                 Text("\(Double(score) / 10, specifier: "%.1f")").foregroundStyle(Color.white)

@@ -2,17 +2,6 @@ import SwiftUI
 import UIKit
 import AnimeCore
 
-struct SeriesLayoutButton: View {
-    let page: SeriesDetailPage
-    @State private var arranging = false
-    var body: some View {
-        Button("Arrange sections", systemImage: "slider.horizontal.3") { arranging = true }
-            .labelStyle(.iconOnly).frame(minWidth: 44, minHeight: 44)
-            .accessibilityIdentifier("series-arrange-" + page.rawValue)
-            .sheet(isPresented: $arranging) { AppNavigationStack { SeriesLayoutEditor(page: page) } }
-    }
-}
-
 struct SeriesLayoutEditor: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage private var saved: String

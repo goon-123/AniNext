@@ -30,6 +30,7 @@ struct LibraryControls: View {
                     order
                     if section == .saved { SavedFilterControl() }
                     LibraryCoverControl(collection: section.collection)
+                    if [.all, .anime].contains(section) { LibraryMarksControl() }
                     ControlsGroup(title: "Layout") {
                         MangaBakaFlowLayout(spacing: 8) {
                             ControlsChip(title: "Wall of covers (iPad)", selected: true) {}.accessibilityIdentifier("library-look-wall")
@@ -382,6 +383,21 @@ private struct LibraryCoverControl: View {
                 }.frame(minHeight: 44)
             }
         }
+    }
+}
+
+/// Where covers and lists say that a show is airing and dubbed.
+private struct LibraryMarksControl: View {
+    @AppStorage(LibraryMarksLook.storageKey) private var saved = ""
+    var body: some View {
+        ControlsGroup(title: "Airing and Dub") {
+            HStack(spacing: 8) {
+                ForEach(LibraryMarksLook.allCases, id: \.self) { look in
+                    ControlsChip(title: look.title, selected: LibraryMarksLook(saved: saved) == look) { saved = look.rawValue }
+                        .accessibilityIdentifier("library-marks-" + look.rawValue)
+                }
+            }
+        }.sensoryFeedback(.selection, trigger: saved)
     }
 }
 

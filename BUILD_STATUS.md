@@ -4,21 +4,31 @@ Everything in builds 227 to 256, plus the changes below. Not on main until it's
 approved.
 
 IPA: building
-UI tests: a new test covers the marks and the view button; it hasn't run yet.
+UI tests: new tests cover the marks, the words design and the view button; not finished yet.
 
-- **Airing and Dub on iPhone shelves**: My Library's covers show the green dot for shows
-  that are still airing and DUB, without opening the list first.
-- **Airing on iPad**: the wall of covers shows the same green dot. On the first row, under
-  the round buttons, the dot stands in the line under the title.
+- **Airing and Dub on covers**: My Library shows a green dot for shows still airing and a
+  small DUB, on iPhone shelves and on iPad's wall too. On iPad's first row, under the round
+  buttons, both stand in the line under the title.
+- **Or as words**: "Airing and Dub", "Under the title" leaves the picture clean and writes
+  "Airing · Dub" with the title instead. In My Library's options (on iPhone and iPad)
+  and in Settings, Page designs.
+- **Rating**: in My Library's lists the rating moved from the cover into the text.
 - **View button on iPhone**: a list behind "See all" has a button beside the options that
   switches between a list and covers, and sets how many go across.
+- **Series title placement** left My Library's Display options, where it changed nothing.
+  It's still in Explore's and in Settings.
+- **Clean-up**: code nothing used and values old builds had saved are gone.
 
 ### Checklist
 
 1. iPhone, My Library, Anime and All: shows still airing have a green dot, dubbed ones DUB.
-2. iPhone, See all: the view button switches to covers, 2, 3 or 4 across, and back to a
+2. My Library options, "Airing and Dub", "Under the title": covers are clean and the words
+   stand under the title, in shelves, covers and lists. The same on iPad. Then back.
+3. iPhone, See all: the view button switches to covers, 2, 3 or 4 across, and back to a
    list. The choice is still there after leaving the page. The same in Reading and Local.
-3. iPad, My Library: airing shows have the green dot, also the large first cover.
+4. My Library as a list: the rating is in the text, not on the cover.
+5. iPad, My Library: airing shows have the green dot, also the large first cover.
+6. My Library's covers, sizes and other options are as you left them.
 
 ---
 
@@ -27,7 +37,8 @@ UI tests: a new test covers the marks and the view button; it hasn't run yet.
 Everything in builds 227 to 255, plus the changes below. Not on main until it's
 approved.
 
-IPA: building
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51982640710/artifacts/17926911260
+(expires 2027-01-25)
 UI tests: a new test records what AniNext is busy with while each page scrolls; it hasn't
 run yet.
 

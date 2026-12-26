@@ -57,6 +57,7 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
     private let cover: Cover
     private let corner: Corner
     @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
+    @Environment(\.libraryMarks) private var marks
     init(text: CoverTileText, place: CoverWallPlace, details: CoverDetails, @ViewBuilder cover: () -> Cover, @ViewBuilder corner: () -> Corner) {
         self.text = text; self.place = place; self.details = details; self.cover = cover(); self.corner = corner()
     }
@@ -108,31 +109,46 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
                 .overlay(alignment: .topTrailing) {
                     VStack(alignment: .trailing, spacing: 4) {
                         corner
-                        dubMark
                         // A shelf leaves the format out.
-                        if place.look == .grid { ForEach(badges, id: \.self) { CoverWallBadge(title: $0, tileWidth: place.width) } }
+                        if place.look == .grid, marks == .cover { ForEach(badges, id: \.self) { CoverWallBadge(title: $0, tileWidth: place.width) } }
                         if text.linked { LinkedMark(diameter: 18) }
                     }.padding(6)
                 }
                 .overlay(alignment: .topLeading) { leadingCorner.padding(6) }
+                .overlay(alignment: .bottomTrailing) { dubMark.padding(6) }
             if details.shows(.progress) { thinBar.padding(.top, 7) }
-            if details.shows(.title) || details.shows(.status) || !(text.note ?? "").isEmpty {
+            if details.shows(.title) || details.shows(.status) || !(text.note ?? "").isEmpty || keepsMarksLine {
                 ZStack(alignment: .topLeading) {
                     // As tall as two lines of title, so a row of covers stands level.
-                    lines(title: "A\nA", line: Text("A"), note: text.note == nil ? nil : "A").hidden()
-                    lines(title: text.title, line: plainLine, note: text.note)
+                    lines(title: "A\nA", line: Text("A"), marks: keepsMarksLine ? Text("A") : nil, note: text.note == nil ? nil : "A").hidden()
+                    lines(title: text.title, line: plainLine, marks: keepsMarksLine ? marksLine : nil, note: text.note)
                 }.padding(.top, 6)
             }
         }
         .frame(width: place.width, alignment: .leading).contentShape(Rectangle())
         .accessibilityElement(children: .combine).accessibilityValue(text.status?.title ?? "")
     }
-    private func lines(title: String, line: Text?, note: String?) -> some View {
+    private func lines(title: String, line: Text?, marks: Text?, note: String?) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             if details.shows(.title) { Text(title).font(.system(size: 14 * scale, weight: .semibold)).foregroundStyle(.primary).lineLimit(2).multilineTextAlignment(.leading) }
             if let line { line.font(.system(size: 13 * scale)).lineLimit(1).minimumScaleFactor(0.85) }
+            if let marks { marks.font(.system(size: 13 * scale)).lineLimit(1).minimumScaleFactor(0.8) }
             if let note, !note.isEmpty { Text(note).font(.system(size: 12.5 * scale)).foregroundStyle(.secondary).lineLimit(1) }
         }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+    /// Every cover beside each other keeps room for it, so they stand level.
+    private var keepsMarksLine: Bool {
+        marks == .words && ([.libraryAll, .libraryAnime].contains(details.collection) || details.shows(.score) || details.shows(.kind))
+    }
+    /// "Airing · Dub", with the score where covers show one.
+    private var marksLine: Text? {
+        var parts: [Text] = []
+        if text.airing { parts.append(LibraryMarkWords.airing(size: 8 * scale)) }
+        if text.dub { parts.append(LibraryMarkWords.dub) }
+        // A shelf leaves the format out here too.
+        if place.look == .grid { parts += badges.map { Text($0).foregroundStyle(Color.secondary) } }
+        if let score { parts.append(LibraryMarkWords.score(score)) }
+        return LibraryMarkWords.joined(parts)
     }
     private func ink(_ tone: CoverCaption.Tone) -> Color {
         switch tone { case .plain: return .secondary; case .behind: return Spotlight.time; case .caughtUp: return Spotlight.finished }
@@ -177,17 +193,19 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
             let words = place.isLead ? (kind == nil ? caption.long : caption.afterKind) : caption.text
             parts.append(Text(words).foregroundStyle(color(caption.tone)))
         }
-        if place.isTop {
-            if text.dub { parts.append(Text("Dub").foregroundStyle(.mint)) }
-            parts += badges.map { Text($0).foregroundStyle(.white.opacity(0.86)) }
-            if let score { parts.append(Text(Image(systemName: "star.fill")).foregroundStyle(CoverWallColor.behind) + Text(" " + score).foregroundStyle(.white.opacity(0.86))) }
-            if text.linked { parts.append(Text(Image(systemName: "link")).foregroundStyle(LinkStyle.tint)) }
+        if marks == .words, text.airing {
+            parts.append(Text(Image(systemName: "circle.fill")).font(.system(size: lineSize * 0.6)).foregroundStyle(.green) + Text(" Airing").foregroundStyle(CoverWallColor.done))
         }
+        let says = place.isTop || marks == .words
+        if says, text.dub { parts.append(Text("Dub").foregroundStyle(.mint)) }
+        if says { parts += badges.map { Text($0).foregroundStyle(.white.opacity(0.86)) } }
+        if says, let score { parts.append(Text(Image(systemName: "star.fill")).foregroundStyle(CoverWallColor.behind) + Text(" " + score).foregroundStyle(.white.opacity(0.86))) }
+        if place.isTop, text.linked { parts.append(Text(Image(systemName: "link")).foregroundStyle(LinkStyle.tint)) }
         if let kind {
             let name = Text(kind).foregroundStyle(caption.map { color($0.tone) } ?? .white)
             parts.insert(name, at: 0)
         }
-        let airing: Text? = place.isTop && text.airing ? Text(Image(systemName: "circle.fill")).font(.system(size: lineSize * 0.7)).foregroundStyle(.green).accessibilityLabel(Text("Airing")) : nil
+        let airing: Text? = marks == .cover && place.isTop && text.airing ? Text(Image(systemName: "circle.fill")).font(.system(size: lineSize * 0.7)).foregroundStyle(.green).accessibilityLabel(Text("Airing")) : nil
         let status = details.shows(.status) ? text.status.map { Text(Image(systemName: $0.symbol)).foregroundStyle($0.color) } : nil
         let mark: Text? = airing.map { dot in status.map { dot + Text(" ") + $0 } ?? dot } ?? status
         guard var line = parts.first else { return mark }
@@ -209,7 +227,7 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
     }
     /// The green dot, and the score where covers show one.
     @ViewBuilder private var leadingCorner: some View {
-        if text.airing || score != nil {
+        if marks == .cover, text.airing || score != nil {
             VStack(alignment: .leading, spacing: 4) {
                 if text.airing {
                     Circle().fill(.green).frame(width: 9, height: 9).padding(5).background(.black.opacity(0.65), in: Circle())
@@ -219,13 +237,13 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
             }
         }
     }
-    @ViewBuilder private var dubMark: some View { if text.dub { CoverWallBadge(title: "DUB", tint: .mint, tileWidth: place.width).accessibilityLabel("Dub") } }
+    @ViewBuilder private var dubMark: some View { if marks == .cover, text.dub { CoverWallBadge(title: "DUB", tint: .mint, tileWidth: place.width).accessibilityLabel("Dub") } }
     @ViewBuilder private var trailingCorner: some View {
         if !place.isTop {
             VStack(alignment: .trailing, spacing: 4) {
                 corner
                 dubMark
-                ForEach(badges, id: \.self) { CoverWallBadge(title: $0, tileWidth: place.width) }
+                if marks == .cover { ForEach(badges, id: \.self) { CoverWallBadge(title: $0, tileWidth: place.width) } }
                 if text.linked { LinkedMark(diameter: 18) }
             }
         } else { corner }
@@ -240,6 +258,21 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
 extension CoverWallTile where Corner == EmptyView {
     init(text: CoverTileText, place: CoverWallPlace, details: CoverDetails, @ViewBuilder cover: () -> Cover) {
         self.init(text: text, place: place, details: details, cover: cover, corner: { EmptyView() })
+    }
+}
+
+/// "Airing", "Dub" and a rating as words on a page, in its light or dark colors.
+enum LibraryMarkWords {
+    static let mint = Theme.adaptive(light: UIColor(red: 0.0, green: 0.44, blue: 0.40, alpha: 1), dark: .systemMint)
+    static func airing(size: CGFloat) -> Text {
+        Text(Image(systemName: "circle.fill")).font(.system(size: size)).foregroundStyle(StatusPalette.green) + Text(" Airing").foregroundStyle(StatusPalette.green)
+    }
+    static var dub: Text { Text("Dub").foregroundStyle(mint) }
+    static func score(_ value: String) -> Text { Text(Image(systemName: "star.fill")).foregroundStyle(StatusPalette.yellow) + Text(" " + value).foregroundStyle(Color.secondary) }
+    static func joined(_ parts: [Text]) -> Text? {
+        guard var line = parts.first else { return nil }
+        for part in parts.dropFirst() { line = line + Text(" · ").foregroundStyle(Color.secondary) + part }
+        return line
     }
 }
 

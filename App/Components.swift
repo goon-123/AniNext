@@ -104,21 +104,6 @@ struct MenuChoice: View {
     }
 }
 
-struct AnimeShelf: View {
-    let title: String
-    let anime: [Anime]
-    var body: some View {
-        if !anime.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(title).font(.title3.bold()).padding(.horizontal)
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 14) { ForEach(anime) { AnimeCard(anime: $0) } }.padding(.horizontal)
-                }
-            }
-        }
-    }
-}
-
 struct NoticeView: View {
     @Environment(\.panelFill) private var fill
     let message: String
@@ -128,31 +113,5 @@ struct NoticeView: View {
             Label(message, systemImage: "exclamationmark.circle").font(.subheadline).fixedSize(horizontal: false, vertical: true)
             if let action { Button("Try again", action: action).buttonStyle(.bordered) }
         }.padding().frame(maxWidth: .infinity, alignment: .leading).background(fill ?? Theme.surface, in: RoundedRectangle(cornerRadius: 16))
-    }
-}
-
-struct ReleaseRow: View {
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    let event: ReleaseEvent
-    var posterWidth: CGFloat? = nil
-    var body: some View {
-      VStack(alignment: .leading, spacing: 0) {
-        AnimeLink(id: event.anime.id) {
-            HStack(spacing: 12) {
-                AnimeCover(anime: event.anime, width: posterWidth ?? (sizeClass == .regular ? 76 : 48), badgeStyle: .none)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text(event.anime.displayTitle).font(sizeClass == .regular ? .headline : .subheadline.weight(.semibold)).foregroundStyle(.primary)
-                    Label("\(event.kind.rawValue.uppercased()) · Episode \(event.episode)", systemImage: event.kind == .dub ? "mic" : "tv").font(.caption)
-                    if let date = event.date {
-                        Text(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()).font(.caption).foregroundStyle(.secondary)
-                    } else { Text(event.note ?? "Date not confirmed").font(.caption).foregroundStyle(.secondary) }
-                    if event.certainty == .unverified { Text("Unverified date from source").font(.caption).foregroundStyle(.orange) }
-                    if event.certainty == .delayed { Text(event.note ?? "Delayed").font(.caption).foregroundStyle(.orange) }
-                }
-                Spacer(minLength: 0)
-            }.padding(.vertical, 5)
-        }.buttonStyle(.plain).accessibilityIdentifier("release-entry-\(event.anime.id)-\(event.kind.rawValue)-\(event.episode)")
-        AnimeGenres(anime: event.anime)
-      }
     }
 }

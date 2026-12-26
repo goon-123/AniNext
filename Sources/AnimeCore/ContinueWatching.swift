@@ -28,13 +28,3 @@ public struct ContinueWatchingItem: Identifiable, Sendable {
         }
     }
 }
-
-/// Only list episodes actually included in the metadata. Unknown totals are not
-/// expanded into an invented season; the playback sheet still accepts a number.
-public enum AnimeEpisodeCatalog {
-    public static func episodes(anime: Anime, visibleLimit: Int) -> [Int] {
-        let total = anime.format == "MOVIE" ? 1 : (anime.episodes ?? 0)
-        guard total > 0, visibleLimit > 0 else { return [] }
-        return Array(1...min(100_000, total, visibleLimit))
-    }
-}

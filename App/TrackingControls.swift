@@ -1,62 +1,6 @@
 import SwiftUI
 import AnimeCore
 
-struct ProgressControl: View {
-    @EnvironmentObject private var store: AppStore
-    let anime: Anime
-    @State private var error: String?
-    @State private var editing = false
-    private var entry: LibraryEntry? { store.entry(for: anime.id) }
-    private var busy: Bool { store.savingMedia.contains(anime.id) || store.loadingLibrary || store.savedAt == nil }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                Button {
-                    let status = entry?.status == .completed ? LibraryStatus.watching : (entry?.status ?? .watching)
-                    perform { try await store.save(anime: anime, progress: max(0, (entry?.progressValue ?? 0) - 1), status: status) }
-                } label: { Image(systemName: "minus").frame(minWidth: 44, minHeight: 44) }
-                    .disabled(busy || (entry?.progressValue ?? 0) == 0).accessibilityLabel("Decrease watched episodes")
-                Spacer(minLength: 0)
-                Button { editing = true } label: {
-                    VStack(spacing: 4) {
-                        Text("\(entry?.progressValue ?? 0) / \(anime.episodes.map(String.init) ?? "?")").font(.title3.bold().monospacedDigit())
-                        Text("Set episode").font(.caption2)
-                    }.frame(minHeight: 44)
-                }.buttonStyle(.plain).disabled(busy).accessibilityIdentifier("tracking-set-episode")
-                Spacer(minLength: 0)
-                Button { perform { try await store.markNextWatched(anime: anime) } } label: {
-                    Label("+1", systemImage: "checkmark").font(.headline).frame(minWidth: 44, minHeight: 44)
-                }.disabled(busy || atEnd).accessibilityLabel("Increase watched episodes").accessibilityIdentifier("tracking-next")
-            }.buttonStyle(.bordered)
-            HStack {
-                Menu {
-                    ForEach(LibraryStatus.allCases) { status in
-                        Button(status.label) { perform { try await store.save(anime: anime, progress: entry?.progressValue ?? 0, status: status) } }
-                    }
-                    if entry != nil { Button("Start rewatch from episode 1", systemImage: "arrow.counterclockwise") {
-                        perform { try await store.save(anime: anime, progress: 0, status: .rewatching) }
-                    } }
-                } label: {
-                    Label(entry.map { $0.status?.label ?? "In library" } ?? "Add to AniList",
-                          systemImage: entry.map { TrackingStatusTone($0.status).symbol() } ?? "checklist")
-                        .foregroundStyle(entry.map { TrackingStatusTone($0.status).color } ?? Theme.accent)
-                        .frame(minHeight: 44)
-                }.disabled(busy)
-                Spacer()
-                Button("Edit", systemImage: "pencil") { editing = true }.disabled(busy).accessibilityIdentifier("tracking-edit")
-            }
-            if let score = entry?.score, score > 0 { Text("Your rating: \(score / 10, specifier: "%.1f") / 10").font(.caption).foregroundStyle(.secondary) }
-            if store.savingMedia.contains(anime.id) { ProgressView("Saving to AniList…").font(.caption) }
-            TrackingFeedback(anime: anime)
-            if let error { Text(error).font(.caption).foregroundStyle(.red) }
-        }.sheet(isPresented: $editing) { TrackingEditorView(anime: anime, entry: entry) }
-    }
-    private var atEnd: Bool { anime.episodes.map { $0 > 0 && (entry?.progressValue ?? 0) >= $0 } ?? false }
-    private func perform(_ action: @escaping @MainActor () async throws -> Void) {
-        error = nil
-        Task { do { try await action() } catch { self.error = error.localizedDescription } }
-    }
-}
 struct TrackingFeedback: View {
     @EnvironmentObject private var store: AppStore
     let anime: Anime

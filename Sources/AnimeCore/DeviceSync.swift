@@ -7,35 +7,39 @@ public enum DeviceSyncPreferences {
         "appearance.scheme.v1", "appearance.theme.v1", "home.sections.v1", "home.ipadArtworkSize.v1", "home.columns.v1", "home.headerArtwork.v1", "home.reading.showsSource.v1", "home.community.filter.v1", "navigation.tabs.v1",
         TabletLayout.preferenceKey, "explore.layout.anime.v1", "explore.layout.reading.v1",
         "explore.layout.phoneAnime.v1", "explore.layout.phoneReading.v1",
-        "library.savedViews.v1", "discovery.feeds.v1", "chapters.preferences.v1", "episodes.newestFirst.v1", "library.layout", "library.sort", "library.reversed", "library.columns",
+        "library.savedViews.v1", "discovery.feeds.v1", "chapters.preferences.v1", "episodes.newestFirst.v1", "library.layout", "library.sort", "library.reversed",
         "library.anime.defaultStatus", "library.reading.defaultStatus", "library.combined.defaultStatus",
         "library.shared.grid.minimum.v1", "library.airingProgressSource", "library.mediaSection",
         "mangabaka.library.layout", "mangabaka.library.sort", "mangabaka.library.ascending",
-        "mangabaka.browseLayout", "mangabaka.contentFilter.v1", "combined.library.sort", "combined.library.ascending", "manga.search.sources.v1", "manga.search.pinnedOnly.v1",
-        "discovery.layout", "discovery.columns", "discovery.dub.preferences.v1", "app.mediaSection",
+        "mangabaka.browseLayout", "mangabaka.contentFilter.v1", "combined.library.sort", "combined.library.ascending", "manga.search.pinnedOnly.v1",
+        "discovery.layout", "discovery.dub.preferences.v1", "app.mediaSection",
         "content.includeAdult", "tracking.automaticallyComplete", "episodes.defaultFilter.v1",
         "series.appearance.style.v1", "series.more-info.layout.v1", "series.layout.anime.v1",
         "series.layout.manga.v1", "series.layout.reader.v1", "series.artwork.anilist-logo-fallback.v1",
         "series.artwork.anilist-banner-fallback.v1", "series.artwork.anilist-poster-fallback.v1",
-        "community.destination.v1", "community.episodeOffsets.v1", "manga.showMatureSources", "manga.chaptersNewestFirst",
+        "community.destination.v1", "community.episodeOffsets.v1", "manga.chaptersNewestFirst",
         "schedule.releaseType", "schedule.libraryOnly", "schedule.weekly.mode", "schedule.weekly.layout", "schedule.airing.layout",
         "playback.enabled", "playback.autoMarkEpisodes", "playback.completionThreshold", "playback.player",
         "playback.audioFilter", "playback.torrentSort", "torbox.files.sort",
         "news.readingHistory", "news.reader.v1", "news.preferences.v1", "news.compact", "news.unreadOnly", "news.popularPeriod",
         "accounts.selectedProvider", "explore.poster.fillScreen", "explore.poster.balanced",
-        "explore.poster.list", "explore.poster.grid", "explore.poster.shelf", "explore.poster.featured",
-        "library.poster.list", "library.poster.grid", "library.poster.shelf", "library.poster.featured",
+        "explore.poster.list", "explore.poster.shelf", "explore.poster.featured",
+        "library.poster.list",
         "mangabaka.stacks.saved.v1"
     ]).union(SeriesCollection.syncedKeys).union(CoverDetails.syncedKeys)
-        .union(["manga.animatedImages", "manga.sources.grouping", "manga.sources.language", "metadata.source",
+        .union(["manga.animatedImages", "manga.sources.grouping", "manga.sources.language",
                 "savedSeries.categoryPreference", "savedSeries.order", "savedSeries.reversed"])
+
+    /// Saved by earlier builds and read by nothing now. Removed when the app opens.
+    public static let retiredKeys = ["library.columns", "discovery.columns", "explore.poster.grid", "library.poster.grid", "library.poster.shelf",
+                                     "library.poster.featured", "manga.showMatureSources", "manga.search.sources.v1", "metadata.source", "schedule.page"]
 
     /// Choices each device makes for itself. Sync leaves them alone, because an
     /// iPhone and an iPad would undo each other. A backup keeps them, and gives
     /// them back only to the same kind of device.
     public static let deviceKeys: Set<String> = [
         DeviceView.storageKey, LibraryLook.storageKey, ReadingPageLook.storageKey, SourcePageLook.storageKey,
-        SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey,
+        SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey, LibraryMarksLook.storageKey,
         "navigation.sidebarFolded.v1", "phone.animeBrowse.layout.v1"
     ]
 }
@@ -446,7 +450,9 @@ public struct DeviceSyncBackup: Codable, Sendable {
         guard result.version == 1 else { throw DeviceSyncError.newerVersion }
         let usable = result.values.filter { DeviceSyncPayload.usable(key: $0.key, value: $0.value) }
         guard !usable.isEmpty || result.values.isEmpty else { throw DeviceSyncError.newerVersion }
-        result.skipped = result.values.count - usable.count
+        // A setting that no longer exists isn't worth a mention.
+        let retired = Set(DeviceSyncPreferences.retiredKeys.map { "preference." + $0 })
+        result.skipped = result.values.count - usable.count - result.values.keys.filter(retired.contains).count
         result.values = usable
         result.deviceValues = result.deviceValues?.filter { DeviceSyncPreferences.deviceKeys.contains($0.key) }
         _ = try DeviceSyncPayload(values: result.values)
