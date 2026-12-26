@@ -95,7 +95,14 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
         .frame(width: place.width, height: place.height)
         // Marks on the first row stand below the page's buttons.
         .overlay(alignment: place.isTop ? .trailing : .topTrailing) { trailingCorner.padding(inset * 0.8) }
-        .overlay(alignment: .topLeading) { if !place.isTop { leadingCorner.padding(inset * 0.8) } }
+        .overlay(alignment: .topLeading) {
+            if !place.isTop {
+                leadingCorner.padding(inset * 0.8)
+            } else if marks == .cover, text.airing {
+                // The dot is inside the line of text here, which reads out only its words.
+                Color.clear.frame(width: 1, height: 1).accessibilityElement().accessibilityLabel("Airing")
+            }
+        }
         .clipped().contentShape(Rectangle())
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .combine).accessibilityValue(text.status?.title ?? "")
@@ -205,7 +212,7 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
             let name = Text(kind).foregroundStyle(caption.map { color($0.tone) } ?? .white)
             parts.insert(name, at: 0)
         }
-        let airing: Text? = marks == .cover && place.isTop && text.airing ? Text(Image(systemName: "circle.fill")).font(.system(size: lineSize * 0.7)).foregroundStyle(.green).accessibilityLabel(Text("Airing")) : nil
+        let airing: Text? = marks == .cover && place.isTop && text.airing ? Text(Image(systemName: "circle.fill")).font(.system(size: lineSize * 0.7)).foregroundStyle(.green) : nil
         let status = details.shows(.status) ? text.status.map { Text(Image(systemName: $0.symbol)).foregroundStyle($0.color) } : nil
         let mark: Text? = airing.map { dot in status.map { dot + Text(" ") + $0 } ?? dot } ?? status
         guard var line = parts.first else { return mark }

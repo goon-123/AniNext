@@ -18,6 +18,7 @@ UI tests: new tests drag a row, turn it off and on, and open the lists' own page
   and Search everything (Anime); Genres and Animation studios (iPad); Add widgets (Home's
   "…"); Filters, and Website, Settings and Pin where the source's header shows them
   (source page). "Browse seasons" is still in Settings, Explore settings.
+- **VoiceOver on iPad** says "Airing" for covers on the first row, as for the others.
 - **Manga on the picture** moved from Home's "…" menu into Edit Home (iPhone).
 
 ### Checklist
@@ -44,7 +45,8 @@ approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51986211238/artifacts/17929010051
 (expires 2027-01-25)
-UI tests: the marks, the words design and the view button passed once on an iPhone simulator.
+UI tests: the marks and the view button passed once on an iPhone simulator. On iPad the spoken
+"Airing" was missing from the first row (fixed in 258). The words design has not been run yet.
 
 - **Airing and Dub on covers**: My Library shows a green dot for shows still airing and a
   small DUB, on iPhone shelves and on iPad's wall too. On iPad's first row, under the round

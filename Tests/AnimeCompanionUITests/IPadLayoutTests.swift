@@ -75,6 +75,8 @@ final class IPadLayoutTests: XCTestCase {
 
     @MainActor
     func testExploreShelfListAndGridSizesRotateAndRemainIndependent() throws {
+        // It works through three pages twice; a slow Mac needs more than ten minutes.
+        executionTimeAllowance = 1200
         continueAfterFailure = false
         let app = XCUIApplication(); app.launchArguments = ["--ui-library-preview"]
         XCUIDevice.shared.orientation = .portrait; app.launch()

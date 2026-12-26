@@ -53,6 +53,8 @@ final class ScrollProfileUITests: XCTestCase {
         XCTAssertTrue(app.librarySection.waitForExistence(timeout: 30), app.debugDescription)
         profile(app, "Library-All")
         app.openLibrarySection("Anime"); profile(app, "Library-Anime")
+        // The page behind "See all" is the iPhone's.
+        guard XCUIApplication.isPhone else { return }
         app.openLibraryList("library-status-all"); profile(app, "Library-Anime-Everything")
     }
     @MainActor func testLibraryWall() {
