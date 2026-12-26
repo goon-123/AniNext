@@ -6,9 +6,9 @@ import AnimeCore
 
 /// Something the controls were asked for that happens on the page, once they closed.
 enum LibraryRequest: Equatable {
-    case sync, displayOptions, torBox, settings, connectReading, history, sources, searchSources, manageSources
+    case sync, torBox, settings, connectReading, history, sources
     /// Local answers these itself.
-    case select, categories, checkList, migrate, importLibrary
+    case categories, checkList, migrate, importLibrary
 }
 
 /// The open controls, the search, and the list each part shows.
@@ -17,10 +17,6 @@ enum LibraryRequest: Equatable {
     @Published var request: LibraryRequest?
     /// Handed to `request` when the controls have closed.
     var pending: LibraryRequest?
-    /// The part chosen in the controls where switching has to wait for them to close.
-    var nextSection: LibrarySection?
-    /// Shelves or the wall of covers, chosen in the controls, which belong to one of them.
-    var nextLook: LibraryLook?
     @Published var query = ""
     @Published var searching = false
     @Published var anime = LibraryStatus(rawValue: LibraryScope.anime.openingStatus())
@@ -46,13 +42,6 @@ enum LibraryRequest: Equatable {
     func endSearch() {
         if !query.isEmpty { query = "" }
         if searching { searching = false }
-    }
-    /// What the library is laid out as. Choosing closes the controls and shows it.
-    var shelves: Binding<Bool> {
-        Binding { PhoneDesign.libraryShelves } set: { shelves in
-            guard shelves != PhoneDesign.libraryShelves else { return }
-            self.nextLook = shelves ? .shelves : .wall; self.controls = false
-        }
     }
     func ask(_ request: LibraryRequest) { pending = request; controls = false }
 }
@@ -196,7 +185,7 @@ struct LibraryPage<Content: View, Bar: View>: View {
                         .frame(minWidth: 44, minHeight: 44).padding(.horizontal, 6).accessibilityIdentifier("saved-series-select")
                 }
                 Button { page.controls = true } label: { SpotlightHeaderIcon(symbol: "slider.horizontal.3") }
-                    .buttonStyle(.plain).accessibilityLabel("Library controls").accessibilityIdentifier("library-controls")
+                    .buttonStyle(.plain).accessibilityLabel("Library options").accessibilityIdentifier("library-controls")
             }
         }
     }
@@ -256,7 +245,7 @@ private struct LibraryCoverHeader: View {
                 }.buttonStyle(.plain).accessibilityIdentifier("saved-series-select")
             }
             Button(action: controls) { SpotlightRound(symbol: "slider.horizontal.3", size: 44, onArtwork: true) }
-                .buttonStyle(.plain).accessibilityLabel("Library controls").accessibilityIdentifier("library-controls")
+                .buttonStyle(.plain).accessibilityLabel("Library options").accessibilityIdentifier("library-controls")
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.horizontal, 16).frame(minHeight: Spotlight.header)

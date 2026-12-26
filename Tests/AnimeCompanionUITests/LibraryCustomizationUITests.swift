@@ -73,8 +73,6 @@ final class LibraryCustomizationUITests: XCTestCase {
     }
     /// Scrolling the controls with a finger that lands on a button only scrolls.
     @MainActor func testScrollingTheControlsNeverPressesAButton() throws {
-        // iPhone's options are a system list, which tells a scroll from a tap by itself.
-        guard !XCUIApplication.isPhone else { throw XCTSkip("Only iPad has the panel of buttons") }
         let app = launch()
         app.appTab("My Library").tap()
         app.openLibrarySection("Anime")

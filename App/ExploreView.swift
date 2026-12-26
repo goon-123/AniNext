@@ -82,7 +82,7 @@ struct ExploreView: View {
         .showActionSheets()
         .modifier(ExploreWidgetSupport(surface: .animePage, refreshID: widgetRefreshID))
         .navigationTitle("Explore").navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $showDisplay) { DisplayOptionsView(scope: .explore) }
+        .sheet(isPresented: $showDisplay) { DisplayOptionsView() }
         .sheet(isPresented: $showDubFilters) { DubFiltersView() }
         .task(id: "\(season.label)-\(store.includeAdult)") { await load() }
         .task { await dubs.load(using: store.dubs) }

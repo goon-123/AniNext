@@ -1,3 +1,17 @@
+## One set of options for My Library, larger marks on covers (0.62.104, build 259)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `LibraryControls` is the only options sheet; `PhoneLibraryOptions` is gone. It hangs on
+  `LibrarySections`, outside the page that `libraryStyle` rebuilds, so changing `LibraryLook`
+  no longer waits for it to close (`nextLook` and `nextSection` are gone).
+- `DisplayOptionsView` is Explore's only. `library-list-size` is the slider in the options.
+- `CoverWallPlace.markHeight` sizes every mark on a cover. `SeriesBadge` takes a `height` in
+  place of `compact`.
+- UI tests: both devices use the same helpers and identifiers for the options.
+
+---
+
 ## One sheet for Explore, rows you can drag (0.62.103, build 258)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

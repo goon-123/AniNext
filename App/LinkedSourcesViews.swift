@@ -11,17 +11,18 @@ struct SeriesBadge: View {
     let sources: Int
     var tracking: MangaBakaTrackingState = .local
     var syncFailed = false
-    var compact = false
-    private var glyph: CGFloat { compact ? 8.5 : 10.5 }
+    /// Everything in it follows this. Covers give theirs: `CoverWallPlace.markHeight`.
+    var height: CGFloat = 24
+    private var glyph: CGFloat { height * 0.46 }
     var body: some View {
         if sources > 1 || tracking != .local || syncFailed {
-            HStack(spacing: compact ? 3 : 4) {
+            HStack(spacing: height * 0.17) {
                 if sources > 1 {
                     Image(systemName: "square.stack.fill").font(.system(size: glyph, weight: .bold))
-                    Text("\(sources)").font(.system(size: compact ? 10 : 12, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text("\(sources)").font(.system(size: height * 0.52, weight: .bold, design: .rounded)).monospacedDigit()
                 }
                 if sources > 1 && tracking != .local {
-                    Capsule().fill(Color.white.opacity(0.3)).frame(width: 1, height: compact ? 9 : 11)
+                    Capsule().fill(Color.white.opacity(0.3)).frame(width: 1, height: height * 0.46)
                 }
                 trackingGlyph
                 if syncFailed {
@@ -30,7 +31,7 @@ struct SeriesBadge: View {
                 }
             }
             .foregroundStyle(.white)
-            .padding(.horizontal, compact ? 6 : 8).frame(minWidth: compact ? 18 : 24, minHeight: compact ? 18 : 24)
+            .padding(.horizontal, height * 0.32).frame(minWidth: height, minHeight: height)
             .background(.ultraThinMaterial, in: Capsule())
             .background(Color.black.opacity(0.4), in: Capsule())
             .overlay(Capsule().strokeBorder(Color.white.opacity(0.16), lineWidth: 0.5))
@@ -768,7 +769,7 @@ struct LinkSeriesPicker: View {
                     }
                 }
                 Spacer(minLength: 4)
-                if entry.hasSeveralSources { SeriesBadge(sources: entry.sources.count, compact: true) }
+                if entry.hasSeveralSources { SeriesBadge(sources: entry.sources.count, height: 20) }
             }.contentShape(Rectangle())
         }
         .buttonStyle(.plain).disabled(!fits || working)

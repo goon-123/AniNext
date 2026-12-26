@@ -11,7 +11,7 @@ struct ExploreOptionsSettingsView: View {
             Section("Anime") {
                 PageLink("Browse seasons") { ExploreSeasonPickerView() }
                 NavigationLink("Dub & library filters") { DubFiltersView() }
-                NavigationLink("Poster display") { DisplayOptionsView(scope: .explore) }
+                NavigationLink("Poster display") { DisplayOptionsView() }
             }
         }.navigationTitle("Explore settings").navigationBarTitleDisplayMode(.inline)
     }

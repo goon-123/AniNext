@@ -14,20 +14,15 @@ final class IPadLayoutTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait; app.launch()
         selectTab("My Library", in: app)
         XCTAssertTrue(app.buttons["library-entry-1"].waitForExistence(timeout: 40))
-        openDisplay("library", in: app)
-        reveal(app.buttons["library-display-reset"], in: app)
-        app.buttons["library-display-reset"].tap(); app.buttons["Done"].tap()
         app.chooseLibraryLayout("List")
         let initialHeight = app.buttons["library-entry-1"].frame.height
 
-        openDisplay("library", in: app)
-        let listSize = app.sliders["library-list-size"]
-        XCTAssertTrue(listSize.isHittable)
+        let listSize = app.revealLibraryControl("library-list-size")
         setSlider(listSize, position: 1, bounds: 60...240, accepting: 210...240)
         let savedList = listSize.value as? String
         XCTAssertFalse(app.sliders["library-coming-size"].exists)
-        capture("Library-Display-Options")
-        app.buttons["Done"].tap()
+        capture("Library-Options-List")
+        app.closeLibraryControls()
         if app.scrollViews["library-scroll"].frame.width >= 660 {
             XCTAssertGreaterThan(app.buttons["library-entry-1"].frame.height, initialHeight + 50,
                                  "Increasing list poster width must visibly grow an unconstrained row")
@@ -65,11 +60,9 @@ final class IPadLayoutTests: XCTestCase {
         XCTAssertTrue(app.buttons["library-entry-1"].waitForExistence(timeout: 40))
         app.assertLibraryLayout("Grid")
         app.assertLibraryColumns(3)
-        openDisplay("library", in: app)
-        XCTAssertEqual(app.sliders["library-list-size"].value as? String, savedList)
-        XCTAssertFalse(app.sliders["library-coming-size"].exists)
-        app.buttons["Done"].tap()
         app.chooseLibraryLayout("List")
+        XCTAssertEqual(app.revealLibraryControl("library-list-size").value as? String, savedList)
+        app.closeLibraryControls()
         XCUIDevice.shared.orientation = .portrait
     }
 
@@ -82,18 +75,18 @@ final class IPadLayoutTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait; app.launch()
         selectTab("My Library", in: app)
         XCTAssertTrue(app.buttons["library-entry-1"].waitForExistence(timeout: 40))
-        openDisplay("library", in: app)
-        let originalLibrarySize = app.sliders["library-list-size"].value as? String
-        app.buttons["Done"].tap(); selectTab("Explore", in: app)
+        app.chooseLibraryLayout("List")
+        let originalLibrarySize = app.revealLibraryControl("library-list-size").value as? String
+        app.closeLibraryControls(); selectTab("Explore", in: app)
         waitForLoading("Finding your season…", in: app)
         let shelf = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "explore-shelf-entry-")).firstMatch
         XCTAssertTrue(shelf.waitForExistence(timeout: 35))
-        openDisplay("explore", in: app)
+        openDisplay(in: app)
         reveal(app.buttons["explore-display-reset"], in: app)
         app.buttons["explore-display-reset"].tap(); app.buttons["Done"].tap()
         reveal(shelf, in: app)
         let originalShelfWidth = shelf.frame.width
-        openDisplay("explore", in: app)
+        openDisplay(in: app)
         let shelfSize = app.sliders["explore-shelf-size"]
         reveal(shelfSize, in: app)
         setSlider(shelfSize, position: 1, bounds: 100...360, accepting: 320...360)
@@ -117,7 +110,7 @@ final class IPadLayoutTests: XCTestCase {
         let entry = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "discovery-entry-")).firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: 35))
         let initialListHeight = entry.frame.height
-        openDisplay("explore", in: app)
+        openDisplay(in: app)
         setSlider(app.sliders["explore-list-size"], position: 1, bounds: 60...240, accepting: 220...240)
         capture("Explore-List-Size-Control")
         app.buttons["Done"].tap()
@@ -161,13 +154,12 @@ final class IPadLayoutTests: XCTestCase {
         }
         app.chooseColumns(3)
         app.terminate(); app.launch()
-        openDisplay("explore", in: app)
+        openDisplay(in: app)
         reveal(app.sliders["explore-shelf-size"], in: app)
         XCTAssertEqual(app.sliders["explore-shelf-size"].value as? String, savedShelf)
         app.buttons["Done"].tap(); selectTab("My Library", in: app)
-        openDisplay("library", in: app)
-        XCTAssertEqual(app.sliders["library-list-size"].value as? String, originalLibrarySize)
-        app.buttons["Done"].tap()
+        XCTAssertEqual(app.revealLibraryControl("library-list-size").value as? String, originalLibrarySize)
+        app.closeLibraryControls()
         selectTab("Explore", in: app)
         app.revealInContent(app.buttons["explore-category-topTen"]); app.buttons["explore-category-topTen"].tap()
         XCTAssertTrue(app.textFields["discovery-search"].waitForExistence(timeout: 15))
@@ -228,12 +220,8 @@ final class IPadLayoutTests: XCTestCase {
         }
     }
     @MainActor
-    private func openDisplay(_ scope: String, in app: XCUIApplication) {
-        if scope == "explore" { app.openExploreControl("explore-display-options") }
-        else {
-            // My Library keeps Display options with its other controls.
-            app.revealLibraryControl("library-display-options").tap()
-        }
+    private func openDisplay(in app: XCUIApplication) {
+        app.openExploreControl("explore-display-options")
         XCTAssertTrue(app.navigationBars["Display options"].waitForExistence(timeout: 10))
     }
     @MainActor

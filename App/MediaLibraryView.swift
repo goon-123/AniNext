@@ -32,11 +32,10 @@ struct LibrarySections: View {
     @AppStorage(LibraryScope.combined.defaultStatusKey) private var combinedDefault = LibraryScope.combined.initialStatus
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.stackNavigator) private var navigator
-    @Environment(\.libraryStyle) private var style
     @State private var settings = false
     @State private var sheet: Sheet?
     private enum Sheet: String, Identifiable {
-        case display, torBox, sources, connect
+        case torBox, connect
         var id: String { rawValue }
     }
     private var section: LibrarySection { fixed ?? LibrarySection(rawValue: mode) ?? .all }
@@ -53,14 +52,11 @@ struct LibrarySections: View {
         .background(Theme.background.ignoresSafeArea())
         .appSettingsSheet(isPresented: $settings)
         .sheet(isPresented: $page.controls, onDismiss: controlsClosed) {
-            if style != .wall { PhoneLibraryOptions(page: page, section: section, regular: sizeClass == .regular) }
-            else { LibraryControls(page: page, section: section, regular: sizeClass == .regular, switchesLater: rebuildsPane) }
+            LibraryControls(page: page, section: section, regular: sizeClass == .regular)
         }
         .sheet(item: $sheet) { sheet in
             switch sheet {
-            case .display: DisplayOptionsView(scope: .library)
             case .torBox: TorBoxFilesView()
-            case .sources: MangaExtensionSheet()
             case .connect:
                 AppNavigationStack { MangaBakaAccountView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { self.sheet = nil } } } }
             }
@@ -81,14 +77,7 @@ struct LibrarySections: View {
         .onChange(of: readingDefault) { _, _ in if fixed == nil { page.reading = LibraryScope.reading.openingStatus() } }
         .onChange(of: combinedDefault) { _, _ in if fixed == nil { page.combined = CombinedLibraryStatus(rawValue: LibraryScope.combined.openingStatus()) ?? .active } }
     }
-    /// Beside a detail pane only Anime keeps two columns, so changing parts builds this page anew.
-    private var rebuildsPane: Bool { PhoneDesign.wide && navigation.tabletLayout == .sideBySide }
     private func controlsClosed() {
-        if let look = page.nextLook {
-            page.nextLook = nil; page.endSearch()
-            UserDefaults.standard.set(look.rawValue, forKey: LibraryLook.storageKey)
-        }
-        if let next = page.nextSection { page.nextSection = nil; mode = next.rawValue }
         if let pending = page.pending { page.pending = nil; page.request = pending }
         if let opens = page.opens {
             page.opens = nil
@@ -98,15 +87,12 @@ struct LibrarySections: View {
     /// What isn't about one part's own list is answered here.
     private func answer(_ request: LibraryRequest) {
         switch request {
-        case .displayOptions: sheet = .display
         case .torBox: sheet = .torBox
-        case .manageSources: if PhoneDesign.isOn { navigator?.open { PhoneManageSources() } } else { sheet = .sources }
         case .connectReading: sheet = .connect
         case .settings: settings = true
         case .history: navigator?.open(MangaReadingDestination.history)
         case .sources: navigator?.open(MangaReadingDestination.sources)
-        case .searchSources: navigator?.open(MangaSearchRoute(titles: []))
-        case .sync, .select, .categories, .checkList, .migrate, .importLibrary: return
+        case .sync, .categories, .checkList, .migrate, .importLibrary: return
         }
         page.request = nil
     }

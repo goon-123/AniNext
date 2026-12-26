@@ -218,7 +218,6 @@ struct SavedSeriesLibraryView: View {
     /// What the library controls ask of Local.
     private func answer(_ request: LibraryRequest) {
         switch request {
-        case .select: if filter == .duplicates { filter = .all }; withAnimation(AppMotion.content(reduceMotion)) { selecting = true }
         case .categories: sheet = .editingCategories
         case .checkList: sheet = .checkingList
         case .migrate: sheet = .migrating([], searching: false)

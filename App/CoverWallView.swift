@@ -48,6 +48,9 @@ struct CoverWallPlace: Equatable {
     /// On iPhone the words stand under the cover: on a shelf, or in a list's own grid.
     enum Look { case overlay, shelf, grid }
     var look = Look.overlay
+    /// How tall the marks in the corners are: readable on a small cover, and in
+    /// step with the title on a large one.
+    var markHeight: CGFloat { min(34, max(22, (width * 0.15).rounded())) }
 }
 
 struct CoverWallTile<Cover: View, Corner: View>: View {
@@ -118,7 +121,7 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
                         corner
                         // A shelf leaves the format out.
                         if place.look == .grid, marks == .cover { ForEach(badges, id: \.self) { CoverWallBadge(title: $0, tileWidth: place.width) } }
-                        if text.linked { LinkedMark(diameter: 18) }
+                        if text.linked { LinkedMark(diameter: place.markHeight) }
                     }.padding(6)
                 }
                 .overlay(alignment: .topLeading) { leadingCorner.padding(6) }
@@ -237,7 +240,7 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
         if marks == .cover, text.airing || score != nil {
             VStack(alignment: .leading, spacing: 4) {
                 if text.airing {
-                    Circle().fill(.green).frame(width: 9, height: 9).padding(5).background(.black.opacity(0.65), in: Circle())
+                    Circle().fill(.green).frame(width: place.markHeight * 0.42, height: place.markHeight * 0.42).padding(place.markHeight * 0.2).background(.black.opacity(0.65), in: Circle())
                         .accessibilityElement().accessibilityLabel("Airing")
                 }
                 if let score { CoverWallBadge(title: score, symbol: "star.fill", tileWidth: place.width) }
@@ -251,7 +254,7 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
                 corner
                 dubMark
                 if marks == .cover { ForEach(badges, id: \.self) { CoverWallBadge(title: $0, tileWidth: place.width) } }
-                if text.linked { LinkedMark(diameter: 18) }
+                if text.linked { LinkedMark(diameter: place.markHeight) }
             }
         } else { corner }
     }
@@ -299,7 +302,7 @@ struct CoverWallBadge: View {
         HStack(spacing: 3) {
             if let symbol { Image(systemName: symbol).imageScale(.small).foregroundStyle(CoverWallColor.behind) }
             Text(title)
-        }.font(.system(size: min(14, max(9.5, 8 + tileWidth * 0.026)), weight: .semibold)).foregroundStyle(tint).lineLimit(1)
+        }.font(.system(size: min(16, max(11, 8.5 + tileWidth * 0.032)), weight: .semibold)).foregroundStyle(tint).lineLimit(1)
             .padding(.horizontal, tileWidth < 110 ? 5 : 7).padding(.vertical, tileWidth < 110 ? 2 : 3)
             .background(.black.opacity(0.68), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
     }

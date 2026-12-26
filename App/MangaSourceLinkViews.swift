@@ -20,7 +20,7 @@ struct MangaBakaSourceLinkSection: View {
                     MangaCover(title: source, width: 54).frame(width: 54, height: 80)
                         .clipShape(RoundedRectangle(cornerRadius: 10))
                         .overlay(alignment: .bottomTrailing) {
-                            LinkedMark(diameter: 22, tracking: account.tracking(memberIDs: reading.linkedSources(of: link.title.id).map(\.id) + [link.title.id],
+                            LinkedMark(diameter: 24, tracking: account.tracking(memberIDs: reading.linkedSources(of: link.title.id).map(\.id) + [link.title.id],
                                                                                 byTitle: links.linksByTitle)).offset(x: 7, y: 7)
                         }
                         .padding(.trailing, 4).padding(.bottom, 4)

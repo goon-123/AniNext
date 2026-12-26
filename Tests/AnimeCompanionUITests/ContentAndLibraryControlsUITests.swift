@@ -93,11 +93,8 @@ final class ContentAndLibraryControlsUITests: XCTestCase {
     @MainActor func testCustomOpeningStatusPersistsAndDoesNotChangeOtherLibraries() {
         let app = launch(); showReading(app)
         app.revealLibraryControl("library-default-reading").tap()
-        if XCUIApplication.isPhone { app.tapMenuItem("Completed") }
-        else {
-            let completed = app.buttons["library-default-choice-reading-completed"].firstMatch
-            XCTAssertTrue(completed.waitForExistence(timeout: 10), app.debugDescription); completed.tap()
-        }
+        let completed = app.buttons["library-default-choice-reading-completed"].firstMatch
+        XCTAssertTrue(completed.waitForExistence(timeout: 10), app.debugDescription); completed.tap()
         app.closeLibraryControls()
         app.assertFirstLibraryList("mangabaka-library-status-completed")
         XCTAssertTrue(title("Finished Letters", app).waitForExistence(timeout: 10))

@@ -217,7 +217,7 @@ struct SeriesMatchCard: View {
                     .overlay { MangaCover(title: record.title, width: coverWidth) }
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(alignment: .topTrailing) {
-                        SeriesBadge(sources: entry.sources.count, tracking: account.trackingState(link(entry).map { [$0] } ?? []), compact: true)
+                        SeriesBadge(sources: entry.sources.count, tracking: account.trackingState(link(entry).map { [$0] } ?? []), height: 20)
                             .padding(6)
                     }
                     .frame(maxWidth: coverWidth)

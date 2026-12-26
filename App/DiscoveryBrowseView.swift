@@ -133,7 +133,7 @@ struct DiscoveryBrowseView: View {
                 if isSearch { ToolbarItem(placement: .principal) { PhoneSearchPlaceMenu(title: titleOverride ?? "") { navigator?.open(ExploreSearchRoute(scope: $0, text: filters.search)) } } }
                 ToolbarItem(placement: .topBarTrailing) { PhoneAnimeSearchOptions(grid: layoutChoice.isGrid) { showDisplay = true } }
             }
-            .sheet(isPresented: $showDisplay) { DisplayOptionsView(scope: .explore) }
+            .sheet(isPresented: $showDisplay) { DisplayOptionsView() }
             .sheet(isPresented: $showFilters) {
                 PhoneAnimeFilters(filters: $filters, opening: opening, found: visibleResults.count, more: hasMore,
                                   loading: loading || loadedFilters != queryFilters || (visibleResults.isEmpty && (scanning || loadingMore)))

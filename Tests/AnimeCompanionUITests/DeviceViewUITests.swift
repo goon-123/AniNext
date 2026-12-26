@@ -21,20 +21,18 @@ final class DeviceViewUITests: XCTestCase {
         let phone = XCUIApplication.isPhone
         app.appTab("My Library").tap()
         XCTAssertEqual(element(app, "library-shelves").waitForExistence(timeout: 15), phone)
-        app.buttons["library-controls"].tap()
-        XCTAssertTrue(app.buttons["library-controls-done"].waitForExistence(timeout: 10), app.debugDescription)
-        if phone {
-            let look = app.buttons["library-look"]
-            XCTAssertTrue(look.waitForExistence(timeout: 10), app.debugDescription); look.tap()
-            app.tapMenuItem("Wall of covers (iPad)")
-        } else {
-            let look = app.buttons["library-look-shelves"]
-            app.revealInContent(look); look.tap()
-        }
+        app.openLibraryControls(); settle(); capture("Library-Options")
+        // First on the sheet, which stays open while the page changes behind it.
+        let own = app.buttons[phone ? "library-look-shelves" : "library-look-wall"], other = app.buttons[phone ? "library-look-wall" : "library-look-shelves"]
+        XCTAssertTrue(own.isSelected, app.debugDescription); other.tap()
+        let picked = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: other)
+        XCTAssertEqual(XCTWaiter.wait(for: [picked], timeout: 15), .completed, app.debugDescription)
+        settle(); capture("Library-Options-Other-Layout")
+        app.closeLibraryControls()
         let shelves = element(app, "library-shelves")
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == %@", NSNumber(value: !phone)), object: shelves)
         XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 15), .completed, app.debugDescription)
-        capture("Library-Look")
+        settle(); capture("Library-Look")
         // Explore still belongs to this device.
         app.appTab("Explore").tap(); openManga(app)
         XCTAssertEqual(app.staticTexts["What will you read?"].waitForExistence(timeout: 10), phone)

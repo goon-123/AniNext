@@ -1,3 +1,37 @@
+## One set of options for My Library, larger marks on covers (0.62.104, build 259)
+
+Everything in builds 227 to 258, plus the changes below. Not on main until it's
+approved.
+
+IPA: building
+UI tests: updated for the new options; not run yet.
+
+- **Library options** look and work the same for both layouts, in the style of Explore
+  options: iPad's version, with its first choice now the layout.
+- **iPhone or iPad layout** is two pictures at the top. The page behind changes at once and
+  the options stay open.
+- **Left the options, because it's elsewhere**: the row of parts (the page switches them),
+  Select series and, on iPad's layout, Edit categories (buttons on the page), Search and
+  Manage sources (on Installed sources), and Display options (covers per row and the list's
+  cover width are in the options themselves). TorBox files is with Anime. "Account and
+  settings" is now "Settings".
+- **Marks on covers** (reading status, linked, several sources, airing, DUB and rating) are
+  larger and grow with the cover, on iPhone and iPad.
+
+### Checklist
+
+1. iPhone, My Library, sliders button: "Layout" is first. Tap iPad, then iPhone: the page
+   changes behind the options each time.
+2. Covers per row, "Show as a list", Order, "On each cover" and "Airing and Dub" still change
+   the page. In the iPhone layout, covers per row is for the pages behind See all.
+3. Local: Show, Edit categories (iPhone layout), Check MangaBaka list, Move to another
+   source and Import open.
+4. Marks in the corners of Local's covers are easy to read, 2, 3 and 4 across.
+5. iPad: the same options in both layouts; the marks are neither too small nor too large.
+6. Everything you had set is as you left it.
+
+---
+
 ## One sheet for Explore, rows you can drag (0.62.103, build 258)
 
 Everything in builds 227 to 257, plus the changes below. Not on main until it's

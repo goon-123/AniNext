@@ -275,14 +275,14 @@ struct TabletLayoutSettingsView: View {
                     Text("Shelves (iPhone)").tag(LibraryLook.shelves)
                     Text("Wall of covers (iPad)").tag(LibraryLook.wall)
                 }.accessibilityIdentifier("settings-library-look")
-            } header: { Text("My Library") } footer: { Text("Also in My Library's own options.") }
+            } header: { Text("My Library") } footer: { Text("Also at the top of Library options.") }
             Section {
                 Picker("Page", selection: Binding(get: { ReadingPageLook(saved: readingLook) }, set: { readingLook = $0.rawValue })) {
                     Text("Same as the view").tag(ReadingPageLook.matching)
                     Text("Formats first (iPhone)").tag(ReadingPageLook.phone)
                     Text("Picture on top (iPad)").tag(ReadingPageLook.tablet)
                 }.accessibilityIdentifier("settings-reading-look")
-            } header: { Text("Manga & Novels in Explore") } footer: { Text("Also in the page's … menu, as Page style.") }
+            } header: { Text("Manga & Novels in Explore") } footer: { Text("Also in Explore options, as Page style.") }
             if PhoneDesign.onTablet && shown == .tablet {
                 Section {
                     Picker("Navigation", selection: Binding(get: { layout == .sidebar }, set: { left in

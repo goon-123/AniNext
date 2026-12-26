@@ -73,7 +73,7 @@ struct SavedSeriesTile: View {
     var body: some View {
         CoverWallTile(text: text, place: place, details: details) { CoverWallCover(artwork: .source(record.title), place: place) } corner: {
             if selecting { SelectionMark(selected: selected, compact: place.width < 110) }
-            else { SeriesBadge(sources: sources, tracking: tracking.state, syncFailed: tracking.syncFailed, compact: true) }
+            else { SeriesBadge(sources: sources, tracking: tracking.state, syncFailed: tracking.syncFailed, height: place.markHeight) }
         }
         .overlay {
             if selecting {

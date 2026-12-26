@@ -15,7 +15,7 @@ struct LinkedMark: View {
     var diameter: CGFloat = 24
     var tracking: SeriesTracking = .init(state: .unchecked)
     var body: some View {
-        SeriesBadge(sources: 1, tracking: tracking.state, syncFailed: tracking.syncFailed, compact: diameter < 22)
+        SeriesBadge(sources: 1, tracking: tracking.state, syncFailed: tracking.syncFailed, height: diameter)
     }
 }
 
@@ -101,7 +101,7 @@ struct SavedSeriesRow: View {
             }
         }
         .overlay(alignment: .topTrailing) {
-            if !selecting { SeriesBadge(sources: sources, tracking: tracking.state, syncFailed: tracking.syncFailed, compact: true).padding(8) }
+            if !selecting { SeriesBadge(sources: sources, tracking: tracking.state, syncFailed: tracking.syncFailed).padding(8) }
         }
         .overlay {
             if selecting && selected {

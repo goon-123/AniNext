@@ -120,24 +120,6 @@ extension XCUIApplication {
         XCTAssertTrue(first.waitForExistence(timeout: 15), debugDescription)
         openLibraryList(first.identifier)
     }
-    /// Picks from a menu row in iPhone's options.
-    @MainActor private func choosePhoneOption(_ name: String, from id: String) {
-        let row = revealLibraryControl(id)
-        if !says(row, name) { row.tap(); tapMenuItem(name) }
-        let chosen = XCTNSPredicateExpectation(predicate: NSPredicate { [self] _, _ in says(row, name) }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [chosen], timeout: 30), .completed, "\(id) isn't \(name)\n" + debugDescription)
-    }
-    /// A menu row reads its choice in its label or its value. One snapshot
-    /// answers everything: a slow Mac takes seconds for each question.
-    @MainActor private func says(_ row: XCUIElement, _ name: String) -> Bool {
-        guard row.exists, let shown = try? row.snapshot() else { return false }
-        func holds(_ part: XCUIElementSnapshot) -> Bool { part.label == name || part.children.contains(where: holds) }
-        return shown.value as? String == name || shown.label.hasSuffix(", " + name) || holds(shown)
-    }
-    @MainActor private func assertPhoneOption(_ name: String, in id: String, file: StaticString, line: UInt) {
-        let row = revealLibraryControl(id)
-        XCTAssertTrue(says(row, name), "\(id) says \(row.label), \(row.value ?? "")", file: file, line: line)
-    }
     /// Opens the controls behind the sliders button.
     @MainActor func openLibraryControls() {
         if buttons["library-controls-done"].exists { return }
@@ -150,13 +132,10 @@ extension XCUIApplication {
         done.tap()
         XCTAssertTrue(done.waitForNonExistence(timeout: 10), debugDescription)
     }
-    /// A button inside the controls, scrolled into view.
+    /// A button inside the controls, or the slider for a list's covers, scrolled into view.
     @MainActor @discardableResult func revealLibraryControl(_ id: String) -> XCUIElement {
         openLibraryControls()
-        // iPhone's options are a list, whose menu rows aren't always buttons. Either device can show them.
-        let list = collectionViews["library-controls-page"], phone = list.exists
-        let control = phone ? descendants(matching: .any).matching(identifier: id).firstMatch : buttons[id].firstMatch
-        let page = phone ? list : scrollViews["library-controls-page"]
+        let control = (id == "library-list-size" ? sliders : buttons)[id].firstMatch, page = scrollViews["library-controls-page"]
         // Its middle has to be inside the page, or a tap lands beside the sheet.
         for _ in 0..<8 where !(control.exists && control.isHittable && control.frame.midY < page.frame.maxY - 12) {
             let start = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)), end = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.24))
@@ -167,21 +146,13 @@ extension XCUIApplication {
     }
     /// Covers or a list, for the section being shown.
     @MainActor func chooseLibraryLayout(_ name: String) {
-        if Self.isPhone {
-            openFirstListOnPhone()
-            choosePhoneOption(name == "Grid" ? "Covers" : "List", from: "library-layout-switch")
-            closeLibraryControls(); return
-        }
+        openFirstListOnPhone()
         let change = revealLibraryControl("library-layout-switch")
         // The button names the other layout.
         if change.label != (name == "Grid" ? "Show as a list" : "Show covers") { change.tap() }
         closeLibraryControls()
     }
     @MainActor func assertLibraryLayout(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
-        if Self.isPhone {
-            assertPhoneOption(name == "Grid" ? "Covers" : "List", in: "library-layout-switch", file: file, line: line)
-            closeLibraryControls(); return
-        }
         let change = revealLibraryControl("library-layout-switch")
         XCTAssertEqual(change.label, name == "Grid" ? "Show as a list" : "Show covers", file: file, line: line)
         closeLibraryControls()
@@ -197,18 +168,13 @@ extension XCUIApplication {
     }
     /// How many covers stand in a row; 0 is Auto.
     @MainActor func chooseLibraryColumns(_ count: Int, scope: String = "library") {
-        if Self.isPhone {
-            openFirstListOnPhone()
-            choosePhoneOption(count == 0 ? "Automatic" : "\(count)", from: scope + "-columns")
-            closeLibraryControls(); return
-        }
+        openFirstListOnPhone()
         let option = revealLibraryControl("\(scope)-column-option-\(count)")
         option.tap()
         XCTAssertTrue(option.isSelected, debugDescription)
         closeLibraryControls()
     }
     @MainActor func chooseLibraryOrder(_ name: String) {
-        if Self.isPhone { choosePhoneOption(name, from: "library-order"); closeLibraryControls(); return }
         let option = revealLibraryControl("library-order-" + name)
         option.tap()
         XCTAssertTrue(option.isSelected, debugDescription)
@@ -222,19 +188,11 @@ extension XCUIApplication {
         closeLibraryControls()
     }
     @MainActor func assertLibraryColumns(_ count: Int, scope: String = "library", file: StaticString = #filePath, line: UInt = #line) {
-        if Self.isPhone {
-            assertPhoneOption(count == 0 ? "Automatic" : "\(count)", in: scope + "-columns", file: file, line: line)
-            closeLibraryControls(); return
-        }
         XCTAssertTrue(revealLibraryControl("\(scope)-column-option-\(count)").isSelected, debugDescription, file: file, line: line)
         closeLibraryControls()
     }
     @MainActor func assertLibraryOrder(_ name: String, direction: String? = nil, file: StaticString = #filePath, line: UInt = #line) {
-        if Self.isPhone { assertPhoneOption(name, in: "library-order", file: file, line: line) }
-        else {
-            let option = revealLibraryControl("library-order-" + name)
-            XCTAssertTrue(option.isSelected, debugDescription, file: file, line: line)
-        }
+        XCTAssertTrue(revealLibraryControl("library-order-" + name).isSelected, debugDescription, file: file, line: line)
         if let direction { XCTAssertEqual(buttons["library-order-direction"].value as? String, direction, file: file, line: line) }
         closeLibraryControls()
     }

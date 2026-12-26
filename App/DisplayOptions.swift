@@ -4,10 +4,9 @@ import AnimeCore
 
 enum DisplayScope: String {
     case explore, library
-    var title: String { self == .explore ? "Explore" : "My Library" }
 }
 
-/// Each tab has independent preferences; narrow windows only constrain rendering.
+/// Explore and My Library each keep their own; narrow windows only constrain rendering.
 struct PosterPreferences: DynamicProperty {
     @AppStorage var listWidth: Double
     /// Explore's rows of covers.
@@ -51,16 +50,17 @@ struct PosterPreferences: DynamicProperty {
     }
 }
 
+/// Sizes in Explore. My Library has its own in Library options.
 struct DisplayOptionsView: View {
     @Environment(\.dismiss) private var dismiss
     private var preferences: PosterPreferences
-    init(scope: DisplayScope) { preferences = PosterPreferences(scope) }
+    init() { preferences = PosterPreferences(.explore) }
 
     var body: some View {
         AppNavigationStack {
             Form {
                 Section {
-                    Text("Customize \(preferences.scope.title). Changes are saved automatically on this device, separately from the other tab.")
+                    Text("Customize Explore. Changes are saved automatically on this device, separately from My Library.")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 Section("List view") {
@@ -70,39 +70,37 @@ struct DisplayOptionsView: View {
                 }
                 Section {
                     LibraryGridSettings(regular: PhoneDesign.wide,
-                                        collections: SeriesCollection.allCases.filter { $0.isLibrary == (preferences.scope == .library) })
+                                        collections: SeriesCollection.allCases.filter { !$0.isLibrary })
                 } header: {
                     Text("Titles per row")
                 } footer: {
                     Text("Each page remembers its own choice, separately for phone-width and iPad-width windows. You can also pinch a grid, or use the grid button beside Grid and List. Narrow windows never shrink covers below a readable size.")
                 }
                 // My Library's covers have their own words; every other grid follows this.
-                if preferences.scope == .explore { CardTitlesSection() }
+                CardTitlesSection()
                 Section("Grid view") {
                     sizeControl("Grid cover size", value: preferences.$libraryGridMinimum, range: 100...260, key: "grid-size")
                     Text("Used by pages set to Automatic, here and in My Library. Larger sizes fit fewer titles per row.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                if preferences.scope == .explore {
-                    Section("Picture on top") {
-                        Toggle("Size to this window", isOn: preferences.$fillFeaturedScreen)
-                            .accessibilityIdentifier("explore-featured-fill-screen")
-                        Toggle("Shorter picture", isOn: preferences.$balancedFeatured)
-                            .disabled(!preferences.fillFeaturedScreen)
-                            .accessibilityIdentifier("explore-featured-balanced")
-                        sizeControl("Picture height", value: preferences.$featuredHeight, range: 400...950, key: "featured-size")
-                            .disabled(preferences.fillFeaturedScreen)
-                        Text("A shorter picture leaves more room for what is below it. Turn off Size to this window to set the height yourself.")
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    Section("Rows of covers") {
-                        sizeControl("Cover width", value: preferences.$shelfWidth, range: 100...360, key: "shelf-size")
-                        Text("Applies to Trending, Last season and Top anime of all time.").font(.caption).foregroundStyle(.secondary)
-                    }
+                Section("Picture on top") {
+                    Toggle("Size to this window", isOn: preferences.$fillFeaturedScreen)
+                        .accessibilityIdentifier("explore-featured-fill-screen")
+                    Toggle("Shorter picture", isOn: preferences.$balancedFeatured)
+                        .disabled(!preferences.fillFeaturedScreen)
+                        .accessibilityIdentifier("explore-featured-balanced")
+                    sizeControl("Picture height", value: preferences.$featuredHeight, range: 400...950, key: "featured-size")
+                        .disabled(preferences.fillFeaturedScreen)
+                    Text("A shorter picture leaves more room for what is below it. Turn off Size to this window to set the height yourself.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Section("Rows of covers") {
+                    sizeControl("Cover width", value: preferences.$shelfWidth, range: 100...360, key: "shelf-size")
+                    Text("Applies to Trending, Last season and Top anime of all time.").font(.caption).foregroundStyle(.secondary)
                 }
                 Section {
-                    Button("Reset \(preferences.scope.title) display sizes") { preferences.reset() }
-                        .accessibilityIdentifier("\(preferences.scope.rawValue)-display-reset")
+                    Button("Reset Explore display sizes") { preferences.reset() }
+                        .accessibilityIdentifier("explore-display-reset")
                 }
             }.navigationTitle("Display options").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -113,7 +111,7 @@ struct DisplayOptionsView: View {
             HStack { Text(title); Spacer(); Text("\(Int(value.wrappedValue)) pt").monospacedDigit().foregroundStyle(.secondary) }
             Slider(value: value, in: range, step: 10).accessibilityLabel(title)
                 .accessibilityValue("\(Int(value.wrappedValue)) points")
-                .accessibilityIdentifier("\(preferences.scope.rawValue)-\(key)")
+                .accessibilityIdentifier("explore-\(key)")
         }.padding(.vertical, 5)
     }
 }
