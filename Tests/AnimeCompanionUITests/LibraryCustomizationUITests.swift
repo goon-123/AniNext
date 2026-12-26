@@ -91,7 +91,7 @@ final class LibraryCustomizationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["library-controls-done"].exists)
         app.revealLibraryControl(name).tap()
         let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: app.buttons[name])
-        XCTAssertEqual(XCTWaiter.wait(for: [chosen], timeout: 5), .completed, "A tap still chooses it")
+        XCTAssertEqual(XCTWaiter.wait(for: [chosen], timeout: 5), .completed, "A tap still chooses it: \(app.buttons[name].frame) in \(app.scrollViews["library-controls-page"].frame)\n" + app.debugDescription)
         app.closeLibraryControls()
     }
     @MainActor func testReadingGridListAndTabChangesPersistWithoutDismissingSettingsEarly() {

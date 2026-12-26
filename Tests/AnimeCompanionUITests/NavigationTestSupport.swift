@@ -137,8 +137,11 @@ extension XCUIApplication {
         openLibraryControls()
         let control = (id == "library-list-size" ? sliders : buttons)[id].firstMatch, page = scrollViews["library-controls-page"]
         // Its middle has to be inside the page, or a tap lands beside the sheet.
-        for _ in 0..<8 where !(control.exists && control.isHittable && control.frame.midY < page.frame.maxY - 12) {
-            let start = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)), end = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.24))
+        for _ in 0..<8 {
+            let place = control.exists ? control.frame : .zero, bounds = page.frame
+            let above = place.height > 0 && place.midY < bounds.minY + 12
+            if place.height > 0, !above, place.midY < bounds.maxY - 12, control.isHittable { break }
+            let start = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.24 : 0.62)), end = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.62 : 0.24))
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.05)
         }
         XCTAssertTrue(control.waitForExistence(timeout: 5), "Missing \(id)\n" + debugDescription)
