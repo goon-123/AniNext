@@ -76,9 +76,9 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
             app.buttons["Done"].tap(); XCTAssertTrue(field.waitForNonExistence(timeout: 10))
         }
     }
-    // Each step alone goes back; the long test, with all of them, doesn't. These have two each.
+    // Each step alone goes back; with several, a swipe was missed now and then. These have two each.
     @MainActor func testSwipeBackAfterTheSearchAndThePlayer() throws {
-        try swipesBack { self.searchEpisodes($0); $0.openAnimeInfo(); self.openAndClosePlayer($0) }
+        try swipesBack(rounds: 5) { self.searchEpisodes($0); $0.openAnimeInfo(); self.openAndClosePlayer($0) }
     }
     @MainActor func testSwipeBackAfterTheEditorAndThePlayer() throws {
         try swipesBack { app in
@@ -193,10 +193,10 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
             XCTAssertTrue(options.waitForExistence(timeout: 10))
             _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Settle")], timeout: 1)
             // A slow Mac can miss the first edge touch, so one more is allowed; the log says which one worked.
+            let recorder = app.descendants(matching: .any).matching(identifier: "swipe-recorder").firstMatch
             for attempt in 1...2 {
                 swipeFromTheEdge(app)
-                if app.buttons["library-controls"].waitForExistence(timeout: 10) { print("Swipe back worked on attempt \(attempt)"); break }
-                let recorder = app.descendants(matching: .any).matching(identifier: "swipe-recorder").firstMatch
+                if app.buttons["library-controls"].waitForExistence(timeout: 10) { print("Swipe back worked on attempt \(attempt): \(recorder.exists ? recorder.label : "nothing recorded")"); break }
                 print("Swipe \(attempt) MISSED: \(recorder.exists ? recorder.label : "nothing recorded")")
                 capture("Detail-After-Swipe-\(attempt)")
             }

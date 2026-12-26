@@ -214,14 +214,21 @@ private final class BackSwipeController: UIViewController, UIGestureRecognizerDe
     }
     /// What each gesture made of a touch at the edge, while it moves and after.
     static func follow(_ touch: UITouch, native: UIGestureRecognizer?, own: UIGestureRecognizer, in view: UIView?) {
+        // Late with little work done: the machine was busy. Late with as much work: AniNext was.
+        let wall = CACurrentMediaTime(), work = mainThreadWork(), waited = ProcessInfo.processInfo.systemUptime - touch.timestamp
         for delay in [0.05, 0.6, 1.5, 3] as [Double] {
             Task { @MainActor [weak view, weak native, weak own] in
                 try? await Task.sleep(for: .seconds(delay))
                 let taken = (touch.gestureRecognizers ?? []).filter { [.began, .changed, .ended].contains($0.state) }.map { "\(type(of: $0))" }
+                if delay == 0.05 {
+                    let ms = { (seconds: Double) in Int(seconds * 1000) }
+                    note("touch waited \(ms(waited)) ms, then \(ms(CACurrentMediaTime() - wall)) ms with \(ms(mainThreadWork() - work)) ms of work", in: view)
+                }
                 note("after \(delay)s x \(Int(touch.location(in: nil).x)) phase \(touch.phase.rawValue), iOS \(native.map { name($0.state) } ?? "none"), own \(own.map { name($0.state) } ?? "none"), taken by \(taken.prefix(4).joined(separator: ", "))", in: view)
             }
         }
     }
+    private static func mainThreadWork() -> Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1_000_000_000 }
     static func name(_ state: UIGestureRecognizer.State) -> String {
         switch state {
         case .began: "began"
