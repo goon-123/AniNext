@@ -382,6 +382,21 @@ report_stalled_taps() {
     fi
   done
 }
+# ScrollProfileUITests names each page it is about to scroll. Record what the
+# app does meanwhile, and print which functions the time went to.
+record_scrolls() {
+  local log="$1" done=0 name host_pid
+  while true; do
+    sleep 0.5
+    name="$(grep -o 'Scroll profile begins: [A-Za-z0-9-]*' "$log" 2>/dev/null | sed -n "$((done + 1))p" || true)"
+    [[ -n "$name" ]] || continue
+    done=$((done + 1)); name="${name##*: }"
+    host_pid="$(pgrep -f '/AnimeCompanion\.app/AnimeCompanion( |$)' | head -1 || true)"
+    [[ -n "$host_pid" ]] || continue
+    sample "$host_pid" 12 5 -mayDie -file "build/scroll-$name.txt" > /dev/null 2>&1 || true
+    python3 scripts/scroll-profile.py "build/scroll-$name.txt" "$name" || true
+  done
+}
 run_tests() {
 # PREBUILT_TESTS=1 runs what the "Build simulator tests" job compiled.
 if [[ "${PREBUILT_TESTS:-}" == 1 ]]; then
@@ -389,16 +404,18 @@ if [[ "${PREBUILT_TESTS:-}" == 1 ]]; then
   if [[ "${#plans[@]}" != 1 || ! -f "${plans[0]}" ]]; then echo "Expected one .xctestrun file"; return 1; fi
   # The tests run without it too, so a change in the file's layout never stops them.
   python3 scripts/no-test-recording.py "${plans[0]}" || true
-  local attempt status tap_watcher log="build/test-attempt.log"
+  local attempt status tap_watcher scroll_watcher log="build/test-attempt.log"
   for attempt in 1 2; do
     status=0
     : > "$log"
     report_stalled_taps "$log" &
     tap_watcher=$!
+    scroll_watcher=""
+    if [[ "${test_arguments[*]}" == *ScrollProfileUITests* ]]; then record_scrolls "$log" & scroll_watcher=$!; fi
     xcodebuild test-without-building -xctestrun "${plans[0]}" \
       -destination "platform=iOS Simulator,id=$simulator_id" -resultBundlePath "$result_path" \
       "${test_arguments[@]}" "${test_retry_arguments[@]}" -parallel-testing-enabled NO 2>&1 | tee "$log" || status=$?
-    kill "$tap_watcher" 2>/dev/null || true
+    kill "$tap_watcher" $scroll_watcher 2>/dev/null || true
     # A slow new Mac can give up before any test starts. The simulator is warm
     # by then, so try once more; a run that started a test is never repeated.
     if [[ "$status" == 0 || "$attempt" == 2 ]] || grep -q "^Test Case .* started" "$log" \
