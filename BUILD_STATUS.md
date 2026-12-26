@@ -3,7 +3,8 @@
 Everything in builds 227 to 257, plus the changes below. Not on main until it's
 approved.
 
-IPA: building
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51990310022/artifacts/17928334546
+(expires 2027-01-25)
 UI tests: new tests drag a row, turn it off and on, and open the lists' own page; not run yet.
 
 - **One Explore sheet**: the "…" menu is gone. One button opens "Explore options" with the
