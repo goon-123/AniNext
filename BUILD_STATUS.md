@@ -3,8 +3,9 @@
 Everything in builds 227 to 259, plus the changes below. Not on main until it's
 approved.
 
-IPA: building
-UI tests: not run yet.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52020308953/artifacts/17940134590
+(expires 2027-01-25)
+UI tests: running.
 
 - **Community** opens with your shows in a row of round covers, then "Ready to read"
   (episodes you've watched, and general talk) and "Watch first" (episodes still to watch,
