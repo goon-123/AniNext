@@ -3,7 +3,8 @@
 Everything in builds 227 to 254, plus the changes below. Not on main until it's
 approved.
 
-IPA: building.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51970348600/artifacts/17922453209
+(expires 2027-01-25)
 UI tests: running for the changes below.
 
 - **Freeze on iPad**: with Manga & Novels in the iPhone page style and the page scrolled
