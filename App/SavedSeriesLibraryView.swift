@@ -134,7 +134,7 @@ struct SavedSeriesLibraryView: View {
         let covers = layout.isGrid && filter != .duplicates && (reading.loading || !recent.isEmpty || !shown.isEmpty)
         let lists = LibraryLists(choices: choices(library), chosen: selectedCategory == nil && progressList == nil ? "" : categoryID, choose: { categoryID = $0 }, action: editCategories,
                                  searchIdentifier: "saved-series-search", searchPrompt: "Find a saved series")
-        LibraryPage(page: page, startsWithCovers: covers, identifier: "manga-library", list: categoryID + filter.rawValue, lists: lists, selecting: selectButton(library),
+        LibraryPage(page: page, collection: .saved, startsWithCovers: covers, identifier: "manga-library", list: categoryID + filter.rawValue, lists: lists, selecting: selectButton(library),
                     refresh: { refreshSources(shown) }) { viewport in
             content(library, lists: lists, shown: shown, recent: recent, viewport: viewport)
         } bar: {

@@ -1,3 +1,27 @@
+## Airing and Dub on library covers, a view button in each list (0.62.102, build 257)
+
+Everything in builds 227 to 256, plus the changes below. Not on main until it's
+approved.
+
+IPA: building
+UI tests: a new test covers the marks and the view button; it hasn't run yet.
+
+- **Airing and Dub on iPhone shelves**: My Library's covers show the green dot for shows
+  that are still airing and DUB, without opening the list first.
+- **Airing on iPad**: the wall of covers shows the same green dot. On the first row, under
+  the round buttons, the dot stands in the line under the title.
+- **View button on iPhone**: a list behind "See all" has a button beside the options that
+  switches between a list and covers, and sets how many go across.
+
+### Checklist
+
+1. iPhone, My Library, Anime and All: shows still airing have a green dot, dubbed ones DUB.
+2. iPhone, See all: the view button switches to covers, 2, 3 or 4 across, and back to a
+   list. The choice is still there after leaving the page. The same in Reading and Local.
+3. iPad, My Library: airing shows have the green dot, also the large first cover.
+
+---
+
 ## Smoother scrolling, smaller titles on covers (0.62.101, build 256)
 
 Everything in builds 227 to 255, plus the changes below. Not on main until it's

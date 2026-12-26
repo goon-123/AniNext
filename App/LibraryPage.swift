@@ -73,6 +73,8 @@ struct LibrarySelecting { let title: String; let action: () -> Void }
 
 struct LibraryPage<Content: View, Bar: View>: View {
     @ObservedObject var page: LibraryPageState
+    /// Whose layout and covers across the view button changes.
+    let collection: SeriesCollection
     /// Covers begin at the very top of the screen, under the buttons.
     let startsWithCovers: Bool
     let identifier: String
@@ -130,6 +132,7 @@ struct LibraryPage<Content: View, Bar: View>: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if let selecting { Button(selecting.title, action: selecting.action).accessibilityIdentifier("saved-series-select") }
+                LibraryViewMenu(collection)
                 Button("Library options", systemImage: "slider.horizontal.3") { page.controls = true }.accessibilityIdentifier("library-controls")
             }
         }
@@ -194,6 +197,32 @@ struct LibraryPage<Content: View, Bar: View>: View {
             }
         }
     }
+}
+
+/// List or covers, and how many go across, one tap away on a list's own page.
+struct LibraryViewMenu: View {
+    private var layout: SeriesLayoutChoice
+    private var density: SeriesGridDensity
+    @ObservedObject private var widths = SeriesGridWidths.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    init(_ collection: SeriesCollection) { layout = SeriesLayoutChoice(collection); density = SeriesGridDensity(collection) }
+    var body: some View {
+        Menu {
+            Section {
+                MenuChoice(title: "List", selected: !layout.isGrid) { change { layout.mode = .list } }.accessibilityIdentifier("library-view-list")
+                MenuChoice(title: "Covers", selected: layout.isGrid) { change { layout.mode = .grid } }.accessibilityIdentifier("library-view-grid")
+            }
+            Section("Covers across") {
+                MenuChoice(title: "Automatic", selected: layout.isGrid && density.preferred == 0) { across(0) }.accessibilityIdentifier("library-view-option-0")
+                ForEach(Array(density.choices(width: widths.widths[density.collection])), id: \.self) { count in
+                    MenuChoice(title: "\(count) across", selected: layout.isGrid && density.preferred == count) { across(count) }.accessibilityIdentifier("library-view-option-\(count)")
+                }
+            }
+        } label: { Image(systemName: layout.isGrid ? "square.grid.2x2" : "list.bullet") }
+            .accessibilityLabel("View").accessibilityValue(layout.isGrid ? "Covers, \(density.label)" : "List").accessibilityIdentifier("library-view")
+    }
+    private func across(_ count: Int) { change { density.set(count); layout.mode = .grid } }
+    private func change(_ action: () -> Void) { withAnimation(.snappy(duration: reduceMotion ? 0.12 : 0.28), action) }
 }
 
 /// Dark round buttons that stay readable on any cover, and a shade that keeps

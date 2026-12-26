@@ -42,7 +42,7 @@ struct MangaBakaLibraryView: View {
         let firstLoad = account.connected && account.loadingLibrary && entries.isEmpty && page.query.isEmpty
         let covers = layout.isGrid && account.connected && account.libraryError == nil && (firstLoad || !entries.isEmpty)
         let lists = LibraryLists(choices: account.connected ? choices(all) : [], chosen: list, choose: { page.reading = $0 }, searchIdentifier: "mangabaka-library-search")
-        LibraryPage(page: page, startsWithCovers: covers, identifier: "mangabaka-library", list: list, lists: lists,
+        LibraryPage(page: page, collection: .libraryReading, startsWithCovers: covers, identifier: "mangabaka-library", list: list, lists: lists,
                     loading: account.connected && account.loadingLibrary && !firstLoad, refresh: pull) { viewport in
             if account.connected { content(entries, lists: lists, firstLoad: firstLoad, viewport: viewport) }
             else {

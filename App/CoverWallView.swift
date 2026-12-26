@@ -26,8 +26,12 @@ struct CoverTileText {
     var status: CoverTileStatus?
     /// Genres, or the source a series is read from.
     var note: String?
-    /// "Dub", "Manhwa": in the corner, or in the line on covers under the page's buttons.
+    /// "Manhwa": in the corner, or in the line on covers under the page's buttons.
     var badges: [String] = []
+    /// New episodes are still coming: a green dot, as everywhere in the app.
+    var airing = false
+    /// English audio is out.
+    var dub = false
     /// Its reading source and its MangaBaka page belong together.
     var linked = false
     /// Out of 10.
@@ -90,7 +94,7 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
         .frame(width: place.width, height: place.height)
         // Marks on the first row stand below the page's buttons.
         .overlay(alignment: place.isTop ? .trailing : .topTrailing) { trailingCorner.padding(inset * 0.8) }
-        .overlay(alignment: .topLeading) { if !place.isTop, let score { CoverWallBadge(title: score, symbol: "star.fill", tileWidth: place.width).padding(inset * 0.8) } }
+        .overlay(alignment: .topLeading) { if !place.isTop { leadingCorner.padding(inset * 0.8) } }
         .clipped().contentShape(Rectangle())
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .combine).accessibilityValue(text.status?.title ?? "")
@@ -104,12 +108,13 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
                 .overlay(alignment: .topTrailing) {
                     VStack(alignment: .trailing, spacing: 4) {
                         corner
-                        // A shelf keeps to what is next.
+                        dubMark
+                        // A shelf leaves the format out.
                         if place.look == .grid { ForEach(badges, id: \.self) { CoverWallBadge(title: $0, tileWidth: place.width) } }
                         if text.linked { LinkedMark(diameter: 18) }
                     }.padding(6)
                 }
-                .overlay(alignment: .topLeading) { if let score { CoverWallBadge(title: score, symbol: "star.fill", tileWidth: place.width).padding(6) } }
+                .overlay(alignment: .topLeading) { leadingCorner.padding(6) }
             if details.shows(.progress) { thinBar.padding(.top, 7) }
             if details.shows(.title) || details.shows(.status) || !(text.note ?? "").isEmpty {
                 ZStack(alignment: .topLeading) {
@@ -173,6 +178,7 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
             parts.append(Text(words).foregroundStyle(color(caption.tone)))
         }
         if place.isTop {
+            if text.dub { parts.append(Text("Dub").foregroundStyle(.mint)) }
             parts += badges.map { Text($0).foregroundStyle(.white.opacity(0.86)) }
             if let score { parts.append(Text(Image(systemName: "star.fill")).foregroundStyle(CoverWallColor.behind) + Text(" " + score).foregroundStyle(.white.opacity(0.86))) }
             if text.linked { parts.append(Text(Image(systemName: "link")).foregroundStyle(LinkStyle.tint)) }
@@ -181,7 +187,9 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
             let name = Text(kind).foregroundStyle(caption.map { color($0.tone) } ?? .white)
             parts.insert(name, at: 0)
         }
-        let mark = details.shows(.status) ? text.status.map { Text(Image(systemName: $0.symbol)).foregroundStyle($0.color) } : nil
+        let airing: Text? = place.isTop && text.airing ? Text(Image(systemName: "circle.fill")).font(.system(size: lineSize * 0.7)).foregroundStyle(.green).accessibilityLabel(Text("Airing")) : nil
+        let status = details.shows(.status) ? text.status.map { Text(Image(systemName: $0.symbol)).foregroundStyle($0.color) } : nil
+        let mark: Text? = airing.map { dot in status.map { dot + Text(" ") + $0 } ?? dot } ?? status
         guard var line = parts.first else { return mark }
         for part in parts.dropFirst() { line = line + Text(" · ").foregroundStyle(.white.opacity(0.6)) + part }
         return mark.map { $0 + Text(" ") + line } ?? line
@@ -199,10 +207,24 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
                 .accessibilityElement().accessibilityLabel("Progress").accessibilityValue(value.formatted(.percent.precision(.fractionLength(0))))
         }
     }
+    /// The green dot, and the score where covers show one.
+    @ViewBuilder private var leadingCorner: some View {
+        if text.airing || score != nil {
+            VStack(alignment: .leading, spacing: 4) {
+                if text.airing {
+                    Circle().fill(.green).frame(width: 9, height: 9).padding(5).background(.black.opacity(0.65), in: Circle())
+                        .accessibilityElement().accessibilityLabel("Airing")
+                }
+                if let score { CoverWallBadge(title: score, symbol: "star.fill", tileWidth: place.width) }
+            }
+        }
+    }
+    @ViewBuilder private var dubMark: some View { if text.dub { CoverWallBadge(title: "DUB", tint: .mint, tileWidth: place.width).accessibilityLabel("Dub") } }
     @ViewBuilder private var trailingCorner: some View {
         if !place.isTop {
             VStack(alignment: .trailing, spacing: 4) {
                 corner
+                dubMark
                 ForEach(badges, id: \.self) { CoverWallBadge(title: $0, tileWidth: place.width) }
                 if text.linked { LinkedMark(diameter: 18) }
             }
@@ -231,12 +253,13 @@ enum CoverWallColor {
 struct CoverWallBadge: View {
     let title: String
     var symbol: String? = nil
+    var tint = Color.white
     let tileWidth: CGFloat
     var body: some View {
         HStack(spacing: 3) {
             if let symbol { Image(systemName: symbol).imageScale(.small).foregroundStyle(CoverWallColor.behind) }
             Text(title)
-        }.font(.system(size: min(14, max(9.5, 8 + tileWidth * 0.026)), weight: .semibold)).foregroundStyle(.white).lineLimit(1)
+        }.font(.system(size: min(14, max(9.5, 8 + tileWidth * 0.026)), weight: .semibold)).foregroundStyle(tint).lineLimit(1)
             .padding(.horizontal, tileWidth < 110 ? 5 : 7).padding(.vertical, tileWidth < 110 ? 2 : 3)
             .background(.black.opacity(0.68), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
     }

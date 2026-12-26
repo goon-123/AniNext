@@ -25,7 +25,7 @@ struct LibraryAnimeCover: View {
         CoverTileText(title: anime.displayTitle, caption: .anime(anime, entry: entry, airing: airing, now: now), kind: saysKind ? "Anime" : nil,
                       status: showsStatus ? entry.status.map { CoverTileStatus(TrackingStatusTone($0), title: $0.label) } : nil,
                       note: details.shows(.genres) ? (anime.genres ?? []).prefix(2).joined(separator: ", ") : nil,
-                      badges: details.shows(.dub) && dub?.hasAvailableDub == true ? ["Dub"] : [], score: anime.averageScore.map { Double($0) / 10 })
+                      airing: anime.isCurrentlyAiring, dub: details.shows(.dub) && dub?.hasAvailableDub == true, score: anime.averageScore.map { Double($0) / 10 })
     }
 }
 

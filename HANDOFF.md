@@ -1,3 +1,16 @@
+## Airing and Dub on library covers, a view button in each list (0.62.102, build 257)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `CoverTileText` has `airing` and `dub` of its own; `badges` only holds formats now.
+  `CoverWallTile.leadingCorner` draws the dot, `dubMark` the DUB, in every look. First-row
+  tiles on iPad (`place.isTop`) say both in the line under the title.
+- `LibraryPage` takes its `collection`, for `LibraryViewMenu` in `onePage`'s toolbar.
+- Four designs for airing, Dub and rating are waiting for a pick; the rating still shows as
+  before.
+
+---
+
 ## Smoother scrolling, smaller titles on covers (0.62.101, build 256)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

@@ -168,7 +168,7 @@ private struct PhoneLookOptions: View {
             PageLink { PhoneCoverDetails(collection: collection) } label: { PhoneOptionLabel(title: "On each cover", value: summary) }
                 .accessibilityIdentifier("library-cover-details")
             PhoneOption(title: "Display options", page: page, request: .displayOptions).accessibilityIdentifier("library-display-options")
-        } header: { Text("Look") } footer: { Text("Covers or a list, and how many in a row, are for the pages behind See all.") }
+        } header: { Text("Look") } footer: { Text("Covers or a list, and how many in a row, are for the pages behind See all. The view button there changes them too.") }
     }
 }
 
@@ -191,7 +191,7 @@ private struct PhoneCoverDetails: View {
                         next.set(detail, on); saved = next.saved
                     }).accessibilityIdentifier("library-cover-" + detail.rawValue)
                 }
-            } footer: { Text("Shelves keep to the title, what is next and the progress. The rest shows on the pages behind See all.") }
+            } footer: { Text("Shelves keep to the title, what is next, the progress and Dub. The rest shows on the pages behind See all.") }
                 .listRowBackground(Theme.surface)
         }.tint(Theme.accent).scrollContentBackground(.hidden).background(Theme.background.ignoresSafeArea())
             .navigationTitle("On each cover").navigationBarTitleDisplayMode(.inline)

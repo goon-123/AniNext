@@ -43,7 +43,7 @@ struct LibraryView: View {
         let covers = layout.isGrid && store.isSignedIn && store.libraryError == nil && (firstLoad || !entries.isEmpty)
         let lists = LibraryLists(choices: store.isSignedIn ? choices(all) : [], chosen: selected?.rawValue ?? "all",
                                  choose: { page.anime = LibraryStatus(rawValue: $0) }, searchIdentifier: "library-search")
-        LibraryPage(page: page, startsWithCovers: covers, identifier: "library-scroll", list: selected?.rawValue ?? "all", lists: lists,
+        LibraryPage(page: page, collection: .libraryAnime, startsWithCovers: covers, identifier: "library-scroll", list: selected?.rawValue ?? "all", lists: lists,
                     loading: store.isSignedIn && store.loadingLibrary && !firstLoad, refresh: pull) { viewport in
             if store.isSignedIn { content(entries, lists: lists, viewport: viewport) }
             else { LibraryGuestView(showSettings: Binding(get: { false }, set: { if $0 { page.request = .settings } })).padding(.top, 56) }

@@ -89,6 +89,35 @@ final class LibraryPresentationUITests: XCTestCase {
         capture("Accessibility-Unknown-Total")
     }
 
+    /// Covers say what is airing and dubbed, on iPhone's shelves too, and a
+    /// list's own page changes its view without opening the options.
+    @MainActor func testCoversShowAiringAndDubAndTheViewButtonChangesTheList() {
+        let app = launch()
+        let dubbed = app.buttons["library-entry-1"].firstMatch, airing = app.buttons["library-entry-990101"].firstMatch
+        if !XCUIApplication.isPhone { app.chooseLibraryLayout("Grid") }
+        app.revealInContent(dubbed)
+        XCTAssertTrue(dubbed.label.contains("Dub"), dubbed.label); XCTAssertFalse(dubbed.label.contains("Airing"), dubbed.label)
+        XCTAssertTrue(airing.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(airing.label.contains("Airing"), airing.label)
+        capture("Airing-Dub")
+        guard XCUIApplication.isPhone else { return }
+        app.openLibraryList("library-status-CURRENT")
+        let view = app.buttons["library-view"]
+        XCTAssertTrue(view.waitForExistence(timeout: 10), app.debugDescription)
+        for (choice, across) in [("2 across", 2), ("3 across", 3)] {
+            view.tap(); app.tapMenuItem(choice)
+            let sized = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                dubbed.exists && abs(dubbed.frame.width * CGFloat(across) + 12 * CGFloat(across - 1) - app.frame.width) < 60
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [sized], timeout: 20), .completed, "\(dubbed.frame) isn't one of \(across)")
+            capture("View-\(across)")
+        }
+        view.tap(); app.tapMenuItem("List")
+        let list = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in dubbed.exists && dubbed.label.contains("Watched 8/26") }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [list], timeout: 20), .completed, dubbed.label)
+        capture("View-List")
+    }
+
     @MainActor private func launch(extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = false; XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()

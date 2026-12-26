@@ -42,7 +42,7 @@ struct CombinedLibraryView: View {
         let firstLoad = loading && values.isEmpty && page.query.isEmpty
         let covers = layout.isGrid && !error && (firstLoad || !values.isEmpty)
         let lists = LibraryLists(choices: choices, chosen: status.rawValue, choose: { page.combined = CombinedLibraryStatus(rawValue: $0) ?? .active }, searchIdentifier: "combined-library-search")
-        LibraryPage(page: page, startsWithCovers: covers, identifier: "combined-library", list: status.rawValue, lists: lists, loading: loading && !firstLoad,
+        LibraryPage(page: page, collection: .libraryAll, startsWithCovers: covers, identifier: "combined-library", list: status.rawValue, lists: lists, loading: loading && !firstLoad,
                     refresh: { await refreshLibrary() }) { viewport in
             content(values, lists: lists, firstLoad: firstLoad, viewport: viewport)
         } bar: {
