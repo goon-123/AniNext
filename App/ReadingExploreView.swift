@@ -20,7 +20,7 @@ struct MangaBakaExploreView: View {
         }.onChange(of: phone, initial: true) { _, phone in
             ExploreSurface.startReadingPage()
             // The iPhone's page has no picture for the header to stand on.
-            if phone, page != ExplorePageState() { page = ExplorePageState() }
+            if phone, page.hasPicture || page.accent != nil { page.hasPicture = false; page.accent = nil }
         }
     }
 }
@@ -107,7 +107,7 @@ private struct MangaBakaExploreContent: View {
         Group {
             if !featured.isEmpty {
                 SpotlightHero(titles: featured.map { SpotlightTitle(id: "\($0.id)", artwork: .series($0), title: $0.displayTitle) }, viewport: viewport, height: height,
-                              fill: fill, identifier: "reading-spotlight", selection: $selection, passed: $page.passed, covers: true) { title in
+                              fill: fill, identifier: "reading-spotlight", selection: $selection, header: page.header, covers: true) { title in
                     if let series = known[title.id] {
                         NavigationLink(value: MangaBakaSeriesRoute(series: series)) { Color.clear.contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityHidden(true)
                     }
@@ -117,7 +117,7 @@ private struct MangaBakaExploreContent: View {
             } else {
                 if waits { SpotlightPlaceholder(viewport: viewport, height: height).accessibilityIdentifier("reading-spotlight-loading") }
                 else { Color.clear.frame(height: Spotlight.header) }
-                SpotlightTopMarker(top: viewport.top, passed: $page.passed)
+                SpotlightTopMarker(top: viewport.top, header: page.header)
             }
         }
         .animation(AppMotion.content(reduceMotion), value: featured.isEmpty)
@@ -272,7 +272,7 @@ struct SeriesTile: View {
     /// A larger cover than most rows have, at this width.
     var large: CGFloat? = nil
     @EnvironmentObject private var account: MangaBakaStore
-    @ObservedObject private var details = MangaBakaCatalogDetails.shared
+    @StateObject private var details = MangaBakaCardDetails()
     var body: some View {
         let series = details.complete(self.series)
         NavigationLink(value: MangaBakaSeriesRoute(series: series)) {

@@ -42,7 +42,7 @@ private struct HomeDashboardView: View {
     @AppStorage(DiscoveryFeeds.storageKey) private var savedFeeds = ""
     @AppStorage(HomePictureLook.storageKey) private var pictureLook = ""
     @State private var accent: PosterAccent?
-    @State private var passed = false
+    @State private var place = HeaderPlace()
     @State private var hasPicture = false
     @State private var refreshing = false
     @State private var editing = false
@@ -69,11 +69,11 @@ private struct HomeDashboardView: View {
         let preferences = self.preferences, fill = self.fill
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                HomeSpotlight(viewport: viewport, preferences: preferences, fill: fill, accent: $accent, passed: $passed, hasPicture: $hasPicture)
+                HomeSpotlight(viewport: viewport, preferences: preferences, fill: fill, accent: $accent, header: place, hasPicture: $hasPicture)
                 page(preferences)
             }.frame(maxWidth: .infinity, alignment: .leading)
         }.background { fill.ignoresSafeArea() }
-            .overlay(alignment: .top) { header(preferences, fill) }
+            .overlay(alignment: .top) { HeaderPlaceReader(place: place) { header(preferences, fill, passed: $0) } }
             .navigationTitle("Home").navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
             .onAppear {
@@ -176,7 +176,7 @@ private struct HomeDashboardView: View {
 
     // MARK: The header
 
-    private func header(_ preferences: HomePreferences, _ fill: Color) -> some View {
+    private func header(_ preferences: HomePreferences, _ fill: Color, passed: Bool) -> some View {
         SpotlightHeader(onPicture: hasPicture && !passed, fill: fill, refreshing: refreshing) {
             if preferences.visible.contains(.greeting) {
                 TimelineView(.everyMinute) { timeline in

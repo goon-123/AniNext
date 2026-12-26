@@ -59,7 +59,7 @@ struct MangaBakaCover: View {
 
 struct MangaBakaCard: View {
     @EnvironmentObject private var account: MangaBakaStore
-    @ObservedObject private var details = MangaBakaCatalogDetails.shared
+    @StateObject private var details = MangaBakaCardDetails()
     let series: MangaBakaSeries
     var width: CGFloat = 142
     var body: some View {

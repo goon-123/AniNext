@@ -42,7 +42,7 @@ actor MangaImagePipeline {
         lifetime = coverArtwork ? 1800 : 300
         bytes = .init(maximumCount: coverArtwork ? 256 : 64, maximumCost: coverArtwork ? 24_000_000 : 32_000_000)
         images = .init(maximumCount: coverArtwork ? 160 : 32, maximumCost: coverArtwork ? 32_000_000 : 64_000_000)
-        memory = coverArtwork ? DecodedImageMemory(countLimit: 400, maximumCost: 96_000_000, share: 40) : nil
+        memory = coverArtwork ? DecodedImageMemory(countLimit: 400, maximumCost: 160_000_000, share: 28) : nil
     }
 
     private nonisolated func variant(for key: MangaImageKey, width: Int) -> Variant {
@@ -164,6 +164,15 @@ actor MangaImagePipeline {
     }
 }
 
+/// The cover a view shows. SwiftUI doesn't watch it, so a cover that scrolls in
+/// with its picture ready, or scrolls away, isn't drawn again.
+@MainActor private final class HeldMangaCover {
+    var key: MangaImageKey?
+    var width = 0
+    var bitmap: MangaBitmap?
+    func hold(_ bitmap: MangaBitmap, key: MangaImageKey, width: Int) { self.bitmap = bitmap; self.key = key; self.width = width }
+}
+
 @MainActor
 struct MangaCover: View {
     @EnvironmentObject private var extensions: MangaExtensionStore
@@ -171,7 +180,9 @@ struct MangaCover: View {
     var width: CGFloat = 180
     @Environment(\.displayScale) private var scale
     @Environment(\.keepsArtwork) private var keepsArtwork
-    @State private var loaded: (key: MangaImageKey, bitmap: MangaBitmap)?
+    @State private var held = HeldMangaCover()
+    /// Changes when a cover arrives that wasn't in memory, to draw it.
+    @State private var arrivals = 0
     /// A screen outside a window (a touch-and-hold preview) can report no scale.
     private var pixelScale: CGFloat { scale.isFinite && scale > 0 ? scale : 2 }
     private var pixelWidth: Int {
@@ -181,48 +192,49 @@ struct MangaCover: View {
     /// The loaded cover, or one already decoded in memory, so a cover that
     /// scrolls back into view, or shows at another size, appears on its first frame.
     private var bitmap: MangaBitmap? {
-        if let loaded, loaded.key == key { return loaded.bitmap }
+        let key = self.key
+        if held.key == key, let bitmap = held.bitmap { return bitmap }
         return MangaImagePipeline.covers.rememberedAnySize(key, width: pixelWidth)
     }
     @AppStorage(MangaAnimation.enabledKey) private var animatedImages = true
     private var image: SourceMangaImage { SourceMangaImage(index: 0, imageURL: title.coverAddress) }
     private var key: MangaImageKey { MangaImageKey(source: title.source.id, version: extensions.searchRevision(title.source), page: image) }
     var body: some View {
-        GeometryReader { geometry in
+        let _ = arrivals
+        let bitmap = self.bitmap
+        Color.clear.overlay {
             Group {
                 if let bitmap, let animation = bitmap.animation, animatedImages {
                     MangaAnimatedImage(still: bitmap.image, animation: animation)
                 } else if let bitmap { Image(decorative: bitmap.image, scale: pixelScale).resizable().scaledToFill() }
                 else {
                     LinearGradient(colors: [Color(red: 0.19, green: 0.23, blue: 0.37), .black], startPoint: .topLeading, endPoint: .bottomTrailing)
-                        .overlay { Image(systemName: "book.closed").font(.system(size: max(18, geometry.size.width * 0.18))).foregroundStyle(.white.opacity(0.35)) }
+                        .overlay { Image(systemName: "book.closed").font(.system(size: max(18, width * 0.18))).foregroundStyle(.white.opacity(0.35)) }
                 }
-            }.frame(width: geometry.size.width, height: geometry.size.height).clipped()
-        }.accessibilityHidden(true)
+            }
+        }.clipped().accessibilityHidden(true)
             .task(id: key) {
-                guard loaded?.key != key else { return }
-                let request = image, source = title.source, requested = key, store = extensions, keep = keepsArtwork
+                let requested = key, wanted = pixelWidth
+                guard held.key != requested || held.width != wanted else { return }
+                let request = image, source = title.source, store = extensions, keep = keepsArtwork
                 let cover = SourceCoverStore(source: source.id, title: title.manga.url, address: request.imageURL)
-                if let remembered = MangaImagePipeline.covers.remembered(requested, width: pixelWidth) {
-                    loaded = (requested, remembered)
+                if let remembered = MangaImagePipeline.covers.remembered(requested, width: wanted) {
+                    held.hold(remembered, key: requested, width: wanted)
                     if keep { await cover.keep(MangaImagePipeline.covers.cachedBytes(for: requested)) }
                     return
                 }
-                loaded = nil
                 guard !request.imageURL.isEmpty else { return }
                 do {
-                    let value = try await MangaImagePipeline.covers.image(key: requested, width: pixelWidth) {
+                    let value = try await MangaImagePipeline.covers.image(key: requested, width: wanted) {
                         try await cover.load(keep: keep) {
                             try await MangaRuntime.$quietSourceLoad.withValue(true) { try await store.imageData(source, image: request) }
                         }
                     }
-                    guard !Task.isCancelled, requested == key else { return }; loaded = (requested, value)
+                    guard !Task.isCancelled, requested == key else { return }
+                    held.hold(value, key: requested, width: wanted); arrivals += 1
                     if keep { await cover.keep(MangaImagePipeline.covers.cachedBytes(for: requested)) }
                 } catch {}
             }
-            // Lazy grids keep their cells; let an off-screen cover's bitmap go.
-            // The decoded memory above brings it back on the next frame.
-            .onDisappear { loaded = nil }
     }
 }
 

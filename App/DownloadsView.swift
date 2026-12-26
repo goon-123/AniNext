@@ -82,7 +82,7 @@ private struct DownloadsPage: View {
     @State private var confirming: DownloadAction?
     /// The download on the picture, by its ID.
     @State private var chosen: String?
-    @State private var passed = false
+    @State private var place = HeaderPlace()
     @State private var accent: PosterAccent?
     /// Cards showing all of their episodes.
     @State private var unfolded = Set<String>()
@@ -108,7 +108,7 @@ private struct DownloadsPage: View {
         let first = live.first { $0.id.uuidString == chosen } ?? live.first
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if live.isEmpty { SpotlightTopMarker(top: viewport.top, passed: $passed); Color.clear.frame(height: pushed ? 8 : Spotlight.header) }
+                if live.isEmpty { SpotlightTopMarker(top: viewport.top, header: place); Color.clear.frame(height: pushed ? 8 : Spotlight.header) }
                 else { hero(live) }
                 VStack(alignment: .leading, spacing: 32) {
                     summary(allowed)
@@ -123,7 +123,7 @@ private struct DownloadsPage: View {
                 .animation(AppMotion.content(reduceMotion), value: filter)
         }
         .background { fill.ignoresSafeArea() }.animation(Spotlight.change(reduceMotion), value: accent)
-        .overlay(alignment: .top) { if !pushed { header(onPicture: !live.isEmpty && !passed) } }
+        .overlay(alignment: .top) { if !pushed { HeaderPlaceReader(place: place) { header(onPicture: !live.isEmpty && !$0) } } }
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Downloads").navigationBarTitleDisplayMode(.inline).toolbar(pushed ? .visible : .hidden, for: .navigationBar)
         .toolbar { if pushed { ToolbarItem(placement: .topBarTrailing) { more } } }
@@ -206,7 +206,7 @@ private struct DownloadsPage: View {
 
     private func hero(_ live: [OfflineDownload]) -> some View {
         SpotlightHero(titles: live.map { SpotlightTitle(id: $0.id.uuidString, artwork: artwork($0), title: $0.name) }, viewport: viewport,
-                      height: viewport.isWide ? 440 : max(400, min(560, viewport.height * 0.54)), fill: fill, identifier: "downloads-now", selection: $chosen, passed: $passed) { title in
+                      height: viewport.isWide ? 440 : max(400, min(560, viewport.height * 0.54)), fill: fill, identifier: "downloads-now", selection: $chosen, header: place) { title in
             if let item = live.first(where: { $0.id.uuidString == title.id }), let id = item.animeID {
                 AnimeLink(id: id, preview: shows.known(id, store: store)) { Color.clear.contentShape(Rectangle()) }.buttonStyle(.plain)
                     .accessibilityLabel("Open \(item.title)")

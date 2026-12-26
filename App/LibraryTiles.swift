@@ -33,7 +33,7 @@ struct LibraryAnimeCover: View {
 struct LibraryReadingCover: View {
     @EnvironmentObject private var account: MangaBakaStore
     @EnvironmentObject private var links: MangaSourceLinkStore
-    @ObservedObject private var catalog = MangaBakaCatalogDetails.shared
+    @StateObject private var catalog = MangaBakaCardDetails()
     let entry: MangaBakaLibraryEntry
     let series: MangaBakaSeries
     let place: CoverWallPlace

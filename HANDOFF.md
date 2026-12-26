@@ -1,3 +1,21 @@
+## Smoother scrolling, smaller titles on covers (0.62.101, build 256)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `ArtworkPhaseView` and `MangaCover` keep a picture found in memory in a plain object
+  (`HeldArtwork`, `HeldMangaCover`) instead of `@State`, so storing it doesn't draw the
+  cover again. Only a picture that arrives later changes state.
+- `HeaderPlace` replaces the `passed` bindings: `SpotlightHero` and `SpotlightTopMarker`
+  tell it, and only the header (`HeaderPlaceReader`) observes it. Don't pass this to a page
+  as state again; it changes in the middle of a scroll.
+- Cards use `MangaBakaCardDetails` (`@StateObject`), which redraws a card for its own
+  record. Pages that filter by a record still observe `MangaBakaCatalogDetails`.
+- `DiscoveryFilterStore.includes` returns early when nothing is filtered.
+- `ScrollProfileUITests` with `scripts/scroll-profile.py`: what the main thread does while
+  a page scrolls. See `docs/ci.md`.
+
+---
+
 ## iPhone page style on iPad no longer freezes (0.62.100, build 255)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

@@ -181,6 +181,12 @@ actor ArtworkPipeline {
     }
 }
 
+private struct ArtworkLoadID: Hashable { let url: URL?; let pixels: Int; let retry: Int; let revision: Int }
+/// The picture a view drew from memory. SwiftUI doesn't watch it, so a cover
+/// that scrolls in with its picture ready is drawn once, not a second time to
+/// store what it already shows.
+@MainActor private final class HeldArtwork { var id: ArtworkLoadID?; var image: Image? }
+
 @MainActor
 struct ArtworkPhaseView<Content: View>: View {
     @Environment(\.displayScale) private var displayScale
@@ -193,12 +199,12 @@ struct ArtworkPhaseView<Content: View>: View {
     @ObservedObject private var revisions = ArtworkRevisions.shared
     @ViewBuilder let content: (AsyncImagePhase) -> Content
     @State private var phase = AsyncImagePhase.empty
-    @State private var loaded: LoadID?
+    @State private var loaded: ArtworkLoadID?
+    @State private var held = HeldArtwork()
     @State private var lastRetry = 0
 
-    private struct LoadID: Hashable { let url: URL?; let pixels: Int; let retry: Int; let revision: Int }
-    private var id: LoadID {
-        LoadID(url: url, pixels: ArtworkSizing.pixelLimit(points: Double(pointSize), scale: Double(displayScale)),
+    private var id: ArtworkLoadID {
+        ArtworkLoadID(url: url, pixels: ArtworkSizing.pixelLimit(points: Double(pointSize), scale: Double(displayScale)),
                retry: retryToken, revision: revisions.revision(of: url))
     }
     /// What this frame shows: the loaded picture; else one already decoded in
@@ -208,21 +214,30 @@ struct ArtworkPhaseView<Content: View>: View {
     private var shown: AsyncImagePhase {
         let id = self.id
         if loaded == id { return phase }
-        if let url = id.url, let image = pipeline.remembered(url, pixels: id.pixels) {
-            return .success(Image(decorative: image, scale: displayScale))
+        if held.id == id, let image = held.image { return .success(image) }
+        if let url = id.url, let bitmap = pipeline.remembered(url, pixels: id.pixels) {
+            let image = Image(decorative: bitmap, scale: displayScale)
+            held.id = id; held.image = image
+            return .success(image)
         }
         if let loaded, loaded.url == id.url, loaded.retry == id.retry, phase.image != nil { return phase }
+        if let last = held.id, last.url == id.url, last.retry == id.retry, let image = held.image { return .success(image) }
         return .empty
     }
     var body: some View {
         content(shown)
             .task(id: id) {
                 let requested = id
-                let refresh = lastRetry != retryToken; lastRetry = retryToken
+                let refresh = lastRetry != retryToken
+                if refresh { lastRetry = retryToken }
                 // Lazy containers can restart a task for a retained cell. Keep
                 // its decoded bitmap instead of flashing an empty placeholder.
                 if !refresh, loaded == requested, phase.image != nil { return }
-                guard let url = requested.url else { loaded = requested; phase = .empty; return }
+                guard let url = requested.url else { if loaded != nil { loaded = requested; phase = .empty }; return }
+                if !refresh, loaded != requested, held.id == requested, held.image != nil {
+                    if keepsArtwork { await pipeline.keepCover(url) }
+                    return
+                }
                 if !refresh, let image = pipeline.remembered(url, pixels: requested.pixels) {
                     show(Image(decorative: image, scale: displayScale), for: requested, animated: false)
                     if keepsArtwork { await pipeline.keepCover(url) }
@@ -230,8 +245,9 @@ struct ArtworkPhaseView<Content: View>: View {
                 }
                 // The same address at another size, or its new version: keep the
                 // current picture on screen until the replacement is ready.
-                let keepsPicture = !refresh && loaded?.url == url && phase.image != nil
-                if !keepsPicture { loaded = requested; phase = .empty }
+                let keepsPicture = !refresh && ((loaded?.url == url && phase.image != nil) || (held.id?.url == url && held.image != nil))
+                // An empty frame that is still empty needs no second drawing.
+                if !keepsPicture, refresh || loaded != nil { loaded = requested; phase = .empty }
                 if !refresh, let bitmap = await pipeline.cachedImage(at: url, pixels: requested.pixels) {
                     guard !Task.isCancelled else { return }
                     show(Image(decorative: bitmap.image, scale: displayScale), for: requested, animated: animatesCachedImages)
@@ -247,14 +263,15 @@ struct ArtworkPhaseView<Content: View>: View {
                 } catch is CancellationError {} catch {
                     guard !Task.isCancelled else { return }
                     // A picture already on screen stays; only an empty frame shows the failure.
-                    loaded = requested
-                    if !keepsPicture { phase = .failure(error) }
+                    if !keepsPicture { loaded = requested; phase = .failure(error) }
+                    else if phase.image != nil { loaded = requested }
                 }
             }
     }
-    private func show(_ image: Image, for id: LoadID, animated: Bool) {
+    private func show(_ image: Image, for id: ArtworkLoadID, animated: Bool) {
         var transaction = Transaction(); transaction.disablesAnimations = !animated
         withTransaction(transaction) { loaded = id; phase = .success(image) }
+        held.id = nil; held.image = nil
     }
 }
 

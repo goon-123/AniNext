@@ -33,7 +33,7 @@ struct PhoneAnimePicture: View {
         Group {
             if !shows.isEmpty {
                 SpotlightHero(titles: shows.map { SpotlightTitle(id: "\($0.id)", artwork: .anime($0), title: $0.displayTitle) }, viewport: viewport, height: height,
-                              fill: fill, identifier: "explore-picture", selection: $selection, passed: $page.passed, dots: true) { title in
+                              fill: fill, identifier: "explore-picture", selection: $selection, header: page.header, dots: true) { title in
                     if let show = known[title.id] {
                         AnimeLink(id: show.id, preview: show) { Color.clear.contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityHidden(true)
                     }
@@ -43,7 +43,7 @@ struct PhoneAnimePicture: View {
             } else {
                 if waits { SpotlightPlaceholder(viewport: viewport, height: height, centered: true).accessibilityIdentifier("explore-picture-loading") }
                 else { Color.clear.frame(height: Spotlight.header) }
-                SpotlightTopMarker(top: viewport.top, passed: $page.passed)
+                SpotlightTopMarker(top: viewport.top, header: page.header)
             }
         }
         .animation(AppMotion.content(reduceMotion), value: shows.isEmpty)

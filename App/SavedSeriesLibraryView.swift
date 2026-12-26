@@ -644,12 +644,12 @@ private struct SavedContinueCard: View {
                            startPoint: .top, endPoint: .bottom)
             HStack(alignment: .center, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(record.title.manga.title).narrowText(31, relativeTo: .title).lineLimit(2).minimumScaleFactor(0.72).multilineTextAlignment(.leading)
+                    Text(record.title.manga.title).narrowText(PhoneDesign.isOn ? 23 : 31, relativeTo: .title).lineLimit(2).minimumScaleFactor(0.72).multilineTextAlignment(.leading)
                     if let position { Text(CoverCaption.place(position)).font(.subheadline).foregroundStyle(.white.opacity(0.88)).lineLimit(1).minimumScaleFactor(0.8) }
                     if showsSource { Text(record.title.source.name).font(.footnote).foregroundStyle(.white.opacity(0.7)).lineLimit(1) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 Image(systemName: "play.fill").font(.system(size: 19, weight: .bold)).foregroundStyle(Theme.onAccent).offset(x: 1.5)
-                    .frame(width: 50, height: 50).background(Theme.accent, in: Circle()).accessibilityHidden(true)
+                    .frame(width: PhoneDesign.isOn ? 44 : 50, height: PhoneDesign.isOn ? 44 : 50).background(Theme.accent, in: Circle()).accessibilityHidden(true)
             }
             .foregroundStyle(.white).padding(.horizontal, 16).padding(.bottom, 20)
             if let position, position.pageCount > 0 {

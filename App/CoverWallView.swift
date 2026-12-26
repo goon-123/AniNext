@@ -59,8 +59,9 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
 
     /// Follows the device's text size as far as a cover has room.
     private var scale: CGFloat { min(1.4, max(0.88, textScale)) }
-    private var titleSize: CGFloat { min(42, max(13, place.width * 0.148)) * scale }
-    private var lineSize: CGFloat { min(18, max(11.5, 10 + place.width * 0.026)) * scale }
+    /// Smaller on an iPhone, where two covers share a narrow screen and the picture comes first.
+    private var titleSize: CGFloat { (PhoneDesign.isOn ? min(28, max(12.5, place.width * 0.094)) : min(42, max(13, place.width * 0.148))) * scale }
+    private var lineSize: CGFloat { (PhoneDesign.isOn ? min(15, max(11, 9.5 + place.width * 0.018)) : min(18, max(11.5, 10 + place.width * 0.026))) * scale }
     private var inset: CGFloat { min(16, max(6, place.width * 0.062)) }
     private var badges: [String] { text.badges.filter { !$0.isEmpty } }
     private var barHeight: CGFloat { details.shows(.progress) && text.caption?.progress != nil ? 4 : 0 }
@@ -156,7 +157,9 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
     private var hasText: Bool { details.shows(.title) || line != nil || !(text.note ?? "").isEmpty }
     /// Dark enough under white text for any artwork.
     private var shade: some View {
-        LinearGradient(stops: [.init(color: .clear, location: place.isLead ? 0.40 : 0.24), .init(color: .black.opacity(0.58), location: place.isLead ? 0.70 : 0.60),
+        // Smaller words leave more of the cover clear; larger text takes it back.
+        let lower = PhoneDesign.isOn && !place.isLead ? max(0, 0.12 - max(0, scale - 1) * 0.4) : 0
+        return LinearGradient(stops: [.init(color: .clear, location: (place.isLead ? 0.40 : 0.24) + lower), .init(color: .black.opacity(0.58), location: (place.isLead ? 0.70 : 0.60) + lower / 2),
                                .init(color: .black.opacity(0.88), location: 1)], startPoint: .top, endPoint: .bottom)
             .allowsHitTesting(false).accessibilityHidden(true)
     }
@@ -417,7 +420,7 @@ struct CoverWallNotice: View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: symbol).font(.system(size: 20, weight: .semibold)).padding(.top, place.isTop ? 104 : 0)
             Spacer(minLength: 0)
-            Text(title).font(.system(size: min(22, max(13, place.width * 0.135)) * scale, weight: .bold).width(.condensed).leading(.tight)).lineLimit(5).minimumScaleFactor(0.7)
+            Text(title).font(.system(size: min(PhoneDesign.isOn ? 19 : 22, max(13, place.width * 0.135)) * scale, weight: .bold).width(.condensed).leading(.tight)).lineLimit(5).minimumScaleFactor(0.7)
             Text(action).font(.system(size: min(16, max(11.5, 10 + place.width * 0.026)) * scale, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
         }.foregroundStyle(Color(red: 0.03, green: 0.14, blue: 0.11)).multilineTextAlignment(.leading)
             .padding(min(13, place.width * 0.08)).frame(width: place.width, height: place.height, alignment: .leading)

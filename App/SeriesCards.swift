@@ -7,7 +7,7 @@ import AnimeCore
 /// A MangaBaka series in a discovery grid.
 struct MangaBakaGridCard: View {
     @EnvironmentObject private var account: MangaBakaStore
-    @ObservedObject private var details = MangaBakaCatalogDetails.shared
+    @StateObject private var details = MangaBakaCardDetails()
     let series: MangaBakaSeries
     var body: some View {
         let full = details.complete(series)
@@ -43,7 +43,7 @@ struct MangaBakaGridCard: View {
 /// A MangaBaka series in a discovery list: the same row shape as My Library's.
 struct MangaBakaListRow: View {
     @EnvironmentObject private var account: MangaBakaStore
-    @ObservedObject private var details = MangaBakaCatalogDetails.shared
+    @StateObject private var details = MangaBakaCardDetails()
     let series: MangaBakaSeries
     var posterWidth: CGFloat = 100
     /// A stack curator's note, shown in place of the synopsis.

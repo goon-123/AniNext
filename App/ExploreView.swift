@@ -106,7 +106,7 @@ struct ExploreView: View {
         Group {
             if !featured.isEmpty {
                 SpotlightHero(titles: featured.map { SpotlightTitle(id: "\($0.id)", artwork: .anime($0), title: $0.displayTitle) }, viewport: viewport, height: height,
-                              fill: fill, identifier: "explore-picture", selection: $selection, passed: $page.passed) { title in
+                              fill: fill, identifier: "explore-picture", selection: $selection, header: page.header) { title in
                     if let show = known[title.id] {
                         AnimeLink(id: show.id, preview: show) { Color.clear.contentShape(Rectangle()) }.buttonStyle(.plain).accessibilityHidden(true)
                     }
@@ -115,7 +115,7 @@ struct ExploreView: View {
                 }
             } else {
                 if waits { SpotlightPlaceholder(viewport: viewport, height: height) } else { Color.clear.frame(height: Spotlight.header) }
-                SpotlightTopMarker(top: viewport.top, passed: $page.passed)
+                SpotlightTopMarker(top: viewport.top, header: page.header)
             }
         }
         .animation(AppMotion.content(reduceMotion), value: featured.isEmpty)

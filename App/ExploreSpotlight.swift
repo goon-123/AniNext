@@ -4,10 +4,10 @@ import AnimeCore
 // Explore in the Spotlight look: what its anime page and its manga page share.
 
 /// What a page tells the header standing over it.
-struct ExplorePageState: Equatable {
+@MainActor struct ExplorePageState {
     var accent: PosterAccent?
-    /// The page's text has reached the header.
-    var passed = false
+    /// Whether the page's text has reached the header.
+    let header = HeaderPlace()
     /// One large picture is under the header.
     var hasPicture = false
 }

@@ -32,7 +32,7 @@ struct HomeSpotlight: View {
     let preferences: HomePreferences
     let fill: Color
     @Binding var accent: PosterAccent?
-    @Binding var passed: Bool
+    let header: HeaderPlace
     /// Whether there is a picture, so the header knows what it stands on.
     @Binding var hasPicture: Bool
     @EnvironmentObject private var anime: AppStore
@@ -104,7 +104,7 @@ struct HomeSpotlight: View {
         VStack(alignment: .leading, spacing: 0) {
             if !items.isEmpty {
                 SpotlightHero(titles: items.map { SpotlightTitle(id: $0.id, artwork: $0.artwork, title: $0.title) }, viewport: viewport, height: height,
-                              fill: fill, identifier: "home-picture", selection: $selection, passed: $passed,
+                              fill: fill, identifier: "home-picture", selection: $selection, header: header,
                               more: SpotlightMore(label: "See all in My Library") { navigation.open(.library) },
                               covers: look == .cover, besideText: look == .beside) { title in
                     if let item = known[title.id] { seriesLink(item) { Color.clear.contentShape(Rectangle()) }.accessibilityHidden(true) }
@@ -113,7 +113,7 @@ struct HomeSpotlight: View {
                 }
             } else {
                 if waits { SpotlightPlaceholder(viewport: viewport, height: height) } else { Color.clear.frame(height: Spotlight.header) }
-                SpotlightTopMarker(top: viewport.top, passed: $passed)
+                SpotlightTopMarker(top: viewport.top, header: header)
                 if !waits && !loading && !preferences.pictures.isEmpty && (anime.isSignedIn || books.connected) {
                     HomeWidgetEmpty(symbol: "play.rectangle", title: "What you watch and read opens here.", detail: "Start an episode or a chapter, and it fills the top of Home.")
                         .padding(.horizontal, viewport.inset).padding(.top, 16)

@@ -70,15 +70,17 @@ struct MediaExploreView: View {
         .onAppear { visitedCatalogs.insert(mode) }
         .onChange(of: mode) { _, value in visitedCatalogs.insert(value) }
         .overlay(alignment: .top) {
-            SpotlightHeader(onPicture: page.hasPicture && !page.passed, fill: fill) {
-                if PhoneDesign.isOn { PhoneExploreTabs(written: written, change: switchMedia) } else { ExploreCatalogSwitch(mode: mode, change: switchMedia) }
-            } actions: {
-                Group {
-                    // Each side searches its own catalog first. For anime that is the page with its filters.
-                    if !written { NavigationLink(value: DiscoveryRoute.search) { SpotlightHeaderIcon(symbol: "magnifyingglass") } }
-                    else { NavigationLink(value: ExploreSearchRoute(scope: .reading)) { SpotlightHeaderIcon(symbol: "magnifyingglass") } }
-                }.buttonStyle(.plain).accessibilityLabel("Search").accessibilityIdentifier(written ? "explore-search" : "unified-explore-search")
-                options
+            HeaderPlaceReader(place: page.header) { passed in
+                SpotlightHeader(onPicture: page.hasPicture && !passed, fill: fill) {
+                    if PhoneDesign.isOn { PhoneExploreTabs(written: written, change: switchMedia) } else { ExploreCatalogSwitch(mode: mode, change: switchMedia) }
+                } actions: {
+                    Group {
+                        // Each side searches its own catalog first. For anime that is the page with its filters.
+                        if !written { NavigationLink(value: DiscoveryRoute.search) { SpotlightHeaderIcon(symbol: "magnifyingglass") } }
+                        else { NavigationLink(value: ExploreSearchRoute(scope: .reading)) { SpotlightHeaderIcon(symbol: "magnifyingglass") } }
+                    }.buttonStyle(.plain).accessibilityLabel("Search").accessibilityIdentifier(written ? "explore-search" : "unified-explore-search")
+                    options
+                }
             }
         }
         .navigationTitle("Explore").navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .navigationBar)

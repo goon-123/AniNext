@@ -219,9 +219,6 @@ extension HomeArtwork {
 @MainActor private final class SpotlightTexts: ObservableObject {
     @Published private(set) var heights: [String: CGFloat] = [:]
     private var waiting: [String: CGFloat] = [:]
-    /// The text is under the header now. The page's own copy can be left wrong
-    /// by a placeholder that was going away while the picture appeared.
-    var under = false
     func note(_ id: String, _ height: CGFloat) {
         let height = height.rounded(.up)
         guard height > 0, abs(height - (waiting[id] ?? heights[id] ?? 0)) > 1 else { return }
@@ -389,8 +386,8 @@ struct SpotlightHero<Open: View, Info: View>: View {
     let fill: Color
     let identifier: String
     @Binding var selection: String?
-    /// The text has reached the header, which then needs its own ground.
-    @Binding var passed: Bool
+    /// Told when the text reaches the header, which then needs its own ground.
+    let header: HeaderPlace
     /// Where the rest of these titles are, after the last small cover.
     var more: SpotlightMore? = nil
     /// Dots under a centered text instead of the small covers.
@@ -447,12 +444,10 @@ struct SpotlightHero<Open: View, Info: View>: View {
                 Color.clear.onGeometryChange(for: Bool.self) { [limit = Spotlight.header + 2 * viewport.top - height + below + text] proxy in
                     proxy.frame(in: .global).minY < limit
                 } action: { value in
-                    texts.under = value
-                    if passed != value { withAnimation(.easeOut(duration: 0.2)) { passed = value } }
+                    header.set(value, by: texts)
                 }
             }.accessibilityHidden(true)
         }
-        .onChange(of: passed) { _, value in if value != texts.under { passed = texts.under } }
         .accessibilityElement(children: .contain).accessibilityIdentifier(identifier)
         // Whatever was watched or read last comes first, and is what shows until
         // another title is chosen.
@@ -813,13 +808,30 @@ struct SpotlightHeaderIcon: View {
     }
 }
 
+/// Whether a page's content has reached the header. Only the header watches it:
+/// it changes while the page scrolls, and the page must not be drawn again for it.
+@MainActor final class HeaderPlace: ObservableObject {
+    @Published private(set) var passed = false
+    /// The picture on the page. A placeholder on its way out has no say while there is one.
+    private weak var picture: AnyObject?
+    func set(_ value: Bool, by picture: AnyObject? = nil) {
+        if let picture { self.picture = picture } else if self.picture != nil { return }
+        if passed != value { passed = value }
+    }
+}
+struct HeaderPlaceReader<Content: View>: View {
+    @ObservedObject var place: HeaderPlace
+    @ViewBuilder let content: (_ passed: Bool) -> Content
+    var body: some View { content(place.passed) }
+}
+
 /// Tells a page without a picture that its content moved under the header.
 struct SpotlightTopMarker: View {
     let top: CGFloat
-    @Binding var passed: Bool
+    let header: HeaderPlace
     var body: some View {
         Color.clear.frame(height: 1).onGeometryChange(for: Bool.self) { [top] in $0.frame(in: .global).minY < top + Spotlight.header } action: { value in
-            if passed != value { withAnimation(.easeOut(duration: 0.2)) { passed = value } }
+            header.set(value)
         }.accessibilityHidden(true)
     }
 }

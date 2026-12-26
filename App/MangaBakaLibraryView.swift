@@ -148,7 +148,7 @@ struct MangaBakaLibraryView: View {
 /// A reading-library entry in the list layout: the same row shape as the Anime tab.
 struct MangaBakaLibraryRow: View {
     @EnvironmentObject private var account: MangaBakaStore
-    @ObservedObject private var details = MangaBakaCatalogDetails.shared
+    @StateObject private var details = MangaBakaCardDetails()
     let entry: MangaBakaLibraryEntry
     let series: MangaBakaSeries
     var posterWidth: CGFloat = 128

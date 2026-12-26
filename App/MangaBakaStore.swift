@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import AnimeCore
 
 @MainActor
@@ -788,5 +789,25 @@ final class MangaBakaCatalogDetails: ObservableObject {
         var next = records
         for value in values { next[value.id] = value }
         records = next
+        arrived.send(Set(values.map(\.id)))
+    }
+    /// The series whose records just came in.
+    let arrived = PassthroughSubject<Set<Int>, Never>()
+}
+
+/// One card's view of the shared records. The card is drawn again when its own
+/// series' record comes in, not for every batch another row asked for.
+@MainActor
+final class MangaBakaCardDetails: ObservableObject {
+    private var id: Int?
+    private var arrivals: AnyCancellable?
+    func complete(_ series: MangaBakaSeries) -> MangaBakaSeries {
+        id = series.id
+        if arrivals == nil {
+            arrivals = MangaBakaCatalogDetails.shared.arrived.sink { [weak self] ids in
+                if let self, let id = self.id, ids.contains(id) { self.objectWillChange.send() }
+            }
+        }
+        return MangaBakaCatalogDetails.shared.complete(series)
     }
 }

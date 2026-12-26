@@ -218,7 +218,7 @@ struct MangaBakaBadges: View {
 
 struct MangaBakaBrowseRow: View {
     @EnvironmentObject private var account: MangaBakaStore
-    @ObservedObject private var details = MangaBakaCatalogDetails.shared
+    @StateObject private var details = MangaBakaCardDetails()
     let series: MangaBakaSeries
     var body: some View {
         let series = details.complete(self.series)

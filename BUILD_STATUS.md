@@ -1,3 +1,34 @@
+## Smoother scrolling, smaller titles on covers (0.62.101, build 256)
+
+Everything in builds 227 to 255, plus the changes below. Not on main until it's
+approved.
+
+IPA: building
+UI tests: a new test records what AniNext is busy with while each page scrolls; it hasn't
+run yet.
+
+- **Scrolling**: every cover was drawn twice as it came on screen, and manga covers once
+  more as they left. They're drawn once now. Home and Explore drew the whole page again at
+  the moment the top bar turned solid; now only the bar is drawn. A manga card no longer
+  draws again each time details for other titles come in.
+- **Covers stay ready**: more manga covers are kept in memory, so scrolling back shows them
+  at once more often.
+- **Smaller titles on iPhone**: in My Library's wall layout, titles, the lines under them
+  and the dark shade take less of the cover. So do the titles in the history row on top of
+  Local. iPad is unchanged.
+
+### Checklist
+
+1. iPhone and iPad: scroll Home, Explore (Anime, Manga & Novels), every part of My Library
+   and a source's page, slowly and fast. Say which page still stutters, if any.
+2. Scroll down a long list and back up: covers are there, none blank or on the wrong title.
+3. iPhone, My Library, wall layout: titles on covers are smaller and easy to read, on
+   bright covers too. The same in Local's history row.
+4. Home and Explore: the top bar is clear over the picture and turns solid once scrolled,
+   also after opening a title and coming back.
+
+---
+
 ## iPhone page style on iPad no longer freezes (0.62.100, build 255)
 
 Everything in builds 227 to 254, plus the changes below. Not on main until it's
