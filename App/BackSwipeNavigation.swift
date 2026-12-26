@@ -214,8 +214,9 @@ private final class BackSwipeController: UIViewController, UIGestureRecognizerDe
     }
     /// What each gesture made of a touch at the edge, while it moves and after.
     static func follow(_ touch: UITouch, native: UIGestureRecognizer?, own: UIGestureRecognizer, in view: UIView?) {
-        for delay in [0.05, 0.6, 1.5, 3.0] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak view, weak native, weak own] in
+        for delay in [0.05, 0.6, 1.5, 3] as [Double] {
+            Task { @MainActor [weak view, weak native, weak own] in
+                try? await Task.sleep(for: .seconds(delay))
                 let taken = (touch.gestureRecognizers ?? []).filter { [.began, .changed, .ended].contains($0.state) }.map { "\(type(of: $0))" }
                 note("after \(delay)s x \(Int(touch.location(in: nil).x)) phase \(touch.phase.rawValue), iOS \(native.map { name($0.state) } ?? "none"), own \(own.map { name($0.state) } ?? "none"), taken by \(taken.prefix(4).joined(separator: ", "))", in: view)
             }
