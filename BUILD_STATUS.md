@@ -60,8 +60,10 @@ approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51970348600/artifacts/17922453209
 (expires 2027-01-25)
-UI tests: iPhone passes (page style, account switch, both season tests). iPad's are running
-again: the Mac's copy of the tests was cut short in the download, so none had started.
+UI tests: iPhone passes (page style, account switch, both season tests). iPad passes the
+same ones, so the freeze below didn't come back (one run). iPad's Explore size test froze:
+closing Display options on the scrolled Anime page redrew it without end. Its likely cause
+was removed in build 256; the test runs again with build 257.
 
 - **Freeze on iPad**: with Manga & Novels in the iPhone page style and the page scrolled
   down, opening "…" could freeze AniNext (twice in two test runs). The rows on that page
