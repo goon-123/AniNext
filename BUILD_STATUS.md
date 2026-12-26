@@ -5,7 +5,7 @@ approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51996318079/artifacts/17932612919
 (expires 2027-01-25)
-UI tests: updated for the new options; not run yet.
+UI tests: one run (52001656577). iPad: 31 of 33 passed, including the layout switch with the options open and dragging rows in Explore's options. The two others were not the app: Order now starts below the edge of the sheet, so the scroll test had nothing to start on (test corrected), and one tap timed out on a Mac that was overloaded while AniNext was idle. iPhone: the first half passed 13 of 13 (3 iPad-only skipped); in the second half the simulator stopped answering after two passes, so its remaining tests, dragging rows included, are being run again.
 
 - **Library options** look and work the same for both layouts, in the style of Explore
   options: iPad's version, with its first choice now the layout.

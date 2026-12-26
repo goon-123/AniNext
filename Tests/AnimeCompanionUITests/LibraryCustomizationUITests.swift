@@ -81,6 +81,8 @@ final class LibraryCustomizationUITests: XCTestCase {
         XCTAssertTrue(orders.firstMatch.waitForExistence(timeout: 5), app.debugDescription)
         let before = orders.allElementsBoundByIndex.first { $0.isSelected }?.identifier
         XCTAssertNotNil(before)
+        // The layout pictures come first, so Order starts below the edge of the sheet.
+        if let last = orders.allElementsBoundByIndex.last(where: { !$0.isSelected })?.identifier { app.revealLibraryControl(last) }
         guard let other = orders.allElementsBoundByIndex.last(where: { !$0.isSelected && $0.isHittable }) else { return XCTFail("No other order to start on") }
         let name = other.identifier
         let from = other.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
