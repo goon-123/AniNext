@@ -125,6 +125,9 @@ final class IPadLayoutTests: XCTestCase {
 
         app.chooseLayout("Grid")
         app.chooseColumns(2)
+        // The grid is laid out again; until then a cover has no size.
+        let laidOut = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in entry.exists && entry.frame.width > 0 }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [laidOut], timeout: 30), .completed)
         let twoColumnWidth = entry.frame.width
         app.chooseColumns(3)
         XCTAssertGreaterThan(twoColumnWidth, entry.frame.width + 15)

@@ -40,7 +40,10 @@ approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51990310022/artifacts/17928334546
 (expires 2027-01-25)
-UI tests: new tests drag a row, turn it off and on, and open the lists' own page; not run yet.
+UI tests (run 51993365418, once): iPad 18 passed, 2 skipped, 2 failed; iPhone 19 passed,
+2 skipped, 2 failed. Dragging a row passed on iPad but on iPhone the row hadn't moved after
+10 seconds: open. The others stopped inside the test: a cover measured before its page was
+laid out, a first tap that opened nothing, a screenshot that timed out. Being rerun.
 
 - **One Explore sheet**: the "…" menu is gone. One button opens "Explore options" with the
   page's options, what is on the page, and what is turned off. The same on iPhone and iPad.

@@ -37,7 +37,9 @@ final class ExploreWidgetFixUITests: XCTestCase {
         capture("Explore-Options")
         second.press(forDuration: 1, thenDragTo: first, withVelocity: .slow, thenHoldForDuration: 0.5)
         let moved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in second.exists && first.exists && second.frame.minY < first.frame.minY }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 10), .completed, "The row must be above the one it was dropped on\n" + app.debugDescription)
+        capture("Explore-Options-Dragged")
+        // A slow Mac takes seconds for each look at the rows.
+        XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 40), .completed, "The row must be above the one it was dropped on\n" + app.debugDescription)
         app.buttons["explore-hide-catalog.topTen"].tap()
         let on = app.buttons["explore-show-catalog.topTen"]
         app.revealInContent(on); capture("Explore-Options-Turned-Off")

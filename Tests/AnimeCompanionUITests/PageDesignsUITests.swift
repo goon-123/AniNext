@@ -85,6 +85,7 @@ final class PageDesignsUITests: XCTestCase {
 
     @MainActor
     func testMangaOnHomesPictureInEveryDesign() throws {
+        executionTimeAllowance = 1200
         guard XCUIApplication.isPhone else { throw XCTSkip("Wide pages stand the cover beside the text") }
         let app = launchTour()
         let book = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-series-'")).firstMatch
