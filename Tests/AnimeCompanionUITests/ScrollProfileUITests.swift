@@ -21,7 +21,7 @@ final class ScrollProfileUITests: XCTestCase {
         wait(3)
         let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)), high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
         XCTContext.runActivity(named: "Scroll profile begins: \(name)") { _ in
-            wait(1.5)
+            signal(name + ".on", 60)
             let end = Date().addingTimeInterval(13)
             var down = true, turns = 0
             while Date() < end {
@@ -29,8 +29,13 @@ final class ScrollProfileUITests: XCTestCase {
                 turns += 1; if turns % 3 == 0 { down.toggle() }
             }
         }
-        // The recorder works through its report before the next page.
-        wait(12)
+        // The recorder works through its report before the next page, and needs the app for it.
+        signal(name + ".done", 180)
+    }
+    /// The recorder's files are on the Mac, which a simulator can read.
+    @MainActor private func signal(_ file: String, _ seconds: TimeInterval) {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end, !FileManager.default.fileExists(atPath: "/tmp/aninext-scroll/" + file) { wait(0.5) }
     }
 
     @MainActor func testHomeAndExplore() {

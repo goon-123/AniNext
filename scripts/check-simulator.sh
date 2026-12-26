@@ -383,18 +383,24 @@ report_stalled_taps() {
   done
 }
 # ScrollProfileUITests names each page it is about to scroll. Record what the
-# app does meanwhile, and print which functions the time went to.
+# app does meanwhile, and print which functions the time went to. Working through
+# a recording can take minutes, so the test waits for the files here: `.on` when
+# it can scroll, `.done` when the next page can begin.
 record_scrolls() {
-  local log="$1" done=0 name host_pid
+  local log="$1" done=0 name host_pid signals=/tmp/aninext-scroll
+  rm -rf "$signals"; mkdir -p "$signals"
   while true; do
     sleep 0.5
     name="$(grep -o 'Scroll profile begins: [A-Za-z0-9-]*' "$log" 2>/dev/null | sed -n "$((done + 1))p" || true)"
     [[ -n "$name" ]] || continue
     done=$((done + 1)); name="${name##*: }"
     host_pid="$(pgrep -f '/AnimeCompanion\.app/AnimeCompanion( |$)' | head -1 || true)"
-    [[ -n "$host_pid" ]] || continue
-    sample "$host_pid" 12 5 -mayDie -file "build/scroll-$name.txt" > /dev/null 2>&1 || true
-    python3 scripts/scroll-profile.py "build/scroll-$name.txt" "$name" || true
+    if [[ -n "$host_pid" ]]; then
+      (sleep 1; touch "$signals/$name.on") &
+      sample "$host_pid" 12 5 -mayDie -file "build/scroll-$name.txt" 2>&1 | tail -n 2 || true
+      python3 scripts/scroll-profile.py "build/scroll-$name.txt" "$name" || true
+    fi
+    touch "$signals/$name.done"
   done
 }
 run_tests() {

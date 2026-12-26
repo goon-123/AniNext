@@ -22,7 +22,8 @@ def main_thread(text):
         if re.match(r"^\s+\d+ Thread_", line):
             if inside:
                 break
-            inside = "com.apple.main-thread" in line
+            # It comes first. Its name is "<multiple>" when it also ran other queues.
+            inside = True
             continue
         if not inside:
             continue
@@ -57,7 +58,7 @@ def summary(text):
 def report(text, name, limit=45):
     total, busy, own, others = summary(text)
     if not total:
-        return f"Scroll profile {name}: nothing recorded"
+        return f"Scroll profile {name}: nothing recorded in {len(text)} characters: {text[:300]!r}"
     out = [f"Scroll profile {name}: main thread at work {100 * busy // total}% of {total} samples"]
     for title, counts in (("AniNext", own), ("Apple", others)):
         out.append(f"  {title}:")
