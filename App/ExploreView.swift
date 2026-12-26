@@ -6,7 +6,6 @@ import AnimeCore
 struct ExploreView: View {
     let viewport: SpotlightViewport
     @Binding var page: ExplorePageState
-    @Binding var showSeasons: Bool
     @Binding var showDisplay: Bool
     @Binding var showDubFilters: Bool
     let customize: () -> Void
@@ -22,7 +21,7 @@ struct ExploreView: View {
     @AppStorage(ExplorePageColor.anime) private var remembered = ""
     @AppStorage(HomePageColor.storageKey) private var takesColor = true
     @StateObject private var catalog = ExploreCatalogModel()
-    @State private var season = SeasonSelection.current()
+    private var season: SeasonSelection { .current() }
     @State private var selection: String?
     @State private var widgetRefreshID = 0
     @StateObject private var covers = PhoneKindCovers()
@@ -33,10 +32,10 @@ struct ExploreView: View {
     /// The iPhone's page has the kinds of shows under its picture, instead of chips.
     private var phone: Bool { PhoneDesign.isOn }
 
-    init(viewport: SpotlightViewport, page: Binding<ExplorePageState>, showSeasons: Binding<Bool>, showDisplay: Binding<Bool>,
+    init(viewport: SpotlightViewport, page: Binding<ExplorePageState>, showDisplay: Binding<Bool>,
          showDubFilters: Binding<Bool>, customize: @escaping () -> Void) {
         self.viewport = viewport; self.customize = customize
-        _page = page; _showSeasons = showSeasons; _showDisplay = showDisplay; _showDubFilters = showDubFilters
+        _page = page; _showDisplay = showDisplay; _showDubFilters = showDubFilters
         _savedLayout = AppStorage(wrappedValue: "", ExploreSurface.animePage.storageKey)
     }
 
@@ -85,7 +84,6 @@ struct ExploreView: View {
         .navigationTitle("Explore").navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showDisplay) { DisplayOptionsView(scope: .explore) }
         .sheet(isPresented: $showDubFilters) { DubFiltersView() }
-        .sheet(isPresented: $showSeasons) { seasonPicker }
         .task(id: "\(season.label)-\(store.includeAdult)") { await load() }
         .task { await dubs.load(using: store.dubs) }
         .task(id: "\(shown == nil && error == nil)-\(store.includeAdult)") { if phone { await fillCovers() } }
@@ -168,22 +166,14 @@ struct ExploreView: View {
         (PhoneKind(id: "movie", title: "Movies", detail: "One evening", tint: PhoneKind.tints[2]), ["MOVIE"]),
         (PhoneKind(id: "online", title: "Online", detail: "Made for streaming", tint: PhoneKind.tints[0]), ["ONA"]),
         (PhoneKind(id: "special", title: "Specials", detail: "OVAs and extras", tint: PhoneKind.tints[5]), ["OVA", "SPECIAL"])]
-    /// What is chosen in the "…" menu shows above the rows while it is on.
+    /// Dub filters that are on, and what went wrong, above the rows.
     @ViewBuilder private var picked: some View {
-        let season = self.season == .current() ? nil : self.season, dub = dubFilters.selection.isActive
+        let dub = dubFilters.selection.isActive
         VStack(alignment: .leading, spacing: 14) {
-            if season != nil || dub || error != nil { Color.clear.frame(height: 4) }
-            if season != nil || dub {
+            if dub || error != nil { Color.clear.frame(height: 4) }
+            if dub {
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        if let season {
-                            Button { showSeasons = true } label: { SpotlightChip(title: season.label, selected: true, opensMenu: true) }
-                                .accessibilityLabel("Season").accessibilityValue(season.label).accessibilityIdentifier("explore-season")
-                            Button { self.season = .current() } label: { SpotlightChip(title: "This season", symbol: "xmark") }
-                                .accessibilityLabel("Back to this season").accessibilityIdentifier("explore-current-season")
-                        }
-                        if dub { dubChips }
-                    }.buttonStyle(.plain)
+                    HStack(spacing: 8) { dubChips }.buttonStyle(.plain)
                 }.contentMargins(.horizontal, Spotlight.margin, for: .scrollContent)
             }
             notices
@@ -216,11 +206,8 @@ struct ExploreView: View {
     private func kindRoute(_ kind: PhoneKind) -> DiscoveryRoute {
         DiscoveryRoute(category: .trending, titleOverride: kind.title, formats: Self.kinds.first { $0.kind.id == kind.id }?.formats ?? [])
     }
-    /// The season that is on, whichever one the page is showing.
     private var currentShows: [HomeArtwork] {
-        let current = SeasonSelection.current()
-        let response = season == current ? shown : store.exploreCache.remembered(current, includeAdult: store.includeAdult)?.response
-        return Array((response?.media(for: .seasonal) ?? []).filter { store.isVisible($0) }.prefix(3).map(HomeArtwork.anime))
+        Array((shown?.media(for: .seasonal) ?? []).filter { store.isVisible($0) }.prefix(3).map(HomeArtwork.anime))
     }
     /// A cover for each season tile that shows one: this page has three of the
     /// seasons already, the one before them is looked up.
@@ -228,10 +215,8 @@ struct ExploreView: View {
         guard phone, showsSeasonTiles, seasonLook == .covers || seasonLook == .currentFirst, shown != nil || error != nil else { return }
         let store = self.store, tiles = SeasonTile.around(.current())
         var known: [String: HomeArtwork] = [:]
-        if season == .current() {
-            for (place, category) in [(SeasonTile.Place.now, DiscoveryCategory.seasonal), (.next, .upcoming)] {
-                if let tile = tiles.first(where: { $0.place == place }) { known[tile.id] = shown?.media(for: category).first { store.isVisible($0) }.map(HomeArtwork.anime) }
-            }
+        for (place, category) in [(SeasonTile.Place.now, DiscoveryCategory.seasonal), (.next, .upcoming)] {
+            if let tile = tiles.first(where: { $0.place == place }) { known[tile.id] = shown?.media(for: category).first { store.isVisible($0) }.map(HomeArtwork.anime) }
         }
         await seasonCovers.fill(tiles.map(\.id), key: "\(store.includeAdult)-\(SeasonSelection.current().label)", known: known) { id in
             guard let tile = tiles.first(where: { $0.id == id }),
@@ -281,14 +266,13 @@ struct ExploreView: View {
             section("Top 10 this week", link: .trending, identifier: "explore-category-topTen", values: values(.trending)) { TopTenShelf(anime: $0) }
                 .accessibilityElement(children: .contain).accessibilityIdentifier("explore-top-ten-widget")
         case .seasonal:
-            let current = season == .current()
-            section(current ? "This season" : season.label, detail: current ? season.label + ", in the order they air" : "Its most popular titles", link: .seasonal, values: values(.seasonal)) {
+            section("This season", detail: season.label + ", in the order they air", link: .seasonal, values: values(.seasonal)) {
                 SeasonShelf(anime: $0, wide: viewport.isWide)
             }
         case .upcoming:
-            section("Coming soon", detail: season == .current() ? nil : season.advanced(by: 1).label, link: .upcoming, values: values(.upcoming)) { ComingSoonRows(anime: $0, columns: viewport.isWide && !textSize.isAccessibilitySize ? 2 : 1) }
+            section("Coming soon", link: .upcoming, values: values(.upcoming)) { ComingSoonRows(anime: $0, columns: viewport.isWide && !textSize.isAccessibilitySize ? 2 : 1) }
         case .previousSeason:
-            section(season == .current() ? "Last season" : "The season before", detail: season.advanced(by: -1).label, link: .previousSeason, values: values(.previousSeason)) { shelf($0) }
+            section("Last season", detail: season.advanced(by: -1).label, link: .previousSeason, values: values(.previousSeason)) { shelf($0) }
         case .topAnime: section("Top anime of all time", link: .topRated, values: values(.topRated)) { shelf($0) }
         case .trending: section(phone ? "Trending this week" : "Trending", detail: phone ? nil : "Popular right now", link: .trending, values: values(.trending)) { shelf($0) }
         case .studios: AnimeStudioCollectionsWidget(refreshID: widgetRefreshID).padding(.horizontal, Spotlight.margin)
@@ -331,16 +315,6 @@ struct ExploreView: View {
                 DiscoveryDataNote()
             }.font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
         }
-    }
-    private var seasonPicker: some View {
-        AppNavigationStack {
-            Form {
-                Picker("Season", selection: $season.season) { ForEach(AnimeSeason.allCases, id: \.self) { Text($0.label).tag($0) } }
-                Picker("Year", selection: $season.year) { ForEach(Array((1970...SeasonSelection.current().year + 2).reversed()), id: \.self) { Text(String($0)).tag($0) } }
-                Button("Current season") { season = .current(); showSeasons = false }
-            }.navigationTitle("Browse seasons").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showSeasons = false } } }
-        }.presentationDetents([.medium])
     }
     private func load(refresh: Bool = false) async {
         await catalog.load(selection: season, includeAdult: store.includeAdult, api: store.aniList, cache: store.exploreCache, refresh: refresh)

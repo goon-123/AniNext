@@ -40,14 +40,12 @@ private struct HomeDashboardView: View {
     @AppStorage(HomePreferences.storageKey) private var sections = ""
     @AppStorage(CommunityDestination.storageKey) private var communitySource = CommunityDestination.aniList.rawValue
     @AppStorage(DiscoveryFeeds.storageKey) private var savedFeeds = ""
-    @AppStorage(HomePictureLook.storageKey) private var pictureLook = ""
     @State private var accent: PosterAccent?
     @State private var place = HeaderPlace()
     @State private var hasPicture = false
     @State private var refreshing = false
     @State private var editing = false
     @State private var configuring: HomeSlot?
-    @State private var pickingWidgets = false
     @State private var settings = false
     @State private var newsRefreshID = 0
     @Environment(\.scenePhase) private var scenePhase
@@ -104,7 +102,6 @@ private struct HomeDashboardView: View {
             .sheet(isPresented: $editing) {
                 AppNavigationStack { HomeCustomizationView { editing = false } }.presentationDragIndicator(.visible).presentationCornerRadius(32)
             }
-            .sheet(isPresented: $pickingWidgets) { AppNavigationStack { HomeWidgetGallery() } }
             .sheet(item: $configuring) { slot in
                 AppNavigationStack {
                     HomeWidgetSettingsView(slot: slot).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { configuring = nil } } }
@@ -189,13 +186,8 @@ private struct HomeDashboardView: View {
             Button { editing = true } label: { SpotlightHeaderIcon(symbol: "slider.horizontal.3") }
                 .buttonStyle(.plain).accessibilityLabel("Edit Home").accessibilityIdentifier("home-customize")
             Menu {
-                Button("Add widgets", systemImage: "plus.square.on.square") { pickingWidgets = true }.accessibilityIdentifier("home-actions-gallery")
                 Button("Reading history", systemImage: "clock.arrow.circlepath") { navigation.openReadingHistory() }
                     .accessibilityIdentifier("home-reading-history")
-                if !viewport.isWide {
-                    LookMenu(title: "Manga on the picture", symbol: "book.closed", looks: HomePictureLook.allCases, name: \.title,
-                             selection: Binding(get: { HomePictureLook(saved: pictureLook) }, set: { pictureLook = $0.rawValue }), identifier: "home-picture-look")
-                }
                 Button("Settings", systemImage: "gearshape") { settings = true }
             } label: { SpotlightHeaderIcon(symbol: "ellipsis") }.menuStyle(.button).buttonStyle(.plain)
                 .accessibilityLabel("Home actions").accessibilityIdentifier("home-actions")

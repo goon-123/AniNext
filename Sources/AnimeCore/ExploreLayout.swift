@@ -302,7 +302,36 @@ public struct ExplorePreferences: Equatable, Sendable {
         }
         setVisible(row, true)
     }
-    public mutating func setAllVisible(_ shown: Bool) { hidden = shown ? [] : Set(order.filter { $0.feedID == nil }) }
+    public mutating func setAllVisible(_ shown: Bool) {
+        if shown { turnOn(order.filter(hidden.contains)) } else { hidden = Set(order.filter { $0.feedID == nil }) }
+    }
+    private func isList(_ row: ExploreRow) -> Bool {
+        guard surface.groupsLists, case .catalog(let catalog) = row else { return false }
+        return catalog.readingShelf != nil
+    }
+    /// Shows rows where they stood. A list joins the tabs that are there already.
+    public mutating func turnOn(_ rows: [ExploreRow]) {
+        for row in rows {
+            setVisible(row, true)
+            guard isList(row), blocks(feeds: []).first(where: { $0.rows.contains(row) })?.rows.count == 1,
+                  let last = visible.last(where: { $0 != row && isList($0) }) else { continue }
+            order.removeAll { $0 == row }
+            order.insert(row, at: (order.firstIndex(of: last) ?? order.count - 1) + 1)
+        }
+    }
+    /// What is turned off, in order. The lists are one entry when none of them shows.
+    public var turnedOff: [ExploreBlock] {
+        let off = order.filter { hidden.contains($0) && $0.feedID == nil }, lists = off.filter(isList)
+        guard lists.count > 1, !visible.contains(where: isList) else { return off.map { ExploreBlock([$0]) } }
+        return off.filter { !isList($0) || $0 == lists[0] }.map { ExploreBlock($0 == lists[0] ? lists : [$0]) }
+    }
+    /// What one block can show: its rows, and the lists or the half of a pair that are turned off.
+    public func choices(for block: ExploreBlock) -> [ExploreRow] {
+        let rows = Set(block.rows), pair: Set<ExploreRow> = [.catalog(.formats), .catalog(.genres)]
+        if block.rows.contains(where: isList) { return order.filter { rows.contains($0) || (isList($0) && hidden.contains($0)) } }
+        if surface.hasPicture, block.rows.count > 1 { return order.filter { rows.contains($0) || pair.contains($0) } }
+        return block.rows
+    }
     /// Pinned feeds on this page, in their place among the rows.
     public var feeds: [UUID] { order.compactMap(\.feedID) }
     /// Pin a feed: it goes under the spotlight and Your sources, where it is seen.
@@ -334,6 +363,33 @@ public struct ExplorePreferences: Equatable, Sendable {
             else { blocks.append(ExploreBlock([row])) }
         }
     }
+    /// The page below its picture as it stands on screen, each part once.
+    public func arranged(feeds existing: Set<UUID>) -> [ExploreBlock] {
+        if surface.groupsLists { return blocks(feeds: existing) }
+        return visible(feeds: existing).filter { !(surface.offersPicture && $0 == .catalog(.spotlight)) }.map { ExploreBlock([$0]) }
+    }
+    /// Reorders the page as its editor shows it. The picture and what is turned off keep their places.
+    public mutating func arrange(feeds existing: Set<UUID>, fromOffsets offsets: IndexSet, toOffset destination: Int) {
+        let page = arranged(feeds: existing)
+        guard let moved = Self.moving(page, fromOffsets: offsets, toOffset: destination) else { return }
+        let shown = Set(page.flatMap(\.rows))
+        var rows = moved.flatMap(\.rows).makeIterator()
+        order = order.map { shown.contains($0) ? rows.next()! : $0 }
+    }
+    /// Reorders the lists behind one set of tabs, which stay together.
+    public mutating func arrange(_ rows: [ExploreRow], fromOffsets offsets: IndexSet, toOffset destination: Int) {
+        guard let moved = Self.moving(rows, fromOffsets: offsets, toOffset: destination), Set(rows).isSubset(of: order),
+              let first = order.firstIndex(where: { rows.contains($0) && !hidden.contains($0) }) ?? order.firstIndex(where: rows.contains) else { return }
+        let place = order[..<first].filter { !rows.contains($0) }.count
+        order.removeAll(where: rows.contains)
+        order.insert(contentsOf: moved, at: place)
+    }
+    private static func moving<Item>(_ items: [Item], fromOffsets offsets: IndexSet, toOffset destination: Int) -> [Item]? {
+        guard !offsets.isEmpty, offsets.allSatisfy(items.indices.contains), (0...items.count).contains(destination) else { return nil }
+        var remaining = items.enumerated().filter { !offsets.contains($0.offset) }.map(\.element)
+        remaining.insert(contentsOf: offsets.map { items[$0] }, at: destination - offsets.filter { $0 < destination }.count)
+        return remaining
+    }
     /// Moves everything in a block past the block before or after it.
     public mutating func move(_ block: ExploreBlock, by offset: Int, feeds existing: Set<UUID>) {
         let blocks = self.blocks(feeds: existing)
@@ -350,11 +406,7 @@ public struct ExplorePreferences: Equatable, Sendable {
         visible.filter { $0.feedID.map(existing.contains) ?? true }
     }
     public mutating func move(fromOffsets offsets: IndexSet, toOffset destination: Int) {
-        guard !offsets.isEmpty, offsets.allSatisfy({ order.indices.contains($0) }), (0...order.count).contains(destination) else { return }
-        let moving = offsets.map { order[$0] }
-        var remaining = order.enumerated().filter { !offsets.contains($0.offset) }.map(\.element)
-        remaining.insert(contentsOf: moving, at: destination - offsets.filter { $0 < destination }.count)
-        order = remaining
+        if let moved = Self.moving(order, fromOffsets: offsets, toOffset: destination) { order = moved }
     }
     public mutating func move(_ row: ExploreRow, by offset: Int) {
         guard let index = visible.firstIndex(of: row), visible.indices.contains(index + offset),

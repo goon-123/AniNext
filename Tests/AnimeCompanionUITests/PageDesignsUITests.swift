@@ -96,8 +96,7 @@ final class PageDesignsUITests: XCTestCase {
         XCTAssertTrue(book.isHittable, app.debugDescription)
         capture("Home-Cover")
         for (style, name) in [("Cover beside the text", "Beside"), ("Full screen", "Full"), ("Sharp cover", "Cover-Again")] {
-            app.buttons["home-actions"].tap()
-            app.tapMenuItem("Manga on the picture"); app.tapMenuItem(style)
+            pictureLook(style, app)
             settle(); XCTAssertTrue(book.isHittable, style); capture("Home-" + name)
         }
     }
@@ -108,8 +107,7 @@ final class PageDesignsUITests: XCTestCase {
         let app = launchTour(["--ui-webtoon-preview", "--ui-tracking-preview", "--ui-webtoon-session", UUID().uuidString])
         // A picture for a show and one beside the text for a book share one height.
         if XCUIApplication.isPhone {
-            app.buttons["home-actions"].tap()
-            app.tapMenuItem("Manga on the picture"); app.tapMenuItem("Cover beside the text"); settle()
+            pictureLook("Cover beside the text", app); settle()
         }
         // The last title read is linked; the ones only followed on MangaBaka have its name in their id.
         let linked = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-series-' AND NOT identifier BEGINSWITH 'home-series-mangabaka-'")).firstMatch
@@ -147,10 +145,18 @@ final class PageDesignsUITests: XCTestCase {
 
     // MARK: Helpers
 
+    @MainActor private func pictureLook(_ style: String, _ app: XCUIApplication) {
+        app.buttons["home-customize"].tap()
+        let picker = element(app, "home-picture-look")
+        app.revealInContent(picker)
+        (picker.buttons.firstMatch.exists ? picker.buttons.firstMatch : picker).tap()
+        app.tapMenuItem(style); app.buttons["home-finish-editing"].tap()
+        XCTAssertTrue(app.buttons["home-actions"].waitForExistence(timeout: 10))
+    }
     @MainActor private func chooseSeasons(_ style: String, _ app: XCUIApplication) {
         let options = app.buttons["explore-customize"]
         for _ in 0..<4 where !options.isHittable { app.swipeDown() }
-        options.tap(); app.tapMenuItem("Season tiles"); app.tapMenuItem(style)
+        app.chooseExploreOption("explore-season-tiles", style)
     }
     @MainActor private func pickInSettings(_ style: String, _ app: XCUIApplication) {
         app.buttons["manga-source-settings"].tap()

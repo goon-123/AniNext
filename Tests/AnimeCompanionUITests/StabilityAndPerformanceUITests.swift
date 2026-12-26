@@ -70,7 +70,7 @@ final class StabilityAndPerformanceUITests: XCTestCase {
     @MainActor func testFeedEditorFromManagerKeepsItsDraftThroughTags() {
         let app = launchFeeds()
         app.openMangaExplore()
-        app.openReadingTool("discovery-feeds-manage", menu: "Discovery feeds")
+        app.openFeedManager()
         XCTAssertTrue(element(app, "discovery-feeds-empty").waitForExistence(timeout: 10), app.debugDescription)
         let build = app.buttons["Build one here"]
         XCTAssertTrue(build.waitForExistence(timeout: 5)); build.tap()
@@ -84,7 +84,7 @@ final class StabilityAndPerformanceUITests: XCTestCase {
     @MainActor func testFeedEditorFromSearchKeepsItsDraftThroughTags() {
         let app = launchFeeds()
         app.openMangaExplore()
-        app.openReadingTool("mangabaka-search", menu: "Search with filters")
+        app.openReadingSearch()
         let save = app.buttons["discovery-save-feed"]
         XCTAssertTrue(save.waitForExistence(timeout: 15), app.debugDescription); save.tap()
         editTags(app, from: "Search")

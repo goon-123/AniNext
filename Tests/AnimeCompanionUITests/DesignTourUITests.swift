@@ -88,7 +88,7 @@ final class DesignTourUITests: XCTestCase {
         app.appTab("Explore").tap()
         XCTAssertTrue(app.buttons["explore-media-anime"].waitForExistence(timeout: 20), app.debugDescription)
         scroll(app, "Explore-Light", screens: 2)
-        app.buttons["explore-customize"].tap(); wait(1); capture("Explore-Light-Menu")
+        app.buttons["explore-customize"].tap(); wait(1); capture("Explore-Light-Options")
     }
 
     // MARK: My Library

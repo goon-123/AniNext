@@ -91,9 +91,7 @@ final class DeviceViewUITests: XCTestCase {
         settle(); capture(name + "-Library")
     }
     @MainActor private func style(_ name: String, _ app: XCUIApplication) {
-        let options = app.buttons["explore-customize"]
-        XCTAssertTrue(options.waitForExistence(timeout: 10), app.debugDescription); options.tap()
-        app.tapMenuItem("Page style"); app.tapMenuItem(name)
+        app.chooseExploreOption("explore-page-style", name)
     }
     @MainActor private func openManga(_ app: XCUIApplication) {
         let written = app.buttons["explore-media-written"]

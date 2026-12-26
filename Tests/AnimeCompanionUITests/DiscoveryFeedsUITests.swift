@@ -8,7 +8,7 @@ final class DiscoveryFeedsUITests: XCTestCase {
     func testSaveAFeedPinItToHomeAndExploreAndOpenIt() {
         let app = launch()
         app.openMangaExplore()
-        app.openReadingTool("mangabaka-search", menu: "Search with filters")
+        app.openReadingSearch()
 
         // Save as feed, with a live preview, a name, a style and a Home pin.
         let save = app.buttons["discovery-save-feed"]
@@ -80,7 +80,7 @@ final class DiscoveryFeedsUITests: XCTestCase {
     func testManagerOffersExamplesAndKeepsFeedsInOrder() {
         let app = launch()
         app.openMangaExplore()
-        app.openReadingTool("discovery-feeds-manage", menu: "Discovery feeds")
+        app.openFeedManager()
         XCTAssertTrue(element(app, "discovery-feeds-empty").waitForExistence(timeout: 10), app.debugDescription)
         capture("Manager-Empty", app)
         let hiddenGems = app.buttons["Add Hidden Gems"]

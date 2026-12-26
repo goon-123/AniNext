@@ -1,3 +1,22 @@
+## One sheet for Explore, rows you can drag (0.62.103, build 258)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `ExploreCustomizationView(surface:done:)` is the sheet; without `done` it is the page inside
+  Settings, without the options. What it opens (`ExploreOptionsRequest`) opens in
+  `MediaExploreView.optionsClosed`, after the sheet has closed. Never present from it.
+- It lists `ExplorePreferences.arranged(feeds:)`, the blocks the page draws, not `order`:
+  dragging one of the seven list rows changed nothing on screen. `arrange(feeds:…)` moves
+  blocks and leaves the picture and hidden rows in place; `arrange(_:…)` orders the tabs;
+  `turnOn` puts a list back beside the others; `turnedOff` and `choices(for:)` feed the rest.
+- `ExploreWidgetPicker` is gone. `addWidget` stays for moving old layouts to the iPhone page.
+- `EditSheetHeader`, `editRow` and `optionRow` are shared with Edit Home.
+- Explore always shows the current season; `showSeasons` and its picker are gone.
+- UI tests: `openExploreOptions`, `closeExploreOptions`, `chooseExploreOption`,
+  `openReadingSearch`, `openFeedManager`.
+
+---
+
 ## Airing and Dub on library covers, a view button in each list (0.62.102, build 257)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

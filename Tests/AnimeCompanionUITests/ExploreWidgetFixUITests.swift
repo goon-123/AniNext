@@ -26,46 +26,60 @@ final class ExploreWidgetFixUITests: XCTestCase {
         XCTAssertTrue(tabs.buttons["Episode Comments"].exists)
         capture("Series-Reviews-And-Comments")
     }
-    @MainActor func testAddWidgetAndShortcutNavigationStayEnabledWhileReordering() {
+    /// Rows are held and dragged like on Home, turned off and on, and nothing else can be added.
+    @MainActor func testRowsMoveAndTurnOffLikeOnHomeAndStayThatWay() {
         let app = launch()
-        openCustomizer(app)
-        let add = app.buttons["explore-add-widgets"]
-        XCTAssertTrue(add.isEnabled, "Reorder mode must not disable adding widgets")
-        XCTAssertTrue(add.isHittable); add.tap()
-        XCTAssertTrue(app.navigationBars["Add widgets"].waitForExistence(timeout: 10))
-        let quickAccess = app.buttons["explore-add-featureLinks"]
-        XCTAssertTrue(quickAccess.waitForExistence(timeout: 10)); XCTAssertTrue(quickAccess.isEnabled)
-        quickAccess.tap()
-        XCTAssertFalse(quickAccess.exists, "The added widget should become a checkmark")
-        app.navigationBars["Add widgets"].buttons.firstMatch.tap()
-        let shortcuts = app.buttons["explore-widget-shortcuts"]
-        revealInEditor(shortcuts, app)
-        XCTAssertTrue(shortcuts.isEnabled); shortcuts.tap()
-        XCTAssertTrue(app.navigationBars["Shortcuts"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "home-shortcut-calendar").firstMatch.exists)
-        capture("Explore-Shortcut-Picker-Enabled")
-        app.navigationBars["Shortcuts"].buttons.firstMatch.tap()
-        app.navigationBars["Customize Explore"].buttons["Done"].tap()
+        app.openExploreOptions()
+        XCTAssertFalse(app.buttons["explore-add-widgets"].exists, "Explore only has its own rows")
+        let first = element("explore-visible-catalog.topTen", app), second = element("explore-visible-catalog.seasonal", app)
+        app.revealInContent(second)
+        XCTAssertTrue(first.exists, app.debugDescription); XCTAssertLessThan(first.frame.minY, second.frame.minY)
+        capture("Explore-Options")
+        second.press(forDuration: 1, thenDragTo: first, withVelocity: .slow, thenHoldForDuration: 0.5)
+        let moved = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in second.exists && first.exists && second.frame.minY < first.frame.minY }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: 10), .completed, "The row must be above the one it was dropped on\n" + app.debugDescription)
+        app.buttons["explore-hide-catalog.topTen"].tap()
+        let on = app.buttons["explore-show-catalog.topTen"]
+        app.revealInContent(on); capture("Explore-Options-Turned-Off")
+        app.closeExploreOptions()
+        XCTAssertFalse(app.buttons["explore-category-topTen"].exists)
 
         app.terminate()
         app.launchArguments.removeAll { $0 == "--ui-reset-content-preferences" }
         app.launch()
         XCTAssertTrue(app.buttons["explore-customize"].waitForExistence(timeout: 20))
-        openCustomizer(app)
-        let toggle = app.switches["explore-visible-widget.featureLinks"]
-        revealInEditor(toggle, app)
-        XCTAssertEqual(toggle.value as? String, "1", "The added widget must survive relaunch")
-        capture("Explore-Added-Widget-Persisted")
+        app.openExploreOptions()
+        app.revealInContent(on); on.tap()
+        app.revealInContent(first, upward: false)
+        XCTAssertLessThan(second.frame.minY, first.frame.minY, "The order must survive a relaunch")
+    }
+
+    /// The lists are one row, which moves as one. Its page has each of them.
+    @MainActor func testMangaListsAreOneRowWithTheirOwnPage() {
+        let app = launch()
+        app.openMangaExplore()
+        app.openExploreOptions()
+        let lists = app.buttons.matching(NSPredicate(format: "label == 'Options for Lists'")).firstMatch
+        app.revealInContent(lists); capture("Manga-Options"); lists.tap()
+        let gems = app.switches["explore-list-catalog.gems"]
+        XCTAssertTrue(gems.waitForExistence(timeout: 10), app.debugDescription)
+        app.flip(gems, to: "0"); capture("Manga-Options-Lists")
+        app.navigationBars["Lists"].buttons.firstMatch.tap()
+        let on = app.buttons["explore-show-catalog.gems"]
+        app.revealInContent(on); on.tap()
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: on)
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed)
+        app.closeExploreOptions()
     }
 
     @MainActor func testSpotlightHasNoTopGapAndHiddenSpotlightKeepsRowsBelowTheHeader() {
         let app = launch()
         assertNoSpotlightGap(app)
         capture("Explore-Spotlight-No-Top-Gap")
-        openCustomizer(app)
-        let spotlight = app.switches["explore-visible-catalog.spotlight"]
-        setSpotlight(spotlight, to: "0")
-        app.navigationBars["Customize Explore"].buttons["Done"].tap()
+        app.openExploreOptions()
+        let off = app.buttons["explore-hide-catalog.spotlight"], on = app.buttons["explore-show-catalog.spotlight"]
+        app.revealInContent(off); off.tap()
+        app.closeExploreOptions()
         // iPhone starts with its tiles, iPad with the Top 10.
         let first = app.buttons[XCUIApplication.isPhone ? "explore-kind-tv" : "explore-category-topTen"]
         XCTAssertTrue(first.waitForExistence(timeout: 10))
@@ -78,21 +92,11 @@ final class ExploreWidgetFixUITests: XCTestCase {
             "Without the picture the page starts below the fixed header")
         XCTAssertFalse(element("explore-picture", app).exists)
         capture("Explore-Hidden-Spotlight-Safe-Header")
-        openCustomizer(app)
-        setSpotlight(spotlight, to: "1")
-        app.navigationBars["Customize Explore"].buttons["Done"].tap()
+        app.openExploreOptions()
+        app.revealInContent(on); on.tap()
+        app.closeExploreOptions()
         assertNoSpotlightGap(app)
     }
-    /// The outer element covers the whole row, where a tap may do nothing; the
-    /// switch itself is inside it.
-    @MainActor private func setSpotlight(_ spotlight: XCUIElement, to value: String) {
-        XCTAssertTrue(spotlight.waitForExistence(timeout: 10))
-        (spotlight.descendants(matching: .switch).allElementsBoundByIndex.last ?? spotlight).tap()
-        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: spotlight)
-        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 10), .completed,
-                       "Spotlight's switch must turn to \(value). Frame \(spotlight.frame)\n" + XCUIApplication().debugDescription)
-    }
-
     @MainActor private func launch() -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
@@ -102,12 +106,6 @@ final class ExploreWidgetFixUITests: XCTestCase {
         XCTAssertTrue(app.buttons["explore-customize"].waitForExistence(timeout: 20))
         XCTAssertTrue(app.pictureTitle(1).waitForExistence(timeout: 20))
         return app
-    }
-    @MainActor private func openCustomizer(_ app: XCUIApplication) {
-        app.buttons["explore-customize"].tap()
-        app.tapMenuItem("Customize Explore")
-        XCTAssertTrue(app.navigationBars["Customize Explore"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["explore-add-widgets"].exists)
     }
     @MainActor private func assertNoSpotlightGap(_ app: XCUIApplication) {
         let picture = element("explore-picture", app)
@@ -119,13 +117,6 @@ final class ExploreWidgetFixUITests: XCTestCase {
     }
     @MainActor private func element(_ id: String, _ app: XCUIApplication) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
-    }
-    @MainActor private func revealInEditor(_ item: XCUIElement, _ app: XCUIApplication) {
-        for _ in 0..<8 {
-            if item.exists && item.isHittable { return }
-            app.swipeUp()
-        }
-        XCTAssertTrue(item.exists); XCTAssertTrue(item.isHittable)
     }
     @MainActor private func capture(_ name: String) {
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

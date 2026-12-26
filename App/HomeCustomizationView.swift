@@ -16,6 +16,7 @@ struct HomeCustomizationView: View {
     @AppStorage(DiscoveryFeeds.storageKey) private var savedFeeds = ""
     @AppStorage(HomePageColor.storageKey) private var takesColor = true
     @AppStorage(HomePageColor.rememberedKey) private var remembered = ""
+    @AppStorage(HomePictureLook.storageKey) private var pictureLook = ""
     @AppStorage(HomeColumns.storageKey) private var columns = HomeColumns.automatic.rawValue
     @AppStorage(HomeArtworkSize.storageKey) private var artworkSize = HomeArtworkSize.large.rawValue
     @Environment(\.colorScheme) private var scheme
@@ -64,13 +65,7 @@ struct HomeCustomizationView: View {
             } message: { Text("This resets the order, styles and sizes of every widget and your shortcuts, and takes feeds off Home. The feeds themselves are kept.") }
     }
     private func header(_ done: @escaping () -> Void) -> some View {
-        HStack {
-            Text("Edit Home").wideText(25).accessibilityAddTraits(.isHeader)
-            Spacer()
-            Button(action: done) {
-                Text("Done").font(.callout.weight(.bold)).foregroundStyle(Theme.onAccent).padding(.horizontal, 20).frame(minHeight: 44).background(Theme.accent, in: Capsule()).contentShape(Capsule())
-            }.buttonStyle(.plain).accessibilityIdentifier("home-finish-editing")
-        }.padding(.horizontal, Spotlight.margin).padding(.top, 26).padding(.bottom, 8).background(fill)
+        EditSheetHeader(title: "Edit Home", fill: fill, identifier: "home-finish-editing", done: done)
     }
 
     // MARK: On Home
@@ -133,7 +128,7 @@ struct HomeCustomizationView: View {
         HStack(alignment: .firstTextBaseline) {
             Text("Add more").wideText(21).accessibilityAddTraits(.isHeader)
             Spacer()
-            Button { navigator?.open { HomeWidgetGallery(closes: false) } } label: { SpotlightLink(title: "See all") }
+            Button { navigator?.open { HomeWidgetGallery() } } label: { SpotlightLink(title: "See all") }
                 .buttonStyle(.borderless).accessibilityLabel("See all widgets").accessibilityIdentifier("home-gallery-open")
         }.editRow(top: 26, bottom: 2)
         ScrollView(.horizontal, showsIndicators: false) {
@@ -190,6 +185,11 @@ struct HomeCustomizationView: View {
         Toggle("Color pages from the picture", isOn: $takesColor).optionRow().settingsAnchor(.homeHeader, ground: .clear).accessibilityIdentifier("home-header-color").editRow(top: 0, bottom: 0)
         Toggle("Show a greeting", isOn: Binding(get: { !preferences.hidden.contains(.greeting) }, set: { value in update { $0.setVisible(.greeting, value) } }))
             .optionRow().accessibilityIdentifier("home-visible-greeting").editRow(top: 0, bottom: 0)
+        if !isPad {
+            Picker("Manga on the picture", selection: Binding(get: { HomePictureLook(saved: pictureLook) }, set: { pictureLook = $0.rawValue })) {
+                ForEach(HomePictureLook.allCases, id: \.self) { Text($0.title).tag($0) }
+            }.optionRow().accessibilityIdentifier("home-picture-look").editRow(top: 0, bottom: 0)
+        }
         if isPad {
             Picker("Widgets", selection: $columns) { ForEach(HomeColumns.allCases) { Text($0.title).tag($0.rawValue) } }
                 .optionRow().settingsAnchor(.homeColumns, ground: .clear).accessibilityIdentifier("home-columns").editRow(top: 0, bottom: 0)
@@ -220,7 +220,24 @@ struct HomeCustomizationView: View {
     }
 }
 
-private extension View {
+/// The name of a page's editor and its Done, over the list. Home and Explore share it.
+struct EditSheetHeader: View {
+    let title: String
+    let fill: Color
+    let identifier: String
+    let done: () -> Void
+    var body: some View {
+        HStack {
+            Text(title).wideText(25).accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button(action: done) {
+                Text("Done").font(.callout.weight(.bold)).foregroundStyle(Theme.onAccent).padding(.horizontal, 20).frame(minHeight: 44).background(Theme.accent, in: Capsule()).contentShape(Capsule())
+            }.buttonStyle(.plain).accessibilityIdentifier(identifier)
+        }.padding(.horizontal, Spotlight.margin).padding(.top, 26).padding(.bottom, 8).background(fill)
+    }
+}
+
+extension View {
     /// A row on the page's color, with its hairline when it is one of a list.
     func editRow(top: CGFloat, bottom: CGFloat, leading: CGFloat = Spotlight.margin, trailing: CGFloat = Spotlight.margin, line: Bool = false) -> some View {
         listRowInsets(EdgeInsets(top: top, leading: leading, bottom: bottom, trailing: trailing)).listRowBackground(Color.clear)

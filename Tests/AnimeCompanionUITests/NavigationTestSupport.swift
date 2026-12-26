@@ -374,7 +374,7 @@ extension XCUIApplication {
         XCTAssertTrue(options.waitForExistence(timeout: 15)); revealInContent(options, upward: false)
         options.tap(); buttons[title].firstMatch.tap()
     }
-    /// Explore is on screen: its options button ("…") is in every Explore
+    /// Explore is on screen: its options button is in every Explore
     /// design's header.
     @MainActor private func openExploreTab() {
         if buttons["explore-customize"].waitForExistence(timeout: 5) { return }
@@ -400,7 +400,7 @@ extension XCUIApplication {
         XCTAssertTrue(search.waitForExistence(timeout: 10)); search.tap()
     }
     /// The search through every catalog, from Explore. The anime page's own
-    /// button searches anime only, and "…" has this one.
+    /// button searches anime only, and that page's title leads here.
     @MainActor func openStorySearch() {
         guard buttons["explore-media-anime"].exists, buttons["explore-media-anime"].isSelected else {
             openExploreSearch()
@@ -410,7 +410,11 @@ extension XCUIApplication {
             if !every.isSelected { every.tap() }
             return
         }
-        buttons["explore-customize"].tap(); tapMenuItem("Search everything")
+        openExploreSearch()
+        let place = buttons["search-place"]
+        XCTAssertTrue(place.waitForExistence(timeout: 10), debugDescription); place.tap()
+        let every = buttons["search-place-catalogs"]
+        XCTAssertTrue(every.waitForExistence(timeout: 10), debugDescription); every.tap()
     }
     /// Anime's full catalog search: the anime page's own button, or the story search's "Browse anime" link
     /// (Dec 10 on). Its results are "discovery-entry-<id>" under the shared
@@ -450,8 +454,8 @@ extension XCUIApplication {
         browse.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 15), "Anime search did not open\n" + debugDescription)
     }
-    /// Explore's header keeps an options menu ("…"); advanced options live
-    /// there. Browse pages retain their normal toolbar actions.
+    /// Explore's header opens one sheet of options. What a row there names opens
+    /// once the sheet has closed. Browse pages retain their normal toolbar actions.
     @MainActor func openExploreControl(_ id: String) {
         if buttons[id].exists && buttons[id].isHittable { buttons[id].tap(); return }
         // An opened anime list has its own "…". (`isHittable` can say no although it answers.)
@@ -465,7 +469,7 @@ extension XCUIApplication {
         let ready = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in options.exists && options.isHittable }, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 15), .completed, "Explore's options can't be tapped\n" + debugDescription)
         // Display, dub and season options belong to the anime catalog.
-        let animeOnly = ["explore-display-options", "explore-dub-filter-toolbar", "explore-season"]
+        let animeOnly = ["explore-display-options", "explore-dub-filter-toolbar"]
         let media = buttons["explore-media-anime"]
         if animeOnly.contains(id), media.exists, !media.isSelected {
             media.tap()
@@ -473,17 +477,49 @@ extension XCUIApplication {
             XCTAssertEqual(XCTWaiter.wait(for: [anime], timeout: 10), .completed)
             if buttons[id].exists && buttons[id].isHittable { buttons[id].tap(); return }
         }
-        options.tap()
-        let labels = ["explore-display-options": "Display options", "explore-dub-filter-toolbar": "Dub filters", "explore-settings": "Settings", "explore-season": "Browse seasons"]
-        tapMenuItem(labels[id] ?? id)
+        openExploreOptions()
+        let row = buttons[id]
+        revealInContent(row); row.tap()
     }
-    /// A button on iPad's Manga & Novels page; in the "…" menu on iPhone.
-    @MainActor func openReadingTool(_ id: String, menu: String) {
+    /// The sheet with everything about the Explore page that is showing.
+    @MainActor func openExploreOptions() {
+        let options = buttons["explore-customize"], done = buttons["explore-options-done"]
+        XCTAssertTrue(options.waitForExistence(timeout: 15), debugDescription); options.tap()
+        XCTAssertTrue(done.waitForExistence(timeout: 10), debugDescription)
+    }
+    @MainActor func closeExploreOptions() {
+        let done = buttons["explore-options-done"]
+        done.tap()
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: done)
+        XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 10), .completed, debugDescription)
+    }
+    /// Picks a choice of one of the options that are menus, then closes the sheet.
+    @MainActor func chooseExploreOption(_ id: String, _ choice: String) {
+        openExploreOptions()
+        let picker = descendants(matching: .any).matching(identifier: id).firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 10), debugDescription)
+        (picker.buttons.firstMatch.exists ? picker.buttons.firstMatch : picker).tap()
+        tapMenuItem(choice); closeExploreOptions()
+    }
+    /// MangaBaka's search with filters: a button on iPad's page, and See all under
+    /// the most popular list on iPhone's.
+    @MainActor func openReadingSearch() {
         if Self.isPhone {
-            let options = buttons["explore-customize"]
-            XCTAssertTrue(options.waitForExistence(timeout: 15), debugDescription)
-            options.tap(); tapMenuItem(menu); return
+            let popular = buttons["explore-list-popular"], all = buttons["explore-list-link"]
+            revealInContent(popular); popular.tap()
+            revealInContent(all); all.tap(); return
         }
+        openReadingButton("mangabaka-search")
+    }
+    /// Every feed: a button on iPad's page, and a hold on + in For you on iPhone's.
+    @MainActor func openFeedManager() {
+        if Self.isPhone {
+            let add = buttons["explore-new-feed"]
+            revealInContent(add); add.press(forDuration: 1.2); tapMenuItem("All feeds"); return
+        }
+        openReadingButton("discovery-feeds-manage")
+    }
+    @MainActor private func openReadingButton(_ id: String) {
         let tool = buttons[id]
         XCTAssertTrue(tool.waitForExistence(timeout: 15), debugDescription)
         revealInContent(tool); tool.tap()
@@ -606,6 +642,9 @@ extension XCUIApplication {
         let picker = scrollViews["stream-picker-scroll"].firstMatch
         if picker.exists && picker.isHittable { return picker }
         if descendants(matching: .any).matching(identifier: "torbox-webdav-list").firstMatch.exists { return self }
+        // Explore's options are a sheet over Explore.
+        let exploring = descendants(matching: .any).matching(identifier: "explore-edit-sheet").firstMatch
+        if exploring.exists && exploring.isHittable { return exploring }
         // Edit Home and a widget's settings are a sheet over Home.
         let editing = descendants(matching: .any).matching(identifier: "home-edit-sheet").firstMatch
         if editing.exists && editing.isHittable { return editing }

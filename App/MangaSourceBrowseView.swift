@@ -191,11 +191,13 @@ struct MangaSourceBrowseView: View {
         let pinned = reading.state.pinnedSources.contains(source.id)
         return Menu {
             Section {
-                Button("Filters", systemImage: "line.3.horizontal.decrease") { showFilters = true }.disabled(isHidden).accessibilityIdentifier("source-menu-filters")
-                Button("Open website", systemImage: "globe") { showWebsite = true }.disabled(isHidden).accessibilityIdentifier("source-menu-website")
-                Button("Source settings", systemImage: "gearshape") { showSettings = true }.accessibilityIdentifier("source-menu-settings")
-                Button(pinned ? "Unpin source" : "Pin source", systemImage: pinned ? "pin.slash" : "pin") { Task { await reading.pin(source) } }
-                    .accessibilityIdentifier("source-menu-pin")
+                // The filters are a button on every design, and the source's header has the rest.
+                if look != .header || isHidden {
+                    Button("Open website", systemImage: "globe") { showWebsite = true }.disabled(isHidden).accessibilityIdentifier("source-menu-website")
+                    Button("Source settings", systemImage: "gearshape") { showSettings = true }.accessibilityIdentifier("source-menu-settings")
+                    Button(pinned ? "Unpin source" : "Pin source", systemImage: pinned ? "pin.slash" : "pin") { Task { await reading.pin(source) } }
+                        .accessibilityIdentifier("source-menu-pin")
+                }
             }
             LookMenu(title: "Page style", symbol: "rectangle.3.group", looks: SourcePageLook.allCases, name: \.title,
                      selection: SourcePageLook.binding($savedLook), identifier: "source-page-style")

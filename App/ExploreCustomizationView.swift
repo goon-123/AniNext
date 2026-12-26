@@ -2,129 +2,279 @@ import SwiftUI
 import UIKit
 import AnimeCore
 
+/// What Explore's options open once they have closed.
+enum ExploreOptionsRequest { case dubFilters, display, ratings, settings }
+
+/// Everything about one of Explore's pages on one sheet: its options, what is on
+/// the page in order, and what is turned off. Settings has the same page without
+/// the options, which are rows of its own there.
 struct ExploreCustomizationView: View {
     let surface: ExploreSurface
+    /// Closes the sheet. Nil inside Settings, which goes back instead.
+    private let done: ((ExploreOptionsRequest?) -> Void)?
+    init(surface: ExploreSurface, done: ((ExploreOptionsRequest?) -> Void)? = nil) {
+        self.surface = surface; self.done = done; _saved = AppStorage(wrappedValue: "", surface.storageKey)
+    }
     @AppStorage private var saved: String
-    @State private var confirmReset = false
-    @State private var pickingWidgets = false
-    @State private var customizingShortcuts = false
-    @Environment(\.stackNavigator) private var navigator
-    init(surface: ExploreSurface) {
-        self.surface = surface; _saved = AppStorage(wrappedValue: "", surface.storageKey)
-    }
     @AppStorage(DiscoveryFeeds.storageKey) private var savedFeeds = ""
-    @State private var pickingFeeds = false
+    /// Which feeds are inside For you, for both devices.
+    @AppStorage("explore.layout.reading.v1") private var savedPins = ""
     @AppStorage(HomePageColor.storageKey) private var takesColor = true
+    @AppStorage(ExplorePageColor.anime) private var animeColor = ""
+    @AppStorage(ExplorePageColor.reading) private var readingColor = ""
+    @AppStorage(SeasonTilesLook.storageKey) private var seasonLook = ""
+    @AppStorage(ReadingPageLook.storageKey) private var readingLook = ""
+    @EnvironmentObject private var dubFilters: DiscoveryFilterStore
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.stackNavigator) private var navigator
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var confirmReset = false
     private var preferences: ExplorePreferences { ExplorePreferences(surface: surface, saved: saved) }
-    private var widgetOptions: Binding<String> {
-        Binding(get: { preferences.widgetOptions.saved }, set: { json in update { $0.widgetOptions = HomePreferences(saved: json) } })
+    private var fill: Color {
+        guard done != nil, takesColor, surface.offersPicture, let color = PosterAccent(hex: surface.shared == .anime ? animeColor : readingColor) else { return Theme.background }
+        return color.pageTint(dark: scheme == .dark).color
     }
-    /// Rows to list: every catalog row and widget, and feeds that still exist.
-    /// The picture has its own place, always on top.
-    private var rows: [ExploreRow] {
-        let feeds = DiscoveryFeeds(saved: savedFeeds)
-        return preferences.order.filter { row in row.feedID.map { !surface.feedsInForYou && feeds[$0] != nil } ?? !(surface.offersPicture && row == .catalog(.spotlight)) }
-    }
+
     var body: some View {
+        let preferences = self.preferences, page = preferences.arranged(feeds: []), off = preferences.turnedOff
         List {
-            if surface.offersPicture {
-                Section {
-                    Toggle("Picture on top", isOn: Binding(get: { preferences.showsPicture }, set: { shown in update { $0.setVisible(.catalog(.spotlight), shown) } }))
-                        .accessibilityIdentifier("explore-visible-catalog.spotlight")
-                    Toggle("Color the page from the picture", isOn: $takesColor).accessibilityIdentifier("explore-page-color")
-                } footer: { Text("The color choice is shared with Home.") }
-            }
+            if let done { Section { options(done) }.listSectionSeparator(.hidden) }
             Section {
-                // List edit mode disables NavigationLink rows. Keep the reorder
-                // handles active and push destinations with explicit buttons.
-                Button { pickingWidgets = true } label: {
-                    HStack {
-                        Label("Add a Home widget", systemImage: "plus.circle.fill")
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                    }.foregroundStyle(Theme.accent).frame(minHeight: 44).contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityIdentifier("explore-add-widgets")
-                    .accessibilityHint("Open the Home widget picker")
-            } footer: {
-                Text("Add any Home widget here. Explore keeps its own order, visibility, layouts and preview sizes."
-                     + (surface.feedsInForYou ? " Your feeds are inside For you: hold one to edit, copy or hide it." : ""))
-            }
-            if surface.acceptsFeeds {
+                heading("On this page", detail: page.isEmpty ? "Nothing. Turn on what you want to see below." : "Hold a row and drag to move it.")
+                if preferences.showsPicture { row(ExploreBlock([.catalog(.spotlight)]), preferences, page) }
+                ForEach(page) { block in row(block, preferences, page) }
+                    .onMove { offsets, destination in update { $0.arrange(feeds: [], fromOffsets: offsets, toOffset: destination) } }
+            }.listSectionSeparator(.hidden)
+            if !off.isEmpty {
                 Section {
-                    Button { pickingFeeds = true } label: {
-                        HStack {
-                            Label("Add a discovery feed", systemImage: "rectangle.stack.badge.plus")
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.caption.weight(.semibold))
-                        }.foregroundStyle(Theme.accent).frame(minHeight: 44).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityIdentifier("explore-add-feeds")
-                } footer: { Text(surface.feedsInForYou ? "Choose which feeds are inside For you." : "Pinned feeds sit among your rows. Turning one off here unpins it from Explore.") }
+                    heading("Turned off", detail: nil)
+                    ForEach(off) { block in hiddenRow(block) }
+                }.listSectionSeparator(.hidden)
             }
+            Section { foot(off) }.listSectionSeparator(.hidden)
+        }.listStyle(.plain).scrollContentBackground(.hidden).background(fill.ignoresSafeArea())
+            // Before the header joins it, or the header's own names would be lost.
+            .accessibilityIdentifier("explore-edit-sheet")
+            .environment(\.defaultMinListRowHeight, 0)
+            .safeAreaInset(edge: .top, spacing: 0) { if let done { EditSheetHeader(title: "Explore options", fill: fill, identifier: "explore-options-done") { done(nil) } } }
+            .navigationTitle(surface.shared == .anime ? "Anime page" : "Manga & Novels page").navigationBarTitleDisplayMode(.inline)
+            .toolbar(done == nil ? .visible : .hidden, for: .navigationBar)
+            .confirmationDialog("Restore this page?", isPresented: $confirmReset, titleVisibility: .visible) {
+                Button("Restore this page") { withAnimation(AppMotion.content(reduceMotion)) { saved = ExplorePreferences(surface: surface).saved } }
+            } message: { Text("This brings back the order, rows and sizes this page came with. Your feeds are kept.") }
+    }
+    private func heading(_ title: String, detail: String?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).wideText(21).accessibilityAddTraits(.isHeader)
+            if let detail { Text(detail).font(.subheadline).foregroundStyle(.secondary) }
+        }.editRow(top: 18, bottom: 6)
+    }
+
+    // MARK: Options
+
+    @ViewBuilder private func options(_ done: @escaping (ExploreOptionsRequest?) -> Void) -> some View {
+        if surface.shared == .anime {
+            option("Dub filters", value: dubFilters.selection.isActive ? dubFilters.selection.summary : "Off", "explore-dub-filter-toolbar") { done(.dubFilters) }
+            option("Display options", "explore-display-options") { done(.display) }
+            if PhoneDesign.isOn {
+                Picker("Season tiles", selection: Binding(get: { SeasonTilesLook(saved: seasonLook) }, set: { seasonLook = $0.rawValue })) {
+                    ForEach(SeasonTilesLook.allCases, id: \.self) { Text($0.title).tag($0) }
+                }.optionRow().accessibilityIdentifier("explore-season-tiles").editRow(top: 0, bottom: 0)
+            }
+        } else {
+            option("Content ratings", "explore-content-ratings") { done(.ratings) }
+            Picker("Page style", selection: Binding(get: { PhoneDesign.phoneReading(readingLook) }, set: { readingLook = ($0 ? ReadingPageLook.phone : .tablet).rawValue })) {
+                Text("iPhone").tag(true); Text("iPad").tag(false)
+            }.optionRow().accessibilityIdentifier("explore-page-style").editRow(top: 0, bottom: 0)
+        }
+    }
+    private func option(_ title: String, value: String? = nil, _ identifier: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            HStack(spacing: 10) {
+                Text(title).foregroundStyle(Color.primary)
+                Spacer(minLength: 8)
+                if let value { Text(value).fontWeight(.regular).foregroundStyle(.secondary).lineLimit(1) }
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+            }.optionRow().contentShape(Rectangle())
+        }.buttonStyle(.borderless).accessibilityIdentifier(identifier).editRow(top: 0, bottom: 0)
+    }
+    @ViewBuilder private func foot(_ off: [ExploreBlock]) -> some View {
+        Spotlight.line.frame(height: 1).editRow(top: 10, bottom: 4).accessibilityHidden(true)
+        if surface.offersPicture {
+            Toggle("Color pages from the picture", isOn: $takesColor).optionRow().accessibilityIdentifier("explore-page-color").editRow(top: 0, bottom: 0)
+        }
+        action("Restore this page", "arrow.clockwise", "explore-restore") { confirmReset = true }
+        if !off.isEmpty { action("Turn everything on", "eye", "explore-show-all") { update { $0.setAllVisible(true) } } }
+        if let done { action("Settings", "gearshape", "explore-settings") { done(.settings) } }
+        Color.clear.frame(height: 24).editRow(top: 0, bottom: 0).accessibilityHidden(true)
+    }
+    private func action(_ title: String, _ symbol: String, _ identifier: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            Label(title, systemImage: symbol).font(.callout.weight(.semibold)).foregroundStyle(Theme.accent).frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
+        }.buttonStyle(.borderless).accessibilityIdentifier(identifier).editRow(top: 0, bottom: 0)
+    }
+
+    // MARK: Rows
+
+    private func row(_ block: ExploreBlock, _ preferences: ExplorePreferences, _ page: [ExploreBlock]) -> some View {
+        let title = surface.title(block), index = page.firstIndex(of: block)
+        return HStack(spacing: 4) {
+            label(block, title, preferences).accessibilityElement(children: .combine).accessibilityIdentifier("explore-visible-" + block.id)
+                .accessibilityActions {
+                    if let index, index > 0 { Button("Move up") { move(index, to: index - 1) } }
+                    if let index, index + 1 < page.count { Button("Move down") { move(index, to: index + 2) } }
+                }
+            if hasOptions(block, preferences) {
+                Button { navigator?.open { [surface] in ExploreRowOptions(surface: surface, block: block) } } label: {
+                    Image(systemName: "slider.horizontal.3").font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(width: 44, height: 44).contentShape(Rectangle())
+                }.buttonStyle(.borderless).accessibilityLabel("Options for " + title).accessibilityIdentifier("explore-options-" + block.id)
+            }
+            Button { update { value in block.rows.forEach { value.setVisible($0, false) } } } label: { mark("minus") }
+                .buttonStyle(.borderless).accessibilityLabel("Turn off " + title).accessibilityIdentifier("explore-hide-" + block.id)
+        }.frame(minHeight: 52).editRow(top: 6, bottom: 6, trailing: Spotlight.margin - 10, line: true)
+    }
+    private func hiddenRow(_ block: ExploreBlock) -> some View {
+        let title = surface.title(block)
+        return HStack(spacing: 4) {
+            label(block, title, preferences).opacity(0.6).accessibilityElement(children: .combine).accessibilityIdentifier("explore-hidden-" + block.id)
+            Button { update { $0.turnOn(block.rows) } } label: { mark("plus") }
+                .buttonStyle(.borderless).accessibilityLabel("Turn on " + title).accessibilityIdentifier("explore-show-" + block.id)
+        }.frame(minHeight: 52).editRow(top: 6, bottom: 6, trailing: Spotlight.margin - 10, line: true)
+    }
+    private func label(_ block: ExploreBlock, _ title: String, _ preferences: ExplorePreferences) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: block.symbol).font(.title3).foregroundStyle(Theme.accent).frame(width: 44, height: 44)
+                .background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.callout.weight(.bold)).lineLimit(2)
+                if let detail = detail(block, preferences) { Text(detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(2) }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+    private func mark(_ symbol: String) -> some View {
+        Image(systemName: symbol).font(.footnote.weight(.heavy)).foregroundStyle(Color.primary).frame(width: 26, height: 26).background(Color.primary.opacity(0.16), in: Circle())
+            .frame(width: 44, height: 44).contentShape(Rectangle())
+    }
+    private func hasOptions(_ block: ExploreBlock, _ preferences: ExplorePreferences) -> Bool {
+        if preferences.choices(for: block).count > 1 { return true }
+        switch block.rows.first {
+        case .catalog(let catalog)?: return catalog.supportsCardSize || catalog == .personal
+        case .widget(let section)?: return section == .featureLinks || !section.styles.isEmpty || section.supportsLayout || section.supportsItemLimit
+        default: return false
+        }
+    }
+    private func detail(_ block: ExploreBlock, _ preferences: ExplorePreferences) -> String? {
+        if !block.shelves.isEmpty, surface.groupsLists { return block.rows.count > 1 ? block.shelves.map(\.word).joined(separator: ", ") : "One of MangaBaka's lists" }
+        if block.rows.count > 1 { return nil }
+        switch block.rows.first {
+        case .catalog(.spotlight)?: return "Always first"
+        case .catalog(.personal)?:
+            let known = Set(DiscoveryFeeds(saved: savedFeeds).items.map(\.id)), count = ExplorePreferences(surface: .reading, saved: savedPins).feeds.filter(known.contains).count
+            return count == 0 ? "Picks for you" : "Picks for you and \(count) feed\(count == 1 ? "" : "s")"
+        case .catalog(let catalog)?: return catalog.supportsCardSize ? preferences.cardSize(for: catalog).title + " cards" : nil
+        case .widget(let section)?: return section.detail
+        default: return nil
+        }
+    }
+    private func move(_ index: Int, to destination: Int) { update { $0.arrange(feeds: [], fromOffsets: IndexSet(integer: index), toOffset: destination) } }
+    private func update(_ change: (inout ExplorePreferences) -> Void) {
+        var value = preferences; change(&value)
+        withAnimation(AppMotion.content(reduceMotion)) { saved = value.saved }
+    }
+}
+
+private extension ExploreSurface {
+    /// What a part of the page is called where the page is arranged.
+    func title(_ block: ExploreBlock) -> String {
+        guard block.rows.count > 1 else { return block.rows.first.map(title) ?? "" }
+        return block.shelves.isEmpty ? "Formats and genres" : "Lists"
+    }
+}
+private extension ExploreBlock {
+    var symbol: String {
+        if rows.count > 1, !shelves.isEmpty { return "rectangle.stack" }
+        switch rows.first {
+        case .widget(let section)?: return section.symbol
+        case .catalog(let row)?:
+            switch row {
+            case .spotlight: return "photo"
+            case .animeFormats, .formats: return "square.grid.2x2"
+            case .topTen: return "list.number"
+            case .seasonal: return "calendar"
+            case .previousSeason: return "clock.arrow.circlepath"
+            case .upcoming: return "sunrise"
+            case .topAnime, .topReading: return "star"
+            case .trending, .readingTrending: return "flame"
+            case .animeGenres, .genres: return "tag"
+            case .studios: return "building.2"
+            case .stacks: return "square.stack.3d.up"
+            case .yourReading: return "puzzlepiece.extension"
+            case .personal: return "sparkles"
+            case .rising: return "chart.line.uptrend.xyaxis"
+            case .popular: return "heart"
+            case .gems: return "diamond"
+            case .newReleases, .recentlyAdded: return "clock"
+            }
+        default: return "square"
+        }
+    }
+}
+
+/// The choices of one part of a page: which lists are its tabs, the size of its
+/// cards, the feeds inside For you, or how a widget looks.
+private struct ExploreRowOptions: View {
+    let surface: ExploreSurface
+    let block: ExploreBlock
+    @AppStorage private var saved: String
+    init(surface: ExploreSurface, block: ExploreBlock) {
+        self.surface = surface; self.block = block; _saved = AppStorage(wrappedValue: "", surface.storageKey)
+    }
+    private var preferences: ExplorePreferences { ExplorePreferences(surface: surface, saved: saved) }
+    var body: some View {
+        switch block.rows.first {
+        case .widget(let section)?: ExploreWidgetOptionsPage(surface: surface, section: section)
+        case .catalog(.personal)?: DiscoveryFeedPinPicker(place: .explore)
+        case .catalog(let catalog)? where catalog.supportsCardSize: size(catalog)
+        default: ExploreBlockChoices(surface: surface, start: preferences.choices(for: block), title: surface.title(block), moves: !block.shelves.isEmpty)
+        }
+    }
+    private func size(_ catalog: ExploreCatalogRow) -> some View {
+        Form {
+            Section("Card size") {
+                Picker("Card size", selection: Binding(get: { preferences.cardSize(for: catalog) }, set: { size in
+                    var value = preferences; value.setCardSize(size, for: catalog); saved = value.saved
+                })) { ForEach(ExploreCollectionSize.allCases) { Text($0.title).tag($0) } }
+                    .pickerStyle(.segmented).accessibilityIdentifier("explore-card-size-" + catalog.rawValue)
+            }
+        }.navigationTitle(surface.title(block)).navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Which lists are tabs, and their order.
+private struct ExploreBlockChoices: View {
+    let surface: ExploreSurface
+    let title: String
+    let moves: Bool
+    @AppStorage private var saved: String
+    /// The rows this page is about. Turning one off doesn't take it out of here.
+    @State private var members: Set<ExploreRow>
+    init(surface: ExploreSurface, start: [ExploreRow], title: String, moves: Bool) {
+        self.surface = surface; self.title = title; self.moves = moves
+        _saved = AppStorage(wrappedValue: "", surface.storageKey); _members = State(initialValue: Set(start))
+    }
+    private var preferences: ExplorePreferences { ExplorePreferences(surface: surface, saved: saved) }
+    var body: some View {
+        let preferences = self.preferences, rows = preferences.order.filter(members.contains)
+        List {
             Section {
                 ForEach(rows) { row in
-                    VStack(alignment: .leading, spacing: 6) {
-                        if let id = row.feedID, let feed = DiscoveryFeeds(saved: savedFeeds)[id] {
-                            Toggle(isOn: Binding(get: { true }, set: { if !$0 { DiscoveryFeedPins.setExplore(id, false) } })) {
-                                HStack(spacing: 10) {
-                                    DiscoveryFeedIcon(feed: feed, size: 26)
-                                    Text(feed.name).font(.subheadline.weight(.semibold))
-                                }
-                            }.accessibilityIdentifier("explore-visible-" + row.id)
-                            DiscoveryFeedStylePicker(feed: feed)
-                        } else {
-                            Toggle(isOn: Binding(get: { !preferences.hidden.contains(row) }, set: { shown in update { $0.setVisible(row, shown) } })) {
-                                Text(surface.title(row)).font(.subheadline.weight(.semibold))
-                            }.accessibilityIdentifier("explore-visible-" + row.id)
-                        }
-                        if case .catalog(let catalog) = row, catalog.supportsCardSize {
-                            Picker("Card size", selection: Binding(get: { preferences.cardSize(for: catalog) }, set: { size in update { $0.setCardSize(size, for: catalog) } })) {
-                                ForEach(ExploreCollectionSize.allCases) { size in Text(size.title).tag(size) }
-                            }.pickerStyle(.segmented).accessibilityIdentifier("explore-card-size-" + catalog.rawValue)
-                        }
-                        if case .widget(let section) = row {
-                            Text(section.detail).font(.caption).foregroundStyle(.secondary)
-                            if section == .featureLinks {
-                                Button("Customize shortcuts") { customizingShortcuts = true }.font(.caption)
-                                    .frame(minHeight: 44).accessibilityIdentifier("explore-widget-shortcuts")
-                            }
-                            if !section.styles.isEmpty || section.supportsLayout || section.supportsItemLimit {
-                                Button("Style and size") { navigator?.open { [surface] in ExploreWidgetOptionsPage(surface: surface, section: section) } }.font(.caption)
-                                    .frame(minHeight: 44).accessibilityIdentifier("explore-widget-options-" + section.rawValue)
-                            }
-                        }
-                    }.padding(.vertical, 4)
-                        // Two buttons share the row; each must act alone.
-                        .buttonStyle(.borderless)
-                        .accessibilityAction(named: "Move up") { update { $0.move(row, by: -1) } }
-                        .accessibilityAction(named: "Move down") { update { $0.move(row, by: 1) } }
-                }.onMove { offsets, destination in
-                    // The list leaves out deleted feeds; map back to the saved order.
-                    let shown = rows, order = preferences.order
-                    let from = IndexSet(offsets.compactMap { order.firstIndex(of: shown[$0]) })
-                    let to = destination < shown.count ? (order.firstIndex(of: shown[destination]) ?? order.count) : order.count
-                    update { $0.move(fromOffsets: from, toOffset: to) }
-                }
-            } header: { Text("Rows & widgets") }
-            footer: { Text("Drag the handles to rearrange catalog rows and widgets together. Changes save immediately for this Explore layout.") }
-            Section {
-                Button("Show all rows") { update { $0.setAllVisible(true) } }
-                Button("Hide all rows") { update { $0.setAllVisible(false) } }
-                Button("Restore Explore layout") { confirmReset = true }
-            }
-        }.environment(\.editMode, .constant(.active))
-            .navigationTitle("Customize Explore").navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(isPresented: $pickingWidgets) {
-                ExploreWidgetPicker(surface: surface).environment(\.editMode, .constant(.inactive))
-            }
-            .navigationDestination(isPresented: $pickingFeeds) {
-                DiscoveryFeedPinPicker(place: .explore).environment(\.editMode, .constant(.inactive))
-            }
-            .navigationDestination(isPresented: $customizingShortcuts) {
-                HomeShortcutCustomizationView(saved: widgetOptions)
-            }
-            .confirmationDialog("Restore this Explore layout?", isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Restore layout") { saved = ExplorePreferences(surface: surface).saved }
-            } message: { Text("This restores the default order, visibility and widget sizes for this Explore layout.") }
+                    Toggle(surface.title(row), isOn: Binding(get: { !preferences.hidden.contains(row) }, set: { shown in
+                        update { if shown { $0.turnOn([row]) } else { $0.setVisible(row, false) } }
+                    })).tint(Theme.accent).accessibilityIdentifier("explore-list-" + row.id)
+                }.onMove { offsets, destination in update { $0.arrange(rows, fromOffsets: offsets, toOffset: destination) } }
+                    .moveDisabled(!moves)
+            } footer: { if moves { Text("Hold a list and drag to change the order of the tabs.") } }
+        }.navigationTitle(title).navigationBarTitleDisplayMode(.inline)
     }
     private func update(_ change: (inout ExplorePreferences) -> Void) { var value = preferences; change(&value); saved = value.saved }
 }
@@ -149,42 +299,7 @@ private struct ExploreWidgetOptionsPage: View {
     }
 }
 
-private struct ExploreWidgetPicker: View {
-    let surface: ExploreSurface
-    @AppStorage private var saved: String
-    @AppStorage(HomePreferences.storageKey) private var home = ""
-    @State private var query = ""
-    init(surface: ExploreSurface) { self.surface = surface; _saved = AppStorage(wrappedValue: "", surface.storageKey) }
-    private var preferences: ExplorePreferences { ExplorePreferences(surface: surface, saved: saved) }
-    private var matches: [HomeSection] { HomeSection.allCases.filter { query.isEmpty || ($0.title + " " + $0.detail).localizedCaseInsensitiveContains(query) } }
-    var body: some View {
-        List {
-            Section {
-                Text("Choose a widget, then go back to drag it into place among your Explore rows.").font(.subheadline).foregroundStyle(.secondary)
-            }
-            ForEach(matches) { section in
-                HStack(spacing: 12) {
-                    Image(systemName: section.symbol).font(.title3).foregroundStyle(Theme.accent).frame(width: 30)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(section.title).font(.subheadline.weight(.semibold))
-                        Text(section.detail).font(.caption).foregroundStyle(.secondary)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                    if preferences.visible.contains(.widget(section)) {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent).frame(width: 44).accessibilityLabel("Already on Explore")
-                    } else {
-                        Button {
-                            var value = preferences; value.addWidget(section, copying: HomePreferences(saved: home)); saved = value.saved
-                        } label: { Image(systemName: "plus.circle.fill").font(.title2).frame(width: 44, height: 44) }
-                            .buttonStyle(.borderless).accessibilityLabel("Add \(section.title) to Explore").accessibilityIdentifier("explore-add-" + section.rawValue)
-                    }
-                }.padding(.vertical, 6)
-            }
-            if matches.isEmpty { Text("No widgets match your search.").foregroundStyle(.secondary) }
-        }.navigationTitle("Add widgets").navigationBarTitleDisplayMode(.inline).searchable(text: $query, prompt: "Find a Home widget")
-    }
-}
-
-/// Catalog rows, Home widgets and pinned feeds in the one saved order of a page.
+/// Catalog rows and widgets in the one saved order of a page.
 /// On the anime and the manga page the picture stands above them, and lists next
 /// to each other share one place.
 struct ExploreRows<Controls: View, Content: View>: View {
@@ -212,8 +327,7 @@ struct ExploreRows<Controls: View, Content: View>: View {
     /// Feeds with a row of their own.
     private func known(_ feeds: DiscoveryFeeds) -> Set<UUID> { surface.feedsInForYou ? [] : Set(feeds.items.map(\.id)) }
     private func blocks(_ preferences: ExplorePreferences, _ feeds: DiscoveryFeeds) -> [ExploreBlock] {
-        let known = self.known(feeds)
-        return surface.groupsLists ? preferences.blocks(feeds: known) : preferences.visible(feeds: known).filter { !(surface.offersPicture && $0 == .catalog(.spotlight)) }.map { ExploreBlock([$0]) }
+        preferences.arranged(feeds: known(feeds))
     }
     var body: some View {
         let feeds = DiscoveryFeeds(saved: savedFeeds), preferences = self.preferences
@@ -237,8 +351,8 @@ struct ExploreRows<Controls: View, Content: View>: View {
         }
         ForEach(leads ? Array(blocks.dropFirst()) : blocks) { block in row(block, feeds: feeds, preferences: preferences, blocks: blocks) }
         if preferences.visible.isEmpty {
-            ContentUnavailableView("Make Explore yours", systemImage: "rectangle.stack.badge.plus",
-                description: Text("Use Customize Explore to show catalog rows or add Home widgets."))
+            ContentUnavailableView("Nothing on this page", systemImage: "rectangle.stack",
+                description: Text("Open Explore options and turn on what you want to see."))
                 .accessibilityIdentifier("explore-empty-layout")
         }
     }

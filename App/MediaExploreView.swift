@@ -6,7 +6,6 @@ import AnimeCore
 struct MediaExploreView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.stackNavigator) private var navigator
     @Environment(\.colorScheme) private var scheme
     @EnvironmentObject private var preferences: AppStore
     @EnvironmentObject private var reading: MangaBakaStore
@@ -15,7 +14,6 @@ struct MediaExploreView: View {
     @AppStorage(ExplorePageColor.anime) private var animeColor = ""
     @AppStorage(ExplorePageColor.reading) private var readingColor = ""
     @AppStorage(HomePageColor.storageKey) private var takesColor = true
-    @AppStorage(SeasonTilesLook.storageKey) private var seasonLook = ""
     @AppStorage(ReadingPageLook.storageKey) private var readingLook = ""
     @State private var visitedCatalogs = Set<String>()
     @State private var animePage = ExplorePageState()
@@ -23,7 +21,8 @@ struct MediaExploreView: View {
     @State private var customizing = false
     @State private var settings = false
     @State private var ratings = false
-    @State private var seasons = false
+    /// Picked in the options, opened when they have closed.
+    @State private var request: ExploreOptionsRequest?
     @State private var filters = false
     @State private var display = false
     private var written: Bool { mode == "written" }
@@ -38,10 +37,12 @@ struct MediaExploreView: View {
             await preferences.readingExplore.load(api: reading.api, contentFilter: preferences.mangaBakaContent)
         }
         .appSettingsSheet(isPresented: $settings)
-        .sheet(isPresented: $customizing) {
+        .sheet(isPresented: $customizing, onDismiss: optionsClosed) {
             AppNavigationStack {
-                ExploreCustomizationView(surface: written ? .readingPage : .animePage).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { customizing = false } } }
-            }
+                ExploreCustomizationView(surface: written ? .readingPage : .animePage) { request = $0; customizing = false }
+                    // Page style changes which page this is about while it is open.
+                    .id(written ? ExploreSurface.readingPage : .animePage)
+            }.presentationDragIndicator(.visible).presentationCornerRadius(32)
         }
         .sheet(isPresented: $ratings) {
             AppNavigationStack { MangaBakaContentSettingsView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { ratings = false } } } }
@@ -56,7 +57,7 @@ struct MediaExploreView: View {
             let viewport = SpotlightViewport(geometry)
             ZStack {
                 if !written || visitedCatalogs.contains("anime") {
-                    ExploreView(viewport: viewport, page: $animePage, showSeasons: $seasons, showDisplay: $display, showDubFilters: $filters) { customizing = true }
+                    ExploreView(viewport: viewport, page: $animePage, showDisplay: $display, showDubFilters: $filters) { customizing = true }
                         .opacity(written ? 0 : 1).allowsHitTesting(!written).accessibilityHidden(written)
                         .environment(\.scenePhase, written ? .inactive : scenePhase)
                 }
@@ -85,41 +86,20 @@ struct MediaExploreView: View {
         }
         .navigationTitle("Explore").navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .navigationBar)
     }
+    /// Everything about the page that is showing, on one sheet.
     private var options: some View {
-        Menu {
-            if written {
-                NavigationLink(value: MangaBakaBrowseRoute(query: .init())) { Label("Search with filters", systemImage: "line.3.horizontal.decrease") }
-                NavigationLink(value: MangaSearchRoute(titles: [])) { Label("Search all sources", systemImage: "sparkle.magnifyingglass") }
-                NavigationLink(value: MangaReadingDestination.sources) { Label("Installed sources", systemImage: "puzzlepiece.extension") }
-                NavigationLink(value: DiscoveryFeedManagerRoute()) { Label("Discovery feeds", systemImage: "rectangle.stack") }
-                NavigationLink(value: MangaBakaStacksRoute()) { Label("MangaBaka Stacks", systemImage: "square.stack.3d.up") }
-                Button("Content ratings", systemImage: "checkmark.shield") { ratings = true }
-                Menu {
-                    Picker("Page style", selection: Binding(get: { phoneReading }, set: { readingLook = ($0 ? ReadingPageLook.phone : .tablet).rawValue })) {
-                        Text("iPhone").tag(true); Text("iPad").tag(false)
-                    }.pickerStyle(.inline).labelsHidden()
-                } label: { Label("Page style", systemImage: "ipad.and.iphone") }.accessibilityIdentifier("explore-page-style")
-            } else {
-                Button("Dub filters", systemImage: "mic") { filters = true }
-                Button("Browse seasons", systemImage: "calendar") { seasons = true }
-                Button("Display options", systemImage: "rectangle.grid.2x2") { display = true }
-                if PhoneDesign.isOn {
-                    LookMenu(title: "Season tiles", symbol: "leaf", looks: SeasonTilesLook.allCases, name: \.title,
-                             selection: Binding(get: { SeasonTilesLook(saved: seasonLook) }, set: { seasonLook = $0.rawValue }), identifier: "explore-season-tiles")
-                }
-                // These were a row of buttons on iPad's page until build 252.
-                if !PhoneDesign.isOn {
-                    Menu("Genres", systemImage: "tag") {
-                        ForEach(DiscoveryGenres.all, id: \.self) { genre in Button(genre) { navigator?.openGenre(genre) } }
-                    }.accessibilityIdentifier("explore-genre-menu")
-                    Button("Animation studios", systemImage: "building.2") { navigator?.open { StudioDirectoryView() } }.accessibilityIdentifier("explore-studio-directory")
-                }
-                NavigationLink(value: ExploreSearchRoute(scope: .all)) { Label("Search everything", systemImage: "sparkle.magnifyingglass") }
-            }
-            Divider()
-            Button("Customize Explore", systemImage: "slider.horizontal.3") { customizing = true }
-            Button("Settings", systemImage: "gearshape") { settings = true }
-        } label: { SpotlightHeaderIcon(symbol: "ellipsis") }.menuStyle(.button).buttonStyle(.plain).accessibilityLabel("Explore options").accessibilityIdentifier("explore-customize")
+        Button { customizing = true } label: { SpotlightHeaderIcon(symbol: "slider.horizontal.3") }
+            .buttonStyle(.plain).accessibilityLabel("Explore options").accessibilityIdentifier("explore-customize")
+    }
+    private func optionsClosed() {
+        guard let request else { return }
+        self.request = nil
+        switch request {
+        case .dubFilters: filters = true
+        case .display: display = true
+        case .ratings: ratings = true
+        case .settings: settings = true
+        }
     }
     private func switchMedia() {
         var transaction = Transaction(animation: nil); transaction.disablesAnimations = true

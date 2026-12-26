@@ -1,3 +1,42 @@
+## One sheet for Explore, rows you can drag (0.62.103, build 258)
+
+Everything in builds 227 to 257, plus the changes below. Not on main until it's
+approved.
+
+IPA: building
+UI tests: new tests drag a row, turn it off and on, and open the lists' own page; not run yet.
+
+- **One Explore sheet**: the "…" menu is gone. One button opens "Explore options" with the
+  page's options, what is on the page, and what is turned off. The same on iPhone and iPad.
+- **Dragging like on Home**: hold a row and drag it. The lists (Trending, New releases,
+  Popular…) are one row, as on the page, so moving them is visible. Their own page picks
+  which lists are tabs, and their order.
+- **No more "Add widgets" on Explore**: rows can only be turned off and on. Widgets added
+  before are still there and can be turned off. Edit Home still adds widgets.
+- **Left the menus, because the page has them**: Search with filters, Search all sources,
+  Installed sources, Discovery feeds and MangaBaka Stacks (Manga & Novels); Browse seasons
+  and Search everything (Anime); Genres and Animation studios (iPad); Add widgets (Home's
+  "…"); Filters, and Website, Settings and Pin where the source's header shows them
+  (source page). "Browse seasons" is still in Settings, Explore settings.
+- **Manga on the picture** moved from Home's "…" menu into Edit Home (iPhone).
+
+### Checklist
+
+1. iPhone, Explore, Anime: the button at the top right opens "Explore options". Hold a row,
+   drag it up or down, Done: the page has the new order.
+2. Turn a row off with −: it moves to "Turned off", and + brings it back.
+3. Manga & Novels: drag "Lists" above "Stacks". Its options button: turn a list off, drag
+   another first; the tabs on the page follow.
+4. Dub filters, Display options, Content ratings and Settings in the sheet: each opens after
+   the sheet closes. Season tiles and Page style change right there.
+5. The "+" beside For you, held: All feeds opens. The options button of "For you and feeds"
+   picks which feeds show.
+6. Home: "…" has Reading history and Settings. Edit Home has "Manga on the picture".
+7. iPad: the same sheet for Anime and Manga & Novels; dragging works with one finger.
+8. Your rows are still in the order you left them, and what was off is still off.
+
+---
+
 ## Airing and Dub on library covers, a view button in each list (0.62.102, build 257)
 
 Everything in builds 227 to 256, plus the changes below. Not on main until it's

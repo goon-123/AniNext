@@ -5,8 +5,8 @@ struct ExploreOptionsSettingsView: View {
     var body: some View {
         Form {
             Section("Layout") {
-                NavigationLink("Anime rows & widgets") { ExploreCustomizationView(surface: .animePage) }
-                NavigationLink("Manga & Novel rows") { ExploreCustomizationView(surface: .readingPage) }
+                NavigationLink("Anime page") { ExploreCustomizationView(surface: .animePage) }
+                NavigationLink("Manga & Novels page") { ExploreCustomizationView(surface: .readingPage) }
             }
             Section("Anime") {
                 PageLink("Browse seasons") { ExploreSeasonPickerView() }

@@ -116,6 +116,52 @@ final class ExploreLayoutTests: XCTestCase {
         value.move(fromOffsets: IndexSet(integer: 0), toOffset: -1)
         XCTAssertEqual(value, before)
     }
+    func testTheEditorMovesWhatStandsOnThePageAndLeavesTheRest() {
+        var anime = ExplorePreferences(surface: .phoneAnime)
+        XCTAssertFalse(anime.arranged(feeds: []).contains(ExploreBlock([.catalog(.spotlight)])))
+        let page = anime.arranged(feeds: [])
+        anime.arrange(feeds: [], fromOffsets: IndexSet(integer: 0), toOffset: page.count)
+        XCTAssertEqual(anime.arranged(feeds: []), Array(page.dropFirst()) + [page[0]])
+        XCTAssertEqual(anime.order.first, .catalog(.spotlight)); XCTAssertTrue(anime.showsPicture)
+        XCTAssertEqual(anime.hidden, ExploreSurface.phoneAnime.defaultHidden)
+        let same = anime
+        anime.arrange(feeds: [], fromOffsets: IndexSet(integer: 99), toOffset: 0); XCTAssertEqual(anime, same)
+
+        // The lists are one part of the page and move together, also over the ones that are off.
+        var reading = ExplorePreferences(surface: .phoneReading)
+        reading.setVisible(.catalog(.rising), false)
+        let lists = reading.arranged(feeds: []).firstIndex { !$0.shelves.isEmpty }!
+        reading.arrange(feeds: [], fromOffsets: IndexSet(integer: lists), toOffset: 0)
+        XCTAssertEqual(reading.arranged(feeds: [])[0].shelves, [.trending, .newReleases, .popular, .topRated, .recentlyAdded, .hiddenGems])
+        XCTAssertEqual(reading.arranged(feeds: []).filter { !$0.shelves.isEmpty }.count, 1)
+        XCTAssertEqual(reading.choices(for: reading.arranged(feeds: [])[0]).count, 7)
+        // One that is turned on again joins the tabs instead of standing alone.
+        reading.turnOn([.catalog(.rising)])
+        XCTAssertEqual(reading.arranged(feeds: []).filter { !$0.shelves.isEmpty }.map(\.shelves.count), [7])
+        let tabs = reading.arranged(feeds: [])[0].rows
+        reading.arrange(tabs, fromOffsets: IndexSet(integer: 6), toOffset: 0)
+        XCTAssertEqual(reading.arranged(feeds: [])[0].rows, [tabs[6]] + tabs.dropLast())
+        XCTAssertEqual(ExplorePreferences(surface: .phoneReading, saved: reading.saved), reading)
+    }
+    func testWhatIsTurnedOffIsListedOnceAndComesBack() {
+        var page = ExplorePreferences(surface: .phoneReading)
+        XCTAssertTrue(page.turnedOff.isEmpty)
+        page.setVisible(.catalog(.gems), false); page.setVisible(.catalog(.stacks), false)
+        XCTAssertEqual(page.turnedOff.map(\.rows), [[.catalog(.stacks)], [.catalog(.gems)]])
+        // With every list off they are one entry.
+        page.arranged(feeds: []).filter { !$0.shelves.isEmpty }.flatMap(\.rows).forEach { page.setVisible($0, false) }
+        XCTAssertEqual(page.turnedOff.map(\.rows.count), [1, 7])
+        page.turnOn(page.turnedOff[1].rows)
+        XCTAssertEqual(page.arranged(feeds: []).filter { !$0.shelves.isEmpty }.map(\.shelves.count), [7])
+        page.setAllVisible(false); page.setAllVisible(true)
+        XCTAssertEqual(page.hidden, []); XCTAssertEqual(Set(page.order), Set(ExploreSurface.phoneReading.defaultOrder))
+        // iPad's formats and genres stand under one heading, and either can be left out.
+        var wide = ExplorePreferences(surface: .reading)
+        let pair = wide.arranged(feeds: []).first { $0.rows.contains(.catalog(.genres)) }!
+        XCTAssertEqual(pair.rows.count, 2); XCTAssertEqual(wide.choices(for: pair), pair.rows)
+        wide.setVisible(.catalog(.genres), false)
+        XCTAssertEqual(wide.turnedOff.map(\.rows), [[.catalog(.genres)]])
+    }
     func testHomeShortcutChoicesAreCopiedAndThenStayIndependent() {
         var home = HomePreferences()
         home.setShortcuts([.community, .news])

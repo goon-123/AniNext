@@ -101,9 +101,6 @@ final class PolishedDesignUITests: XCTestCase {
             app.returnToBrowsing()
         }
         capture("Explore-All-Section-Genre-Shortcuts")
-        guard !XCUIApplication.isPhone else { return }
-        // iPad's "…" menu has them too.
-        app.buttons["explore-customize"].tap(); app.tapMenuItem("Genres"); app.tapMenuItem("Drama"); assertGenre("Drama", in: app)
     }
 
     @MainActor

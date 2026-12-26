@@ -299,12 +299,9 @@ struct HomeWidgetGallery: View {
     @EnvironmentObject private var library: MangaBakaStore
     @AppStorage(HomePreferences.storageKey) private var saved = ""
     @AppStorage(DiscoveryFeeds.storageKey) private var savedFeeds = ""
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.stackNavigator) private var navigator
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Opened as a sheet of its own, it closes with Done.
-    var closes = true
     @State private var query = ""
     @State private var editor: DiscoveryFeedEditorRequest?
     @State private var samples: HomeSampleCovers?
@@ -342,7 +339,6 @@ struct HomeWidgetGallery: View {
             .onAppear { if samples == nil { samples = .gather(store, reading, library) } }
             .discoveryFeedEditor($editor)
             .navigationTitle("Add widgets").navigationBarTitleDisplayMode(.inline)
-            .toolbar { if closes { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } } }
             .accessibilityIdentifier("home-widget-gallery")
     }
     private func group<Cards: View>(_ title: String, @ViewBuilder cards: () -> Cards) -> some View {
