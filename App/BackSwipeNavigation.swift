@@ -114,7 +114,9 @@ private final class BackSwipeController: UIViewController, UIGestureRecognizerDe
         #if DEBUG
         if SwipeRecorder.isOn, let host {
             let native = (host as? UINavigationController)?.interactivePopGestureRecognizer
-            SwipeRecorder.note("touch at \(Int(touch.location(in: nil).x)), iOS's gesture \(native?.isEnabled == true ? "on" : "off")", in: host.view)
+            let x = Int(touch.location(in: nil).x)
+            SwipeRecorder.note("touch at \(x), iOS's gesture \(native?.isEnabled == true ? "on" : "off")", in: host.view)
+            if x < 12 { SwipeRecorder.follow(touch, native: native, own: edge, in: host.view) }
         }
         #endif
         // Embedded source/add-on browsers retain their own page-back history.
@@ -137,6 +139,17 @@ private final class BackSwipeController: UIViewController, UIGestureRecognizerDe
     }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        let begins = ownSwipeBegins()
+        #if DEBUG
+        if SwipeRecorder.isOn, let host {
+            var covered = false, ancestor: UIViewController? = host
+            while let current = ancestor { covered = covered || current.presentedViewController != nil; ancestor = current.parent }
+            SwipeRecorder.note("AniNext may begin \(begins), covered \(covered), moving \(host.transitionCoordinator != nil)", in: host.view)
+        }
+        #endif
+        return begins
+    }
+    private func ownSwipeBegins() -> Bool {
         pendingBack = nil
         guard enabled, let host, host.viewIfLoaded?.window != nil,
               !host.isBeingDismissed, !host.isBeingPresented, host.transitionCoordinator == nil else { return false }
@@ -197,7 +210,16 @@ private final class BackSwipeController: UIViewController, UIGestureRecognizerDe
     static func note(_ text: String, in view: UIView?) {
         guard isOn, let window = view?.window else { return }
         if label.window !== window { window.addSubview(label) }
-        label.accessibilityLabel = String(((label.accessibilityLabel ?? "") + " | " + text).suffix(900))
+        label.accessibilityLabel = String(((label.accessibilityLabel ?? "") + " | " + text).suffix(1600))
+    }
+    /// What each gesture made of a touch at the edge, while it moves and after.
+    static func follow(_ touch: UITouch, native: UIGestureRecognizer?, own: UIGestureRecognizer, in view: UIView?) {
+        for delay in [0.05, 0.6, 1.5, 3.0] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak view, weak native, weak own] in
+                let taken = (touch.gestureRecognizers ?? []).filter { [.began, .changed, .ended].contains($0.state) }.map { "\(type(of: $0))" }
+                note("after \(delay)s x \(Int(touch.location(in: nil).x)) phase \(touch.phase.rawValue), iOS \(native.map { name($0.state) } ?? "none"), own \(own.map { name($0.state) } ?? "none"), taken by \(taken.prefix(4).joined(separator: ", "))", in: view)
+            }
+        }
     }
     static func name(_ state: UIGestureRecognizer.State) -> String {
         switch state {

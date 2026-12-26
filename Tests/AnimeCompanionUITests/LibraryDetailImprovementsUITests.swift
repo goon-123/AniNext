@@ -76,6 +76,36 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
             app.buttons["Done"].tap(); XCTAssertTrue(field.waitForNonExistence(timeout: 10))
         }
     }
+    // Each step alone goes back; the long test, with all of them, doesn't. These have two each.
+    @MainActor func testSwipeBackAfterTheSearchAndThePlayer() throws {
+        try swipesBack { self.searchEpisodes($0); $0.openAnimeInfo(); self.openAndClosePlayer($0) }
+    }
+    @MainActor func testSwipeBackAfterTheEditorAndThePlayer() throws {
+        try swipesBack { app in
+            app.openAnimeActions(); app.buttons["detail-edit-entry"].tap()
+            let field = app.textFields["tracking-episode-input"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10)); app.buttons["Cancel"].tap()
+            XCTAssertTrue(field.waitForNonExistence(timeout: 10)); self.openAndClosePlayer(app)
+        }
+    }
+    @MainActor func testSwipeBackAfterScrollingAndThePlayer() throws {
+        try swipesBack { app in
+            app.openAnimeInfo(); app.revealInContent(app.descendants(matching: .any).matching(identifier: "detail-episodes-aired").firstMatch)
+            self.openAndClosePlayer(app)
+        }
+    }
+    @MainActor private func searchEpisodes(_ app: XCUIApplication) {
+        let open = app.buttons["chapter-search-button"]
+        app.revealInContent(open); open.tap()
+        XCTAssertTrue(app.textFields["anime-episode-search"].waitForExistence(timeout: 10))
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 5)
+    }
+    @MainActor private func openAndClosePlayer(_ app: XCUIApplication) {
+        app.openAnimeActions(); app.buttons["watch-in-vidhub"].tap()
+        let field = app.textFields["playback-episode-number"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10)); app.buttons["Done"].tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10))
+    }
     /// Every round is tried, and the log says what iOS did with each swipe.
     @MainActor private func swipesBack(rounds: Int = 1, after steps: (XCUIApplication) -> Void) throws {
         guard XCUIApplication.isPhone else { throw XCTSkip("iPad's page has its own way back") }
