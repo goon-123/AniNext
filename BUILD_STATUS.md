@@ -3,7 +3,8 @@
 Everything in builds 227 to 258, plus the changes below. Not on main until it's
 approved.
 
-IPA: building
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51996318079/artifacts/17932612919
+(expires 2027-01-25)
 UI tests: updated for the new options; not run yet.
 
 - **Library options** look and work the same for both layouts, in the style of Explore
