@@ -35,6 +35,9 @@ gh workflow run ios-build.yml --ref <branch> -R goon-123/AnimeCompanion \
 - `simulator`: another iPhone simulator, such as `iOS-26 iPhone 17 Pro Max`.
   The first iPhone with iOS 18 is the default, and also the fallback.
 
+- `ShowcaseUITests` with `show_screens=true` films the app with real titles and
+  artwork for a public video. `scripts/showcase-data.py` collects them from AniList
+  and MangaBaka on the Mac; nothing collected is kept in the repository.
 - `ScrollProfileUITests` with `show_screens=true` samples AniNext while pages
   scroll; `scripts/scroll-profile.py` sums up what the main thread was busy with.
   Simulator numbers only compare one build with another.

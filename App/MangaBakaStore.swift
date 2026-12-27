@@ -22,7 +22,9 @@ final class MangaBakaStore: ObservableObject {
         previewAccounts = usePreviewAccounts
         self.keychain = keychain ?? MangaBakaAccountKeychain(service: usePreviewAccounts
             ? "com.animecompanion.mangabaka.owned-preview" : "com.animecompanion.mangabaka")
-        self.api = api ?? (DesignTourPreview.active
+        self.api = api ?? (ShowcasePreview.active
+            ? MangaBakaClient(transport: ShowcaseReadingTransport(), directory: nil, minimumRequestInterval: 0)
+            : DesignTourPreview.active
             ? MangaBakaClient(transport: DesignTourReadingTransport(), directory: nil, minimumRequestInterval: 0)
             : MangaBakaAccountsPreview.active
             ? MangaBakaClient(transport: LibraryCustomizationTransport(), directory: nil, minimumRequestInterval: 0)

@@ -11,8 +11,9 @@ enum MangaTrackingPreview {
     static var active: Bool { ProcessInfo.processInfo.arguments.contains("--ui-tracking-preview") }
     static let accountID = "owned-reader"
     /// Series 76 is linked but left out of the reading list.
-    static let notInList = 76
-    static let linked: [(title: Int, series: Int)] = [(0, 73), (1, 75), (2, notInList)]
+    static let notInList = ShowcasePreview.linked.last ?? 76
+    static let linked: [(title: Int, series: Int)] = ShowcasePreview.linked.isEmpty ? [(0, 73), (1, 75), (2, 76)]
+        : ShowcasePreview.linked.enumerated().map { ($0.offset, $0.element) }
 
     @MainActor static func title(_ index: Int) -> MangaTitleReference {
         let source = MangaSourceReference(installation: MangaReaderPreview.extensionState.installations[0],

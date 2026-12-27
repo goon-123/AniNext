@@ -54,6 +54,7 @@ final class ArtworkRevisions: ObservableObject {
 actor ArtworkPipeline {
     static let shared: ArtworkPipeline = {
         #if DEBUG
+        if ShowcasePreview.active { return ArtworkPipeline() }
         if ProcessInfo.processInfo.arguments.contains("--ui-catalog-loading-preview") || LibraryCustomizationPreview.active || ProcessInfo.processInfo.arguments.contains("--ui-library-design-preview") {
             return ArtworkPipeline(data: ArtworkDataClient(transport: CatalogArtworkPreviewTransport()))
         }

@@ -168,7 +168,7 @@ struct AnimeDetailView: View {
                 guard style == .cinematic, let anime, store.isVisible(anime) else { artwork = SeriesArtwork(); artworkResolved = false; return }
                 #if DEBUG
                 // Keep existing offline device fixtures independent of public artwork services.
-                if ProcessInfo.processInfo.arguments.contains("--ui-phase2-preview") { artworkResolved = true; return }
+                if ProcessInfo.processInfo.arguments.contains("--ui-phase2-preview"), !ShowcasePreview.active { artworkResolved = true; return }
                 #endif
                 if let cached = await store.seriesArtwork.cachedArtwork(for: anime), !Task.isCancelled {
                     artwork = cached; artworkResolved = true

@@ -53,6 +53,7 @@ enum DesignTourPreview {
         return value
     }
     static func library() throws -> [LibraryEntry] {
+        if ShowcasePreview.active { return try JSONDecoder().decode([LibraryEntry].self, from: JSONSerialization.data(withJSONObject: ShowcasePreview.library)) }
         let records: [[String: Any]] = watching.enumerated().map { index, item in
             ["id": item.id, "mediaId": item.id, "status": item.status, "progress": item.watched, "score": item.status == "COMPLETED" ? 8.5 : 0,
              "updatedAt": Int(Date().timeIntervalSince1970) - index * 7_200, "media": anime(item.id)]
@@ -66,6 +67,7 @@ enum DesignTourPreview {
         (73, 12, "reading"), (301, 44, "reading"), (302, 7, "reading"), (303, 121, "reading"), (304, 3, "reading"), (305, 60, "reading"),
         (306, 0, "plan_to_read"), (307, 0, "plan_to_read"), (308, 40, "completed"), (309, 88, "completed"), (310, 15, "paused"), (75, 40, "completed")]
     static func series(_ id: Int) -> [String: Any] {
+        if let real = ShowcasePreview.series(id) { return real }
         let type = ["manga", "manhwa", "manga", "novel", "manhua", "manga"][id % 6]
         return ["id": id, "title": name(id + 5), "native_title": "灯の港", "type": type, "status": id % 3 == 0 ? "completed" : "releasing",
             "content_rating": "safe", "rating": Double(70 + id * 5 % 25), "total_chapters": 40 + id % 90, "year": 2015 + id % 11, "authors": ["Mara Quill"],
@@ -73,7 +75,7 @@ enum DesignTourPreview {
             "genres": genres[id % genres.count].map { $0.lowercased() }, "tags": [], "publishers": []]
     }
     static var listValues: [[String: Any]] {
-        reading.enumerated().map { index, item in
+        ShowcasePreview.active ? ShowcasePreview.reading : reading.enumerated().map { index, item in
             ["series_id": item.id, "series": series(item.id), "state": item.state, "progress_chapter": item.chapter, "rating": item.state == "completed" ? 90 as Any : NSNull(),
              "updated_at": ISO8601DateFormatter().string(from: Date().addingTimeInterval(-Double(index) * 9_000))] as [String: Any]
         }
@@ -93,7 +95,8 @@ enum DesignTourPreview {
     // MARK: Series saved from a source
 
     static func savedTitle(_ index: Int) -> SourceManga {
-        SourceManga(url: "/series/\(index)", title: name(index * 7 + 3), author: "Mara Quill", description: synopsis, genre: "Adventure, Fantasy",
+        if ShowcasePreview.active { return ShowcasePreview.savedTitle(index) }
+        return SourceManga(url: "/series/\(index)", title: name(index * 7 + 3), author: "Mara Quill", description: synopsis, genre: "Adventure, Fantasy",
                     status: index % 3 == 0 ? 2 : 1, thumbnailURL: "https://webtoon-preview.invalid/cover/\(index)")
     }
     /// Some are read part of the way, so Local has something to go on with.
@@ -128,6 +131,15 @@ enum DesignTourPreview {
         let store = OfflineDownloadStore(directory: folder, configuration: .ephemeral, observeSystem: false, launchTask: { _ in })
         /// Sizes in megabytes.
         func file(_ id: Int, _ episode: Int, _ received: Int64, of expected: Int64, _ state: OfflineDownloadState, kind: String = "mp4", message: String? = nil) -> OfflineDownload? {
+            if ShowcasePreview.active {
+                // Only what works, named the way a person's own files are.
+                guard state != .failed, let url = URL(string: "https://download-preview.invalid/\(id)/\(episode).mp4") else { return nil }
+                let media = ShowcasePreview.media(id - 201)
+                guard var item = try? OfflineDownload(url: url, title: ShowcasePreview.name(media), filename: "Episode \(episode).mp4", provider: "My library",
+                                                      animeID: media["id"] as? Int ?? id, episode: episode) else { return nil }
+                item.state = state; item.received = received * 1_000_000; item.expected = expected * 1_000_000
+                return item
+            }
             let slug = name(id).lowercased().replacingOccurrences(of: " ", with: ".")
             guard let url = URL(string: "https://download-preview.invalid/\(id)/\(episode).\(kind)"),
                   var item = try? OfflineDownload(url: url, title: name(id), filename: "\(slug).e\(episode).1080p.\(kind)", provider: "Preview", animeID: id, episode: episode) else { return nil }

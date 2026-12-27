@@ -196,7 +196,7 @@ enum MangaReaderPreview {
         if chapterGroupsActive { return MangaBook(manga: manga, chapters: groupedChapters(manga)) }
         return MangaBook(manga: manga, chapters: (1...(DesignTourPreview.active ? 24 : 4)).reversed().map {
             SourceMangaChapter(url: manga.url + "/chapter/\($0)", name: "Chapter \($0)", uploadedAt: 1_790_000_000_000,
-                              scanlator: "Owned preview", chapterNumber: Double($0))
+                              scanlator: ShowcasePreview.active ? "" : "Owned preview", chapterNumber: Double($0))
         })
     }
     private static var failedChapter = false
@@ -205,7 +205,7 @@ enum MangaReaderPreview {
             failedChapter = true
             throw MangaRuntimeIssue(kind: "unsupportedAPI", api: "kotlin.text.MatchGroupCollection")
         }
-        return (0..<(LibraryCustomizationPreview.active ? 3 : 8)).map { SourceMangaImage(index: 30 - $0, url: chapter.url,
+        return (0..<(ShowcasePreview.active ? ShowcasePreview.pageCount : LibraryCustomizationPreview.active ? 3 : 8)).map { SourceMangaImage(index: 30 - $0, url: chapter.url,
             imageURL: "https://webtoon-preview.invalid\(chapter.url)/page/\($0)") }
     }
     private static var failed = Set<String>()
@@ -219,6 +219,7 @@ enum MangaReaderPreview {
            MangaRuntime.quietSourceLoad || failed.insert(image.imageURL).inserted { throw ArtworkError.invalidData }
         let cover = image.imageURL.contains("/cover/")
         let index = Int(image.imageURL.split(separator: "/").last ?? "0") ?? 0
+        if ShowcasePreview.active { return try cover ? ShowcasePreview.cover(index) : ShowcasePreview.page(index) }
         if cover, DesignTourPreview.active { return DesignTourPreview.picture(index * 13 + 5) }
         let size = CGSize(width: 600, height: cover ? 900 : (LibraryCustomizationPreview.active ? 1200 : (index == 0 ? 2400 : 1300)))
         let renderer = UIGraphicsImageRenderer(size: size, format: {
