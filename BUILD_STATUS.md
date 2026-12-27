@@ -2,8 +2,8 @@
 
 Everything in builds 227 to 263, plus the changes below. Not on main until it's approved.
 
-IPA: building
-UI tests: running.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52085361638/artifacts/17967104996 (expires 2027-01-26)
+UI tests: running (run 52085395012).
 
 - **Settings says what everything is set to.** Your account is on top, then light or dark and the
   accent color right on the page, then rows with their current choice beside them. Pages that held
