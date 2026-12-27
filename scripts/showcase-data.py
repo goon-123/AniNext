@@ -135,6 +135,14 @@ def name(record):
     return record.get("title") or (titles[0].get("title") if titles else "")
 
 
+def other_name(record):
+    """The romanized title, when it isn't the one `name` picked."""
+    for item in record.get("titles") or []:
+        if item.get("language") in ("ja-Latn", "ko-Latn") and item.get("title") and item["title"].lower() != name(record).lower():
+            return item["title"]
+    return ""
+
+
 def words(record, key):
     return ", ".join(str(item.get("name") if isinstance(item, dict) else item).replace("_", " ").title() for item in record.get(key) or [])
 
@@ -168,7 +176,7 @@ def main():
                           "description": "A young witch, her cat, and potions that rarely do what they should. A free webcomic by David Revoy, licensed CC BY 4.0."})
             data = cover
         else:
-            local.append({"title": name(item), "author": words(item, "authors"), "genre": words(item, "genres"), "status": 2 if item.get("status") == "completed" else 1,
+            local.append({"title": name(item), "other": other_name(item), "author": words(item, "authors"), "genre": words(item, "genres"), "status": 2 if item.get("status") == "completed" else 1,
                           "description": re.sub(r"<[^>]+>", "", item.get("description") or "")})
             data = fetch(picture(item["cover"]))
         (folder / "local" / f"{index}.img").write_bytes(data)

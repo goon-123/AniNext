@@ -122,6 +122,7 @@ enum DesignTourPreview {
                 store.categories.set((0..<14).filter { $0 % 3 == index }.map { MangaTrackingPreview.title($0).id }, in: category.id, included: true)
             }
         }
+        await ShowcasePreview.seedCopies(store)
     }
 
     // MARK: Downloads

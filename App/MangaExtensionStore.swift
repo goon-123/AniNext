@@ -300,7 +300,7 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         #if DEBUG
         if MangaReaderPreview.owns(extensionID) {
             try MangaReaderPreview.requireCheck(sourceID: sourceID)
-            return try await MangaReaderPreview.browse(query: query, page: page, filters: filters)
+            return try await MangaReaderPreview.browse(sourceID: sourceID, query: query, page: page, filters: filters)
         }
         #endif
         let (entry, apk) = try await storage.package(extensionID)

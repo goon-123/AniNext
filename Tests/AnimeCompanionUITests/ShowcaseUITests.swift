@@ -119,6 +119,57 @@ final class ShowcaseUITests: XCTestCase {
         XCTAssertTrue(linked.waitForExistence(timeout: 15), app.debugDescription); app.revealInContent(linked); linked.tap()
         scroll(app, "Manga-Page", steps: 4, settle: 12)
     }
+    /// What the Mac collected about a title saved from a source.
+    @MainActor private func local(_ index: Int, _ key: String = "title") -> String {
+        guard let data = FileManager.default.contents(atPath: "/Users/Shared/aninext-showcase/showcase.json"),
+              let value = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let all = value["local"] as? [[String: Any]], index < all.count else { return "" }
+        return all[index][key] as? String ?? ""
+    }
+    @MainActor private func openLocal(_ app: XCUIApplication) {
+        app.appTab("My Library").tap()
+        XCTAssertTrue(app.librarySection.waitForExistence(timeout: 30), app.debugDescription)
+        openLibrary(app, "Local"); wait(4)
+        if XCUIApplication.isPhone { app.openLibraryList("saved-category-all"); wait(4) }
+    }
+    @MainActor private func openCopy(_ app: XCUIApplication, _ index: Int) {
+        app.openMangaCollection("sources")
+        let source = app.buttons["manga-source-preview-harbor"]
+        XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); app.revealInContent(source); source.tap()
+        let card = app.buttons["manga-title-\(index)"]
+        XCTAssertTrue(card.waitForExistence(timeout: 20), app.debugDescription); app.revealInContent(card); wait(3)
+        capture("Harbor-Source"); card.tap()
+        XCTAssertTrue(app.buttons["manga-read"].waitForExistence(timeout: 20), app.debugDescription); wait(4)
+    }
+    /// Three sources joined in one series.
+    @MainActor func testLinkedSources() throws {
+        let app = try launch(["--ui-showcase-copies"])
+        openLocal(app); capture("Local-Linked")
+        let title = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'manga-saved-title-' AND label CONTAINS %@", local(0))).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 15), app.debugDescription); app.revealInContent(title); title.tap()
+        scroll(app, "Linked-Series", steps: 1, settle: 12)
+        app.openSourcesSheet(); wait(8); capture("Linked-Sources-Half")
+        let bar = app.navigationBars["Sources"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        bar.press(forDuration: 0.05, thenDragTo: bar.withOffset(CGVector(dx: 0, dy: -420))); wait(3); capture("Linked-Sources")
+    }
+    /// Series that were saved twice, and the question when a third one is about to be.
+    @MainActor func testDuplicates() throws {
+        let app = try launch(["--ui-showcase-copies", "-savedSeries.filter", "Possible duplicates"])
+        openLocal(app); scroll(app, "Duplicates", steps: 2, settle: 12)
+    }
+    @MainActor func testDuplicateWhileSaving() throws {
+        let app = try launch(["--ui-showcase-copies"])
+        openCopy(app, 6); app.buttons["manga-save-title"].tap()
+        XCTAssertTrue(app.buttons["duplicate-link"].waitForExistence(timeout: 15), app.debugDescription); wait(4); capture("Duplicate-Question")
+    }
+    /// A title in another language finds its MangaBaka entry.
+    @MainActor func testLikelyMatch() throws {
+        let app = try launch(["--ui-showcase-copies"])
+        openCopy(app, 7); capture("Match-Series")
+        app.buttons["manga-link-to-library"].tap()
+        let best = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'manga-link-catalog-'")).firstMatch
+        XCTAssertTrue(best.waitForExistence(timeout: 60), app.debugDescription); wait(15); capture("Match-Results")
+        best.tap(); wait(6); capture("Match-Compare")
+    }
     @MainActor func testNewsAndCommunity() throws {
         let app = try launch()
         let open = app.buttons["home-community-open"]

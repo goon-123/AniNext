@@ -42,6 +42,48 @@ enum ShowcasePreview {
         return SourceManga(url: "/series/\(index)", title: text("title"), author: text("author"), description: text("description"), genre: text("genre"),
                            status: value["status"] as? Int ?? 1, thumbnailURL: "https://webtoon-preview.invalid/cover/\(index)")
     }
+    /// `--ui-showcase-copies`: two more made-up sources have the same series, most of
+    /// them under the title in the original language, the way real sources differ.
+    static let copies = active && ProcessInfo.processInfo.arguments.contains("--ui-showcase-copies")
+    static func copy(_ index: Int, from place: String) -> SourceManga {
+        let kept = savedTitle(index), all = values["local"] as? [[String: Any]] ?? []
+        let other = index < all.count ? all[index]["other"] as? String ?? "" : ""
+        let renamed = !other.isEmpty && place == "harbor"
+        return SourceManga(url: "/\(place)/\(index)", title: renamed ? other : kept.title, author: kept.author,
+                           description: (renamed ? "Alternative titles: \(kept.title); \(other)\n\n" : "") + kept.description, genre: kept.genre,
+                           status: kept.status, thumbnailURL: kept.thumbnailURL)
+    }
+    /// Each source has got to a different chapter; the smallest one misses a few.
+    static func copyChapters(_ manga: SourceManga) -> [SourceMangaChapter] {
+        let place = manga.url.split(separator: "/").first.map(String.init) ?? ""
+        let (last, days) = place == "harbor" ? (121, 1) : place == "lane" ? (96, 34) : (118, 9)
+        let now = Date()
+        return (1...last).reversed().filter { place != "lane" || !(41...45).contains($0) }.map { number in
+            SourceMangaChapter(url: manga.url + "/chapter/\(number)", name: "Chapter \(number)",
+                               uploadedAt: Int64(now.addingTimeInterval(-Double(days + (last - number) * 7) * 86_400).timeIntervalSince1970 * 1000), scanlator: "", chapterNumber: Double(number))
+        }
+    }
+    @MainActor static func seedCopies(_ store: MangaReadingStore) async {
+        guard copies else { return }
+        func reference(_ index: Int, _ place: String) -> MangaTitleReference {
+            let source = place == "harbor" ? 1 : 2, installation = MangaReaderPreview.extensionState.installations[source]
+            return MangaTitleReference(source: MangaSourceReference(installation: installation, source: MangaReaderPreview.showcaseSources[source]), manga: copy(index, from: place))
+        }
+        func save(_ title: MangaTitleReference) async {
+            if store.record(title.id)?.saved != true { await store.save(title, saved: true, chapters: copyChapters(title.manga), confirmed: true) }
+        }
+        // One series with three sources, read up to chapter 112.
+        let main = MangaTrackingPreview.title(0), joined = [reference(0, "harbor"), reference(0, "lane")]
+        for title in joined { await save(title) }
+        _ = await store.link([main.id] + joined.map(\.id), preferred: main.id)
+        let read = copyChapters(main.manga).sorted { ($0.chapterNumber ?? 0) < ($1.chapterNumber ?? 0) }.prefix(112)
+        _ = await store.progress(main, positions: read.enumerated().map { offset, chapter in
+            MangaReadingPosition(chapterURL: chapter.url, chapterName: chapter.name, pageIndex: 29, pageCount: 30, fraction: 0.3, completed: true,
+                                 updatedAt: Date().addingTimeInterval(Double(offset - 112) * 60))
+        })
+        // Three that were saved twice.
+        for title in [reference(4, "harbor"), reference(5, "lane"), reference(9, "harbor")] { await save(title) }
+    }
     static var pageCount: Int { max(values["pages"] as? Int ?? 0, 1) }
     static func cover(_ index: Int) throws -> Data { try Data(contentsOf: folder.appendingPathComponent("local/\(index).img")) }
     static func page(_ index: Int) throws -> Data { try Data(contentsOf: folder.appendingPathComponent("page/\(index).img")) }
