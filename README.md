@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/aninext-icon.png" width="104" alt="AniNext icon: an open book with a red page turning">
+<img src="docs/assets/aninext-icon.png" width="104" alt="AniNext icon: a full bookshelf where three books make an N">
 
 # AniNext
 
