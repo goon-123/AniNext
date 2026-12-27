@@ -8,7 +8,9 @@ tests that looked for rows below the visible part of the list or for sign-in but
 hides. Settings once didn't answer for almost two minutes on iPhone; the same test then passed twice. Two similar
 pauses were recorded, both with the app waiting on the disk of an overloaded Mac at 0% CPU. The one that failed was
 not recorded, so its cause is likely the same but not proven. The last chapter stays above the bar on
-iOS 26 (iPhone) and iOS 18 (iPad) at the end of a list of 127 chapters: 52110083934.
+iOS 26 (iPhone) and iOS 18 (iPad) at the end of a list of 127 chapters: 52110083934. In that run, holding a
+chapter on iPad opened it instead of its menu, twice, both times as the first test on a freshly started iPad. After
+other tests it passes (52085395012, 52123554160), so a cold, slow simulator is the likely cause. Being checked on a real iPad.
 For the next build, already fixed here: the "left to set up" card centers its second line, and iPad's list breaks some
 row names over two lines and cuts off the last backup's time.
 
