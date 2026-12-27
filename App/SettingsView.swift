@@ -320,7 +320,8 @@ struct SettingsCategoryLabel: View {
 
 struct AniListSettingsView: View {
     @EnvironmentObject private var store: AppStore
-    @State private var clientID = AppConfiguration.clientID ?? ""
+    @State private var clientID = AppConfiguration.ownClientID ?? ""
+    @State private var showOwnID = false
     @State private var confirmation = false
     var useAccount: (() -> Void)? = nil
     var body: some View {
@@ -336,26 +337,43 @@ struct AniListSettingsView: View {
                     if store.loadingLibrary { ProgressView("Refreshing library…") }
                     Button("Disconnect", role: .destructive) { confirmation = true }.disabled(!store.savingMedia.isEmpty)
                 } else {
-                    TextField("AniList app ID", text: $clientID).keyboardType(.numberPad)
+                    if !hasBundledID { ownID }
                     Button("Connect AniList") {
-                        UserDefaults.standard.set(clientID.trimmingCharacters(in: .whitespacesAndNewlines), forKey: "anilist.clientID")
+                        AppConfiguration.ownClientID = clientID
                         Task { await store.connect() }
-                    }.disabled(Int(clientID) == nil || store.connecting)
+                    }.disabled(!canConnect || store.connecting).accessibilityIdentifier("anilist-connect")
                     if store.connecting { ProgressView("Opening AniList…") }
                 }
                 if let error = store.accountError { Text(error).foregroundStyle(.orange) }
             }
             if !store.isSignedIn {
-                Section("App registration") {
-                    Link("Register this app on AniList", destination: URL(string: "https://anilist.co/settings/developer")!)
-                    LabeledContent("Redirect URL") { Text(AppConfiguration.callback.absoluteString).font(.caption.monospaced()).textSelection(.enabled) }
-                    Text("Enter the client ID only. Your AniList password stays on AniList.").font(.caption).foregroundStyle(.secondary)
+                if hasBundledID {
+                    Section {
+                        DisclosureGroup(isExpanded: $showOwnID) {
+                            ownID
+                            registration
+                        } label: { Text("Use my own AniList app").accessibilityIdentifier("anilist-own-app") }
+                    } footer: { Text("You don't need this. Connect AniList opens AniList's own sign-in page, and your password stays there.") }
+                } else {
+                    Section { registration } header: { Text("App registration") } footer: { Text("Enter the client ID only. Your AniList password stays on AniList.") }
                 }
             }
         }.navigationTitle("AniList account").navigationBarTitleDisplayMode(.inline)
             .confirmationDialog("Disconnect from AniList?", isPresented: $confirmation) {
                 Button("Disconnect", role: .destructive) { store.disconnect() }
             } message: { Text("Your lists stay on AniList. This removes the connection from this device.") }
+            .onAppear { showOwnID = AppConfiguration.ownClientID != nil }
+    }
+    private var hasBundledID: Bool { AppConfiguration.bundledClientID != nil }
+    /// An empty field means AniNext's own ID.
+    private var canConnect: Bool {
+        let typed = clientID.trimmingCharacters(in: .whitespacesAndNewlines)
+        return typed.isEmpty ? hasBundledID : Int(typed) != nil
+    }
+    private var ownID: some View { TextField("AniList app ID", text: $clientID).keyboardType(.numberPad) }
+    @ViewBuilder private var registration: some View {
+        Link("Register an app on AniList", destination: URL(string: "https://anilist.co/settings/developer")!)
+        LabeledContent("Redirect URL") { Text(AppConfiguration.callback.absoluteString).font(.caption.monospaced()).textSelection(.enabled) }
     }
 }
 

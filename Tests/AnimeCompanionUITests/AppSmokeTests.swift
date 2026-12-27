@@ -203,7 +203,7 @@ final class AppSmokeTests: XCTestCase {
         let app = XCUIApplication()
         // On a new simulator the first-launch setup would cover the tabs.
         // Another test may have hidden a tab, so start from the default ones.
-        app.launchArguments = ["-setup.lifecycle", "finished", "-navigation.tabs.v1", "default"]
+        app.launchArguments = ["-setup.lifecycle", "finished", "-navigation.tabs.v1", "default", "--ui-anilist-app"]
         app.launch()
 
         for title in ["Explore", "Schedule", "My Library", "News"] {
@@ -227,7 +227,7 @@ final class AppSmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["settings-sources"].exists)
         app.revealSettingsDestination("settings-account")
         XCTAssertTrue(app.buttons["settings-account"].waitForExistence(timeout: 10)); app.buttons["settings-account"].tap()
-        XCTAssertTrue(app.textFields["AniList app ID"].exists)
+        XCTAssertFalse(app.textFields["AniList app ID"].exists)
         XCTAssertTrue(app.buttons["Connect AniList"].exists)
         XCTAssertFalse(app.switches["settings-mature-stories"].exists)
         capture("Settings")

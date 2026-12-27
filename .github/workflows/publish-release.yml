@@ -41,7 +41,7 @@ jobs:
             // are not presented as a passing suite or hidden from release notes.
             await exec.exec('git', ['merge-base', '--is-ancestor', c.source_sha, context.sha]);
             const diff = await exec.getExecOutput('git', ['diff', '--name-only', c.source_sha, context.sha]);
-            const allowed = new Set(['README.md', '.github/workflows/publish-release.yml', 'docs/releases/release.json', `docs/releases/${c.tag}.md`, 'docs/releases/reddit-post.md']);
+            const allowed = new Set(['README.md', 'BUILD_STATUS.md', 'HANDOFF.md', '.github/workflows/publish-release.yml', 'docs/releases/release.json', `docs/releases/${c.tag}.md`, 'docs/releases/reddit-post.md']);
             for (const file of diff.stdout.trim().split('\n').filter(Boolean)) if (!allowed.has(file)) throw Error(`App source differs from built IPA: ${file}`);
             core.setOutput('run_id', c.run_id);
             core.setOutput('artifact', c.artifact_name);
@@ -73,14 +73,14 @@ jobs:
           out = root/'build/release-assets'; out.mkdir(parents=True, exist_ok=True)
           (out/f"AniNext-{c['version']}-build{c['build']}-unsigned.ipa").write_bytes(data)
           with zipfile.ZipFile(out/'AniNext-release-screenshots.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-              for name in ['home.jpg', 'anime-details-bleach.jpg', 'manga-discovery.jpg', 'stream-picker.png', 'README.md']:
+              for name in ['hero-0.62.jpg', 'home-0.62.jpg', 'explore-anime-0.62.jpg', 'explore-manga-0.62.jpg', 'anime-page-0.62.jpg', 'library-0.62.jpg', 'README.md']:
                   z.write(root/'docs/assets/screenshots'/name, name)
               z.write(root/'docs/releases/reddit-post.md', 'REDDIT_POST.md')
           sums = ''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in sorted(out.iterdir()) if p.is_file())
           (out/'SHA256SUMS.txt').write_text(sums)
           print(sums)
           PY
-      - name: Publish preview with IPA, screenshots and checksums
+      - name: Publish the release with IPA, screenshots and checksums
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -91,8 +91,9 @@ jobs:
           if gh release view "$RELEASE_TAG" --json isDraft > build/existing-release.json 2>/dev/null; then
             python3 -c 'import json; assert json.load(open("build/existing-release.json"))["isDraft"], "Release is already public; refusing to overwrite it"'
           else
-            gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --draft --prerelease --title "$RELEASE_TITLE" --notes-file "docs/releases/$RELEASE_TAG.md"
+            gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --draft --title "$RELEASE_TITLE" --notes-file "docs/releases/$RELEASE_TAG.md"
           fi
           gh release upload "$RELEASE_TAG" build/release-assets/* --clobber
-          gh release edit "$RELEASE_TAG" --draft=false --prerelease
+          # "Latest", so the README's releases/latest link always leads to the newest one.
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease=false --latest
           gh release view "$RELEASE_TAG" --json url,assets,isPrerelease

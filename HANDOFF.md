@@ -1,3 +1,19 @@
+## AniList in one tap, iCloud Drive first, and the page for the release (0.62.108, build 263)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `AppConfiguration.clientID` is `ownClientID` (typed, `anilist.clientID`) or `bundledClientID`
+  (`AniListClientID` in project.yml; a public number, never the client secret). In UI tests
+  `--ui-anilist-app` stands in for it.
+- `TextSanitizer.entities` reads named and numbered HTML entities, twice at most because feeds
+  escape them twice. `SeriesTitles` uses it too.
+- Put the identifier of a `DisclosureGroup` on its label: on the group it replaces the
+  identifiers of the rows inside.
+- `publish-release.yml`: BUILD_STATUS.md and HANDOFF.md may differ from the built commit;
+  pictures and everything else may not, so commit them before the IPA. Releases are Latest.
+
+---
+
 ## One simpler search on iPhone and iPad (0.62.107, build 262)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

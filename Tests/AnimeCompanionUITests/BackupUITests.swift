@@ -43,10 +43,14 @@ final class BackupUITests: XCTestCase {
     @MainActor
     func testSyncOffersWaysThatDoNotNeedSigning() {
         let app = launch()
-        let github = app.buttons["device-sync-github"]
-        app.revealInContent(github)
-        let folder = app.buttons["device-sync-choose-folder"]
+        // iCloud Drive comes first; GitHub waits under Other ways.
+        let folder = app.buttons["device-sync-choose-folder"], github = app.buttons["device-sync-github"]
         app.revealInContent(folder); XCTAssertTrue(folder.exists)
+        XCTAssertFalse(github.exists)
+        let other = app.descendants(matching: .any)["device-sync-other-ways"].firstMatch
+        app.revealInContent(other); other.tap()
+        XCTAssertTrue(github.waitForExistence(timeout: 10), app.debugDescription)
+        app.revealInContent(github)
         capture("Sync-Choices")
         github.tap()
         let connect = app.buttons["github-connect"], token = app.secureTextFields["github-token"]

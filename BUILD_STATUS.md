@@ -1,3 +1,29 @@
+## AniList in one tap, iCloud Drive first, and the page for the release (0.62.108, build 263)
+
+Everything in builds 227 to 262, plus the changes below. Not on main until it's approved.
+
+IPA: waits for AniNext's own AniList app ID (`AniListClientID` in project.yml).
+UI tests: running.
+
+- **AniList sign-in is one tap.** AniNext's app ID comes with the app, so nobody registers an app
+  of their own. "Use my own AniList app" is still there, folded up. An ID typed before stays.
+- **Sync shows iCloud Drive first**, with what to do in one line. GitHub is under Other ways. A
+  device that already syncs isn't changed.
+- **News text no longer shows codes** such as "&hellip;". The same goes for series texts.
+- **GitHub page:** new pictures of iPhone, iPad and themes, new texts and setup steps.
+- **Release notes** for 0.62.108. The next release is marked Latest instead of preview.
+
+### Checklist
+1. Settings, Accounts, AniList: disconnect, then Connect AniList. Only AniList's page opens, no
+   number to type, and your list is back afterwards.
+2. Settings, Storage & performance, Sync & backup: iCloud Drive folder is first, GitHub is under
+   Other ways. If you sync already, it still says so and Sync now works.
+3. iCloud Drive on two devices: turn off sync on both, pick the same folder on both, add a title
+   on one and look on the other.
+4. News: no "&…;" codes in titles or texts.
+
+---
+
 ## One simpler search on iPhone and iPad (0.62.107, build 262)
 
 Everything in builds 227 to 261, plus the changes below. On main since 2026-12-27.

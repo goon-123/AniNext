@@ -251,7 +251,7 @@ final class AppStore: ObservableObject {
     #endif
     func connect() async {
         guard !connecting else { return }
-        guard let clientID = AppConfiguration.clientID else { accountError = "Configure the AniList app ID in Settings first."; return }
+        guard let clientID = AppConfiguration.clientID else { accountError = "Add an AniList app ID in Settings, Accounts, AniList first."; return }
         connecting = true; accountError = nil
         defer { connecting = false }
         let attempt = generation

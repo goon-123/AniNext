@@ -373,9 +373,43 @@ public enum TextSanitizer {
     public static func plain(_ value: String) -> String {
         var result = value.replacingOccurrences(of: "(?i)<br\\s*/?>|</p>", with: "\n", options: .regularExpression)
         result = result.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
-        for (entity, replacement) in [("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"), ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"), ("&nbsp;", " ")] {
-            result = result.replacingOccurrences(of: entity, with: replacement)
+        return entities(result).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Entities as the characters they stand for. News feeds often escape them twice
+    /// ("&amp;hellip;"), so what the first pass leaves is read once more.
+    public static func entities(_ value: String) -> String {
+        let once = decoded(value)
+        return once == value ? value : decoded(once)
+    }
+    private static let names = [
+        "amp": "&", "lt": "<", "gt": ">", "quot": "\"", "apos": "'", "nbsp": " ", "hellip": "\u{2026}",
+        "lsquo": "\u{2018}", "rsquo": "\u{2019}", "sbquo": "\u{201A}", "ldquo": "\u{201C}", "rdquo": "\u{201D}", "bdquo": "\u{201E}",
+        "laquo": "\u{AB}", "raquo": "\u{BB}", "ndash": "\u{2013}", "mdash": "\u{2014}", "minus": "\u{2212}", "times": "\u{D7}",
+        "bull": "\u{2022}", "middot": "\u{B7}", "deg": "\u{B0}", "copy": "\u{A9}", "reg": "\u{AE}", "trade": "\u{2122}",
+        "hearts": "\u{2665}", "star": "\u{2606}", "starf": "\u{2605}", "frac12": "\u{BD}", "yen": "\u{A5}", "euro": "\u{20AC}", "pound": "\u{A3}",
+        "eacute": "\u{E9}", "Eacute": "\u{C9}", "egrave": "\u{E8}", "agrave": "\u{E0}", "aacute": "\u{E1}", "iacute": "\u{ED}",
+        "oacute": "\u{F3}", "uacute": "\u{FA}", "ntilde": "\u{F1}", "ouml": "\u{F6}", "uuml": "\u{FC}", "auml": "\u{E4}", "ccedil": "\u{E7}",
+        "ensp": " ", "emsp": " ", "thinsp": " ", "zwnj": "", "zwj": "", "shy": ""
+    ]
+    private static let entity = try! NSRegularExpression(pattern: "&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z][a-zA-Z0-9]{1,8});")
+    private static func decoded(_ value: String) -> String {
+        guard value.contains("&") else { return value }
+        let whole = value as NSString
+        var result = "", end = 0
+        for match in entity.matches(in: value, range: NSRange(location: 0, length: whole.length)) {
+            let name = whole.substring(with: match.range(at: 1))
+            guard let character = character(name) else { continue }   // Not one we know: it stays as written.
+            result += whole.substring(with: NSRange(location: end, length: match.range.location - end)) + character
+            end = match.range.upperBound
         }
-        return result.trimmingCharacters(in: .whitespacesAndNewlines)
+        return end == 0 ? value : result + whole.substring(from: end)
+    }
+    private static func character(_ name: String) -> String? {
+        guard name.hasPrefix("#") else { return names[name] ?? names[name.lowercased()] }
+        let digits = name.dropFirst()
+        let code = digits.lowercased().hasPrefix("x") ? UInt32(digits.dropFirst(), radix: 16) : UInt32(digits)
+        guard let code, let scalar = Unicode.Scalar(code), code == 9 || code == 10 || code == 13 || code >= 32 else { return nil }
+        return code == 160 ? " " : String(Character(scalar))
     }
 }
