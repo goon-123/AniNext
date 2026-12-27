@@ -65,7 +65,7 @@ struct AppIconSection: View {
                 }.padding(.vertical, 6)
                     // One list row: without a style of its own, any button in it takes every tap.
                     .buttonStyle(.borderless)
-                    .settingsAnchor(.appIcon)
+                    .settingsAnchor(.appIcon, announces: false)
             } header: { Text("App icon") } footer: {
                 Text(problem ?? "\(current.label). Each icon also has a dark and a tinted version, which follow your home screen.")
             }

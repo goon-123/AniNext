@@ -35,7 +35,7 @@ final class DeviceViewUITests: XCTestCase {
         settle(); capture("Library-Look")
         // Explore still belongs to this device.
         app.appTab("Explore").tap()
-        XCTAssertTrue(element(app, phone ? "explore-kinds" : "explore-season-winter").waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(element(app, phone ? "explore-kind-tv" : "explore-season-winter").waitForExistence(timeout: 15), app.debugDescription)
     }
 
     /// Manga & Novels starts with Tiles on both devices, and has Spotlight as its other style.

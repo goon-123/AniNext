@@ -22,16 +22,20 @@ private struct SettingsAnchorRow: ViewModifier {
     let anchor: SettingsAnchor
     /// What stands behind the row otherwise. Nil is the list's own.
     var ground: Color? = nil
+    /// Off for a row of several choices, where it would read each of them as chosen.
+    var announces = true
     func body(content: Content) -> some View {
         let on = highlight == anchor
         content.id(anchor)
             .listRowBackground(on ? AnyView(Theme.surface.overlay(Theme.accent.opacity(0.28))) : ground.map { AnyView($0) })
-            .accessibilityAddTraits(on ? .isSelected : [])
+            .accessibilityAddTraits(on && announces ? .isSelected : [])
     }
 }
 extension View {
     /// Marks a settings row that search can scroll to and highlight.
-    func settingsAnchor(_ anchor: SettingsAnchor, ground: Color? = nil) -> some View { modifier(SettingsAnchorRow(anchor: anchor, ground: ground)) }
+    func settingsAnchor(_ anchor: SettingsAnchor, ground: Color? = nil, announces: Bool = true) -> some View {
+        modifier(SettingsAnchorRow(anchor: anchor, ground: ground, announces: announces))
+    }
     /// For one row of several made in a loop.
     @ViewBuilder func settingsAnchor(_ anchor: SettingsAnchor, when marks: Bool) -> some View {
         if marks { modifier(SettingsAnchorRow(anchor: anchor)) } else { self }
