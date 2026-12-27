@@ -4,7 +4,11 @@ Everything in builds 227 to 261, plus the changes below. On main since 2026-12-2
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52047129537/artifacts/17951742719
 (expires 2027-01-26)
-UI tests: running.
+UI tests: runs 52050014341, 52050589797, 52063304063 and 52064159906. The new search passes on
+iPhone after two tests were corrected (they looked for "Releasing", which the app calls
+"Ongoing", and for a waiting text that is only a sign). On iPad the manga search test stopped
+before the search opened because the Mac was overloaded; it is run again in 52067957363. Open: the
+swipe back right after an episode search and the player is missed on slow test Macs (iPhone).
 
 - **The search for manga, novels and everything is redesigned**, and is the same page on both
   devices. The row of seven scrolling choices is one row that fits: All, Manga, Novels and
