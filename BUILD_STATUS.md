@@ -7,7 +7,8 @@ UI tests: all pass on iPhone and iPad (52095124381, repeats in 52100420834). The
 tests that looked for rows below the visible part of the list or for sign-in buttons that a signed-in preview
 hides. Settings once didn't answer for almost two minutes on iPhone; the same test then passed twice. Two similar
 pauses were recorded, both with the app waiting on the disk of an overloaded Mac at 0% CPU. The one that failed was
-not recorded, so its cause is likely the same but not proven. The last chapter on iOS 26 is being checked in 52106412593.
+not recorded, so its cause is likely the same but not proven. The last chapter on iOS 26 is being checked with a long
+list: 52106412593 ran there, but its four chapters fit the screen, so it proved nothing.
 For the next build, already fixed here: the "left to set up" card centers its second line, and iPad's list breaks some
 row names over two lines and cuts off the last backup's time.
 
