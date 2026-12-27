@@ -53,7 +53,11 @@ final class ExploreDubStore: ObservableObject {
             }
             // As many episodes as the real feed has, to see what covers cost with them.
             if ProcessInfo.processInfo.arguments.contains("--ui-many-dubs") {
-                let records: [[String: Any]] = (0..<6_000).map { ["id": 700_000 + $0 / 12, "idMal": 800_000 + $0 / 12, "episode": ["aired": $0 % 12 + 1, "airedAt": 1_700_000_000 + $0]] }
+                var records: [[String: Any]] = []
+                for number in 0..<6_000 {
+                    let show = number / 12, episode: [String: Int] = ["aired": number % 12 + 1, "airedAt": 1_700_000_000 + number]
+                    records.append(["id": 700_000 + show, "idMal": 800_000 + show, "episode": episode])
+                }
                 if let data = try? JSONSerialization.data(withJSONObject: records), let history = try? JSONDecoder().decode([RawDubFeedItem].self, from: data) {
                     snapshot = DubSnapshot(upcoming: [], history: history)
                 }
