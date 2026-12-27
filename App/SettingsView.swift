@@ -252,7 +252,7 @@ private struct SettingsDirectoryList: View {
     private var lastSaved: String {
         guard let date = sync.connected ? sync.lastChecked : sync.backups.first?.date else { return sync.connected ? "On" : "Off" }
         let time = date.formatted(date: .omitted, time: .shortened)
-        if Calendar.current.isDateInToday(date) { return "Today, " + time }
+        if Calendar.current.isDateInToday(date) { return beside ? time : "Today, " + time }
         return Calendar.current.isDateInYesterday(date) ? "Yesterday" : date.formatted(.dateTime.month(.abbreviated).day())
     }
     private var downloaded: String {

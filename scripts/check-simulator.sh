@@ -338,7 +338,7 @@ report_stalled_tests() {
 # doesn't get idle for 24 seconds is probably frozen. Print what the app was
 # doing at that moment, so the job log can tell which. A frozen app can also
 # leave the test waiting for an answer about the screen: that counts when the
-# app itself is busy.
+# app itself is busy, or when no answer comes for 24 seconds.
 # `sample` can hang on an overloaded Mac, which would keep the next stall from
 # being recorded, so it's stopped after 40 seconds.
 sample_briefly() {
@@ -361,7 +361,8 @@ report_stalled_taps() {
       stalled=yes
     elif [[ "$line" == *"Checking existence of"* || "$line" == *" Find the "* ]] && [[ "$same" -ge 1 && -n "$host_pid" ]]; then
       busy="$(ps -o %cpu= -p "$host_pid" 2>/dev/null | tr -d ' ' | cut -d. -f1 || true)"
-      [[ "${busy:-0}" -ge 60 ]] && stalled=yes
+      # No answer for 24 seconds counts too: an app can also be stuck while it waits.
+      [[ "${busy:-0}" -ge 60 || "$same" -ge 4 ]] && stalled=yes
     fi
     if [[ "$stalled" == yes ]]; then
       reports=$((reports + 1))

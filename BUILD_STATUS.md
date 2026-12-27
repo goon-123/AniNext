@@ -5,7 +5,9 @@ Everything in builds 227 to 263, plus the changes below. Not on main until it's 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52085361638/artifacts/17967104996 (expires 2027-01-26)
 UI tests: first run 52085395012. The app did what it should; eight tests failed or ran out of time because they
 looked for rows below the visible part of the list, or for sign-in buttons that a signed-in preview hides.
-They're corrected and running again. The pictures also showed two small flaws in Settings, fixed for the
+Corrected and run again in 52095124381: everything passed on iPhone and iPad except
+one iPhone test, where Settings didn't answer for almost two minutes; it opened normally every other time. That
+test is being repeated. The pictures also showed two small flaws in Settings, fixed for the
 next build: the "left to set up" card centers its second line, and iPad breaks some row names over two lines.
 
 - **Settings says what everything is set to.** Your account is on top, then light or dark and the
