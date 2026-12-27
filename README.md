@@ -76,7 +76,7 @@ Seanime support covers a limited provider API, and Keiyoushi support does not co
 
 ### Playback, your way
 
-Choose **VidHub, Infuse or Outplayer** during setup or under **Settings → Sources & playback → Video player**. The selection applies to native Watch, add-on catalogs and TorBox files.
+Choose **VidHub, Infuse or Outplayer** during setup or under **Settings → Video player**. The selection applies to native Watch, add-on catalogs and TorBox files.
 
 | Player | Playback support |
 | --- | --- |
@@ -90,11 +90,11 @@ The selected player must be installed separately. The included Safari → VidHub
 
 1. **Install a build.** Download the unsigned IPA from [Releases](https://github.com/goon-123/AnimeCompanion/releases/latest), then sign and install it using your preferred method. Supports iOS/iPadOS 17 or later; the optional Safari extension requires 18 or later.
 2. **Connect your libraries, if you want.** For AniList, tap Connect AniList and sign in on AniList's own page. For MangaBaka, paste an API key from your MangaBaka account. Browsing works without either.
-3. **Choose your content.** Setup asks whether to enable adult content. It stays hidden by default; enabling it applies to adult anime, mature manga/novel ratings and mature reading-source visibility. Change it later in Settings → Content preferences.
-4. **Choose your colors.** Start with the Peach accent and Classic backgrounds/cards, or choose your own accents, backgrounds and light/dark mode in Settings → Appearance & layout.
+3. **Choose your content.** Setup asks whether to enable adult content. It stays hidden by default; enabling it applies to adult anime, mature manga/novel ratings and mature reading-source visibility. Change it later in Settings → Ratings and discussions.
+4. **Choose your colors.** Start with the Peach accent and Classic backgrounds/cards, or choose your own accents, backgrounds and light/dark mode at the top of Settings.
 5. **Set up watching.** Configure AIOStreams/Stremio, or enable a Seanime torrent extension **and** connect TorBox. Install and select VidHub, Infuse or Outplayer for either route.
-6. **Set up reading.** Add Keiyoushi, then install and enable a manga source. Reopen the guided checklist anytime through Settings → Setup Guide.
-7. **Use two devices?** Open Settings → Storage & performance → Sync & backup on both and pick the same iCloud Drive folder. GitHub is there too, for devices with different Apple Accounts. Your library goes only to your own account.
+6. **Set up reading.** Add Keiyoushi, then install and enable a manga source. Go through the setup questions again anytime in Settings → Setup guide.
+7. **Use two devices?** Open Settings → Sync and backup on both and pick the same iCloud Drive folder. GitHub is there too, for devices with different Apple Accounts. Your library goes only to your own account.
 
 AniNext is a client for your configured services and sources. It does not include a streaming subscription or host anime or manga content.
 

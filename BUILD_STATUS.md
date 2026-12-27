@@ -1,6 +1,6 @@
 ## Settings at a glance, and a setup guide with one question at a time (0.62.109, build 264)
 
-Everything in builds 227 to 263, plus the changes below. Not on main until it's approved.
+Everything in builds 227 to 263, plus the changes below. On main since 2026-12-27. Public release v0.62.109.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52085361638/artifacts/17967104996 (expires 2027-01-26)
 UI tests: all pass on iPhone and iPad (52095124381, repeats in 52100420834). The first run, 52085395012, failed on
@@ -51,7 +51,7 @@ row names over two lines and cuts off the last backup's time.
 
 ## AniList in one tap, iCloud Drive first, and the page for the release (0.62.108, build 263)
 
-Everything in builds 227 to 262, plus the changes below. Not on main until it's approved.
+Everything in builds 227 to 262, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52081383101/artifacts/17966260590 (expires 2027-01-26)
 UI tests: iPhone and iPad passed (run 52078985380).
