@@ -526,14 +526,19 @@ extension XCUIApplication {
         ]
         let parent = parents.first { $0.value.contains(id) }?.key
         if buttons[id].exists { return }
-        let first = buttons["settings-accounts"]
-        for _ in 0..<3 where !first.exists && !buttons[parent ?? id].exists { leaveSettingsPage(); _ = first.waitForExistence(timeout: 2) }
-        if let parent {
-            let row = buttons[parent]; revealInContent(row)
-            XCTAssertTrue(row.waitForExistence(timeout: 10)); row.tap()
-            _ = buttons[id].waitForExistence(timeout: 5)
-        }
+        let rows = buttons.matching(NSPredicate(format: "identifier IN %@", Self.settingsRows))
+        for _ in 0..<3 where !rows.firstMatch.exists { leaveSettingsPage(); _ = rows.firstMatch.waitForExistence(timeout: 2) }
+        // The list only holds the rows near the screen, so go the way the row is.
+        let target = parent ?? id, order = Self.settingsRows
+        let shown = rows.allElementsBoundByIndex.compactMap { order.firstIndex(of: $0.identifier) }
+        guard let place = order.firstIndex(of: target) else { return }
+        revealInContent(buttons[target], upward: place > (shown.min() ?? 0))
+        if parent != nil { buttons[target].tap(); _ = buttons[id].waitForExistence(timeout: 5) }
     }
+    /// The first page's rows, top to bottom.
+    @MainActor private static let settingsRows = ["settings-accounts", "settings-personalization", "settings-video-sources", "settings-player", "settings-manga-extensions",
+                                                  "settings-reader", "settings-discovery", "settings-library", "settings-browsing", "settings-device-sync",
+                                                  "settings-storage", "settings-setup-guide", "settings-about"]
     /// iPad's adaptive tabs may be represented as a top bar or sidebar rather
     /// than the phone's bottom tab bar. Keep feature assertions in both modes.
     @MainActor func appTab(_ title: String) -> XCUIElement {
@@ -590,6 +595,8 @@ extension XCUIApplication {
     }
 
     @MainActor var contentSurface: XCUIElement {
+        // Settings first: on a slow Mac everything below takes half a minute to rule out.
+        if navigationBars.matching(NSPredicate(format: "identifier IN %@", ["Settings"] + Self.settingsPages.filter { $0 != "My Library" })).firstMatch.exists { return self }
         if navigationBars["Customize News"].exists { return self }
         let news = scrollViews["news-list"]
         if news.exists && news.isHittable { return news }

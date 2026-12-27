@@ -41,7 +41,8 @@ final class SettingsAndLinkingUITests: XCTestCase {
         openSettings(app)
         let appearance = app.buttons["settings-personalization"]
         XCTAssertTrue(appearance.waitForExistence(timeout: 10)); appearance.tap()
-        XCTAssertTrue(on.waitForExistence(timeout: 10)); selected(on)
+        XCTAssertTrue(app.navigationBars["Look"].waitForExistence(timeout: 10))
+        app.revealInContent(on); selected(on)
         below.tap(); selected(below)
     }
 

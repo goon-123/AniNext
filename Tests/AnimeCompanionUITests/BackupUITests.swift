@@ -31,7 +31,7 @@ final class BackupUITests: XCTestCase {
         // The picker can open one or two folders above the backups.
         for folder in ["AniNext, ", "Backups, "] where !picked.waitForExistence(timeout: 8) {
             let row = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", folder)).firstMatch
-            if row.waitForExistence(timeout: 8) { row.tap() }
+            if row.waitForExistence(timeout: 30) { row.tap() }
         }
         XCTAssertTrue(picked.waitForExistence(timeout: 30), app.debugDescription)
         capture("Backup-Picker")

@@ -3,7 +3,10 @@
 Everything in builds 227 to 263, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52085361638/artifacts/17967104996 (expires 2027-01-26)
-UI tests: running (run 52085395012).
+UI tests: first run 52085395012. The app did what it should; eight tests failed or ran out of time because they
+looked for rows below the visible part of the list, or for sign-in buttons that a signed-in preview hides.
+They're corrected and running again. The pictures also showed two small flaws in Settings, fixed for the
+next build: the "left to set up" card centers its second line, and iPad breaks some row names over two lines.
 
 - **Settings says what everything is set to.** Your account is on top, then light or dark and the
   accent color right on the page, then rows with their current choice beside them. Pages that held
@@ -28,7 +31,8 @@ UI tests: running (run 52085395012).
 1. Settings: change light or dark and the color on the first page. The page stays where it is.
 2. The rows show the right thing beside them (video sources, player, sources, last sync, downloads).
 3. Search in Settings for something you use, such as "grid" or "vibration". It opens the right page.
-4. The card "left to set up": tap it, then put it away with the x. It doesn't come back.
+4. The card "left to set up": tap it, then put it away with the x. With several things left, the next one
+   takes its place; the one you put away doesn't come back.
 5. Settings, Setup guide: go through it with both picked, then with only one.
 6. In the guide, "Open videos in": it says correctly whether VidHub is on the device.
 7. Setup guide, I already use AniNext, A backup file: pick a backup. It asks what to restore.

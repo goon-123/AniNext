@@ -207,9 +207,9 @@ private struct SettingsDirectoryList: View {
     private func row(_ page: SettingsPage, _ value: String = "", id: String) -> some View {
         SettingsLink(route: SettingsRoute(page: page)) {
             HStack(spacing: 12) {
-                Label { Text(page.title).foregroundStyle(Color.primary) } icon: { Image(systemName: page.symbol).foregroundStyle(Theme.accent) }
+                Label { Text(page.title).foregroundStyle(Color.primary) } icon: { Image(systemName: page.symbol).foregroundStyle(Theme.accent) }.layoutPriority(1)
                 Spacer(minLength: 8)
-                if !value.isEmpty { Text(value).foregroundStyle(Color.secondary).lineLimit(1) }
+                if !value.isEmpty { Text(value).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.75) }
             }
         }.listRowBackground(ground(page)).accessibilityIdentifier(id)
     }
@@ -281,7 +281,7 @@ private struct SettingsDirectoryList: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(missing.count == 1 ? "One thing left to set up" : "\(missing.count) things left to set up").font(.headline).foregroundStyle(Color.primary)
                         Text(need.title).font(.subheadline).foregroundStyle(Color.secondary)
-                    }
+                    }.multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
                 }.contentShape(Rectangle())
             }.accessibilityIdentifier("settings-setup-left")
