@@ -6,8 +6,8 @@ IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52047129537/artifac
 (expires 2027-01-26)
 UI tests: runs 52050014341, 52050589797, 52063304063 and 52064159906. The new search passes on
 iPhone after two tests were corrected (they looked for "Releasing", which the app calls
-"Ongoing", and for a waiting text that is only a sign). On iPad the manga search test stopped
-before the search opened because the Mac was overloaded; it is run again in 52067957363. Open: the
+"Ongoing", and for a waiting text that is only a sign). On iPad it passes as
+well (52067957363; an earlier try stopped before the search opened on an overloaded Mac). Open: the
 swipe back right after an episode search and the player is missed on slow test Macs (iPhone).
 
 - **The search for manga, novels and everything is redesigned**, and is the same page on both
