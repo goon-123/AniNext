@@ -57,6 +57,7 @@ Discover, track, watch and read, on iPhone and iPad.
 - **Keep your place.** Track anime with AniList, and manga and novels with MangaBaka. Series you keep only on the device live in Local.
 - **Know what's next.** A weekly schedule, countdowns, English dub progress and new chapters from your sources.
 - **Read in the app.** Compatible manga sources open in a built-in reader with saved progress, webtoon scrolling and automatic next chapters.
+- **One series, however many sources.** AniNext spots duplicates by title, author and cover, suggests the likely MangaBaka match, and links several sources to one series.
 - **Search once.** Anime, manga, novels and your installed sources, each from its own part of the app or all together.
 - **Stay in the conversation.** AniList discussions open only once you've seen the episode, next to headlines about your own shows.
 - **Make it yours.** Accents, backgrounds, layouts, tabs, and what Home and Explore show and in which order.

@@ -71,6 +71,10 @@ figure{margin:0}
 .pads img,.wide{border-radius:clamp(12px,1.6vw,22px);box-shadow:0 0 0 clamp(5px,.7vw,10px) #000}
 .wide{margin-top:44px;width:100%;box-shadow:none}
 
+.three{list-style:none;margin:52px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,5vw,76px)}
+.three li{display:grid;gap:26px;align-content:start}
+.three .phone{box-shadow:0 0 0 clamp(4px,.55vw,8px) #f1eadf}
+.three li:nth-child(2) .phone{box-shadow:0 0 0 clamp(4px,.55vw,8px) var(--red)}
 .uses{margin:40px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(24px,4vw,56px)}
 .uses a{font-weight:700}
 .steps{list-style:none;counter-reset:s;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}
@@ -99,6 +103,9 @@ footer p{max-width:90ch;opacity:.8}
  .split{grid-template-columns:minmax(0,1fr)}
  .split .pair{order:2;max-width:520px;width:100%;margin:auto}
  .uses,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:700px){
+ .three{grid-template-columns:minmax(0,1fr);gap:52px;max-width:360px;margin-inline:auto}
 }
 @media(max-width:560px){
  nav .hide{display:none}
@@ -169,6 +176,18 @@ footer p{max-width:90ch;opacity:.8}
 <li><h3>Bring your library along</h3>Import a Tachimanga or Mihon-style backup.</li>
 </ul>
 </div>
+</div></section>
+
+<section class="band dark" id="sources"><div class="in">
+<div class="head"><h2>One series, however many sources</h2><p>The same manga is often on several sources, under several names. AniNext spots that and keeps it as one.</p></div>
+<ul class="three">
+<li><div class="phone"><img loading="lazy" src="screens/linked-0.62.jpg" width="720" height="1564" alt="One series with three sources, comparing how many chapters each has"></div>
+<div><h3>Link sources together</h3>See which one is furthest ahead or has gaps, and switch between them. Your progress is shared where the chapter numbers line up.</div></li>
+<li><div class="phone"><img loading="lazy" src="screens/duplicates-0.62.jpg" width="720" height="1564" alt="A series about to be saved next to the copy already in the library, marked as likely the same"></div>
+<div><h3>Catch duplicates</h3>Saving a series you already have under another name? AniNext compares titles, authors and covers and asks first. It finds the ones you saved twice too.</div></li>
+<li><div class="phone"><img loading="lazy" src="screens/match-0.62.jpg" width="720" height="1564" alt="Search results for a series, with the likely match first and the reasons for it"></div>
+<div><h3>Find the likely match</h3>Look a series up on MangaBaka and the best match comes first, with the reasons. Names in other languages count.</div></li>
+</ul>
 </div></section>
 
 <section class="band peach"><div class="in">

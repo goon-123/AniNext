@@ -41,8 +41,9 @@ jobs:
             // are not presented as a passing suite or hidden from release notes.
             await exec.exec('git', ['merge-base', '--is-ancestor', c.source_sha, context.sha]);
             const diff = await exec.getExecOutput('git', ['diff', '--name-only', c.source_sha, context.sha]);
+            // The website and its pictures aren't in the app.
             const allowed = new Set(['README.md', 'BUILD_STATUS.md', 'HANDOFF.md', '.github/workflows/publish-release.yml', 'docs/releases/release.json', `docs/releases/${c.tag}.md`, 'docs/releases/reddit-post.md']);
-            for (const file of diff.stdout.trim().split('\n').filter(Boolean)) if (!allowed.has(file)) throw Error(`App source differs from built IPA: ${file}`);
+            for (const file of diff.stdout.trim().split('\n').filter(Boolean)) if (!allowed.has(file) && !/^(website|docs\/assets\/screenshots)\//.test(file)) throw Error(`App source differs from built IPA: ${file}`);
             // The build log prints the sha256 of the uploaded artifact; it stands in for the IPA's own.
             const {data: {artifacts}} = await github.rest.actions.listWorkflowRunArtifacts({...context.repo, run_id:c.run_id, name:c.artifact_name});
             if (artifacts.length !== 1 || !/^[0-9a-f]{64}$/.test(c.artifact_sha256) || artifacts[0].digest !== `sha256:${c.artifact_sha256}`) throw Error('Unexpected artifact');
