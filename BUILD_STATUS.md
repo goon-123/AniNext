@@ -4,7 +4,7 @@ Everything in builds 227 to 260, plus the changes below. Not on main until it's
 approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52029126434/artifacts/17944028089
-(expires 2027-01-25)
+(expires 2027-01-26)
 UI tests: running.
 
 - **News, iPhone and iPad:** the title and buttons at the top were hard to read over a dark
