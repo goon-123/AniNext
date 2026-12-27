@@ -26,6 +26,13 @@ final class SeriesPageUITests: XCTestCase {
         XCTAssertEqual(read.frame.minY, y, accuracy: 2)
         capture("Bar-After-Scrolling", app)
 
+        // At the very end the last chapter rests above the bar, not behind it.
+        let last = app.buttons["manga-chapter-3"]
+        for _ in 0..<4 { app.swipeUp() }
+        XCTAssertTrue(last.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertLessThanOrEqual(last.frame.maxY, read.frame.minY, "The last chapter is hidden behind the bar")
+        capture("Last-Chapter", app)
+
         // Touch and hold offers selecting, and the bar takes the toolbar's place.
         let counts = app.descendants(matching: .any)["chapter-toolbar-counts"].firstMatch
         wait(counts, "label CONTAINS '4 chapters' AND label CONTAINS '4 unread'")

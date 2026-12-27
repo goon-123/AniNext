@@ -93,15 +93,18 @@ extension EnvironmentValues {
 }
 
 extension View {
-    func companionDockHidden() -> some View { modifier(CompanionDockHidden()) }
+    /// A page with a bar of its own at the bottom says so: it keeps the bottom safe
+    /// area, or its list would end behind that bar.
+    func companionDockHidden(hasBottomBar: Bool = false) -> some View { modifier(CompanionDockHidden(hasBottomBar: hasBottomBar)) }
 }
 
 private struct CompanionDockHidden: ViewModifier {
+    let hasBottomBar: Bool
     @Environment(\.companionDockPresentation) private var presentation
     @Environment(\.companionDockTab) private var tab
     func body(content: Content) -> some View {
         content.toolbar(.hidden, for: .tabBar)
-            .ignoresSafeArea(.container, edges: presentation == nil ? [] : .bottom)
+            .ignoresSafeArea(.container, edges: presentation == nil || hasBottomBar ? [] : .bottom)
             .background {
                 if let presentation { DockVisibilityBridge(presentation: presentation, tab: tab) }
             }

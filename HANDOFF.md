@@ -13,6 +13,9 @@ IPA link, CI and phone checks: see BUILD_STATUS.md.
   Core. `FirstRunSetupView(revisiting:startingAt:)` with a step shows only that page.
 - `LSApplicationQueriesSchemes` in project.yml lists the players `canOpenURL` asks about. A new
   player needs its scheme there.
+- `companionDockHidden(hasBottomBar: true)` on a page with its own bottom bar. On iOS 26 the modifier
+  ignores the bottom safe area, and an inset added outside it (`seriesActionBar`) counts as safe
+  area, so the list ended behind the bar. iOS 18 simulators don't show it; test on iOS 26.
 - `LibraryImportView(file:imported:)` opens a backup that was already picked.
 - UI tests: `closeSettings()` and `leaveSettingsPage()` work with both layouts. On iPad the first
   button of the navigation bars is Done on a row's page, so don't use it to go back.

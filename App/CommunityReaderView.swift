@@ -76,7 +76,7 @@ struct CommunityThreadReader: View {
                     ShareLink(item: thread.url) { Image(systemName: "square.and.arrow.up") }.accessibilityLabel("Share this conversation")
                 }
             }
-            .companionDockHidden()
+            .companionDockHidden(hasBottomBar: true)
             .communityConnect(isPresented: $talk.connecting)
             .alert("That didn\u{2019}t work", isPresented: Binding(get: { talk.problem != nil }, set: { if !$0 { talk.problem = nil } })) {
                 Button("OK", role: .cancel) {}

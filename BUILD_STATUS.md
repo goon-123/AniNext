@@ -20,6 +20,8 @@ UI tests: running.
   player is on the device.
 - **"I already use AniNext"** brings everything over from iCloud Drive, GitHub or a backup file,
   also one from Tachimanga, before any question.
+- **The last chapter no longer hides behind the Continue Reading bar.** The same is fixed on MangaBaka
+  pages, and the reply field in a conversation sits above the line at the bottom of the screen.
 - **Not in the guide anymore:** the switch "I have this player installed", because the app checks.
 
 ### Checklist
@@ -32,6 +34,8 @@ UI tests: running.
 7. Setup guide, I already use AniNext, A backup file: pick a backup. It asks what to restore.
 8. iPad: the list stays on the left, pages open beside it, Done is at the top right. Also sideways.
 9. Look for a setting you use often. Is it where you expect it?
+10. A series from a source: scroll to the very end and let go. The last chapter stays above the bar.
+    Same on a MangaBaka page.
 
 ---
 

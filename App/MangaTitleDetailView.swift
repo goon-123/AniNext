@@ -285,7 +285,7 @@ private struct MangaTitleDetailContent: View {
         }.tint(MangaStyle.accent)
     }
     private var standalone: some View {
-        presentation.background(Theme.background).companionDockHidden().navigationBarTitleDisplayMode(.inline)
+        presentation.background(Theme.background).companionDockHidden(hasBottomBar: true).navigationBarTitleDisplayMode(.inline)
             .navigationTitle(showMature || !matureSource ? model.manga.title : "")
             .toolbar {
                 ToolbarItem(placement: .principal) {
