@@ -125,6 +125,16 @@ def library():
     return records
 
 
+def name(record):
+    """A series' English title, the way AniNext picks it."""
+    titles = record.get("titles") or []
+    for language in ("en", "ja-Latn", "ko-Latn"):
+        found = [item for item in titles if item.get("language") == language and item.get("title")]
+        if found:
+            return sorted(found, key=lambda item: not (item.get("is_primary") or item.get("primary") or "official" in (item.get("traits") or [])))[0]["title"]
+    return record.get("title") or (titles[0].get("title") if titles else "")
+
+
 def words(record, key):
     return ", ".join(str(item.get("name") if isinstance(item, dict) else item).replace("_", " ").title() for item in record.get(key) or [])
 
@@ -132,13 +142,13 @@ def words(record, key):
 def main():
     folder = pathlib.Path(sys.argv[1])
     shutil.rmtree(folder, ignore_errors=True)
-    for name in ("local", "page", "answers"):
-        (folder / name).mkdir(parents=True)
+    for part in ("local", "page", "answers"):
+        (folder / part).mkdir(parents=True)
     watching = library()
     manga, manhwa, novels = written("manga", 40), written("manhwa", 20), written("novel", 12)
     print("Watching:", [item["media"]["title"]["english"] for item in watching], flush=True)
-    for name, found in (("Manga", manga), ("Manhwa", manhwa), ("Novels", novels)):
-        print(name + ":", [item.get("title") for item in found], flush=True)
+    for kind, found in (("Manga", manga), ("Manhwa", manhwa), ("Novels", novels)):
+        print(kind + ":", [name(item) for item in found], flush=True)
 
     listed = [manga[0], manhwa[0], manga[1], manga[2], novels[0], manhwa[1], manga[3], manga[4], novels[1], manhwa[2], manga[5], manga[6], novels[2], manhwa[3]]
     states = ["reading"] * 7 + ["completed"] * 3 + ["plan_to_read"] * 3 + ["paused"]
@@ -158,7 +168,7 @@ def main():
                           "description": "A young witch, her cat, and potions that rarely do what they should. A free webcomic by David Revoy, licensed CC BY 4.0."})
             data = cover
         else:
-            local.append({"title": item.get("title"), "author": words(item, "authors"), "genre": words(item, "genres"), "status": 2 if item.get("status") == "completed" else 1,
+            local.append({"title": name(item), "author": words(item, "authors"), "genre": words(item, "genres"), "status": 2 if item.get("status") == "completed" else 1,
                           "description": re.sub(r"<[^>]+>", "", item.get("description") or "")})
             data = fetch(picture(item["cover"]))
         (folder / "local" / f"{index}.img").write_bytes(data)

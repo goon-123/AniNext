@@ -56,6 +56,8 @@ final class ShowcaseUITests: XCTestCase {
     }
     @MainActor func testAnimePage() throws {
         let app = try launch()
+        // It comes first, while a slow Mac is still busy: a tap needs a page that has settled.
+        wait(20)
         app.appTab("Explore").tap()
         let title = app.anyPictureTitle
         XCTAssertTrue(title.waitForExistence(timeout: 40), app.debugDescription); wait(6); title.tap()
@@ -70,8 +72,11 @@ final class ShowcaseUITests: XCTestCase {
         let app = try launch()
         app.appTab("Explore").tap(); app.openMangaExplore(); app.openExploreSearch()
         let field = app.storySearchField
-        XCTAssertTrue(field.waitForExistence(timeout: 15)); field.tap(); wait(1)
-        for (index, part) in ["fri", "eren"].enumerated() { field.typeText(part); wait(0.5); capture("Search-Typing-\(index + 1)") }
+        XCTAssertTrue(field.waitForExistence(timeout: 15)); field.tap(); wait(2)
+        // A new simulator's keyboard introduces itself over the keys.
+        let tip = app.buttons["Continue"]
+        if tip.waitForExistence(timeout: 5) { tip.tap(); wait(1) }
+        for (index, part) in ["fri", "eren"].enumerated() { field.typeText(part); wait(8); capture("Search-Typing-\(index + 1)") }
         field.typeText("\n"); wait(12); capture("Search")
     }
     @MainActor func testLibrary() throws {
