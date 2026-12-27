@@ -137,7 +137,8 @@ final class UnifiedExploreUITests: XCTestCase {
         app.openStorySearch()
         let field = app.storySearchField
         XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap(); field.typeText("slow\n")
-        XCTAssertTrue(app.staticTexts["Searching…"].waitForExistence(timeout: 10))
+        // The waiting sign says this to VoiceOver only.
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Searching")).firstMatch.waitForExistence(timeout: 10))
         app.buttons["Clear search"].tap()
         field.tap(); field.typeText("harbor\n")
         let result = app.buttons["explore-story-anilist:1"]
