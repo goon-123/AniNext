@@ -3,12 +3,13 @@
 Everything in builds 227 to 263, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52085361638/artifacts/17967104996 (expires 2027-01-26)
-UI tests: first run 52085395012. The app did what it should; eight tests failed or ran out of time because they
-looked for rows below the visible part of the list, or for sign-in buttons that a signed-in preview hides.
-Corrected and run again in 52095124381: everything passed on iPhone and iPad except
-one iPhone test, where Settings didn't answer for almost two minutes; it opened normally every other time. That
-test is being repeated. The pictures also showed two small flaws in Settings, fixed for the
-next build: the "left to set up" card centers its second line, and iPad breaks some row names over two lines.
+UI tests: all pass on iPhone and iPad (52095124381, repeats in 52100420834). The first run, 52085395012, failed on
+tests that looked for rows below the visible part of the list or for sign-in buttons that a signed-in preview
+hides. Settings once didn't answer for almost two minutes on iPhone; the same test then passed twice. Two similar
+pauses were recorded, both with the app waiting on the disk of an overloaded Mac at 0% CPU. The one that failed was
+not recorded, so its cause is likely the same but not proven. The last chapter on iOS 26 is being checked in 52106412593.
+For the next build, already fixed here: the "left to set up" card centers its second line, and iPad's list breaks some
+row names over two lines and cuts off the last backup's time.
 
 - **Settings says what everything is set to.** Your account is on top, then light or dark and the
   accent color right on the page, then rows with their current choice beside them. Pages that held
