@@ -18,7 +18,7 @@ enum AppConfiguration {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--ui-anilist-app") { return "1" }
         #endif
-        return number(Bundle.main.object(forInfoDictionaryKey: "AniListClientID") as? String)
+        return number(Bundle.main.object(forInfoDictionaryKey: "AniListClientID").map { "\($0)" })
     }
     private static func number(_ text: String?) -> String? {
         guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty, Int(text) != nil else { return nil }

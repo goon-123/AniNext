@@ -2,7 +2,7 @@
 
 Everything in builds 227 to 262, plus the changes below. Not on main until it's approved.
 
-IPA: waits for AniNext's own AniList app ID (`AniListClientID` in project.yml).
+IPA: building
 UI tests: running.
 
 - **AniList sign-in is one tap.** AniNext's app ID comes with the app, so nobody registers an app

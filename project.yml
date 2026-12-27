@@ -38,7 +38,7 @@ targets:
           - CFBundleURLName: AniListOAuth
             CFBundleURLSchemes:
               - animecompanion
-        AniListClientID: ''
+        AniListClientID: '61799'
         MyAnimeListClientID: ''
         UILaunchStoryboardName: CinematicLaunchScreen
         UISupportedInterfaceOrientations:
