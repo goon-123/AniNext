@@ -93,7 +93,8 @@ final class AppearanceNavigationUITests: XCTestCase {
             XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 15), .completed, "iOS confirms the change to \(icon)")
             (app.alerts.firstMatch.exists ? app : springboard).alerts.firstMatch.buttons.firstMatch.tap()
             let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: button)
-            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 8), .completed, icon)
+            // One look at the page can take seven seconds on a busy Mac.
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 30), .completed, icon)
             if icon == "IconVolumes" || icon == "AppIcon" {
                 capture("app-icon-picker-" + icon)
                 XCUIDevice.shared.press(.home)

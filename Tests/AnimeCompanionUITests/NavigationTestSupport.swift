@@ -446,7 +446,16 @@ extension XCUIApplication {
         openExploreOptions()
         let picker = descendants(matching: .any).matching(identifier: id).firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 10), debugDescription)
-        (picker.buttons.firstMatch.exists ? picker.buttons.firstMatch : picker).tap()
+        let row = picker.buttons.firstMatch.exists ? picker.buttons.firstMatch : picker
+        row.tap()
+        let item = buttons.matching(NSPredicate(format: "label == %@", choice)).firstMatch
+        if !item.waitForExistence(timeout: 8) {
+            let page = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            page.name = "menu-closed-" + id; page.lifetime = .keepAlways
+            XCTContext.runActivity(named: "The middle of the row didn't open the menu") { $0.add(page) }
+            row.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            print("Menu \(id): opened from its value: \(item.waitForExistence(timeout: 8))")
+        }
         tapMenuItem(choice); closeExploreOptions()
     }
     /// MangaBaka's search with filters: See all under the most popular list.
