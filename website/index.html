@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; connect-src https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>AniNext: anime, manga and novels on iPhone and iPad</title>
 <meta name="description" content="AniNext is a free app for iPhone and iPad to discover, track, watch and read anime, manga and novels in one place.">
-<meta name="theme-color" content="#ff5747">
+<meta name="theme-color" content="#0b0a18">
 <meta property="og:title" content="AniNext">
 <meta property="og:description" content="Your anime. Your manga. One home. A free app for iPhone and iPad.">
 <meta property="og:type" content="website">
@@ -18,7 +18,7 @@
 <link rel="preload" href="archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face{font-family:Archivo;src:url(archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
-:root{color-scheme:light;--red:#ff5747;--ink:#17171c;--paper:#f7f2ea;--peach:#ffb59a;--line:#17171c26}
+:root{color-scheme:light;--red:#ff5a49;--ink:#0b0a18;--paper:#f7f2ea;--peach:#ffb59a;--line:#0b0a1826}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:20px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--ink);color:var(--ink);font:17px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
@@ -41,19 +41,25 @@ nav a{text-decoration:none;min-height:44px;display:flex;align-items:center}
 nav a:hover{text-decoration:underline}
 nav .name{gap:11px;margin-right:auto;font-size:20px;font-weight:800;font-stretch:115%}
 nav .name img{width:40px;border-radius:9px}
-.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:center}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6.6fr);gap:clamp(32px,8.6vw,124px);align-items:center}
 .hero>div:first-child{padding-block:24px 64px}
 .hero p{font-size:20px;line-height:1.45;margin:22px 0 30px;max-width:30ch}
 .get{display:inline-flex;align-items:center;min-height:58px;padding:0 30px;border-radius:29px;background:var(--ink);color:#fff;font-size:18px;font-weight:700;text-decoration:none}
-.get:hover{background:#000}
+.get:hover{background:#1d1a3c}
+.dark .get{background:var(--red);color:var(--ink)}.dark .get:hover{background:#ff7566}
 .hero small,.fine{display:block;font-size:15px;line-height:1.5;margin-top:16px}
 
-/* Three phones that stand like the books in the app's icon, and make an N. */
-.shelf{position:relative;aspect-ratio:1/.86;align-self:end}
+/* The app's icon, with phones for books: two cream ones and a leaning red one make an N, between darker books. */
+.top{overflow:hidden}
+.shelf{--f:clamp(5px,.75vw,10px);position:relative;aspect-ratio:1/.86;align-self:end}
 .phone{border-radius:9.5%/4.4%;overflow:hidden;background:#000;box-shadow:0 0 0 clamp(4px,.55vw,8px) #000}
-.shelf .phone{position:absolute;bottom:clamp(4px,.55vw,8px);width:34.4%;margin:0}
+.shelf .phone{position:absolute;bottom:var(--f);width:34.4%;margin:0;box-shadow:0 0 0 var(--f) #f1eadf}
+.shelf i{position:absolute;bottom:0;width:15%;border-radius:clamp(8px,1vw,16px) clamp(8px,1vw,16px) 0 0;background:#2d2958}
+.shelf i:nth-of-type(1){right:calc(100% + 1.5%);height:80%;background:#1d1a3c}.shelf i:nth-of-type(2){left:101.5%;height:86%}
+.shelf i:nth-of-type(3){left:118.5%;height:96%;background:#25224a}.shelf i:nth-of-type(4){left:135.5%;height:74%;background:#1d1a3c}.shelf i:nth-of-type(5){left:152.5%;height:90%}
+.shelf i:nth-of-type(6){right:118.5%;height:93%;background:#25224a}.shelf i:nth-of-type(7){right:135.5%;height:72%}
 .shelf .a{left:1%}.shelf .c{right:1%}
-.shelf .b{width:31.2%;left:34.4%;bottom:3.2%;transform:rotate(-13deg);z-index:1}
+.shelf .b{width:31.2%;left:34.4%;bottom:3.6%;transform:rotate(-13deg);z-index:1;box-shadow:0 0 0 var(--f) var(--red)!important}
 
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,6vw,96px);align-items:center}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,2.4vw,34px)}
@@ -81,14 +87,15 @@ details p{padding-bottom:22px}
 .end{text-align:center;padding-block:clamp(72px,9vw,130px)}
 .end .icon{width:112px;border-radius:25px;margin:0 auto 26px}
 .end .get{margin-top:28px}
-footer{font-size:15px;line-height:1.6;padding-block:44px!important}
+footer{border-top:1px solid #f1eadf2e;font-size:15px;line-height:1.6;padding-block:44px!important}
 footer nav{flex-wrap:wrap;padding:0 0 14px}
 footer p{max-width:90ch;opacity:.8}
 
+@media(min-width:861px){.shelf i:nth-of-type(6),.shelf i:nth-of-type(7){display:none}}
 @media(max-width:860px){
  .hero{grid-template-columns:minmax(0,1fr);gap:0}
  .hero>div:first-child{padding-block:20px 44px}
- .shelf{max-width:560px;width:100%;margin:auto}
+ .shelf{max-width:560px;width:100%;margin:auto;--f:6px}
  .split{grid-template-columns:minmax(0,1fr)}
  .split .pair{order:2;max-width:520px;width:100%;margin:auto}
  .uses,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -106,7 +113,7 @@ footer p{max-width:90ch;opacity:.8}
 </style>
 </head>
 <body>
-<header class="band red top"><div class="in">
+<header class="band dark top"><div class="in">
 <nav aria-label="Main">
 <a class="name" href="#top" id="top"><img src="icon.svg" width="40" height="40" alt="">AniNext</a>
 <a class="hide" href="#features">Features</a>
@@ -121,6 +128,7 @@ footer p{max-width:90ch;opacity:.8}
 <small><span data-version></span>iOS and iPadOS 17 or later. You <a href="#install">sign and install it yourself</a>.</small>
 </div>
 <div class="shelf">
+<i></i><i></i><i></i><i></i><i></i><i></i><i></i>
 <div class="phone a"><img src="screens/home-0.62.jpg" width="720" height="1564" alt="Home, with a manga to continue reading and shortcuts to the calendar, news and community"></div>
 <div class="phone b"><img src="screens/explore-anime-0.62.jpg" width="720" height="1564" alt="Explore, with this season's anime on a picture that fills the top"></div>
 <div class="phone c"><img src="screens/library-0.62.jpg" width="720" height="1564" alt="My Library, with series in progress and planned"></div>
@@ -129,7 +137,7 @@ footer p{max-width:90ch;opacity:.8}
 </div></header>
 
 <main>
-<section class="band dark" id="features"><div class="in split">
+<section class="band red" id="features"><div class="in split">
 <div>
 <h2>Know what to watch next</h2>
 <p>Trending shows, whole seasons, and what comes after the episode you just finished.</p>
@@ -210,9 +218,9 @@ footer p{max-width:90ch;opacity:.8}
 </div>
 </div></section>
 
-<section class="band red end"><div class="in">
-<img class="icon" src="icon.svg" width="112" height="112" alt="AniNext's icon: an open book with a red page turning">
-<h2>Turn the page</h2>
+<section class="band dark end"><div class="in">
+<img class="icon" src="icon.svg" width="112" height="112" alt="AniNext's icon: a full bookshelf where three books make an N">
+<h2>Fill your shelf</h2>
 <a class="get" data-get href="https://github.com/goon-123/AnimeCompanion/releases/latest">Download AniNext</a>
 </div></section>
 </main>
@@ -225,7 +233,7 @@ footer p{max-width:90ch;opacity:.8}
 {
 // Without this, every button still leads to the latest release's page.
 fetch('https://api.github.com/repos/goon-123/AnimeCompanion/releases/latest').then(r => r.ok ? r.json() : Promise.reject()).then(r => {
-  const ipa = (r.assets || []).find(a => /\.ipa$/.test(a.name) && a.browser_download_url.startsWith('https://github.com/goon-123/AnimeCompanion/'));
+  const ipa = (r.assets || []).find(a => /\.ipa$/.test(a.name) && a.browser_download_url.startsWith('https://github.com/goon-123/'));
   if (!ipa || !/^v[\d.]+$/.test(r.tag_name)) return;
   document.querySelectorAll('[data-get]').forEach(a => { a.href = ipa.browser_download_url; });
   document.querySelector('[data-version]').textContent = `Version ${r.tag_name.slice(1)}, ${Math.round(ipa.size / 1e6)} MB. `;
