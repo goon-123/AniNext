@@ -1,9 +1,29 @@
+## Home's schedule stops working behind other pages (0.62.112, build 267)
+
+Everything in build 266, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: not run yet.
+
+- **This week and Airing today on Home** went through every dub release again each time anything in your library
+  changed, also while you were scrolling My Library. They now do it once per change. On the iPad cover wall this was
+  about two thirds of AniNext's work in the measured scroll.
+- **The five app icons** are no longer all read out as selected for a moment after opening Settings, App icon.
+
+### Checklist
+1. iPad: pull down in My Library, All, and scroll the covers right away. Smooth?
+2. Home, This week and Airing today show the same shows and times as before. Tap a few days.
+3. Mark an episode watched or add a show, then go to Home: This week follows.
+
+---
+
 ## Smoother scrolling, and pictures that stay (0.62.111, build 266)
 
 Everything in build 265, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52164157992/artifacts/17999096313 (expires 2027-01-26)
-UI tests: not run yet.
+UI tests: scrolling measured on Home, Explore and My Library (52170191474, iPhone on iOS 26 and iPad); the rest not run
+on this build.
 
 - **Covers find their English dub at once.** Every anime cover went through the whole list of dub releases each time it
   was drawn. The list has thousands of episodes, so this cost the most on pages full of covers.

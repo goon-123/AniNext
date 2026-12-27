@@ -32,9 +32,11 @@ final class AppStore: ObservableObject {
     private var lastLibraryFetch: Date?
     private var lastLibraryAttempt: Date?
     @Published var viewer: Viewer?
-    @Published var entries: [LibraryEntry] = [] { didSet { entryPlaces = nil } }
+    @Published var entries: [LibraryEntry] = [] { didSet { entryPlaces = nil; entriesVersion += 1 } }
     /// Where each show is in `entries`. Every cover asks for its own while the page scrolls.
     private var entryPlaces: [Int: Int]?
+    /// Goes up with every change of `entries`, to tell a change without comparing them all.
+    private(set) var entriesVersion = 0
     @Published var isSignedIn = false
     @Published private(set) var restoring = true
     @Published var connecting = false
