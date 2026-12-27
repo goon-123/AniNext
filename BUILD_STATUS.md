@@ -1,3 +1,26 @@
+## Pick your app icon (0.62.110, build 265)
+
+Everything in build 264, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: running after the IPA.
+
+- **Five app icons to choose from:** Turning page (the new standard one), Two pages, Books, Volumes and
+  Bookcase. Settings, App icon on iPhone; Settings, Look on iPad. Each has a light, dark and tinted version.
+- **The opening screen shows the new book** instead of the star.
+- **Settings:** the "left to set up" card lines up to the left, and on iPad row names stay on one line and the last
+  backup's time shows in full.
+
+### Checklist
+1. After installing, the home screen shows the open book with the red page.
+2. Settings, App icon: tap each of the five. iOS says it changed, and the home screen shows it.
+3. Dark mode, and tinted icons if you use them: the icon follows.
+4. Close AniNext completely and open it: the opening screen shows the book, without a jump or flash.
+5. iPad: close AniNext completely, open it, open a series from a source and hold a chapter for a second. You get a
+   menu, not the chapter.
+
+---
+
 ## Settings at a glance, and a setup guide with one question at a time (0.62.109, build 264)
 
 Everything in builds 227 to 263, plus the changes below. On main since 2026-12-27. Public release v0.62.109.

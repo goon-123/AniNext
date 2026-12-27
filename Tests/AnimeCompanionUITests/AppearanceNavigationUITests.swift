@@ -70,6 +70,44 @@ final class AppearanceNavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["theme-accent-rose"].isSelected)
     }
 
+    @MainActor func testTheAppIconChangesOnTheHomeScreen() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-phase2-preview", "--ui-reset-content-preferences", "--ui-redesign-preview", "--ui-unified-preview"]
+        app.launch()
+        XCTAssertTrue(app.buttons["home-actions"].waitForExistence(timeout: 25))
+        app.buttons["home-actions"].tap()
+        app.buttons["Settings"].firstMatch.tap()
+        if XCUIApplication.isPhone {
+            let row = app.buttons["settings-app-icon"]
+            app.revealInContent(row); row.tap()
+        } else { openAppearance(app) }
+        for icon in ["IconTwoPages", "IconBooks", "IconVolumes", "IconBookcase", "AppIcon"] {
+            let button = app.buttons["app-icon-" + icon]
+            app.revealInContent(button)
+            XCTAssertFalse(button.isSelected, icon)
+            button.tap()
+            // iOS says that the icon changed, over the app or on top of everything.
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            let shown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in app.alerts.firstMatch.exists || springboard.alerts.firstMatch.exists }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 15), .completed, "iOS confirms the change to \(icon)")
+            (app.alerts.firstMatch.exists ? app : springboard).alerts.firstMatch.buttons.firstMatch.tap()
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: button)
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 8), .completed, icon)
+            if icon == "IconBookcase" {
+                capture("app-icon-picker")
+                XCUIDevice.shared.press(.home)
+                _ = springboard.icons.firstMatch.waitForExistence(timeout: 5)
+                capture("app-icon-home-screen")
+                app.activate()
+            }
+        }
+    }
+
+    @MainActor private func capture(_ name: String) {
+        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        image.name = name; image.lifetime = .keepAlways; add(image)
+    }
     @MainActor private func openAppearance(_ app: XCUIApplication) {
         let row = app.buttons["settings-personalization"]
         app.revealInContent(row); row.tap()

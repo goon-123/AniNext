@@ -171,6 +171,11 @@ private struct SettingsDirectoryList: View {
                 Section("Look") {
                     QuickLookControls().padding(.vertical, 6)
                     SettingsLink(route: SettingsRoute(page: .appearance)) { Text("Background, covers and pages") }.accessibilityIdentifier("settings-personalization")
+                    if UIApplication.shared.supportsAlternateIcons {
+                        SettingsLink(route: SettingsRoute(page: .appearance, anchor: .appIcon)) {
+                            HStack { Text("App icon"); Spacer(); CurrentAppIcon() }
+                        }.accessibilityIdentifier("settings-app-icon")
+                    }
                 }
             }
             Section("Watch and read") {

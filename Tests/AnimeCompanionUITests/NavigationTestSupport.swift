@@ -536,7 +536,7 @@ extension XCUIApplication {
         if parent != nil { buttons[target].tap(); _ = buttons[id].waitForExistence(timeout: 5) }
     }
     /// The first page's rows, top to bottom.
-    @MainActor private static let settingsRows = ["settings-accounts", "settings-personalization", "settings-video-sources", "settings-player", "settings-manga-extensions",
+    @MainActor private static let settingsRows = ["settings-accounts", "settings-personalization", "settings-app-icon", "settings-video-sources", "settings-player", "settings-manga-extensions",
                                                   "settings-reader", "settings-discovery", "settings-library", "settings-browsing", "settings-device-sync",
                                                   "settings-storage", "settings-setup-guide", "settings-about"]
     /// iPad's adaptive tabs may be represented as a top bar or sidebar rather

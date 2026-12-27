@@ -66,7 +66,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
 
 /// One row that Settings can point at and highlight.
 public enum SettingsAnchor: String, Hashable, Sendable {
-    case theme, cardTitles
+    case theme, appIcon, cardTitles
     case readerDisplay, readerAnimation, readerNextChapter, readerHold, readerAutoScroll, readerAwake
     case libraryStart, saveCategories, airingCatchUp, autoComplete
     case adultAnime, mangaRatings, unrated, discussions
@@ -106,6 +106,7 @@ public enum SettingsIndex {
         .init("Theme", "Light, dark or matching your device", "appearance dark mode light mode system night colour color scheme", .appearance, .theme),
         .init("Accent color", "The color of buttons and highlights", "colour tint theme custom highlight", .appearance, .theme),
         .init("Background & cards", "The app's background style", "canvas black oled amoled surface theme color colour", .appearance, .theme),
+        .init("App icon", "The icon on your home screen", "logo home screen change alternate picture book books page symbol", .appearance, .appIcon),
         .init("Grid density", "Titles per row and cover size", "columns grid per row card cover size poster width layout compact density library explore pinch", .gridDensity),
         .init("Navigation", "Choose and reorder the tabs in the dock", "dock tab tabs bar bottom hide reorder order", .navigation),
         .init("iPhone or iPad view", "Use either device's pages on this one", "switch phone tablet layout design style mode", .tabletLayout),

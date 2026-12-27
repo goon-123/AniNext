@@ -26,9 +26,9 @@ assert 'Text(' not in source and 'AniNextWordmark()' not in source, 'Do not repl
 assert 'AniNextBrand.background' in source
 color = view.find('./color[@key="backgroundColor"]')
 assert all(math.isclose(float(color.attrib[channel]), value / 255, abs_tol=1e-9)
-           for channel, value in zip(['red', 'green', 'blue'], [53, 32, 57]))
+           for channel, value in zip(['red', 'green', 'blue'], [18, 18, 21]))
 brand = (root / 'App/AniNextBrand.swift').read_text()
-assert 'ThemeRGB(hex: AniNextPalette.plum)' in brand, 'Launch background must use the fixed plum brand color'
+assert 'ThemeRGB(hex: "121215")' in brand, 'Launch background must be the color of the artwork and the storyboard'
 asset = root / 'App/Assets.xcassets/CinematicLaunch.imageset'
 manifest = json.loads((asset / 'Contents.json').read_text())
 assert manifest['properties']['template-rendering-intent'] == 'original'

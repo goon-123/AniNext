@@ -13,6 +13,7 @@ final class SettingsIndexTests: XCTestCase {
         XCTAssertEqual(SettingsIndex.search("reader").allSatisfy { $0.page == .reader }, true)
         XCTAssertEqual(SettingsIndex.search("dock").first?.page, .navigation)
         XCTAssertEqual(SettingsIndex.search("dark mode").first?.anchor, .theme)
+        XCTAssertEqual(SettingsIndex.search("icon").first?.anchor, .appIcon)
         XCTAssertEqual(SettingsIndex.search("torbox").first?.page, .torBox)
         XCTAssertEqual(SettingsIndex.search("nsfw").first?.page, .content)
         XCTAssertEqual(SettingsIndex.search("setup guide").first?.page, .setupGuide)
