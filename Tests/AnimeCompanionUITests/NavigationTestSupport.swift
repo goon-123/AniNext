@@ -446,19 +446,23 @@ extension XCUIApplication {
         openExploreOptions()
         let picker = descendants(matching: .any).matching(identifier: id).firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 10), debugDescription)
-        let row = picker.buttons.firstMatch.exists ? picker.buttons.firstMatch : picker
-        row.tap()
-        let opened = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        let item = buttons.matching(NSPredicate(format: "label == %@", choice)).firstMatch
-        if !item.waitForExistence(timeout: 8) {
-            let page = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            page.name = "menu-closed-" + id; page.lifetime = .keepAlways
-            opened.name = "menu-after-tap-" + id; opened.lifetime = .keepAlways
-            XCTContext.runActivity(named: "The middle of the row didn't open the menu") { $0.add(opened); $0.add(page) }
-            row.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
-            print("Menu \(id): opened from its value: \(item.waitForExistence(timeout: 8))")
-        }
+        openMenuRow(picker, choice)
         tapMenuItem(choice); closeExploreOptions()
+    }
+    /// Opens the menu of a row in Explore options or Edit Home. iOS 26 can put a
+    /// second button inside the row's own that can't be tapped, so this taps the place.
+    @MainActor func openMenuRow(_ picker: XCUIElement, _ choice: String) {
+        let item = buttons.matching(NSPredicate(format: "label == %@", choice)).firstMatch
+        for (name, place) in [("middle", 0.5), ("value", 0.9), ("title", 0.12)] {
+            picker.coordinate(withNormalizedOffset: CGVector(dx: place, dy: 0.5)).tap()
+            let after = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            if item.waitForExistence(timeout: 6) {
+                if name != "middle" { print("Menu row \(picker.identifier): opened only from its \(name)") }
+                return
+            }
+            after.name = "menu-row-\(name)"; after.lifetime = .keepAlways
+            XCTContext.runActivity(named: "The row's \(name) didn't open its menu") { $0.add(after) }
+        }
     }
     /// MangaBaka's search with filters: See all under the most popular list.
     @MainActor func openReadingSearch() {

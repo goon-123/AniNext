@@ -264,8 +264,8 @@ struct OptionMenuRow<Value: Hashable>: View {
                     Text(name(selection)).fontWeight(.regular).lineLimit(1)
                     Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.medium)).accessibilityHidden(true)
                 }.foregroundStyle(Theme.accent)
-            }.optionRow().contentShape(Rectangle())
-        }.buttonStyle(.borderless).accessibilityLabel(title).accessibilityValue(name(selection))
+            }.optionRow().contentShape(Rectangle()).accessibilityElement(children: .combine)
+        }.buttonStyle(.borderless)
     }
 }
 

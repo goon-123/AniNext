@@ -395,7 +395,8 @@ record_scrolls() {
     name="$(grep -o 'Scroll profile begins: [A-Za-z0-9-]*' "$log" 2>/dev/null | sed -n "$((done + 1))p" || true)"
     [[ -n "$name" ]] || continue
     done=$((done + 1)); name="${name##*: }"
-    host_pid="$(pgrep -f '/AnimeCompanion\.app/AnimeCompanion( |$)' | head -1 || true)"
+    # The newest one: the previous test's app can still be closing.
+    host_pid="$(pgrep -n -f '/AnimeCompanion\.app/AnimeCompanion( |$)' || true)"
     if [[ -n "$host_pid" ]]; then
       : > "$signals/changes.txt"
       (sleep 1; touch "$signals/$name.on") &
