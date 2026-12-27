@@ -2,8 +2,8 @@
 
 Everything in build 264, plus the changes below. Not on main until it's approved.
 
-IPA: building
-UI tests: running after the IPA.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52150391836/artifacts/17994057155 (expires 2027-01-26)
+UI tests: running (52150394860).
 
 - **Five app icons to choose from:** Bookshelf (the new standard one, dark in light mode too),
   Turning page, Two pages, Books and Volumes. Settings, App icon on iPhone; Settings, Look on iPad. Each has a light, dark and tinted version.
