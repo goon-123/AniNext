@@ -208,8 +208,8 @@ private struct SettingsDirectoryList: View {
         SettingsLink(route: SettingsRoute(page: page)) {
             HStack(spacing: 12) {
                 Label { Text(page.title).foregroundStyle(Color.primary) } icon: { Image(systemName: page.symbol).foregroundStyle(Theme.accent) }.layoutPriority(1)
-                Spacer(minLength: 8)
-                if !value.isEmpty { Text(value).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.75) }
+                // Not a Spacer: it would take half the room the value needs.
+                if !value.isEmpty { Text(value).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity, alignment: .trailing) }
             }
         }.listRowBackground(ground(page)).accessibilityIdentifier(id)
     }
