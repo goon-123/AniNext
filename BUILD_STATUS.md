@@ -2,8 +2,8 @@
 
 Everything in builds 227 to 262, plus the changes below. Not on main until it's approved.
 
-IPA: building
-UI tests: running.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52081383101/artifacts/17966260590 (expires 2027-01-26)
+UI tests: iPhone and iPad passed (run 52078985380).
 
 - **AniList sign-in is one tap.** AniNext's app ID comes with the app, so nobody registers an app
   of their own. "Use my own AniList app" is still there, folded up. An ID typed before stays.
