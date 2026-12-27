@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/aninext-icon.png" width="104" alt="AniNext icon: a peach sparkle on deep plum">
+<img src="docs/assets/aninext-icon.png" width="104" alt="AniNext icon: an open book with a red page turning">
 
 # AniNext
 
@@ -8,7 +8,7 @@
 
 Discover, track, watch and read, on iPhone and iPad.
 
-[**Download**](https://github.com/goon-123/AnimeCompanion/releases/latest) · [Screenshots](#a-closer-look) · [Features](#made-for-your-daily-watch-and-read) · [Setup](#get-started) · [Report a problem](https://github.com/goon-123/AnimeCompanion/issues)
+[**Download**](https://github.com/goon-123/AnimeCompanion/releases/latest) · [Website](https://goon-123.github.io/AnimeCompanion/) · [Screenshots](#a-closer-look) · [Features](#made-for-your-daily-watch-and-read) · [Setup](#get-started) · [Report a problem](https://github.com/goon-123/AnimeCompanion/issues)
 
 <img src="docs/assets/screenshots/hero-0.62.jpg" width="920" alt="AniNext on an iPad and four iPhones: My Library, Home, Explore for anime, Explore for manga and an anime page">
 

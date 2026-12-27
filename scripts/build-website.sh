@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Puts the website together: build-website.sh <tracker data folder> <output folder>
+# The front page is website/, the extension tracker's page is under extensions/.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+tracker=$1 out=$2
+mkdir -p "$out/screens" "$out/extensions"
+cp website/* "$out/"
+cp docs/assets/screenshots/*-0.62.jpg "$out/screens/"
+cp "$tracker/index.html" "$tracker/data.json" "$out/extensions/"
+# Every picture and page the front page names has to be there.
+grep -oE '(src|href)="[^":#]+"' website/index.html | sed -E 's/^[a-z]+="(.*)"$/\1/' | sort -u | while read -r file; do
+  [ -e "$out/$file" ] || { echo "Missing on the website: $file" >&2; exit 1; }
+done
