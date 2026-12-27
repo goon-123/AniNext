@@ -397,9 +397,13 @@ record_scrolls() {
     done=$((done + 1)); name="${name##*: }"
     host_pid="$(pgrep -f '/AnimeCompanion\.app/AnimeCompanion( |$)' | head -1 || true)"
     if [[ -n "$host_pid" ]]; then
+      : > "$signals/changes.txt"
       (sleep 1; touch "$signals/$name.on") &
       sample "$host_pid" 12 5 -mayDie -file "build/scroll-$name.txt" 2>&1 | tail -n 2 || true
+      cp "$signals/changes.txt" "build/changes-$name.txt" || true
       python3 scripts/scroll-profile.py "build/scroll-$name.txt" "$name" || true
+      echo "Lists that changed meanwhile, and from where:"
+      sort "build/changes-$name.txt" | uniq -c | sort -rn | head -12 | xcrun swift-demangle -simplified | cut -c1-700 || true
     fi
     touch "$signals/$name.done"
   done

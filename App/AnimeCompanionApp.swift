@@ -92,6 +92,13 @@ struct AppSessionView: View {
                 .task { if !artworkPreview { await mangaReading.load() } }
                 #if DEBUG
                 .task { await MangaTrackingPreview.seed(reading: mangaReading, links: mangaSourceLinks) }
+                .task {
+                    let stores: [any ObservableObject] = [store, store.exploreDubs, discoveryFilters, playback, seanime, navigation, navigation.tabSelection, weeklySchedule,
+                                                          mangaExtensions, mangaReading, mangaReading.catalog, mangaReading.categories, mangaSourceLinks, mangaBaka, deviceSync]
+                    let shared: [any ObservableObject] = [LinkedSeriesRecords.shared, SeriesGridWidths.shared, LibraryBarPresence.shared, LibraryRefreshCenter.shared,
+                                                          ArtworkRevisions.shared, ThemeSelection.shared, OfflineDownloadStore.shared, EpisodeReminders.shared, NewsListening.shared]
+                    StoreChangeLog.shared.watch(stores + shared)
+                }
                 #endif
                 .keepsLibraryCovers(anime: store, reading: mangaBaka, saved: mangaReading, extensions: mangaExtensions, enabled: !artworkPreview && !skipsLaunch)
                 .task {

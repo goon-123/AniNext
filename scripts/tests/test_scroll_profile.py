@@ -23,10 +23,17 @@ REPORT = """Call graph:
 
 class ScrollProfileTests(unittest.TestCase):
     def test_counts_work_on_the_main_thread_only(self):
-        total, busy, own, others = profile.summary(REPORT)
-        self.assertEqual((total, busy), (100, 40))
+        total, busy, test, own, others, ends = profile.summary(REPORT)
+        self.assertEqual((total, busy, test), (100, 40, 0))
         self.assertEqual(dict(own), {"Cover.body.getter": 30})
         self.assertEqual(others["layout"], 40)
+        self.assertEqual(dict(ends), {"Cover.body.getter": 30, "draw": 10})
+
+    def test_answers_to_the_test_are_not_the_apps_work(self):
+        text = REPORT.replace("draw ", "__XCTPerformOnMainRunLoop_block_invoke ")
+        total, busy, test, _, others, _ = profile.summary(text)
+        self.assertEqual((total, busy, test), (100, 30, 10))
+        self.assertNotIn("__XCTPerformOnMainRunLoop_block_invoke", others)
 
     def test_an_empty_report_says_so(self):
         self.assertIn("nothing recorded", profile.report("", "Home"))
