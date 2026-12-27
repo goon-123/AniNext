@@ -1,4 +1,4 @@
-## Pick your app icon (0.62.110, build 265)
+## Pick your app icon, and Explore on iPad (0.62.110, build 265)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
 
@@ -6,6 +6,12 @@ IPA link, CI and phone checks: see BUILD_STATUS.md.
   one, so its alternate name is nil. A new icon needs an `.appiconset` (light, dark, tinted), a small
   `…Preview.imageset` and its name in `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` in project.yml. The IPA job
   checks that the app's Info.plist lists every one.
+- `ReadingPageLook` is now `.tiles` (default everywhere) or `.spotlight`, under a new key (v2), so an iPhone or iPad
+  choice made before starts over on Tiles. Still not synced. Its surfaces keep their names: `.phoneReading` and `.reading`.
+- `.animeFormats` ("Kinds and seasons") is on `ExploreSurface.anime` too. An arranged iPad page gets it under the
+  picture, or under the countdown when that is next. `SeasonTilesLook.shownKey` starts on on iPad, off on iPhone.
+- A number with `minimumScaleFactor` also shrinks when its row is too low. `.fixedSize(horizontal: false, vertical:
+  true)` leaves only the width to do that (`ComingSoonRows`).
 - iOS keeps the choice itself. `app.icon.shown` only makes the row on Settings' first page redraw.
 - `AniNextLogo` is the bookshelf mark without a background, used by `scripts/build-launch-artwork.py`. The launch
   background is #0B0A18 in the PDF, the storyboard and `AniNextBrand`; `check-launch-artwork.py` compares them.

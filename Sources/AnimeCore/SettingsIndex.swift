@@ -110,7 +110,7 @@ public enum SettingsIndex {
         .init("Grid density", "Titles per row and cover size", "columns grid per row card cover size poster width layout compact density library explore pinch", .gridDensity),
         .init("Navigation", "Choose and reorder the tabs in the dock", "dock tab tabs bar bottom hide reorder order", .navigation),
         .init("iPhone or iPad view", "Use either device's pages on this one", "switch phone tablet layout design style mode", .tabletLayout),
-        .init("Manga & Novels page", "The iPhone's or the iPad's", "iphone ipad style design switch explore manga novels page picture formats", .tabletLayout),
+        .init("Manga & Novels page", "Tiles, or a large picture on top", "iphone ipad style design switch explore manga novels page picture formats tiles spotlight", .pageDesigns),
         .init("My Library layout", "Shelves or a wall of covers", "iphone ipad style design switch phone tablet", .library),
         .init("Airing and Dub in My Library", "On the cover, or as words under the title", "style design switch green dot dub airing badge marks rating library cover", .library),
         .init("Source page", "Source header, clean, new and popular, or the earlier page", "style design switch manga source browse toolbar search layout", .pageDesigns),

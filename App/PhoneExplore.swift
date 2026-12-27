@@ -23,7 +23,7 @@ enum PhoneDesign {
     static var libraryShelves: Bool { shelves(UserDefaults.standard.string(forKey: LibraryLook.storageKey)) }
     /// So has Explore's Manga & Novels page.
     static var phoneReading: Bool { phoneReading(UserDefaults.standard.string(forKey: ReadingPageLook.storageKey)) }
-    static func phoneReading(_ look: String?) -> Bool { ReadingPageLook(saved: look).shown(in: isOn ? .phone : .tablet) == .phone }
+    static func phoneReading(_ look: String?) -> Bool { ReadingPageLook(saved: look) == .tiles }
     static func shelves(_ look: String?) -> Bool { LibraryLook(saved: look).usesShelves(in: isOn ? .phone : .tablet) }
 }
 private struct EnlargedPhoneView: ViewModifier {
@@ -140,10 +140,11 @@ struct PhoneKindGrid<Route: Hashable>: View {
     let kinds: [PhoneKind]
     let covers: [String: HomeArtwork]
     let identifier: String
+    var across = 2
     let route: (PhoneKind) -> Route
     @Environment(\.dynamicTypeSize) private var textSize
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: textSize.isAccessibilitySize ? 1 : 2), spacing: 12) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: textSize.isAccessibilitySize ? 1 : across), spacing: 12) {
             ForEach(kinds) { kind in
                 NavigationLink(value: route(kind)) { PhoneKindTile(kind: kind, cover: covers[kind.id]) }.buttonStyle(.plain)
                     .accessibilityLabel(kind.title + ", " + kind.detail)

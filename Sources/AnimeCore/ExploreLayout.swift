@@ -15,7 +15,7 @@ public enum ExploreSurface: String, CaseIterable, Sendable {
     }
     public var catalog: [ExploreCatalogRow] {
         switch self {
-        case .anime: return [.spotlight, .trending, .topTen, .studios, .animeGenres, .seasonal, .previousSeason, .topAnime, .upcoming]
+        case .anime: return [.spotlight, .animeFormats, .trending, .topTen, .studios, .animeGenres, .seasonal, .previousSeason, .topAnime, .upcoming]
         case .reading: return [.spotlight, .yourReading, .stacks, .personal, .formats, .genres, .readingTrending, .rising, .gems, .popular, .topReading, .newReleases, .recentlyAdded]
         case .phoneAnime: return [.spotlight, .animeFormats, .topTen, .seasonal, .upcoming, .topAnime, .trending, .previousSeason, .animeGenres, .studios]
         case .phoneReading: return [.formats, .stacks, .yourReading, .personal, .readingTrending, .newReleases, .popular, .topReading, .rising, .recentlyAdded, .gems, .genres]
@@ -31,7 +31,7 @@ public enum ExploreSurface: String, CaseIterable, Sendable {
     public var defaultOrder: [ExploreRow] {
         switch self {
         case .anime:
-            return [.catalog(.spotlight), .widget(.seasonCountdown), .catalog(.topTen), .catalog(.trending), .catalog(.seasonal), .catalog(.upcoming),
+            return [.catalog(.spotlight), .widget(.seasonCountdown), .catalog(.animeFormats), .catalog(.topTen), .catalog(.trending), .catalog(.seasonal), .catalog(.upcoming),
                     .catalog(.previousSeason), .catalog(.topAnime), .catalog(.studios), .catalog(.animeGenres)]
         case .reading:
             return [.spotlight, .personal, .yourReading, .rising, .popular, .topReading, .newReleases, .recentlyAdded, .gems, .readingTrending,
@@ -65,7 +65,7 @@ public enum ExploreSurface: String, CaseIterable, Sendable {
         switch self {
         case .anime:
             // Build 128 and before saved every row, all shown.
-            if order == catalog.map({ ExploreRow.catalog($0).id }) { return hidden.isEmpty }
+            if order == catalog.filter({ $0 != .animeFormats }).map({ ExploreRow.catalog($0).id }) { return hidden.isEmpty }
             return order == ["catalog.spotlight", "catalog.trending", "catalog.topTen", "catalog.seasonal", "catalog.previousSeason", "catalog.topAnime",
                              "widget.seasonCountdown", "catalog.upcoming", "catalog.studios", "catalog.animeGenres"]
                 && hidden == ["catalog.topTen", "catalog.studios", "catalog.animeGenres"]
@@ -103,7 +103,7 @@ public enum ExploreCatalogRow: String, CaseIterable, Sendable {
         case .recentlyAdded: return "Recently added"
         case .studios: return "Animation studios"
         case .animeGenres: return "Genres"
-        case .animeFormats: return "Kinds of shows"
+        case .animeFormats: return "Kinds and seasons"
         }
     }
     public var discoveryCategory: DiscoveryCategory? {
@@ -232,6 +232,13 @@ public struct ExplorePreferences: Equatable, Sendable {
             while index < order.count, order[index].feedID != nil { index += 1 }
             order.insert(.catalog(.stacks), at: index)
             seen.insert(.catalog(.stacks))
+        }
+        // iPad's anime page has the tiles since build 265: under the picture, and
+        // under the countdown when that comes next.
+        if surface == .anime, !seen.contains(.catalog(.animeFormats)), let picture = order.firstIndex(of: .catalog(.spotlight)) {
+            let next = picture + 1
+            order.insert(.catalog(.animeFormats), at: order.indices.contains(next) && order[next] == .widget(.seasonCountdown) ? next + 1 : next)
+            seen.insert(.catalog(.animeFormats))
         }
         // The picture came back to the iPhone's anime page after build 245.
         if surface == .phoneAnime, seen.insert(.catalog(.spotlight)).inserted { order.insert(.catalog(.spotlight), at: 0) }

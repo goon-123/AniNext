@@ -27,7 +27,7 @@ struct ExploreView: View {
     @StateObject private var covers = PhoneKindCovers()
     @StateObject private var seasonCovers = PhoneKindCovers()
     @AppStorage(SeasonTilesLook.storageKey) private var savedSeasonLook = ""
-    @AppStorage(SeasonTilesLook.shownKey) private var showsSeasonTiles = false
+    @AppStorage private var showsSeasonTiles: Bool
     private var posters = PosterPreferences(.explore)
     /// The iPhone's page has the kinds of shows under its picture, instead of chips.
     private var phone: Bool { PhoneDesign.isOn }
@@ -37,6 +37,8 @@ struct ExploreView: View {
         self.viewport = viewport; self.customize = customize
         _page = page; _showDisplay = showDisplay; _showDubFilters = showDubFilters
         _savedLayout = AppStorage(wrappedValue: "", ExploreSurface.animePage.storageKey)
+        // iPad opens on the seasons, iPhone on the kinds, until someone switches.
+        _showsSeasonTiles = AppStorage(wrappedValue: !PhoneDesign.isOn, SeasonTilesLook.shownKey)
     }
 
     /// The catalog to draw: the loaded one, else the one this session already
@@ -86,7 +88,7 @@ struct ExploreView: View {
         .sheet(isPresented: $showDubFilters) { DubFiltersView() }
         .task(id: "\(season.label)-\(store.includeAdult)") { await load() }
         .task { await dubs.load(using: store.dubs) }
-        .task(id: "\(shown == nil && error == nil)-\(store.includeAdult)") { if phone { await fillCovers() } }
+        .task(id: "\(shown == nil && error == nil)-\(store.includeAdult)") { await fillCovers() }
         .task(id: "\(shown == nil && error == nil)-\(store.includeAdult)-\(showsSeasonTiles)-\(savedSeasonLook)") { await fillSeasonCovers() }
         .refreshable {
             widgetRefreshID += 1
@@ -189,18 +191,32 @@ struct ExploreView: View {
     private var seasonLook: SeasonTilesLook { SeasonTilesLook(saved: savedSeasonLook) }
     /// Kinds of shows, and the four seasons a tap away unless they are switched off.
     @ViewBuilder private var greeting: some View {
-        if seasonLook == .hidden { kindTiles } else {
+        if !phone {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 16) {
+                    Text("What will you watch?").wideText(21).lineLimit(2).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+                    if seasonLook != .hidden { tilesSwitch.frame(width: 220) }
+                }
+                tiles(across: viewport.isWide ? 4 : 2)
+            }.padding(.horizontal, Spotlight.margin)
+        } else if seasonLook == .hidden { kindTiles } else {
             VStack(spacing: 16) {
                 PhoneQuestion(text: "What will you watch?")
-                Picker("Tiles", selection: $showsSeasonTiles) { Text("Kinds").tag(false); Text("Seasons").tag(true) }
-                    .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 260).accessibilityIdentifier("explore-tiles-switch")
-                if showsSeasonTiles {
-                    PhoneSeasonTiles(look: seasonLook, tiles: SeasonTile.around(.current()), covers: seasonCovers.covers, current: currentShows)
-                } else {
-                    PhoneKindGrid(kinds: Self.kinds.map(\.kind), covers: covers.covers, identifier: "explore-kind-", route: { kindRoute($0) })
-                        .accessibilityElement(children: .contain).accessibilityIdentifier("explore-kinds")
-                }
+                tilesSwitch.frame(maxWidth: 260)
+                tiles(across: 2)
             }.padding(.horizontal, Spotlight.margin)
+        }
+    }
+    private var tilesSwitch: some View {
+        Picker("Tiles", selection: $showsSeasonTiles) { Text("Kinds").tag(false); Text("Seasons").tag(true) }
+            .pickerStyle(.segmented).labelsHidden().accessibilityIdentifier("explore-tiles-switch")
+    }
+    @ViewBuilder private func tiles(across: Int) -> some View {
+        if showsSeasonTiles && seasonLook != .hidden {
+            PhoneSeasonTiles(look: seasonLook, tiles: SeasonTile.around(.current()), covers: seasonCovers.covers, current: currentShows, across: across)
+        } else {
+            PhoneKindGrid(kinds: Self.kinds.map(\.kind), covers: covers.covers, identifier: "explore-kind-", across: across, route: { kindRoute($0) })
+                .accessibilityElement(children: .contain).accessibilityIdentifier("explore-kinds")
         }
     }
     private func kindRoute(_ kind: PhoneKind) -> DiscoveryRoute {
@@ -212,7 +228,7 @@ struct ExploreView: View {
     /// A cover for each season tile that shows one: this page has three of the
     /// seasons already, the one before them is looked up.
     private func fillSeasonCovers() async {
-        guard phone, showsSeasonTiles, seasonLook == .covers || seasonLook == .currentFirst, shown != nil || error != nil else { return }
+        guard showsSeasonTiles, seasonLook == .covers || seasonLook == .currentFirst, shown != nil || error != nil else { return }
         let store = self.store, tiles = SeasonTile.around(.current())
         var known: [String: HomeArtwork] = [:]
         for (place, category) in [(SeasonTile.Place.now, DiscoveryCategory.seasonal), (.next, .upcoming)] {

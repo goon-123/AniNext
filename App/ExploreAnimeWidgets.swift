@@ -233,7 +233,9 @@ struct ComingSoonRows: View {
     @ViewBuilder private func date(_ row: Row) -> some View {
         if let date = row.date {
             VStack(spacing: 0) {
-                if row.day { Text(date.formatted(.dateTime.day(.twoDigits))).narrowText(42, relativeTo: .largeTitle).lineLimit(1).minimumScaleFactor(0.5) }
+                if row.day { Text(date.formatted(.dateTime.day(.twoDigits))).narrowText(42, relativeTo: .largeTitle).lineLimit(1).minimumScaleFactor(0.5)
+                    // Beside a title of one line the row is lower: only the width may make a number smaller.
+                    .fixedSize(horizontal: false, vertical: true) }
                 Text(date.formatted(.dateTime.month(.abbreviated))).textCase(.uppercase).font(row.day ? .caption.weight(.semibold) : .headline)
                     .foregroundStyle(row.day ? Color.secondary : Color.primary)
                 if !row.day { Text(date.formatted(.dateTime.year())).font(.caption).foregroundStyle(.secondary) }

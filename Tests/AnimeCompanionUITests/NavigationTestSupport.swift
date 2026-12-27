@@ -449,28 +449,16 @@ extension XCUIApplication {
         (picker.buttons.firstMatch.exists ? picker.buttons.firstMatch : picker).tap()
         tapMenuItem(choice); closeExploreOptions()
     }
-    /// MangaBaka's search with filters: a button on iPad's page, and See all under
-    /// the most popular list on iPhone's.
+    /// MangaBaka's search with filters: See all under the most popular list.
     @MainActor func openReadingSearch() {
-        if Self.isPhone {
-            let popular = buttons["explore-list-popular"], all = buttons["explore-list-link"]
-            revealInContent(popular); popular.tap()
-            revealInContent(all); all.tap(); return
-        }
-        openReadingButton("mangabaka-search")
+        let popular = buttons["explore-list-popular"], all = buttons["explore-list-link"]
+        revealInContent(popular); popular.tap()
+        revealInContent(all); all.tap()
     }
-    /// Every feed: a button on iPad's page, and a hold on + in For you on iPhone's.
+    /// Every feed: a hold on + in For you.
     @MainActor func openFeedManager() {
-        if Self.isPhone {
-            let add = buttons["explore-new-feed"]
-            revealInContent(add); add.press(forDuration: 1.2); tapMenuItem("All feeds"); return
-        }
-        openReadingButton("discovery-feeds-manage")
-    }
-    @MainActor private func openReadingButton(_ id: String) {
-        let tool = buttons[id]
-        XCTAssertTrue(tool.waitForExistence(timeout: 15), debugDescription)
-        revealInContent(tool); tool.tap()
+        let add = buttons["explore-new-feed"]
+        revealInContent(add); add.press(forDuration: 1.2); tapMenuItem("All feeds")
     }
     /// The series page's Info tab, called More Info outside the Classic design.
     @MainActor func openAnimeInfo() {

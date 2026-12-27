@@ -8,6 +8,8 @@ struct PhoneSeasonTiles: View {
     let covers: [String: HomeArtwork]
     /// What is popular in the season that is on.
     let current: [HomeArtwork]
+    /// Two on iPhone. A wide page has all four beside each other.
+    var across = 2
     @Environment(\.dynamicTypeSize) private var textSize
     private var one: Bool { textSize.isAccessibilitySize }
     var body: some View {
@@ -20,8 +22,8 @@ struct PhoneSeasonTiles: View {
                     }
                     grid(tiles.filter { $0.place != .now }, across: 3, spacing: 10) { PhoneKindTile(kind: $0.kind, cover: covers[$0.id], small: true) }
                 }
-            case .covers: grid(tiles, across: 2, spacing: 12) { PhoneKindTile(kind: $0.kind, cover: covers[$0.id]) }
-            case .colors, .hidden: grid(tiles, across: 2, spacing: 12) { SeasonColorTile(tile: $0) }
+            case .covers: grid(tiles, across: across, spacing: 12) { PhoneKindTile(kind: $0.kind, cover: covers[$0.id]) }
+            case .colors, .hidden: grid(tiles, across: across, spacing: 12) { SeasonColorTile(tile: $0) }
             }
         }.accessibilityElement(children: .contain).accessibilityIdentifier("explore-seasons")
     }

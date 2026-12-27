@@ -1,4 +1,4 @@
-## Pick your app icon (0.62.110, build 265)
+## Pick your app icon, and Explore on iPad (0.62.110, build 265)
 
 Everything in build 264, plus the changes below. Not on main until it's approved.
 
@@ -8,6 +8,11 @@ UI tests: running after the IPA.
 - **Five app icons to choose from:** Bookshelf (the new standard one, dark in light mode too),
   Turning page, Two pages, Books and Volumes. Settings, App icon on iPhone; Settings, Look on iPad. Each has a light, dark and tinted version.
 - **The opening screen shows the new books** instead of the star.
+- **Coming soon:** every date is the same size. A show with a short title had a smaller number.
+- **Explore, Anime on iPad has the season tiles:** winter, spring, summer and fall under "What will you watch?", with
+  TV shows, movies, online and specials one tap away. Explore options has their designs, and can move or hide them.
+- **Explore, Manga & Novels has two styles, Tiles and Spotlight,** instead of iPhone and iPad. Every device now starts
+  with Tiles, which was the iPhone's page. Explore options, Page style; also Settings, Page designs.
 - **Settings:** the "left to set up" card lines up to the left, and on iPad row names stay on one line and the last
   backup's time shows in full.
 
@@ -16,7 +21,10 @@ UI tests: running after the IPA.
 2. Settings, App icon: tap each of the five. iOS says it changed, and the home screen shows it.
 3. Dark mode, and tinted icons if you use them: the icon follows.
 4. Close AniNext completely and open it: the opening screen shows the same books, without a jump or flash.
-5. iPad: close AniNext completely, open it, open a series from a source and hold a chapter for a second. You get a
+5. iPad, Explore, Anime: the four seasons are under the picture. Tap one, go back, then tap Kinds.
+6. iPad, Explore, Anime, Coming soon: all the dates are the same size, also beside short titles.
+7. iPad, Explore, Manga & Novels: it opens as Tiles. In Explore options, Page style, switch to Spotlight and back.
+8. iPad: close AniNext completely, open it, open a series from a source and hold a chapter for a second. You get a
    menu, not the chapter.
 
 ---
