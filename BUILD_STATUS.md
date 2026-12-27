@@ -1,9 +1,18 @@
 ## Settings at a glance, and a setup guide with one question at a time (0.62.109, build 264)
 
-Everything in builds 227 to 263, plus the changes below. Not on main until it's approved.
+Everything in builds 227 to 263, plus the changes below. On main since 2026-12-27. Public release v0.62.109.
 
-IPA: building
-UI tests: running.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52085361638/artifacts/17967104996 (expires 2027-01-26)
+UI tests: all pass on iPhone and iPad (52095124381, repeats in 52100420834). The first run, 52085395012, failed on
+tests that looked for rows below the visible part of the list or for sign-in buttons that a signed-in preview
+hides. Settings once didn't answer for almost two minutes on iPhone; the same test then passed twice. Two similar
+pauses were recorded, both with the app waiting on the disk of an overloaded Mac at 0% CPU. The one that failed was
+not recorded, so its cause is likely the same but not proven. The last chapter stays above the bar on
+iOS 26 (iPhone) and iOS 18 (iPad) at the end of a list of 127 chapters: 52110083934. In that run, holding a
+chapter on iPad opened it instead of its menu, twice, both times as the first test on a freshly started iPad. After
+other tests it passes (52085395012, 52123554160), so a cold, slow simulator is the likely cause. Being checked on a real iPad.
+For the next build, already fixed here: the "left to set up" card centers its second line, and iPad's list breaks some
+row names over two lines and cuts off the last backup's time.
 
 - **Settings says what everything is set to.** Your account is on top, then light or dark and the
   accent color right on the page, then rows with their current choice beside them. Pages that held
@@ -28,7 +37,8 @@ UI tests: running.
 1. Settings: change light or dark and the color on the first page. The page stays where it is.
 2. The rows show the right thing beside them (video sources, player, sources, last sync, downloads).
 3. Search in Settings for something you use, such as "grid" or "vibration". It opens the right page.
-4. The card "left to set up": tap it, then put it away with the x. It doesn't come back.
+4. The card "left to set up": tap it, then put it away with the x. With several things left, the next one
+   takes its place; the one you put away doesn't come back.
 5. Settings, Setup guide: go through it with both picked, then with only one.
 6. In the guide, "Open videos in": it says correctly whether VidHub is on the device.
 7. Setup guide, I already use AniNext, A backup file: pick a backup. It asks what to restore.
@@ -41,7 +51,7 @@ UI tests: running.
 
 ## AniList in one tap, iCloud Drive first, and the page for the release (0.62.108, build 263)
 
-Everything in builds 227 to 262, plus the changes below. Not on main until it's approved.
+Everything in builds 227 to 262, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52081383101/artifacts/17966260590 (expires 2027-01-26)
 UI tests: iPhone and iPad passed (run 52078985380).

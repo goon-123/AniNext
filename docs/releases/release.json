@@ -1,10 +1,10 @@
 {
-  "tag": "v0.61.7",
-  "version": "0.61.7",
-  "build": "152",
-  "title": "AniNext 0.61.7 (build 152) \u2014 Adult-content setup",
-  "run_id": 46211077717,
-  "source_sha": "d60e8d714a3be7169cc78095d66236afd4919800",
+  "tag": "v0.62.109",
+  "version": "0.62.109",
+  "build": "264",
+  "title": "AniNext 0.62.109 (build 264) \u2014 A new look",
+  "run_id": 52085361638,
+  "source_sha": "cdc72e4058f23703f930be98d4dab7da76c1cfde",
   "artifact_name": "AniNext-unsigned-IPA",
-  "ipa_sha256": "183bae7841f9fed11621ab06047536be6c75dcd10e2f4db4c02ff9a29ad3641f"
+  "artifact_sha256": "02bad56cc1e1d476b68ae165d4377fc81cf5623e6a77e953be1b700a0d265e0a"
 }
