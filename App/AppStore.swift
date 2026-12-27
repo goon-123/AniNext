@@ -32,7 +32,9 @@ final class AppStore: ObservableObject {
     private var lastLibraryFetch: Date?
     private var lastLibraryAttempt: Date?
     @Published var viewer: Viewer?
-    @Published var entries: [LibraryEntry] = []
+    @Published var entries: [LibraryEntry] = [] { didSet { entryPlaces = nil } }
+    /// Where each show is in `entries`. Every cover asks for its own while the page scrolls.
+    private var entryPlaces: [Int: Int]?
     @Published var isSignedIn = false
     @Published private(set) var restoring = true
     @Published var connecting = false
@@ -163,7 +165,11 @@ final class AppStore: ObservableObject {
     func isVisible(_ anime: Anime) -> Bool { includeAdult || anime.isAdult != true }
     var visibleEntries: [LibraryEntry] { entries.filter { $0.media.map(isVisible) ?? true } }
     var watching: [LibraryEntry] { visibleEntries.filter { $0.status == .watching || $0.status == .rewatching } }
-    func entry(for mediaId: Int) -> LibraryEntry? { entries.first { $0.mediaId == mediaId } }
+    func entry(for mediaId: Int) -> LibraryEntry? {
+        let places = entryPlaces ?? Dictionary(entries.enumerated().map { ($1.mediaId, $0) }, uniquingKeysWith: { first, _ in first })
+        entryPlaces = places
+        return places[mediaId].map { entries[$0] }
+    }
 
     func restore() async {
         guard !restored else { return }; restored = true

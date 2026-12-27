@@ -8,7 +8,7 @@ final class ScrollProfileUITests: XCTestCase {
         continueAfterFailure = true
         let app = XCUIApplication()
         app.launchArguments = ["--ui-reset-content-preferences", "--ui-phase2-preview", "--ui-customization-preview", "--ui-unified-preview", "--ui-classic-explore",
-                               "--ui-redesign-preview", "--ui-news-preview", "--ui-webtoon-preview", "--ui-tracking-preview", "--ui-tour-preview", "--ui-redesign-dark"] + extra
+                               "--ui-redesign-preview", "--ui-news-preview", "--ui-webtoon-preview", "--ui-tracking-preview", "--ui-tour-preview", "--ui-redesign-dark", "--ui-many-dubs"] + extra
         app.launch()
         XCTAssertTrue(app.buttons["home-customize"].waitForExistence(timeout: 60), app.debugDescription)
         return app

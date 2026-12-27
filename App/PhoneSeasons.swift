@@ -157,6 +157,7 @@ private struct CurrentSeasonTile: View {
             }
         }
         .background { LinearGradient(colors: [PhoneKind.ground, tile.kind.tint], startPoint: .topLeading, endPoint: .trailing) }
+        .drawingGroup()
         .clipShape(shape).contentShape(shape)
     }
 }

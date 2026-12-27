@@ -1,3 +1,27 @@
+## Smoother scrolling, and pictures that stay (0.62.111, build 266)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `DubLookup` (Core) keeps dub history and dates by AniList and MyAnimeList ID. `ExploreDubStore.progress(for:)` uses it;
+  don't call `LibraryDubProgress(anime:snapshot:index:)` with the whole snapshot from a view. `DubLookupTests` compares both.
+- `AppStore.entry(for:)`, `MangaReadingStore.record(_:)` and `group(containing:)` use an index that is made again after
+  the list changes. Views should call these, not `state.record` or `state.group`, which go through every title.
+- `ArtworkDataClient` has a second archive, `CoverArchive.browsing` (Caches, 250 MB), for every public picture that isn't
+  in the library. It ignores the server's cache time except `no-store`; a picture older than a week shows at once and is
+  asked about behind it. `CoverArchive.shared` is still only the library's. `keep` moves a picture from one to the other.
+  `SourceCoverStore.load(browsing:)` does the same for sources' covers.
+- `DecodedImageMemory` is built on `RecentCache` (Core) instead of `NSCache`, which iOS empties when the app goes to the
+  background. It is cut to 48 MB there, and a memory warning still empties it.
+- `ScreenBitmap.ready` redraws covers in sRGB or Display P3, BGRA, off the main thread. Reader pages skip it.
+- `ArtworkImage` has either the picture or the placeholder in the tree. A `content` that needs the placeholder's size
+  must set its own frame.
+- `PhoneKindCovers` saves each tile's picture address per page and content filter, and picks a new one after a day, for
+  the next launch. `HomeArtwork.picture` is such an address. Nothing that can hold a `MangaAnimatedImage` may go in
+  `drawingGroup()`: it can't draw UIKit views.
+- `ScrollProfileUITests` now runs with `--ui-many-dubs` (6,000 dub episodes); the demo's two hid the cost above.
+
+---
+
 ## Pick your app icon, and Explore on iPad (0.62.110, build 265)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

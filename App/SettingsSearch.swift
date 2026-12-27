@@ -236,7 +236,7 @@ struct StorageSettingsView: View {
         clearing = true
         Task {
             URLCache.shared.removeAllCachedResponses()
-            await ArtworkPipeline.shared.clearMemory()
+            await ArtworkPipeline.shared.clearBrowsing()
             await MangaImagePipeline.shared.clearMemory()
             await MangaImagePipeline.covers.clearMemory()
             clearing = false; cleared = true

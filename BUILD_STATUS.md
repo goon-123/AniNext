@@ -1,3 +1,33 @@
+## Smoother scrolling, and pictures that stay (0.62.111, build 266)
+
+Everything in build 265, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: not run yet.
+
+- **Covers find their English dub at once.** Every anime cover went through the whole list of dub releases each time it
+  was drawn. The list has thousands of episodes, so this cost the most on pages full of covers.
+- **Your own lists are looked up the same way:** whether a show is in your library, and what a saved series is linked to.
+- **Less to draw:** a cover no longer has its gray placeholder underneath, the tiles and Stacks in Explore are drawn as
+  one flat picture each, and covers are prepared for the screen before they scroll in.
+- **Pictures stay on the device.** Covers in Explore, search, stacks and sources are kept for a week or longer (up to
+  250 MB, the oldest go first) and show right away, also offline. Until now each website decided, often only minutes.
+- **Coming back to AniNext** keeps the latest pictures ready instead of loading them again.
+- **Explore's tiles open with the pictures they had last time.**
+- **Settings, Clear image cache** clears these pictures too. Covers of your library stay.
+
+### Checklist
+1. Scroll Home, Explore (Anime, and Manga & Novels), My Library and a source: smoother than before? Tell me which page
+   still stutters most, if any.
+2. Open Explore, Manga & Novels and scroll through it once. Close AniNext completely, open it and go back there: tiles,
+   Stacks and covers are there right away.
+3. Do the same in flight mode: the pictures you already saw still show.
+4. Switch to another app for a minute and come back: covers don't load again.
+5. DUB marks, ratings and "in your library" marks on covers are the same as before.
+6. The tiles in Explore look the same as before, sharp and with the turned cover.
+
+---
+
 ## Pick your app icon, and Explore on iPad (0.62.110, build 265)
 
 Everything in build 264, plus the changes below. Not on main until it's approved.

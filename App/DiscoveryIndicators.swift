@@ -12,6 +12,8 @@ final class ExploreDubStore: ObservableObject {
     @Published private(set) var notice: String?
     @Published private(set) var revision = 0
     private var nextReleases: [Int: ReleaseEvent] = [:]
+    /// Both lists by show. Covers ask for theirs every time they are drawn.
+    private var lookup = DubLookup(snapshot: nil, index: nil)
     private var fetchTask: Task<Void, Never>?
     private var refreshFailed = false
 
@@ -34,6 +36,7 @@ final class ExploreDubStore: ObservableObject {
         }
     }
     private func fetch(using client: DubClient, refresh: Bool) async {
+        defer { lookup = DubLookup(snapshot: snapshot, index: index) }
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--ui-phase2-preview") {
             snapshot = DubSnapshot(upcoming: [], history: [])
@@ -47,6 +50,13 @@ final class ExploreDubStore: ObservableObject {
                     snapshot = DubSnapshot(upcoming: [], history: history)
                 }
                 index = DubIndex(dubbed: [], partial: [1, 990101])
+            }
+            // As many episodes as the real feed has, to see what covers cost with them.
+            if ProcessInfo.processInfo.arguments.contains("--ui-many-dubs") {
+                let records: [[String: Any]] = (0..<6_000).map { ["id": 700_000 + $0 / 12, "idMal": 800_000 + $0 / 12, "episode": ["aired": $0 % 12 + 1, "airedAt": 1_700_000_000 + $0]] }
+                if let data = try? JSONSerialization.data(withJSONObject: records), let history = try? JSONDecoder().decode([RawDubFeedItem].self, from: data) {
+                    snapshot = DubSnapshot(upcoming: [], history: history)
+                }
             }
             loaded = true; unavailable = false; notice = nil; revision += 1
             return
@@ -91,7 +101,7 @@ final class ExploreDubStore: ObservableObject {
         revision += 1
     }
     func progress(for anime: Anime) -> LibraryDubProgress? {
-        loaded ? LibraryDubProgress(anime: anime, snapshot: snapshot, index: index) : nil
+        loaded ? lookup.progress(for: anime) : nil
     }
     func nextDub(for id: Int) -> ReleaseEvent? {
         guard let event = nextReleases[id],

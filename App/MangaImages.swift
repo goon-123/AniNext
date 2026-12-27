@@ -42,7 +42,7 @@ actor MangaImagePipeline {
         lifetime = coverArtwork ? 1800 : 300
         bytes = .init(maximumCount: coverArtwork ? 256 : 64, maximumCost: coverArtwork ? 24_000_000 : 32_000_000)
         images = .init(maximumCount: coverArtwork ? 160 : 32, maximumCost: coverArtwork ? 32_000_000 : 64_000_000)
-        memory = coverArtwork ? DecodedImageMemory(countLimit: 400, maximumCost: 160_000_000, share: 28) : nil
+        memory = coverArtwork ? DecodedImageMemory(countLimit: 500, maximumCost: 200_000_000, share: 24) : nil
     }
 
     private nonisolated func variant(for key: MangaImageKey, width: Int) -> Variant {
@@ -121,9 +121,9 @@ actor MangaImagePipeline {
         return try Self.decoded(data, width: variant.width)
     }
     private static func decodedCover(_ data: Data, width: Int) async throws -> MangaBitmap {
-        try decoded(data, width: width)
+        try decoded(data, width: width, cover: true)
     }
-    private static func decoded(_ data: Data, width variantWidth: Int) throws -> MangaBitmap {
+    private static func decoded(_ data: Data, width variantWidth: Int, cover: Bool = false) throws -> MangaBitmap {
         try Task.checkCancellation()
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithData(data as CFData, options),
@@ -140,7 +140,8 @@ actor MangaImagePipeline {
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
         ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnail as CFDictionary) else { throw ArtworkError.invalidData }
+        guard var image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnail as CFDictionary) else { throw ArtworkError.invalidData }
+        if cover { image = ScreenBitmap.ready(image) }
         try Task.checkCancellation()
         // Prepare long-strip slices while decoding. Scrolling should only
         // attach the already decoded tiles that are near the viewport.
@@ -226,7 +227,7 @@ struct MangaCover: View {
                 guard !request.imageURL.isEmpty else { return }
                 do {
                     let value = try await MangaImagePipeline.covers.image(key: requested, width: wanted) {
-                        try await cover.load(keep: keep) {
+                        try await cover.load(keep: keep, browsing: .browsing) {
                             try await MangaRuntime.$quietSourceLoad.withValue(true) { try await store.imageData(source, image: request) }
                         }
                     }
@@ -248,7 +249,7 @@ extension MangaCover {
         if let known = MangaImagePipeline.covers.rememberedAnySize(key, width: width) { return known }
         let cover = SourceCoverStore(source: source.id, title: title.manga.url, address: image.imageURL)
         return try? await MangaImagePipeline.covers.image(key: key, width: width) {
-            try await cover.load(keep: false) {
+            try await cover.load(keep: false, browsing: .browsing) {
                 try await MangaRuntime.$quietSourceLoad.withValue(true) { try await extensions.imageData(source, image: image) }
             }
         }
@@ -276,7 +277,12 @@ struct SourceCoverStore: Sendable {
     /// Covers kept before titles had their own key.
     private var addressKey: String { CoverArchive.key(source: source, imageURL: address) }
 
-    func load(keep: Bool, archive: CoverArchive = .shared, download: @Sendable () async throws -> Data) async throws -> Data {
+    /// Days a cover seen in a source's lists is shown before it is downloaded again.
+    private static let browsingAge: TimeInterval = 7 * 86_400
+
+    /// `browsing` keeps the covers of titles that aren't saved, so a source's
+    /// pages open with them the next time.
+    func load(keep: Bool, archive: CoverArchive = .shared, browsing: CoverArchive? = nil, download: @Sendable () async throws -> Data) async throws -> Data {
         if await archive.record(for: titleKey)?.origin == address, let saved = await archive.data(for: titleKey) { return saved }
         if let saved = await archive.data(for: addressKey) {
             if keep {
@@ -285,13 +291,23 @@ struct SourceCoverStore: Sendable {
             }
             return saved
         }
+        let seen = await browsing?.data(for: addressKey)
+        if let seen, let checked = await browsing?.record(for: addressKey)?.checkedAt, Date().timeIntervalSince(checked) < Self.browsingAge {
+            if keep {
+                await archive.store(seen, for: titleKey, record: CoverRecord(origin: address, checkedAt: checked))
+                await browsing?.remove(addressKey)
+            }
+            return seen
+        }
         do {
             let data = try await download()
+            if !keep, ArtworkPipeline.opens(data) { await browsing?.store(data, for: addressKey, record: CoverRecord(origin: address, checkedAt: Date())) }
             if keep { await archive.store(data, for: titleKey, record: CoverRecord(origin: address, checkedAt: Date())) }
             return data
         } catch {
             // Offline, or the source cannot be reached: the cover kept for this title still shows.
             if !(error is CancellationError), let saved = await archive.data(for: titleKey) { return saved }
+            if !(error is CancellationError), let seen { return seen }
             throw error
         }
     }

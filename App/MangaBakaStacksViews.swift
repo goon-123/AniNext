@@ -329,7 +329,7 @@ private struct StackTile: View {
                 if covers.count > 1 { StackFanCover(cover: covers[1], width: 86).rotationEffect(.degrees(-13)).offset(x: -41, y: 11) }
                 if covers.count > 2 { StackFanCover(cover: covers[2], width: 86).rotationEffect(.degrees(13)).offset(x: 41, y: 11) }
                 if let front = covers.first { StackFanCover(cover: front, width: 95).offset(y: 5) }
-            }.frame(width: Self.size.width, height: Self.size.height).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            }.frame(width: Self.size.width, height: Self.size.height).drawingGroup().clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 .overlay(alignment: .topTrailing) {
                     if saved {
                         Image(systemName: "bookmark.fill").font(.caption.weight(.bold)).foregroundStyle(Theme.onAccent).frame(width: 26, height: 26)

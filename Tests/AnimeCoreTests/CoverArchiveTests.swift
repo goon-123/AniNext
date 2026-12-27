@@ -177,6 +177,56 @@ final class CoverArchiveTests: XCTestCase {
         XCTAssertEqual(kept, Data("cover-1".utf8))
     }
 
+    func testPicturesSeenWhileBrowsingShowAgainWithoutTheNetwork() async throws {
+        let library = CoverArchive(directory: directory.appendingPathComponent("library")), browsing = CoverArchive(directory: directory.appendingPathComponent("browsing"))
+        let transport = ScriptedCoverTransport([.image("cover-1", etag: "\"v1\"")])
+        let client = ArtworkDataClient(transport: transport, archive: library, browsing: browsing)
+        _ = try await client.image(at: url)
+        let key = CoverArchive.key(for: url)
+        try await waitUntil { await browsing.contains(key) }
+        let inLibrary = await library.contains(key)
+        XCTAssertFalse(inLibrary)
+
+        // The next launch, offline.
+        let relaunched = ArtworkDataClient(transport: CoverTransport(failing: true), archive: library, browsing: browsing)
+        let shown = await relaunched.cachedImage(at: url)
+        XCTAssertEqual(shown?.data, Data("cover-1".utf8))
+
+        // Added to the library: kept there from what is already here.
+        await relaunched.keep(url)
+        let kept = await library.data(for: key), record = await library.record(for: key), left = await browsing.contains(key)
+        XCTAssertEqual(kept, Data("cover-1".utf8)); XCTAssertEqual(record?.etag, "\"v1\""); XCTAssertFalse(left)
+    }
+    func testAnOldPictureShowsAtOnceAndIsAskedAboutBehindIt() async throws {
+        let browsing = CoverArchive(directory: directory), key = CoverArchive.key(for: url)
+        await browsing.store(Data("cover-1".utf8), for: key, record: CoverRecord(etag: "\"v1\"", checkedAt: Date().addingTimeInterval(-8 * 86_400)))
+        let transport = ScriptedCoverTransport([.image("cover-2", etag: "\"v2\"")])
+        let client = ArtworkDataClient(transport: transport, browsing: browsing)
+        let shown = await client.cachedImage(at: url)
+        XCTAssertEqual(shown?.data, Data("cover-1".utf8))
+        try await waitUntil { await browsing.record(for: key)?.etag == "\"v2\"" }
+        let next = await client.cachedImage(at: url)
+        XCTAssertEqual(next?.data, Data("cover-2".utf8))
+        let count = await transport.requests.count
+        XCTAssertEqual(count, 1)
+        await client.clearBrowsing()
+        let cleared = await client.cachedImage(at: url)
+        XCTAssertNil(cleared)
+    }
+    func testAFullStoreMakesRoomForMoreThanOne() async throws {
+        let archive = CoverArchive(directory: directory, limit: 10, spare: 5)
+        for (index, name) in ["a", "b", "c"].enumerated() {
+            await archive.store(Data(repeating: UInt8(index), count: 4), for: name)
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
+        let left = await archive.byteCount, newest = await archive.contains("c")
+        XCTAssertEqual(left, 4); XCTAssertTrue(newest)
+    }
+    private func waitUntil(_ condition: () async -> Bool) async throws {
+        for _ in 0..<200 { if await condition() { return }; try await Task.sleep(nanoseconds: 10_000_000) }
+        XCTFail("It never happened")
+    }
+
     func testOnlyKeptCoversAreChecked() async throws {
         let archive = CoverArchive(directory: directory)
         let transport = ScriptedCoverTransport([])

@@ -193,6 +193,7 @@ struct SpotlightFigure: View {
         case .series(let series):
             guard let url = series.coverURL, let bitmap = try? await ArtworkPipeline.shared.image(at: url, pixels: 128) else { return nil }
             found = PosterColor.dominant(bitmap.image)
+        case .picture: return nil
         }
         if let found, found != .fallback { known[artwork.key] = found }
         return found
@@ -204,6 +205,7 @@ extension HomeArtwork {
         case .anime(let anime): return "anime-\(anime.id)"
         case .source(let title): return "source-" + title.id
         case .series(let series): return "series-\(series.id)"
+        case .picture(let url): return "picture-" + url.absoluteString
         }
     }
 }

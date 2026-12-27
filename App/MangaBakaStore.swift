@@ -431,7 +431,9 @@ final class MangaBakaStore: ObservableObject {
             } else {
                 library = next ? library + additions : additions
             }
-            for entry in response.items { entries[entry.id] = entry }
+            var tracked = entries
+            for entry in response.items { tracked[entry.id] = entry }
+            entries = tracked
             libraryPage = page; hasMoreLibrary = response.hasNext; libraryTotal = response.total
             if !response.hasNext { libraryCompletedAt = Date(); completedRevision = revision }
             // The whole list, every state, is the reading list as it is now.

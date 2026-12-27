@@ -323,6 +323,8 @@ struct CoverWallCover: View {
                 CoverWallBlank(color: nil, symbol: series.type == "novel" ? "text.book.closed" : "book.closed")
             }.accessibilityHidden(true)
         case .source(let title): MangaCover(title: title, width: max(place.width, place.height / CGFloat(CoverWallLayout.aspect)))
+        case .picture(let url):
+            ArtworkImage(url: url, pointSize: max(place.width, place.height)) { image in image.resizable().scaledToFill() } placeholder: { Theme.surface }
         }
     }
 }

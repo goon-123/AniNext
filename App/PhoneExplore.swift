@@ -179,25 +179,52 @@ struct PhoneKindTile: View {
             }
         }
         .background { LinearGradient(colors: [PhoneKind.ground, kind.tint], startPoint: .topLeading, endPoint: .trailing) }
+        // One flat picture: the turned cover, the shades and the soft shadow
+        // aren't put together again in every frame of a scroll.
+        .drawingGroup()
         .clipShape(shape).contentShape(shape)
     }
 }
 
 /// A picture for each tile: a title of that kind the page has already, or the
-/// most popular one there is.
+/// most popular one there is. The next launch opens with the same pictures.
 @MainActor final class PhoneKindCovers: ObservableObject {
     @Published private(set) var covers: [String: HomeArtwork] = [:]
+    private struct Saved: Codable { let url: URL; let date: Date }
+    private let page: String
     private var key = ""
-    /// `known` wins; `find` is only asked for a tile that would stay empty.
+    private var saved: [String: Saved] = [:]
+    /// A tile gets a new picture once a day at most, and never while it is on the screen.
+    private static let age: TimeInterval = 86_400
+    init(_ page: String) { self.page = page }
+    private var storageKey: String { "explore.tilePictures." + page + "." + key }
+
+    /// Shows what the last launch had, before anything is loaded.
+    func start(key: String) {
+        guard self.key != key else { return }
+        self.key = key
+        saved = UserDefaults.standard.data(forKey: storageKey).flatMap { try? JSONDecoder().decode([String: Saved].self, from: $0) } ?? [:]
+        covers = saved.mapValues { .picture($0.url) }
+    }
+    /// `known` wins; `find` is only asked for a tile that would stay empty, or
+    /// whose picture is old.
     func fill(_ ids: [String], key: String, known: [String: HomeArtwork], find: @escaping @MainActor (String) async -> HomeArtwork?) async {
-        if self.key != key { self.key = key; covers = [:] }
-        // A tile keeps its picture while the page is open.
-        for id in ids where covers[id] == nil { if let cover = known[id] { covers[id] = cover } }
-        for id in ids where covers[id] == nil {
+        start(key: key)
+        let old = ids.filter { id in saved[id].map { Date().timeIntervalSince($0.date) > Self.age } ?? true }
+        set(known.filter { old.contains($0.key) })
+        for id in old where known[id] == nil {
             let cover = await find(id)
             guard !Task.isCancelled, self.key == key else { return }
-            if let cover, covers[id] == nil { covers[id] = cover }
+            if let cover { set([id: cover]) }
         }
+    }
+    /// An empty tile shows its picture now, any other one from the next launch on.
+    private func set(_ found: [String: HomeArtwork]) {
+        guard !found.isEmpty else { return }
+        let empty = found.filter { covers[$0.key] == nil }
+        if !empty.isEmpty { covers.merge(empty) { shown, _ in shown } }
+        for (id, cover) in found { if let url = cover.coverURL { saved[id] = Saved(url: url, date: Date()) } }
+        if let data = try? JSONEncoder().encode(saved) { UserDefaults.standard.set(data, forKey: storageKey) }
     }
 }
 
