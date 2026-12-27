@@ -7,6 +7,7 @@ IPA link, CI and phone checks: see BUILD_STATUS.md.
   when the week's schedule was loaded, signed in, adult). Anything new these lists depend on must go into the key.
 - Both views observe `AppStore`, so they are redrawn by every one of its changes, also behind another tab.
 - `settingsAnchor(…, announces: false)` for a row whose own buttons say whether they are selected.
+- `OptionMenuRow` (`HomeCustomizationView.swift`) for a choice in Explore options and Edit Home, instead of a `Picker` row.
 - `App/StoreChangeLog.swift` (debug builds): which shared lists change while a page is measured, and from where.
 
 ---

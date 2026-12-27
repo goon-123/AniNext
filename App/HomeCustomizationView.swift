@@ -186,15 +186,15 @@ struct HomeCustomizationView: View {
         Toggle("Show a greeting", isOn: Binding(get: { !preferences.hidden.contains(.greeting) }, set: { value in update { $0.setVisible(.greeting, value) } }))
             .optionRow().accessibilityIdentifier("home-visible-greeting").editRow(top: 0, bottom: 0)
         if !isPad {
-            Picker("Manga on the picture", selection: Binding(get: { HomePictureLook(saved: pictureLook) }, set: { pictureLook = $0.rawValue })) {
-                ForEach(HomePictureLook.allCases, id: \.self) { Text($0.title).tag($0) }
-            }.optionRow().accessibilityIdentifier("home-picture-look").editRow(top: 0, bottom: 0)
+            OptionMenuRow(title: "Manga on the picture", choices: HomePictureLook.allCases, name: \.title,
+                          selection: Binding(get: { HomePictureLook(saved: pictureLook) }, set: { pictureLook = $0.rawValue }))
+                .accessibilityIdentifier("home-picture-look").editRow(top: 0, bottom: 0)
         }
         if isPad {
-            Picker("Widgets", selection: $columns) { ForEach(HomeColumns.allCases) { Text($0.title).tag($0.rawValue) } }
-                .optionRow().settingsAnchor(.homeColumns, ground: .clear).accessibilityIdentifier("home-columns").editRow(top: 0, bottom: 0)
-            Picker("Artwork size", selection: $artworkSize) { ForEach(HomeArtworkSize.allCases) { Text($0.title).tag($0.rawValue) } }
-                .optionRow().accessibilityIdentifier("home-ipad-artwork-size").editRow(top: 0, bottom: 0)
+            OptionMenuRow(title: "Widgets", choices: HomeColumns.allCases.map(\.rawValue), name: { HomeColumns(rawValue: $0)?.title ?? $0 }, selection: $columns)
+                .settingsAnchor(.homeColumns, ground: .clear).accessibilityIdentifier("home-columns").editRow(top: 0, bottom: 0)
+            OptionMenuRow(title: "Artwork size", choices: HomeArtworkSize.allCases.map(\.rawValue), name: { HomeArtworkSize(rawValue: $0)?.title ?? $0 }, selection: $artworkSize)
+                .accessibilityIdentifier("home-ipad-artwork-size").editRow(top: 0, bottom: 0)
         }
         action("Restore the default Home", "arrow.clockwise", "home-restore") { confirmReset = true }
         action("Show every widget", "eye", "home-show-all") { update { $0.setAllVisible(true) } }
@@ -244,6 +244,29 @@ extension View {
             .listRowSeparator(line ? .visible : .hidden).listRowSeparatorTint(Spotlight.line).alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
     }
     func optionRow() -> some View { font(.callout.weight(.semibold)).tint(Theme.accent).frame(minHeight: 54) }
+}
+
+/// A choice in Explore options and Edit Home. The whole row opens the menu: on
+/// iOS 26 the menu of a plain Picker didn't open in these sheets.
+struct OptionMenuRow<Value: Hashable>: View {
+    let title: String
+    let choices: [Value]
+    let name: (Value) -> String
+    @Binding var selection: Value
+    var body: some View {
+        Menu {
+            Picker(title, selection: $selection) { ForEach(choices, id: \.self) { Text(name($0)).tag($0) } }.pickerStyle(.inline).labelsHidden()
+        } label: {
+            HStack(spacing: 10) {
+                Text(title).foregroundStyle(Color.primary).multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                HStack(spacing: 5) {
+                    Text(name(selection)).fontWeight(.regular).lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.medium)).accessibilityHidden(true)
+                }.foregroundStyle(Theme.accent)
+            }.optionRow().contentShape(Rectangle())
+        }.buttonStyle(.borderless).accessibilityLabel(title).accessibilityValue(name(selection))
+    }
 }
 
 private extension HomeSection {

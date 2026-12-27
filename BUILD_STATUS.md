@@ -10,10 +10,15 @@ UI tests: not run yet.
   about two thirds of AniNext's work in the measured scroll.
 - **The five app icons** are no longer all read out as selected for a moment after opening Settings, App icon.
 
+- **Season tiles and Page style in Explore options, and the choices in Edit Home,** open from anywhere on their row. In
+  the iOS 26 test the old rows didn't open their menu.
+
 ### Checklist
 1. iPad: pull down in My Library, All, and scroll the covers right away. Smooth?
 2. Home, This week and Airing today show the same shows and times as before. Tap a few days.
 3. Mark an episode watched or add a show, then go to Home: This week follows.
+4. Explore, options at the top right: tap the middle of Season tiles (Anime) and Page style (Manga & Novels). A menu opens
+   and the page changes. Edit Home, Manga on the picture: the same.
 
 ---
 

@@ -448,11 +448,13 @@ extension XCUIApplication {
         XCTAssertTrue(picker.waitForExistence(timeout: 10), debugDescription)
         let row = picker.buttons.firstMatch.exists ? picker.buttons.firstMatch : picker
         row.tap()
+        let opened = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         let item = buttons.matching(NSPredicate(format: "label == %@", choice)).firstMatch
         if !item.waitForExistence(timeout: 8) {
             let page = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             page.name = "menu-closed-" + id; page.lifetime = .keepAlways
-            XCTContext.runActivity(named: "The middle of the row didn't open the menu") { $0.add(page) }
+            opened.name = "menu-after-tap-" + id; opened.lifetime = .keepAlways
+            XCTContext.runActivity(named: "The middle of the row didn't open the menu") { $0.add(opened); $0.add(page) }
             row.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
             print("Menu \(id): opened from its value: \(item.waitForExistence(timeout: 8))")
         }

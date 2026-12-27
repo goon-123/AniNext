@@ -76,14 +76,14 @@ struct ExploreCustomizationView: View {
         if surface.shared == .anime {
             option("Dub filters", value: dubFilters.selection.isActive ? dubFilters.selection.summary : "Off", "explore-dub-filter-toolbar") { done(.dubFilters) }
             option("Display options", "explore-display-options") { done(.display) }
-            Picker("Season tiles", selection: Binding(get: { SeasonTilesLook(saved: seasonLook) }, set: { seasonLook = $0.rawValue })) {
-                ForEach(SeasonTilesLook.allCases, id: \.self) { Text($0.title).tag($0) }
-            }.optionRow().accessibilityIdentifier("explore-season-tiles").editRow(top: 0, bottom: 0)
+            OptionMenuRow(title: "Season tiles", choices: SeasonTilesLook.allCases, name: \.title,
+                          selection: Binding(get: { SeasonTilesLook(saved: seasonLook) }, set: { seasonLook = $0.rawValue }))
+                .accessibilityIdentifier("explore-season-tiles").editRow(top: 0, bottom: 0)
         } else {
             option("Content ratings", "explore-content-ratings") { done(.ratings) }
-            Picker("Page style", selection: Binding(get: { ReadingPageLook(saved: readingLook) }, set: { readingLook = $0.rawValue })) {
-                ForEach(ReadingPageLook.allCases, id: \.self) { Text($0.title).tag($0) }
-            }.optionRow().accessibilityIdentifier("explore-page-style").editRow(top: 0, bottom: 0)
+            OptionMenuRow(title: "Page style", choices: ReadingPageLook.allCases, name: \.title,
+                          selection: Binding(get: { ReadingPageLook(saved: readingLook) }, set: { readingLook = $0.rawValue }))
+                .accessibilityIdentifier("explore-page-style").editRow(top: 0, bottom: 0)
         }
     }
     private func option(_ title: String, value: String? = nil, _ identifier: String, _ run: @escaping () -> Void) -> some View {
