@@ -56,12 +56,18 @@ enum ShowcasePreview {
     /// Each source has got to a different chapter; the smallest one misses a few.
     static func copyChapters(_ manga: SourceManga) -> [SourceMangaChapter] {
         let place = manga.url.split(separator: "/").first.map(String.init) ?? ""
-        let (last, days) = place == "harbor" ? (121, 1) : place == "lane" ? (96, 34) : (118, 9)
-        let now = Date()
-        return (1...last).reversed().filter { place != "lane" || !(41...45).contains($0) }.map { number in
-            SourceMangaChapter(url: manga.url + "/chapter/\(number)", name: "Chapter \(number)",
-                               uploadedAt: Int64(now.addingTimeInterval(-Double(days + (last - number) * 7) * 86_400).timeIntervalSince1970 * 1000), scanlator: "", chapterNumber: Double(number))
+        var last = 118, days = 9
+        if place == "harbor" { last = 121; days = 1 }
+        if place == "lane" { last = 96; days = 34 }
+        let now = Date().timeIntervalSince1970
+        var result: [SourceMangaChapter] = []
+        for number in stride(from: last, through: 1, by: -1) {
+            if place == "lane", number > 40, number < 46 { continue }
+            let age: Int = days + (last - number) * 7
+            let at: Double = (now - Double(age) * 86_400) * 1000
+            result.append(SourceMangaChapter(url: manga.url + "/chapter/\(number)", name: "Chapter \(number)", uploadedAt: Int64(at), scanlator: "", chapterNumber: Double(number)))
         }
+        return result
     }
     @MainActor static func seedCopies(_ store: MangaReadingStore) async {
         guard copies else { return }
@@ -77,10 +83,12 @@ enum ShowcasePreview {
         for title in joined { await save(title) }
         _ = await store.link([main.id] + joined.map(\.id), preferred: main.id)
         let read = copyChapters(main.manga).sorted { ($0.chapterNumber ?? 0) < ($1.chapterNumber ?? 0) }.prefix(112)
-        _ = await store.progress(main, positions: read.enumerated().map { offset, chapter in
-            MangaReadingPosition(chapterURL: chapter.url, chapterName: chapter.name, pageIndex: 29, pageCount: 30, fraction: 0.3, completed: true,
-                                 updatedAt: Date().addingTimeInterval(Double(offset - 112) * 60))
-        })
+        var positions: [MangaReadingPosition] = []
+        for (offset, chapter) in read.enumerated() {
+            let at = Date().addingTimeInterval(Double(offset - 112) * 60)
+            positions.append(MangaReadingPosition(chapterURL: chapter.url, chapterName: chapter.name, pageIndex: 29, pageCount: 30, fraction: 0.3, completed: true, updatedAt: at))
+        }
+        _ = await store.progress(main, positions: positions)
         // Three that were saved twice.
         for title in [reference(4, "harbor"), reference(5, "lane"), reference(9, "harbor")] { await save(title) }
     }
