@@ -5,5 +5,5 @@ import AnimeCore
 /// this release updates existing installations without losing their saved data.
 enum AniNextBrand {
     /// Behind the launch artwork. The same as in CinematicLaunchScreen and scripts/build-launch-artwork.py.
-    static let background = Color(uiColor: Theme.uiColor(ThemeRGB(hex: "121215")!))
+    static let background = Color(uiColor: Theme.uiColor(ThemeRGB(hex: "0B0A18")!))
 }

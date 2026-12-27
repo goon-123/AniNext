@@ -82,7 +82,7 @@ final class AppearanceNavigationUITests: XCTestCase {
             let row = app.buttons["settings-app-icon"]
             app.revealInContent(row); row.tap()
         } else { openAppearance(app) }
-        for icon in ["IconTwoPages", "IconBooks", "IconVolumes", "IconBookcase", "AppIcon"] {
+        for icon in ["IconTurningPage", "IconTwoPages", "IconBooks", "IconVolumes", "AppIcon"] {
             let button = app.buttons["app-icon-" + icon]
             app.revealInContent(button)
             XCTAssertFalse(button.isSelected, icon)
@@ -94,11 +94,11 @@ final class AppearanceNavigationUITests: XCTestCase {
             (app.alerts.firstMatch.exists ? app : springboard).alerts.firstMatch.buttons.firstMatch.tap()
             let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: button)
             XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 8), .completed, icon)
-            if icon == "IconBookcase" {
-                capture("app-icon-picker")
+            if icon == "IconVolumes" || icon == "AppIcon" {
+                capture("app-icon-picker-" + icon)
                 XCUIDevice.shared.press(.home)
                 _ = springboard.icons.firstMatch.waitForExistence(timeout: 5)
-                capture("app-icon-home-screen")
+                capture("app-icon-home-screen-" + icon)
                 app.activate()
             }
         }

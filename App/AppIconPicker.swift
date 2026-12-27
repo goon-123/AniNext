@@ -6,25 +6,25 @@ import AnimeCore
 /// and a small copy named "…Preview": an app icon can't be drawn inside the app.
 /// A new one needs both sets in Assets.xcassets and its name in project.yml.
 enum AppIconChoice: String, CaseIterable, Identifiable {
-    case turningPage = "AppIcon"
+    case bookshelf = "AppIcon"
+    case turningPage = "IconTurningPage"
     case twoPages = "IconTwoPages"
     case books = "IconBooks"
     case volumes = "IconVolumes"
-    case bookcase = "IconBookcase"
     var id: String { rawValue }
     var label: String {
         switch self {
+        case .bookshelf: return "Bookshelf"
         case .turningPage: return "Turning page"
         case .twoPages: return "Two pages"
         case .books: return "Books"
         case .volumes: return "Volumes"
-        case .bookcase: return "Bookcase"
         }
     }
     /// Written after each change, so views that show the current icon redraw.
     static let changedKey = "app.icon.shown"
     @MainActor static var current: AppIconChoice {
-        UIApplication.shared.alternateIconName.flatMap(AppIconChoice.init(rawValue:)) ?? .turningPage
+        UIApplication.shared.alternateIconName.flatMap(AppIconChoice.init(rawValue:)) ?? .bookshelf
     }
 }
 
@@ -75,7 +75,7 @@ struct AppIconSection: View {
     private func choose(_ icon: AppIconChoice) {
         guard icon != .current else { return }
         problem = nil
-        UIApplication.shared.setAlternateIconName(icon == .turningPage ? nil : icon.rawValue) { error in
+        UIApplication.shared.setAlternateIconName(icon == .bookshelf ? nil : icon.rawValue) { error in
             Task { @MainActor in
                 current = .current
                 UserDefaults.standard.set(current.rawValue, forKey: AppIconChoice.changedKey)

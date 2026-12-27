@@ -7,8 +7,8 @@ IPA link, CI and phone checks: see BUILD_STATUS.md.
   `…Preview.imageset` and its name in `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` in project.yml. The IPA job
   checks that the app's Info.plist lists every one.
 - iOS keeps the choice itself. `app.icon.shown` only makes the row on Settings' first page redraw.
-- `AniNextLogo` is the book mark without a background, used by `scripts/build-launch-artwork.py`. The launch
-  background is #121215 in the PDF, the storyboard and `AniNextBrand`; `check-launch-artwork.py` compares them.
+- `AniNextLogo` is the bookshelf mark without a background, used by `scripts/build-launch-artwork.py`. The launch
+  background is #0B0A18 in the PDF, the storyboard and `AniNextBrand`; `check-launch-artwork.py` compares them.
 - `publish-release.yml` now checks the artifact's sha256 (`artifact_sha256` in release.json, printed by the build log's
   upload step), as the IPA's own sum can't be read from the log.
 

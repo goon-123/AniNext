@@ -2,7 +2,7 @@
 """Build the fixed AniNext launch lockup used by UIKit and SwiftUI.
 
 Requires reportlab and fonttools. Letter outlines prevent runtime font changes.
-The transparent book mark (the Turning page icon) is embedded unchanged; no font ships in app.
+The transparent bookshelf mark (the standard icon) is embedded unchanged; no font ships in app.
 """
 from pathlib import Path
 from fontTools.ttLib import TTFont
@@ -33,15 +33,15 @@ width = sum(glyphs[cmap[ord(c)]].width * scale for c in word) + tracking * (len(
 output = root / 'App/Assets.xcassets/CinematicLaunch.imageset/AniNextLaunch.pdf'
 pdf = canvas.Canvas(str(output), pagesize=(232, 280), invariant=1, pageCompression=1)
 pdf.setTitle('AniNext launch artwork')
-pdf.setFillColorRGB(18 / 255, 18 / 255, 21 / 255)
+pdf.setFillColorRGB(11 / 255, 10 / 255, 24 / 255)
 pdf.rect(0, 0, 232, 280, fill=1, stroke=0)
-pdf.drawImage(str(root / 'App/Assets.xcassets/AniNextLogo.imageset/AniNextLogo.png'), 21, 74, width=190, height=190, mask='auto')
+pdf.drawImage(str(root / 'App/Assets.xcassets/AniNextLogo.imageset/AniNextLogo.png'), 16, 70, width=200, height=200, mask='auto')
 x = (232 - width) / 2
 for index, char in enumerate(word):
     pdf.saveState()
     pdf.translate(x, 8)
     pdf.scale(scale, scale)
-    pdf.setFillColorRGB(*(tuple(v / 255 for v in ((243, 238, 230) if index < 3 else (255, 99, 80)))))
+    pdf.setFillColorRGB(*(tuple(v / 255 for v in ((241, 234, 223) if index < 3 else (255, 90, 73)))))
     pen = OutlinePen(glyphs, pdf.beginPath())
     glyphs[cmap[ord(char)]].draw(pen)
     pdf.drawPath(pen.path, fill=1, stroke=0)

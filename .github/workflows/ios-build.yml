@@ -477,7 +477,7 @@ jobs:
           python3 scripts/check-safari-bundle.py build/Build/Products/Release-iphoneos/AnimeCompanion.app
           python3 scripts/check-release-privacy.py build/Build/Products/Release-iphoneos/AnimeCompanion.app
           # Settings offers these; one that's missing here can't be picked.
-          for icon in IconTwoPages IconBooks IconVolumes IconBookcase; do
+          for icon in IconTurningPage IconTwoPages IconBooks IconVolumes; do
             /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:$icon:CFBundleIconName" build/Build/Products/Release-iphoneos/AnimeCompanion.app/Info.plist
           done
           mkdir -p Payload

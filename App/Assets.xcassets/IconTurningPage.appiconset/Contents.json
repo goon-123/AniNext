@@ -1,7 +1,7 @@
 {
   "images": [
     {
-      "filename": "IconBookcase.png",
+      "filename": "IconTurningPage.png",
       "idiom": "universal",
       "platform": "ios",
       "size": "1024x1024"
@@ -13,7 +13,7 @@
           "value": "dark"
         }
       ],
-      "filename": "IconBookcase-dark.png",
+      "filename": "IconTurningPage-dark.png",
       "idiom": "universal",
       "platform": "ios",
       "size": "1024x1024"
@@ -25,7 +25,7 @@
           "value": "tinted"
         }
       ],
-      "filename": "IconBookcase-tinted.png",
+      "filename": "IconTurningPage-tinted.png",
       "idiom": "universal",
       "platform": "ios",
       "size": "1024x1024"
