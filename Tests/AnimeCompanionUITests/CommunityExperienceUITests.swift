@@ -28,9 +28,13 @@ final class CommunityExperienceUITests: XCTestCase {
         let field = app.descendants(matching: .any).matching(identifier: "community-reply-field").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap(); field.typeText("I agree")
+        // A slow simulator is still filling the field when typing returns.
+        expect(field, "value == %@", "I agree")
         capture("Reply", app)
         app.buttons["community-reply-send"].tap()
-        XCTAssertTrue(app.staticTexts["I agree"].waitForExistence(timeout: 10))
+        XCTAssertTrue(field.waitForExistence(timeout: 5)); expect(field, "value != %@", "I agree")
+        // The reply stands under the comment it answers, which can be below the screen.
+        app.revealInContent(app.staticTexts["I agree"])
         let save = app.buttons["community-save"]
         save.tap(); expect(save, "label == %@", "Remove from Saved")
         capture("Conversation", app)
