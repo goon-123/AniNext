@@ -15,6 +15,14 @@ enum ShowcasePreview {
         guard active, let data = try? Data(contentsOf: folder.appendingPathComponent("showcase.json")) else { return [:] }
         return (try? JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
     }()
+    /// `--ui-showcase-theme=ocean,midnight`: an accent and a background, or the usual ones.
+    static var theme: AppThemePreferences? {
+        guard active else { return nil }
+        var value = AppThemePreferences()
+        let names = ProcessInfo.processInfo.arguments.first { $0.hasPrefix("--ui-showcase-theme=") }?.split(separator: "=").last?.split(separator: ",").map(String.init) ?? []
+        if names.count == 2, let accent = AppAccent(rawValue: names[0]), let canvas = AppCanvas(rawValue: names[1]) { value.accent = accent; value.canvas = canvas }
+        return value
+    }
     static var library: [[String: Any]] { values["library"] as? [[String: Any]] ?? [] }
     static var reading: [[String: Any]] { values["reading"] as? [[String: Any]] ?? [] }
     static var recommendations: [Int] { values["recommendations"] as? [Int] ?? [] }

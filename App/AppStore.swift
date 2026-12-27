@@ -95,6 +95,7 @@ final class AppStore: ObservableObject {
             UserDefaults.standard.set(TabletLayout.sidebar.rawValue, forKey: TabletLayout.preferenceKey)
             UserDefaults.standard.set(ProcessInfo.processInfo.arguments.contains("--ui-redesign-dark") ? AppAppearance.dark.rawValue : AppAppearance.light.rawValue, forKey: AppAppearance.storageKey)
         }
+        if let theme = ShowcasePreview.theme { UserDefaults.standard.set(theme.saved, forKey: AppThemePreferences.storageKey) }
         if ShowcasePreview.active { aniList = AniListClient(transport: ShowcaseAnimeTransport(), minimumRequestInterval: 0) }
         else if DesignTourPreview.active { aniList = AniListClient(transport: DesignTourAnimeTransport(), minimumRequestInterval: 0) }
         else if UnifiedExplorePreview.active { aniList = AniListClient(transport: UnifiedAnimePreviewTransport(), minimumRequestInterval: 0) }

@@ -142,9 +142,12 @@ final class ShowcaseUITests: XCTestCase {
         app.appTab("Downloads").tap(); scroll(app, "Downloads", steps: 1)
     }
     @MainActor func testThemes() throws {
-        for color in ["ocean", "rose"] {
-            let app = try launch(["-appearance.theme.v1", #"{"accent":"\#(color)","canvas":"classic","paletteRevision":2}"#])
-            wait(8); capture("Theme-" + color)
+        for (accent, background) in [("ocean", "midnight"), ("rose", "plum"), ("emerald", "forest"), ("amber", "warm")] {
+            let app = try launch(["--ui-showcase-theme=\(accent),\(background)"])
+            wait(8); capture("Theme-" + accent)
+            app.appTab("My Library").tap()
+            XCTAssertTrue(app.librarySection.waitForExistence(timeout: 30), app.debugDescription)
+            wait(6); capture("Theme-Library-" + accent)
         }
     }
 }
