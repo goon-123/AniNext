@@ -26,13 +26,13 @@ final class SettingsAndLinkingUITests: XCTestCase {
         app.buttons["settings-result-cardTitles"].tap()
         let below = app.buttons["card-title-classic"], on = app.buttons["card-title-overlay"]
         XCTAssertTrue(below.waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertTrue(app.navigationBars["Appearance & layout"].exists)
+        XCTAssertTrue(app.navigationBars["Look"].exists)
         XCTAssertEqual(below.label, "Below Cover"); XCTAssertEqual(on.label, "On Cover")
         capture("Title-Placement", app)
         on.tap(); selected(on)
         capture("Title-Placement-On", app)
         XCTAssertFalse(below.isSelected)
-        app.navigationBars["Appearance & layout"].buttons.firstMatch.tap()
+        app.leaveSettingsPage()
         // Search is still open on its results, as it was left.
         app.closeSettings()
 
@@ -41,8 +41,32 @@ final class SettingsAndLinkingUITests: XCTestCase {
         openSettings(app)
         let appearance = app.buttons["settings-personalization"]
         XCTAssertTrue(appearance.waitForExistence(timeout: 10)); appearance.tap()
-        XCTAssertTrue(on.waitForExistence(timeout: 10)); selected(on)
+        XCTAssertTrue(app.navigationBars["Look"].waitForExistence(timeout: 10))
+        app.revealInContent(on); selected(on)
         below.tap(); selected(below)
+    }
+
+    @MainActor
+    func testTheFirstPageChangesTheLookAndOpensTheSetupGuide() {
+        let app = launch()
+        openSettings(app)
+        XCTAssertTrue(app.buttons["settings-accounts"].waitForExistence(timeout: 10), app.debugDescription)
+        // iPad has the whole Look page beside the list.
+        let accent = app.buttons[(XCUIApplication.isPhone ? "look-accent-" : "theme-accent-") + "ocean"]
+        XCTAssertTrue(accent.waitForExistence(timeout: 10), app.debugDescription); accent.tap(); selected(accent)
+        capture("Settings-First-Page", app)
+        XCTAssertTrue(app.buttons["settings-accounts"].isHittable, "A choice on the first page must not open another one")
+        let hide = app.buttons["settings-setup-left-hide"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 10), app.debugDescription)
+        for _ in 0..<4 where hide.exists { hide.tap() }
+        XCTAssertFalse(hide.exists, "What someone put away must not come back")
+        let guide = app.buttons["settings-setup-guide"]
+        app.revealInContent(guide); guide.tap()
+        XCTAssertTrue(app.buttons["setup-start"].waitForExistence(timeout: 10), app.debugDescription)
+        capture("Guide-From-Settings", app)
+        app.buttons["setup-close"].tap()
+        XCTAssertTrue(guide.waitForExistence(timeout: 10))
+        app.closeSettings()
     }
 
     @MainActor
@@ -59,7 +83,7 @@ final class SettingsAndLinkingUITests: XCTestCase {
         capture("Reader-Settings", app)
         flip(hold)
         value(hold, "0")
-        app.navigationBars["Reader"].buttons.firstMatch.tap()
+        app.leaveSettingsPage()
         XCTAssertTrue(result.waitForExistence(timeout: 10), "Back returns to the results"); result.tap()
         XCTAssertTrue(hold.waitForExistence(timeout: 10)); value(hold, "0")
         flip(hold); value(hold, "1")

@@ -104,10 +104,11 @@ final class LibraryCustomizationUITests: XCTestCase {
         app.chooseLibraryLayout("List"); capture("Reading-Library-List", app)
         app.openLibrarySettings()
         tapWhenVisible(app.buttons["settings-personalization"], in: app)
-        XCTAssertTrue(app.buttons["card-title-classic"].waitForExistence(timeout: 5), "Title placement must be in Appearance & layout")
+        XCTAssertTrue(app.navigationBars["Look"].waitForExistence(timeout: 10))
+        app.revealInContent(app.buttons["card-title-classic"])
         capture("Appearance-Card-Titles", app)
-        // A full swipe can pass these rows by on iPad, where the form drops them again.
-        app.revealInContent(app.buttons["settings-bottom-tabs"]); app.buttons["settings-bottom-tabs"].tap()
+        app.leaveSettingsPage()
+        app.revealSettingsDestination("settings-bottom-tabs"); app.buttons["settings-bottom-tabs"].tap()
         let explore = app.switches["tab-visible-explore"], library = app.switches["tab-visible-library"]
         XCTAssertTrue(explore.waitForExistence(timeout: 10))
         XCTAssertFalse(app.switches["tab-visible-manga"].exists)
@@ -116,9 +117,7 @@ final class LibraryCustomizationUITests: XCTestCase {
         tapWhenVisible(library, in: app); XCTAssertEqual(library.value as? String, "0")
         XCTAssertTrue(app.navigationBars["Navigation"].exists, "Editing visibility must not tear down the Settings sheet")
         capture("Customize-Bottom-Tabs", app)
-        app.navigationBars["Navigation"].buttons["Appearance & layout"].tap()
-        app.navigationBars["Appearance & layout"].buttons["Settings"].tap()
-        app.navigationBars["Settings"].buttons["Done"].tap()
+        app.closeSettings()
         XCTAssertTrue(app.appTab("Explore").waitForExistence(timeout: 15)); XCTAssertFalse(app.appTab("My Library").exists)
         app.terminate()
         app.launchArguments.removeAll { $0 == "--ui-reset-content-preferences" }

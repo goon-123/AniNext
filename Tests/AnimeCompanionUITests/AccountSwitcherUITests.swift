@@ -74,11 +74,19 @@ final class AccountSwitcherUITests: XCTestCase {
         XCTAssertTrue(app.scrollViews["library-scroll"].waitForExistence(timeout: 10))
     }
     @MainActor func testAniListSignInDoesNotReplaceMangaBakaAndHiddenLibraryOpens() {
-        let app = launch(extra: ["--ui-account-anilist-disconnected", "--ui-account-hidden-library"])
+        let app = launch(extra: ["--ui-account-anilist-disconnected", "--ui-account-hidden-library", "--ui-anilist-app"])
         XCTAssertFalse(app.appTab("My Library").exists)
         openAccounts(app)
         app.buttons["account-signin-anilist"].tap()
-        XCTAssertTrue(app.textFields["AniList app ID"].waitForExistence(timeout: 10))
+        // One button is enough: the app ID comes with AniNext, and an own one is out of the way.
+        XCTAssertTrue(app.buttons["anilist-connect"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["anilist-connect"].isEnabled)
+        let field = app.textFields["AniList app ID"]
+        XCTAssertFalse(field.exists)
+        capture("AniList-Connect")
+        app.descendants(matching: .any)["anilist-own-app"].firstMatch.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)
+        capture("AniList-Own-App")
         app.navigationBars["AniList account"].buttons["Accounts"].tap()
         XCTAssertTrue(app.buttons["account-switch-mangabaka"].exists)
         app.buttons["account-switch-mangabaka"].tap()

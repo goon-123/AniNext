@@ -128,7 +128,7 @@ struct MangaBakaDetailView: View {
         detailScroll.seriesPosterSizing().ignoresSafeArea(.container, edges: .top)
             .stickyListSpace()
             .background(Theme.background).navigationTitle(series.displayTitle).navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar).companionDockHidden()
+            .toolbarBackground(.hidden, for: .navigationBar).companionDockHidden(hasBottomBar: true)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Text(series.displayTitle).font(.headline).lineLimit(1)

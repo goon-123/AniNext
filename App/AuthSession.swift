@@ -5,10 +5,24 @@ import AnimeCore
 
 enum AppConfiguration {
     static let callback = URL(string: "animecompanion://oauth/anilist")!
-    static var clientID: String? {
-        let stored = UserDefaults.standard.string(forKey: "anilist.clientID")?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let bundled = (Bundle.main.object(forInfoDictionaryKey: "AniListClientID") as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return [stored, bundled].compactMap { $0 }.first { !$0.isEmpty && Int($0) != nil }
+    /// The app ID the person typed, or the one that comes with AniNext.
+    static var clientID: String? { ownClientID ?? bundledClientID }
+    /// Only for people who registered an app of their own on AniList.
+    static var ownClientID: String? {
+        get { number(UserDefaults.standard.string(forKey: "anilist.clientID")) }
+        set { UserDefaults.standard.set(number(newValue), forKey: "anilist.clientID") }
+    }
+    /// The public number of AniNext's registration on AniList (project.yml). It isn't a secret:
+    /// AniList shows it in the address of its sign-in page.
+    static var bundledClientID: String? {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--ui-anilist-app") { return "1" }
+        #endif
+        return number(Bundle.main.object(forInfoDictionaryKey: "AniListClientID").map { "\($0)" })
+    }
+    private static func number(_ text: String?) -> String? {
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty, Int(text) != nil else { return nil }
+        return text
     }
 }
 

@@ -69,7 +69,7 @@ struct SettingsSearchResults: View {
         let found = SettingsIndex.search(query, tablet: PhoneDesign.wide)
         List {
             ForEach(found) { item in
-                NavigationLink(value: SettingsRoute(page: item.page, anchor: item.anchor)) {
+                SettingsLink(route: SettingsRoute(page: item.page, anchor: item.anchor)) {
                     HStack(spacing: 12) {
                         SettingsPageIcon(page: item.page.category ?? item.page)
                         VStack(alignment: .leading, spacing: 2) {
@@ -89,8 +89,8 @@ struct SettingsSearchResults: View {
 struct SettingsPageIcon: View {
     let page: SettingsPage
     var body: some View {
-        Image(systemName: page.symbol).font(.body.weight(.semibold)).foregroundStyle(page.tint)
-            .frame(width: 34, height: 34).background(page.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
+        Image(systemName: page.symbol).font(.body.weight(.semibold)).foregroundStyle(Theme.accent)
+            .frame(width: 34, height: 34).background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 10))
             .accessibilityHidden(true)
     }
 }
@@ -98,42 +98,25 @@ struct SettingsPageIcon: View {
 extension SettingsPage {
     var symbol: String {
         switch self {
-        case .appearance: return "paintpalette"
-        case .reader: return "book"
-        case .library: return "books.vertical"
-        case .discovery: return "sparkles.rectangle.stack"
-        case .sources: return "puzzlepiece.extension"
-        case .storage: return "internaldrive"
         case .accounts: return "person.crop.circle"
+        case .appearance: return "paintpalette"
+        case .videoSources: return "tv"
+        case .player: return "play.rectangle"
+        case .readingExtensions: return "puzzlepiece.extension"
+        case .reader: return "book"
+        case .homeExplore: return "house"
+        case .library: return "books.vertical"
+        case .content: return "bubble.left.and.bubble.right"
+        case .sync: return "arrow.triangle.2.circlepath"
+        case .storage: return "internaldrive"
+        case .setupGuide: return "sparkles"
+        case .about: return "info.circle"
         case .gridDensity: return "square.grid.3x3"
         case .seriesAppearance: return "rectangle.on.rectangle"
         case .navigation: return "rectangle.bottomthird.inset.filled"
         case .tabletLayout: return "ipad.and.iphone"
         case .pageDesigns: return "rectangle.3.group"
-        case .libraryDefaults: return "list.bullet.rectangle"
-        case .watchTracking: return "checkmark.circle"
-        case .homeSections: return "house"
-        case .explore: return "safari"
-        case .content: return "line.3.horizontal.decrease.circle"
-        case .community: return "bubble.left.and.bubble.right"
-        case .downloads: return "arrow.down.circle"
-        case .sync: return "icloud"
-        case .importLibrary: return "tray.and.arrow.down"
-        case .switchAccount: return "person.2.crop.square.stack"
-        case .aniList: return "play.rectangle"
-        case .mangaBaka: return "checklist"
-        case .about: return "info.circle"
         default: return "gearshape"
-        }
-    }
-    var tint: Color {
-        switch self {
-        case .reader, .library, .mangaBaka, .libraryDefaults: return .teal
-        case .discovery, .content: return .orange
-        case .storage, .sync, .aniList: return .blue
-        case .watchTracking: return .green
-        case .about: return .secondary
-        default: return Theme.accent
         }
     }
 }
@@ -211,25 +194,26 @@ struct ReaderSettingsView: View {
     }
 }
 
-/// Downloads, backups, importing and what's cached on this device.
+/// Downloaded videos, and what's cached on this device.
 struct StorageSettingsView: View {
+    @ObservedObject private var downloads = OfflineDownloadStore.shared
+    @AppStorage(AppTabPreferences.storageKey) private var tabsSaved = AppTabPreferences().saved
     @State private var clearing = false
     @State private var cleared = false
     var body: some View {
         Form {
             Section {
-                PageLink { DownloadsSettingsView() } label: {
-                    SettingsCategoryLabel(title: "Downloads", detail: "Offline videos and the dock shortcut", symbol: "arrow.down.circle", tint: Theme.accent)
-                }.accessibilityIdentifier("settings-downloads")
-            }
-            Section {
-                NavigationLink(value: SettingsRoute(page: .sync)) {
-                    SettingsCategoryLabel(title: "Sync & backup", detail: "Daily backups, restore and other devices", symbol: "icloud", tint: .blue)
-                }.accessibilityIdentifier("settings-device-sync")
-                NavigationLink(value: SettingsRoute(page: .importLibrary)) {
-                    SettingsCategoryLabel(title: "Import from Tachimanga", detail: "Library, progress and categories", symbol: "tray.and.arrow.down", tint: Theme.accent)
-                }.accessibilityIdentifier("settings-library-import")
-            }
+                PageLink { DownloadsView() } label: {
+                    LabeledContent { Text(size) } label: { Label("Saved videos", systemImage: "arrow.down.circle") }
+                }.settingsAnchor(.savedVideos).accessibilityIdentifier("settings-downloads")
+                Toggle("Use mobile data", isOn: $downloads.allowsCellular).accessibilityIdentifier("downloads-allow-cellular")
+                Toggle("Show the Downloads tab", isOn: Binding(get: {
+                    AppTabPreferences(saved: tabsSaved).visible.contains(.downloads)
+                }, set: { shown in
+                    var tabs = AppTabPreferences(saved: tabsSaved); tabs.setVisible(.downloads, shown); tabsSaved = tabs.saved
+                })).accessibilityIdentifier("downloads-show-in-dock")
+                NavigationLink(value: SettingsRoute(page: .downloads)) { Text(SettingsPage.downloads.title) }.accessibilityIdentifier("settings-downloads-help")
+            } header: { Text("Downloads") } footer: { Text("The tab changes when Settings closes. Your downloads are always here too.") }
             Section {
                 Button(action: clear) {
                     HStack {
@@ -238,11 +222,15 @@ struct StorageSettingsView: View {
                         if clearing { ProgressView() }
                     }
                 }.disabled(clearing || cleared).settingsAnchor(.imageCache).accessibilityIdentifier("settings-clear-images")
-            } header: { Text("Performance") } footer: {
+            } header: { Text("Pictures") } footer: {
                 Text("Covers and pages you've viewed load again when needed. Covers of saved series, downloads and progress are kept.")
             }
         }.navigationTitle(SettingsPage.storage.title).navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier("storage-settings")
+    }
+    private var size: String {
+        let bytes = downloads.items.reduce(Int64(0)) { $0 + $1.received }
+        return bytes == 0 ? "None" : bytes.formatted(.byteCount(style: .file))
     }
     private func clear() {
         clearing = true

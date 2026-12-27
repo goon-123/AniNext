@@ -57,24 +57,45 @@ struct SourcesSettingsRows: View {
     }
 }
 
+/// Settings' own page for the ways to find videos.
+struct VideoSourcesSettingsView: View {
+    @EnvironmentObject private var playback: PlaybackStore
+    @EnvironmentObject private var seanime: SeanimeStore
+    var body: some View {
+        Form {
+            Section {
+                row(.stremio, "\(playback.installations.count) add-ons", symbol: "puzzlepiece.extension", id: "playback-settings")
+            } footer: { Text("The easiest to start with. One add-on is enough.") }
+            Section {
+                row(.torrentExtensions, "\(seanime.installations.count) installed", symbol: "shippingbox", id: "seanime-settings")
+                row(.torBox, seanime.hasTorBoxKey ? "Connected" : "Connect your account", symbol: "cloud", id: "settings-torbox")
+            } footer: { Text("Another way: an extension finds torrents, and your TorBox account plays them. Both are needed.") }
+            Section { row(.safari, "Play videos from websites", symbol: "safari", id: "settings-safari-vidhub") }
+        }.navigationTitle(SettingsPage.videoSources.title).navigationBarTitleDisplayMode(.inline)
+    }
+    private func row(_ page: SettingsPage, _ detail: String, symbol: String, id: String) -> some View {
+        NavigationLink(value: SettingsRoute(page: page)) { SettingsCategoryLabel(title: page.title, detail: detail, symbol: symbol, tint: Theme.accent) }
+            .accessibilityIdentifier(id)
+    }
+}
+
 struct AppearanceSettingsView: View {
     var body: some View {
         Form {
+            Section("Theme & colors") { ThemeSettingsControls().settingsAnchor(.theme) }
             CardTitlesSection()
             Section("Layout") {
                 row(.gridDensity, "Titles per row and cover size", id: "settings-grid-density")
-                row(.navigation, "Tabs in the dock and their order", id: "settings-bottom-tabs")
-                row(.tabletLayout, PhoneDesign.onTablet ? "iPhone or iPad pages, and navigation" : "iPhone or iPad pages", id: "settings-ipad-layout")
                 row(.pageDesigns, "Source page, season tiles, Home picture", id: "settings-page-designs")
                 row(.seriesAppearance, "How anime pages look", id: "settings-series-appearance")
+                row(.tabletLayout, PhoneDesign.onTablet ? "iPhone or iPad pages, and navigation" : "iPhone or iPad pages", id: "settings-ipad-layout")
             }
-            Section("Theme & colors") { ThemeSettingsControls().settingsAnchor(.theme) }
-        }.navigationTitle("Appearance & layout").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle(SettingsPage.appearance.title).navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier("appearance-settings")
     }
     private func row(_ page: SettingsPage, _ detail: String, id: String) -> some View {
         NavigationLink(value: SettingsRoute(page: page)) {
-            SettingsCategoryLabel(title: page.title, detail: detail, symbol: page.symbol, tint: page.tint)
+            SettingsCategoryLabel(title: page.title, detail: detail, symbol: page.symbol, tint: Theme.accent)
         }.accessibilityIdentifier(id)
     }
 }

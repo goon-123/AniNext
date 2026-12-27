@@ -2,6 +2,8 @@ import SwiftUI
 import AnimeCore
 
 struct ContentPreferencesView: View {
+    /// Settings' page also says where discussions come from.
+    var inSettings = false
     @EnvironmentObject private var preferences: AppStore
     var body: some View {
         Form {
@@ -20,7 +22,14 @@ struct ContentPreferencesView: View {
                 Text("One choice for manga and novels across Explore, search, libraries and extensions. Mature extension collections appear when Erotica or Pornographic is enabled. Hidden entries stay in your online library.")
                     .font(.subheadline).foregroundStyle(.secondary)
             }
-        }.navigationTitle("Content preferences").navigationBarTitleDisplayMode(.inline)
+            if inSettings {
+                Section {
+                    CommunitySourcePicker().settingsAnchor(.discussions)
+                } header: { Text("Discussions") } footer: {
+                    Text("Read, like, reply and start conversations about this season and your shows. My Shows, likes and replies use your connected AniList account.")
+                }
+            }
+        }.navigationTitle(inSettings ? SettingsPage.content.title : "Content preferences").navigationBarTitleDisplayMode(.inline)
     }
 }
 

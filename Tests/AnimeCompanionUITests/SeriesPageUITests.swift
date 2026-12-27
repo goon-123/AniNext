@@ -63,6 +63,25 @@ final class SeriesPageUITests: XCTestCase {
         capture("Finished", app)
     }
 
+    /// At the very end of a long list the last chapter rests above the bar, not
+    /// behind it. A list that fits the screen can't show that.
+    @MainActor
+    func testTheLastChapterOfALongListStaysAboveTheBar() {
+        let app = launch(["--ui-chapter-groups-preview"])
+        openSource(app)
+        app.buttons["manga-title-0"].tap()
+        let read = app.buttons["manga-read"], last = app.buttons["manga-chapter-126"]
+        XCTAssertTrue(read.waitForExistence(timeout: 20), app.debugDescription)
+        for _ in 0..<40 where !last.exists { app.swipeUp(velocity: .fast) }
+        XCTAssertTrue(last.exists, app.debugDescription)
+        // The page can't go further once two swipes leave the row where it was.
+        var before = CGFloat.infinity
+        for _ in 0..<6 where abs(last.frame.maxY - before) > 1 { before = last.frame.maxY; app.swipeUp() }
+        capture("Last-Chapter", app)
+        XCTAssertFalse(app.buttons["manga-chapter-0"].exists && app.buttons["manga-chapter-0"].isHittable, "The list must be longer than the screen")
+        XCTAssertLessThanOrEqual(last.frame.maxY, read.frame.minY, "The last chapter is hidden behind the bar")
+    }
+
     @MainActor
     func testSourceSearchFoldsOnScrollAndIsKeptOnReturn() {
         // The earlier page folds its search. The new ones keep it: see PageDesignsUITests.

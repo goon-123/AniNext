@@ -189,12 +189,7 @@ public enum AlternativeTitleParser {
             replace(#"(?i)<\s*(?:br|/p|/div|/li|li|/h[1-6]|/tr|/ul|/ol|ul|ol)\b[^>]*>"#, "\n")
             replace(#"</?[a-zA-Z][^>\n]{0,300}>"#, "")
         }
-        if value.contains("&") {
-            for (entity, character) in [("&nbsp;", " "), ("&quot;", "\""), ("&apos;", "'"), ("&#39;", "'"), ("&#x27;", "'"), ("&#039;", "'"),
-                                        ("&rsquo;", "’"), ("&lt;", "<"), ("&gt;", ">"), ("&bull;", "•"), ("&middot;", "·"), ("&amp;", "&")] {
-                value = value.replacingOccurrences(of: entity, with: character, options: .caseInsensitive)
-            }
-        }
+        value = TextSanitizer.entities(value)
         value = value.replacingOccurrences(of: "\\n", with: "\n")
         replace(#"!?\[([^\]\n]{1,200})\]\((?:https?:|/)[^)\s]*\)"#, "$1")
         replace(#"\*\*|__|`"#, "")

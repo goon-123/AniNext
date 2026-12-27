@@ -1,54 +1,61 @@
 import Foundation
 
-public enum SetupStage: Int, CaseIterable, Sendable {
-    case welcome, libraries, adultContent, preferences, watch, reading, ready
-    public static let storageKey = "setup.guided.step.v3"
-    public static let guidedStorageKey = "setup.guided.step.v2"
-    public static let previousStorageKey = "setup.simple.step.v1"
-    public var title: String {
+/// What someone uses AniNext for. The setup guide only asks what these need.
+public struct SetupInterests: Equatable, Sendable {
+    public static let storageKey = "setup.interests.v1"
+    public var anime: Bool
+    public var reading: Bool
+    public init(anime: Bool = true, reading: Bool = true) { self.anime = anime; self.reading = reading }
+    /// Nothing saved means both: everyone who set AniNext up before was asked about both.
+    public init(saved: String?) {
+        let parts = Set((saved ?? "").split(separator: ",").map(String.init))
+        self.init(anime: parts.contains("anime"), reading: parts.contains("reading"))
+        if isEmpty { self = SetupInterests() }
+    }
+    public var isEmpty: Bool { !anime && !reading }
+    public var saved: String { [anime ? "anime" : nil, reading ? "reading" : nil].compactMap { $0 }.joined(separator: ",") }
+}
+
+/// The pages of the setup guide, one question on each.
+public enum SetupStep: String, CaseIterable, Sendable {
+    case welcome, restore, interests, accounts, video, reading, look, ready
+    public static let storageKey = "setup.step.v4"
+    /// Where the guide before 0.62.109 kept its place, as a number.
+    public static let olderKey = "setup.guided.step.v3"
+
+    /// The questions between the welcome and the summary.
+    public static func questions(for interests: SetupInterests) -> [SetupStep] {
+        [.interests, .accounts] + (interests.anime ? [.video] : []) + (interests.reading ? [.reading] : []) + [.look]
+    }
+    public func next(for interests: SetupInterests) -> SetupStep {
         switch self {
-        case .welcome: return "Your stories. Your space."
-        case .libraries: return "Bring your libraries."
-        case .adultContent: return "Enable adult content?"
-        case .preferences: return "Make yourself at home."
-        case .watch: return "Set up video playback."
-        case .reading: return "Add your manga sources."
-        case .ready: return "Your setup at a glance."
+        case .welcome: return .interests
+        case .restore, .ready: return .ready
+        default: return neighbor(1, interests) ?? .ready
         }
     }
-    public var subtitle: String {
+    /// Nil on the first page.
+    public func previous(for interests: SetupInterests) -> SetupStep? {
         switch self {
-        case .welcome: return "Discover anime, manga and novels, and pick up where you left off."
-        case .libraries: return "Connect what you use. These accounts sync lists; they do not provide videos or manga chapters."
-        case .adultContent: return "Choose whether adult titles appear while browsing. You can change this anytime in Settings → Content preferences."
-        case .preferences: return "Choose your theme and colors. Change them anytime in Settings."
-        case .watch: return "Highly recommended before watching: set up one source route, then choose and install a video player."
-        case .reading: return "Reading manga requires an installed, enabled manga source. Your MangaBaka or AniList account alone does not supply chapters."
-        case .ready: return "Check what is configured before you start. You can browse now and finish missing steps in Settings → Setup Guide."
+        case .welcome: return nil
+        case .restore, .interests: return .welcome
+        case .ready: return .look
+        default: return neighbor(-1, interests) ?? .interests
         }
     }
-    public static func restoring(savedStep: Int?, legacyStep: Int, previousStep: Int? = nil, guidedStep: Int? = nil) -> Self {
-        if let savedStep { return Self(rawValue: savedStep) ?? .welcome }
-        if let guidedStep {
-            switch guidedStep {
-            case 0: return .welcome
-            case 1: return .libraries
-            case 2: return .adultContent
-            case 3: return .watch
-            case 4: return .reading
-            case 5: return .ready
-            default: return .welcome
-            }
-        }
-        // The old final page did not explain source requirements; resume there
-        // at playback so an interrupted first launch sees the new guidance.
-        if let previousStep {
-            switch previousStep { case 0: return .welcome; case 1: return .libraries; case 2: return .adultContent; case 3: return .watch; default: return .welcome }
-        }
-        switch legacyStep {
-        case 1...2: return .libraries
-        case 3...6: return .adultContent
-        case 7: return .watch
+    private func neighbor(_ offset: Int, _ interests: SetupInterests) -> SetupStep? {
+        let all = Self.questions(for: interests)
+        guard let index = all.firstIndex(of: self), all.indices.contains(index + offset) else { return nil }
+        return all[index + offset]
+    }
+    public static func restoring(saved: String?, older: Int?) -> SetupStep {
+        if let saved { return SetupStep(rawValue: saved) ?? .welcome }
+        switch older {
+        case 1: return .accounts
+        case 2, 3: return .look
+        case 4: return .video
+        case 5: return .reading
+        case 6: return .ready
         default: return .welcome
         }
     }
@@ -66,15 +73,62 @@ public struct SourceSetupStatus: Equatable, Sendable {
     public let streamAddons: Int
     public let torrentProviders: Int
     public let torBoxConnected: Bool
-    public let playerConfirmed: Bool
     public let mangaSources: Int
-    public init(streamAddons: Int, torrentProviders: Int, torBoxConnected: Bool, playerConfirmed: Bool, mangaSources: Int) {
+    public init(streamAddons: Int, torrentProviders: Int, torBoxConnected: Bool, mangaSources: Int) {
         self.streamAddons = streamAddons; self.torrentProviders = torrentProviders
-        self.torBoxConnected = torBoxConnected; self.playerConfirmed = playerConfirmed; self.mangaSources = mangaSources
+        self.torBoxConnected = torBoxConnected; self.mangaSources = mangaSources
     }
     public var stremioConfigured: Bool { streamAddons > 0 }
     public var seanimeConfigured: Bool { torrentProviders > 0 && torBoxConnected }
-    public var videoConfigured: Bool { (stremioConfigured || seanimeConfigured) && playerConfirmed }
+    public var videoConfigured: Bool { stremioConfigured || seanimeConfigured }
     public var readingConfigured: Bool { mangaSources > 0 }
-    public func configured(_ route: SetupPlaybackRoute) -> Bool { route == .stremio ? stremioConfigured : seanimeConfigured }
+}
+
+/// What the card on top of Settings says is still missing.
+public enum SetupNeed: String, CaseIterable, Sendable {
+    case video, reading, account, sync
+    /// The needs someone put away, so the card doesn't come back for them.
+    public static let hiddenKey = "setup.card.hidden.v1"
+    public var title: String {
+        switch self {
+        case .video: return "Choose where videos come from"
+        case .reading: return "Add a place to read"
+        case .account: return "Connect AniList or MangaBaka"
+        case .sync: return "Turn on sync with your other device"
+        }
+    }
+    /// The guide's page for it. Sync has its own page in Settings.
+    public var step: SetupStep? {
+        switch self { case .video: return .video; case .reading: return .reading; case .account: return .accounts; case .sync: return nil }
+    }
+    public static func missing(_ interests: SetupInterests, status: SourceSetupStatus, hasAccount: Bool, syncs: Bool) -> [SetupNeed] {
+        allCases.filter {
+            switch $0 {
+            case .video: return interests.anime && !status.videoConfigured
+            case .reading: return interests.reading && !status.readingConfigured
+            case .account: return !hasAccount
+            case .sync: return !syncs
+            }
+        }
+    }
+    public static func hidden(saved: String) -> Set<SetupNeed> { Set(saved.split(separator: ",").compactMap { SetupNeed(rawValue: String($0)) }) }
+    public static func saved(_ hidden: Set<SetupNeed>) -> String { hidden.map(\.rawValue).sorted().joined(separator: ",") }
+}
+
+/// The few manga sources the setup guide offers before the whole list.
+public enum SetupSources {
+    static let first = ["mangadex", "mangafire", "comix", "weebcentral", "mangaplus", "mangakakalot"]
+    /// Known ones first, then others in the person's languages, never adult ones.
+    public static func suggested(from catalog: [MangaExtensionDescriptor], languages: Set<String>, limit: Int = 5) -> [MangaExtensionDescriptor] {
+        let bases = Set(languages.map(MangaExtensionDescriptor.baseLanguage))
+        let usable = catalog.filter { entry in
+            entry.supportsRuntime && !entry.adult
+                && entry.languages.contains { $0 == "all" || bases.contains(MangaExtensionDescriptor.baseLanguage($0)) }
+        }
+        let known = first.compactMap { name in usable.first { $0.packageName.split(separator: ".").last.map(String.init) == name } }
+        guard known.count < limit else { return Array(known.prefix(limit)) }
+        let ids = Set(known.map(\.id))
+        let others = usable.filter { !ids.contains($0.id) }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        return known + others.prefix(limit - known.count)
+    }
 }

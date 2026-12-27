@@ -104,9 +104,7 @@ final class DeviceViewUITests: XCTestCase {
         let choice = element(app, "settings-device-view").buttons[view]
         XCTAssertTrue(choice.waitForExistence(timeout: 10), app.debugDescription); choice.tap()
         capture("Settings-" + view)
-        app.navigationBars["iPhone & iPad view"].buttons["Appearance & layout"].tap()
-        app.navigationBars["Appearance & layout"].buttons["Settings"].tap()
-        app.navigationBars["Settings"].buttons["Done"].tap()
+        app.closeSettings()
         let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.navigationBars["Settings"])
         XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 10), .completed)
     }

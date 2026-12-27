@@ -1,10 +1,91 @@
+## Settings at a glance, and a setup guide with one question at a time (0.62.109, build 264)
+
+Everything in builds 227 to 263, plus the changes below. Not on main until it's approved.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52085361638/artifacts/17967104996 (expires 2027-01-26)
+UI tests: all pass on iPhone and iPad (52095124381, repeats in 52100420834). The first run, 52085395012, failed on
+tests that looked for rows below the visible part of the list or for sign-in buttons that a signed-in preview
+hides. Settings once didn't answer for almost two minutes on iPhone; the same test then passed twice. Two similar
+pauses were recorded, both with the app waiting on the disk of an overloaded Mac at 0% CPU. The one that failed was
+not recorded, so its cause is likely the same but not proven. The last chapter stays above the bar on
+iOS 26 (iPhone) and iOS 18 (iPad) at the end of a list of 127 chapters: 52110083934. In that run, holding a
+chapter on iPad opened it instead of its menu, twice, both times as the first test on a freshly started iPad. After
+other tests it passes (52085395012, 52123554160), so a cold, slow simulator is the likely cause. Being checked on a real iPad.
+For the next build, already fixed here: the "left to set up" card centers its second line, and iPad's list breaks some
+row names over two lines and cuts off the last backup's time.
+
+- **Settings says what everything is set to.** Your account is on top, then light or dark and the
+  accent color right on the page, then rows with their current choice beside them. Pages that held
+  a few links are gone: video sources, player, manga sources, reader, pages and sync are each one tap.
+- **A card shows what's left to set up**, such as a video source or sync, until it's done or put
+  away with the x.
+- **iPad shows the list on the left** and the page beside it.
+- **Everything is still there**, some of it moved. My Library has one page for its layout, marks,
+  start list and categories. Discussions are with ratings. Import from Tachimanga is under Sync and
+  backup, downloads and stored pictures share a page, watch tracking is under Accounts, and Reset is
+  under About.
+- **The setup guide asks one question on each page**, and only the ones that fit what you picked:
+  anime, manga and novels, or both. Sources can be added right there, and it says whether your video
+  player is on the device.
+- **"I already use AniNext"** brings everything over from iCloud Drive, GitHub or a backup file,
+  also one from Tachimanga, before any question.
+- **The last chapter no longer hides behind the Continue Reading bar.** The same is fixed on MangaBaka
+  pages, and the reply field in a conversation sits above the line at the bottom of the screen.
+- **Not in the guide anymore:** the switch "I have this player installed", because the app checks.
+
+### Checklist
+1. Settings: change light or dark and the color on the first page. The page stays where it is.
+2. The rows show the right thing beside them (video sources, player, sources, last sync, downloads).
+3. Search in Settings for something you use, such as "grid" or "vibration". It opens the right page.
+4. The card "left to set up": tap it, then put it away with the x. With several things left, the next one
+   takes its place; the one you put away doesn't come back.
+5. Settings, Setup guide: go through it with both picked, then with only one.
+6. In the guide, "Open videos in": it says correctly whether VidHub is on the device.
+7. Setup guide, I already use AniNext, A backup file: pick a backup. It asks what to restore.
+8. iPad: the list stays on the left, pages open beside it, Done is at the top right. Also sideways.
+9. Look for a setting you use often. Is it where you expect it?
+10. A series from a source: scroll to the very end and let go. The last chapter stays above the bar.
+    Same on a MangaBaka page.
+
+---
+
+## AniList in one tap, iCloud Drive first, and the page for the release (0.62.108, build 263)
+
+Everything in builds 227 to 262, plus the changes below. Not on main until it's approved.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52081383101/artifacts/17966260590 (expires 2027-01-26)
+UI tests: iPhone and iPad passed (run 52078985380).
+
+- **AniList sign-in is one tap.** AniNext's app ID comes with the app, so nobody registers an app
+  of their own. "Use my own AniList app" is still there, folded up. An ID typed before stays.
+- **Sync shows iCloud Drive first**, with what to do in one line. GitHub is under Other ways. A
+  device that already syncs isn't changed.
+- **News text no longer shows codes** such as "&hellip;". The same goes for series texts.
+- **GitHub page:** new pictures of iPhone, iPad and themes, new texts and setup steps.
+- **Release notes** for 0.62.108. The next release is marked Latest instead of preview.
+
+### Checklist
+1. Settings, Accounts, AniList: disconnect, then Connect AniList. Only AniList's page opens, no
+   number to type, and your list is back afterwards.
+2. Settings, Storage & performance, Sync & backup: iCloud Drive folder is first, GitHub is under
+   Other ways. If you sync already, it still says so and Sync now works.
+3. iCloud Drive on two devices: turn off sync on both, pick the same folder on both, add a title
+   on one and look on the other.
+4. News: no "&…;" codes in titles or texts.
+
+---
+
 ## One simpler search on iPhone and iPad (0.62.107, build 262)
 
 Everything in builds 227 to 261, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52047129537/artifacts/17951742719
 (expires 2027-01-26)
-UI tests: running.
+UI tests: runs 52050014341, 52050589797, 52063304063 and 52064159906. The new search passes on
+iPhone after two tests were corrected (they looked for "Releasing", which the app calls
+"Ongoing", and for a waiting text that is only a sign). On iPad it passes as
+well (52067957363; an earlier try stopped before the search opened on an overloaded Mac). Open: the
+swipe back right after an episode search and the player is missed on slow test Macs (iPhone).
 
 - **The search for manga, novels and everything is redesigned**, and is the same page on both
   devices. The row of seven scrolling choices is one row that fits: All, Manga, Novels and

@@ -10,14 +10,19 @@ struct DeviceSyncSettingsView: View {
     @AppStorage(DeviceSyncStore.dailyBackupKey) private var daily = true
     @State private var confirmDisconnect = false
     @State private var settingUpGitHub = false
+    @State private var showOtherWays = false
     @State private var deleting: BackupFile?
     var body: some View {
         Form {
             backUp
             backups
             if sync.connected { connection } else { choices }
+            Section {
+                NavigationLink(value: SettingsRoute(page: .importLibrary)) { Label("Import from Tachimanga", systemImage: "tray.and.arrow.down") }
+                    .accessibilityIdentifier("settings-library-import")
+            } header: { Text("From another app") } footer: { Text("Your library, progress and categories.") }
             included
-        }.navigationTitle("Sync & backup").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle(SettingsPage.sync.title).navigationBarTitleDisplayMode(.inline)
             .task { await sync.refreshBackups() }
             .refreshable { await sync.refreshBackups() }
             .sheet(isPresented: $settingUpGitHub) { GitHubSyncSetupView() }
@@ -80,19 +85,20 @@ struct DeviceSyncSettingsView: View {
 
     private var choices: some View {
         Section {
-            Button { settingUpGitHub = true } label: {
-                way("GitHub", "Works however AniNext was signed. Needs a free account.", symbol: "arrow.triangle.2.circlepath")
-            }.accessibilityIdentifier("device-sync-github")
-            Button(action: chooseFolder) { way("iCloud Drive folder", "Choose the same folder on both devices.", symbol: "folder.badge.plus") }
-                .accessibilityIdentifier("device-sync-choose-folder")
             if sync.iCloudAvailable {
                 Button { Task { await sync.connectAutomatically() } } label: { way("iCloud", "Nothing to set up.", symbol: "icloud") }
                     .accessibilityIdentifier("device-sync-automatic")
             }
+            Button(action: chooseFolder) { way("iCloud Drive folder", "Pick a folder in iCloud Drive, then the same one on your other device.", symbol: "folder.badge.plus") }
+                .accessibilityIdentifier("device-sync-choose-folder")
+            DisclosureGroup(isExpanded: $showOtherWays) {
+                Button { settingUpGitHub = true } label: {
+                    way("GitHub", "For devices with different Apple Accounts. Needs a free GitHub account and a token.", symbol: "arrow.triangle.2.circlepath")
+                }.accessibilityIdentifier("device-sync-github")
+            } label: { Text("Other ways").accessibilityIdentifier("device-sync-other-ways") }
             status
         } header: { Text("Keep iPhone and iPad the same") } footer: {
-            Text(sync.iCloudAvailable ? "Choose the same way on both devices."
-                : "Choose the same way on both devices. iCloud on its own needs an app signed with iCloud, and this copy isn't.")
+            Text("Both devices need the same Apple Account for iCloud. Your library goes to your own iCloud Drive, never to anyone else. Choose the same way on both devices.")
         }.disabled(!sync.ready || sync.syncing)
     }
     private var connection: some View {
@@ -156,7 +162,7 @@ struct DeviceSyncSettingsView: View {
 }
 
 /// One token, made once and pasted on each device.
-private struct GitHubSyncSetupView: View {
+struct GitHubSyncSetupView: View {
     @EnvironmentObject private var sync: DeviceSyncStore
     @Environment(\.dismiss) private var dismiss
     @State private var token = ""

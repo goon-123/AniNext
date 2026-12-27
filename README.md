@@ -1,59 +1,66 @@
 <div align="center">
 
+<img src="docs/assets/aninext-icon.png" width="104" alt="AniNext icon: a peach sparkle on deep plum">
+
 # AniNext
 
-<img src="docs/assets/aninext-icon.png" width="112" alt="AniNext Dusk icon: a peach sparkle on deep plum">
+### Your anime. Your manga. One home.
 
-### Your next anime. Your entire manga shelf.
+Discover, track, watch and read, on iPhone and iPad.
 
-Discover anime, manga and novels. Keep your place. Make it yours.
+[**Download**](https://github.com/goon-123/AnimeCompanion/releases/latest) · [Screenshots](#a-closer-look) · [Features](#made-for-your-daily-watch-and-read) · [Setup](#get-started) · [Report a problem](https://github.com/goon-123/AnimeCompanion/issues)
 
-**iPhone & iPad · AniList & MangaBaka · Your sources · Your player**
+<img src="docs/assets/screenshots/hero-0.62.jpg" width="920" alt="AniNext on an iPad and four iPhones: My Library, Home, Explore for anime, Explore for manga and an anime page">
 
-**Built with AI assistance.** An early community release for iPhone and iPad, with Peach accents, Classic backgrounds/cards, and customizable colors and layouts.
-
-[Download IPA](https://github.com/goon-123/AnimeCompanion/releases/tag/v0.61.7) · [Features](#made-for-your-daily-watch-and-read) · [Sources & players](#your-sources-your-player) · [Setup](#get-started)
+<sub>Free · iOS and iPadOS 17 or later · Native SwiftUI · Built with AI assistance</sub>
 
 </div>
 
-This is an early preview. See [release notes and known limitations](https://github.com/goon-123/AnimeCompanion/releases/tag/v0.61.7) before installing. The IPA requires signing/sideloading.
+> **An early community release.** The IPA is unsigned: you sign and sideload it yourself. Read the [release notes](https://github.com/goon-123/AnimeCompanion/releases/latest) before installing.
 
 ## A closer look
 
 <table>
   <tr>
-    <td align="center" width="33%"><strong>Your daily companion</strong><br><sub>Releases, headlines and quick access.</sub></td>
-    <td align="center" width="33%"><strong>Every story in focus</strong><br><sub>BLEACH: Thousand-Year Blood War</sub></td>
-    <td align="center" width="33%"><strong>Find your next favorite</strong><br><sub>Overgeared in Explore</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/home-0.62.jpg"><img src="docs/assets/screenshots/home-0.62.jpg" width="230" alt="Home with One Piece to continue reading and shortcuts"></a><br><strong>Everything you follow</strong><br><sub>Continue where you stopped, this week, new chapters and news.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/explore-anime-0.62.jpg"><img src="docs/assets/screenshots/explore-anime-0.62.jpg" width="230" alt="Explore for anime with Black Clover Season 2 filling the top"></a><br><strong>Find your next anime</strong><br><sub>Trending, seasons, top ten and what comes next.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/anime-page-0.62.jpg"><img src="docs/assets/screenshots/anime-page-0.62.jpg" width="230" alt="Anime page of Black Clover Season 2 with characters and dub progress"></a><br><strong>Know it all</strong><br><sub>Subs and dubs, ratings, characters and every episode.</sub></td>
   </tr>
   <tr>
-    <td align="center"><a href="docs/assets/screenshots/home.jpg"><img src="docs/assets/screenshots/home.jpg" width="260" alt="AniNext Home with calendar, catch-up and news shortcuts, weekly anime artwork and headlines"></a></td>
-    <td align="center"><a href="docs/assets/screenshots/anime-details-bleach.jpg"><img src="docs/assets/screenshots/anime-details-bleach.jpg" width="260" alt="BLEACH series page with cinematic banner, title logo, dub progress, Watch Now and characters"></a></td>
-    <td align="center"><a href="docs/assets/screenshots/anime-discovery-overgeared.jpg"><img src="docs/assets/screenshots/anime-discovery-overgeared.jpg" width="260" alt="Overgeared featured in the app's anime discovery carousel with full-screen artwork and watch actions"></a></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/explore-manga-0.62.jpg"><img src="docs/assets/screenshots/explore-manga-0.62.jpg" width="230" alt="Explore for manga and novels with six formats and stacks"></a><br><strong>Manga, manhwa and novels</strong><br><sub>Formats, community stacks and feeds made for you.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/search-0.62.jpg"><img src="docs/assets/screenshots/search-0.62.jpg" width="230" alt="Search for Frieren with manga and novel results"></a><br><strong>Search it all at once</strong><br><sub>Catalogs and your own sources in one place.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/library-0.62.jpg"><img src="docs/assets/screenshots/library-0.62.jpg" width="230" alt="My Library with series in progress and planned"></a><br><strong>Your shelf, your way</strong><br><sub>Anime, reading and local series together.</sub></td>
   </tr>
   <tr>
-    <td align="center"><strong>A shelf beyond anime</strong><br><sub>Manga, manhwa, novels and discovery.</sub></td>
-    <td align="center"><strong>Go deeper into a series</strong><br><sub>Tomb Raider King details and characters.</sub></td>
-    <td align="center"><strong>Find it. Choose it. Play it.</strong><br><sub>AIOStreams results and audio filters.</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><a href="docs/assets/screenshots/manga-discovery.jpg"><img src="docs/assets/screenshots/manga-discovery.jpg" width="260" alt="MangaBaka discovery inside AniNext, showing trending manga and manhwa and rising library picks"></a></td>
-    <td align="center"><a href="docs/assets/screenshots/anime-details-tomb-raider-king.jpg"><img src="docs/assets/screenshots/anime-details-tomb-raider-king.jpg" width="260" alt="Tomb Raider King in AniNext with banner artwork, title logo, dub information, synopsis and character cards"></a></td>
-    <td align="center"><a href="docs/assets/screenshots/stream-picker.png"><img src="docs/assets/screenshots/stream-picker.png" width="260" alt="Find streams for The Laid-Off Cheat-Granting Mage, with AIOStreams 1080p results, English and Japanese audio filters, and play actions"></a></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/reader-0.62.jpg"><img src="docs/assets/screenshots/reader-0.62.jpg" width="230" alt="The reader showing a page of Pepper and Carrot"></a><br><strong>Read right here</strong><br><sub>Webtoon scrolling that carries on into the next chapter.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/series-0.62.jpg"><img src="docs/assets/screenshots/series-0.62.jpg" width="230" alt="Series page of Pepper and Carrot with its chapters"></a><br><strong>Pick up where you left off</strong><br><sub>Chapters, progress and the source you read from.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/schedule-0.62.jpg"><img src="docs/assets/screenshots/schedule-0.62.jpg" width="230" alt="Weekly schedule with episodes and air times"></a><br><strong>Never miss an episode</strong><br><sub>The whole week, for subs and dubs.</sub></td>
   </tr>
 </table>
 
-<sub>Actual in-app captures from different app versions. Tap an image for the full screenshot. Artwork, availability and layouts may change.</sub>
+### On iPad
+
+<p align="center">
+  <a href="docs/assets/screenshots/ipad-library-0.62.jpg"><img src="docs/assets/screenshots/ipad-library-0.62.jpg" width="400" alt="My Library on iPad as a wall of covers"></a>
+  <a href="docs/assets/screenshots/ipad-explore-0.62.jpg"><img src="docs/assets/screenshots/ipad-explore-0.62.jpg" width="400" alt="Explore for manga and novels on iPad"></a>
+</p>
+
+### Make it yours
+
+<p align="center"><img src="docs/assets/screenshots/themes-0.62.jpg" width="820" alt="My Library in four themes: ocean, rose, emerald and amber"></p>
+
+<sub>Real captures of version 0.62 with a demo account. Tap an image for the full size. Artwork belongs to its owners. The reader shows <a href="https://www.peppercarrot.com">Pepper&amp;Carrot</a> by David Revoy, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</sub>
 
 ## Made for your daily watch and read
 
-- **Discover something worth starting.** Cinematic artwork, seasonal picks, trending titles, genres, studios and related series make exploring feel like browsing a collection.
-- **Keep your place.** Organize anime with AniList, track manga and novels with MangaBaka, and keep watching and reading progress close in My Library.
-- **Know what's next.** Weekly schedules, premiere countdowns, English dub information and catch-up views help you follow your shows.
-- **Read in the app.** Compatible manga sources open in a built-in reader with saved reading progress, webtoon scrolling and automatic next-chapter loading.
-- **Build your own Home.** Hide and rearrange widgets and shelves, choose list or grid layouts, and customize the bottom navigation.
-- **Stay in the conversation.** Read AniList discussions and follow anime headlines alongside your library and discovery feeds.
-- **Feel at home on either screen.** Native SwiftUI layouts for iPhone and iPad, with light, dark and system appearance options.
+- **Discover something worth starting.** Trending titles, seasons, genres, community stacks and feeds you build yourself.
+- **Keep your place.** Track anime with AniList, and manga and novels with MangaBaka. Series you keep only on the device live in Local.
+- **Know what's next.** A weekly schedule, countdowns, English dub progress and new chapters from your sources.
+- **Read in the app.** Compatible manga sources open in a built-in reader with saved progress, webtoon scrolling and automatic next chapters.
+- **Search once.** Anime, manga, novels and your installed sources, each from its own part of the app or all together.
+- **Stay in the conversation.** AniList discussions open only once you've seen the episode, next to headlines about your own shows.
+- **Make it yours.** Accents, backgrounds, layouts, tabs, and what Home and Explore show and in which order.
+- **iPhone and iPad.** A layout for each, daily backups, and sync between your own devices.
 
 ## Your sources. Your player.
 
@@ -81,12 +88,13 @@ The selected player must be installed separately. The included Safari → VidHub
 
 ## Get started
 
-1. **Install a build.** Download the unsigned IPA from [Releases](https://github.com/goon-123/AnimeCompanion/releases/tag/v0.61.7), then sign and install it using your preferred method. Supports iOS/iPadOS 17 or later; the optional Safari extension requires 18 or later.
-2. **Connect your libraries.** Follow the setup guide and connect AniList and/or MangaBaka if you want account tracking. Public catalog browsing is available without signing in.
-3. **Choose your content.** The new third setup page asks whether to enable adult content. It stays hidden by default; enabling it applies to adult anime, mature manga/novel ratings and mature reading-source visibility. Change it later in Settings → Content preferences.
+1. **Install a build.** Download the unsigned IPA from [Releases](https://github.com/goon-123/AnimeCompanion/releases/latest), then sign and install it using your preferred method. Supports iOS/iPadOS 17 or later; the optional Safari extension requires 18 or later.
+2. **Connect your libraries, if you want.** For AniList, tap Connect AniList and sign in on AniList's own page. For MangaBaka, paste an API key from your MangaBaka account. Browsing works without either.
+3. **Choose your content.** Setup asks whether to enable adult content. It stays hidden by default; enabling it applies to adult anime, mature manga/novel ratings and mature reading-source visibility. Change it later in Settings → Content preferences.
 4. **Choose your colors.** Start with the Peach accent and Classic backgrounds/cards, or choose your own accents, backgrounds and light/dark mode in Settings → Appearance & layout.
 5. **Set up watching.** Configure AIOStreams/Stremio, or enable a Seanime torrent extension **and** connect TorBox. Install and select VidHub, Infuse or Outplayer for either route.
 6. **Set up reading.** Add Keiyoushi, then install and enable a manga source. Reopen the guided checklist anytime through Settings → Setup Guide.
+7. **Use two devices?** Open Settings → Storage & performance → Sync & backup on both and pick the same iCloud Drive folder. GitHub is there too, for devices with different Apple Accounts. Your library goes only to your own account.
 
 AniNext is a client for your configured services and sources. It does not include a streaming subscription or host anime or manga content.
 
@@ -109,6 +117,6 @@ See [build status](BUILD_STATUS.md), [build performance notes](docs/ipa-build-pe
 
 Anime metadata and tracking use [AniList](https://anilist.co); manga and novel discovery and tracking use [MangaBaka](https://mangabaka.org). Dub information uses AniSchedule and [MyDubList](https://mydublist.com) data, with attribution and licenses in the app and the [data-source notes](docs/README_ARCHIVE.md#data-sources-and-attribution). Artwork and series logos belong to their respective owners. News links open the original publishers.
 
-The screenshots show the actual app with real catalog entries. They were captured across app versions and retain their original UI pixels. Dates, release counts and library progress reflect the moment of capture. See [screenshot provenance](docs/assets/screenshots/README.md).
+The screenshots show the actual app with real catalog entries and a demo account. See [screenshot provenance](docs/assets/screenshots/README.md).
 
 </details>

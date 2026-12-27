@@ -469,7 +469,7 @@ public enum DeviceSyncBackupError: LocalizedError, Equatable {
     static func isArchive(_ data: Data) -> Bool { data.starts(with: [0x1F, 0x8B]) || data.starts(with: [0x50, 0x4B]) }
     public var errorDescription: String? {
         switch self {
-        case .notABackup(true): return "This isn't an AniNext backup. A backup from Tachimanga goes in Settings, Storage & performance, Import from Tachimanga."
+        case .notABackup(true): return "This isn't an AniNext backup. A backup from Tachimanga goes in Settings, Sync and backup, Import from Tachimanga."
         case .notABackup(false): return "This isn't an AniNext backup. Choose a file whose name starts with AniNext and ends in .json."
         }
     }

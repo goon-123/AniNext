@@ -9,8 +9,8 @@ settings:
     SWIFT_VERSION: '5.0'
     IPHONEOS_DEPLOYMENT_TARGET: '17.0'
     TARGETED_DEVICE_FAMILY: '1,2'
-    MARKETING_VERSION: '0.62.107'
-    CURRENT_PROJECT_VERSION: '262'
+    MARKETING_VERSION: '0.62.109'
+    CURRENT_PROJECT_VERSION: '264'
 packages:
   AnimeCore:
     path: .
@@ -38,7 +38,7 @@ targets:
           - CFBundleURLName: AniListOAuth
             CFBundleURLSchemes:
               - animecompanion
-        AniListClientID: ''
+        AniListClientID: '61799'
         MyAnimeListClientID: ''
         UILaunchStoryboardName: CinematicLaunchScreen
         UISupportedInterfaceOrientations:
@@ -59,6 +59,7 @@ targets:
             LSItemContentTypes:
               - public.json
         UIFileSharingEnabled: true
+        LSApplicationQueriesSchemes: [open-vidhub, outplayer, infuse]
         UIBackgroundModes: [audio, fetch]
         BGTaskSchedulerPermittedIdentifiers: [com.animecompanion.ios.news]
         NSUbiquitousContainers:

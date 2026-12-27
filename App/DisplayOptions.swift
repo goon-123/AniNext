@@ -117,7 +117,7 @@ struct DisplayOptionsView: View {
 }
 
 /// Where grids put titles, chosen by tapping the sample card that looks right.
-/// One choice for every grid outside My Library, so it's in Appearance & layout as
+/// One choice for every grid outside My Library, so it's on Settings' Look page as
 /// well as Explore's Display options.
 struct CardTitlesSection: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

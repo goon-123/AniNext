@@ -550,17 +550,8 @@ private struct DownloadBar: View {
 }
 
 struct DownloadsSettingsView: View {
-    @AppStorage(AppTabPreferences.storageKey) private var tabsSaved = AppTabPreferences().saved
     var body: some View {
         Form {
-            Section {
-                Toggle("Show Downloads in dock", isOn: Binding(get: {
-                    AppTabPreferences(saved: tabsSaved).visible.contains(.downloads)
-                }, set: { shown in
-                    var tabs = AppTabPreferences(saved: tabsSaved); tabs.setVisible(.downloads, shown); tabsSaved = tabs.saved
-                })).accessibilityIdentifier("downloads-show-in-dock")
-                PageLink { DownloadsView() } label: { Label("Manage downloads", systemImage: "arrow.down.circle") }
-            } footer: { Text("Dock changes apply when Settings closes. Downloads are always available here.") }
             Section("Offline playback") {
                 Label("Wi-Fi and cellular downloads", systemImage: "wifi")
                 Text("Save direct video files from AIOStreams or ready Seanime/TorBox files. TorBox must finish preparing an uncached release before you can save it to this device.")
@@ -569,7 +560,7 @@ struct DownloadsSettingsView: View {
                 Text("Connecting means no video bytes have arrived yet. While connected, AniNext checks stalled transfers while open and attempts recovery up to three times. Use Restart to discard a stuck partial transfer, or choose a fresh source if its link expired. Downloads use Wi-Fi only unless you turn on Allow cellular downloads; a download keeps the rule it started with until you restart it.")
                 Text("Downloads belong to this device and are excluded from iCloud sync and backup. Files keep embedded subtitles; separate online subtitle tracks are not downloaded.")
             }.font(.subheadline)
-        }.navigationTitle("Downloads").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle(SettingsPage.downloads.title).navigationBarTitleDisplayMode(.inline)
     }
 }
 

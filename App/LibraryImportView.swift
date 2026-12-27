@@ -121,6 +121,10 @@ final class LibraryImportModel: ObservableObject {
 struct LibraryImportView: View {
     /// Shows Close/Done when presented on its own, not when pushed from Settings.
     var presented = true
+    /// A backup that was already picked, opened right away.
+    var file: URL? = nil
+    /// Called when an import finished and its page closes.
+    var imported: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var reading: MangaReadingStore
@@ -145,7 +149,7 @@ struct LibraryImportView: View {
             case .importing: working("Bringing your library over…", detail: "Nothing in AniNext is removed or replaced.")
             case .done:
                 if let undo = model.undo, let plan = model.plan {
-                    LibraryImportDone(model: model, plan: plan, undo: undo, finish: { dismiss() }) {
+                    LibraryImportDone(model: model, plan: plan, undo: undo, finish: { imported(); dismiss() }) {
                         Task { await model.revert(reading: reading, categories: categories, links: links, extensions: extensions) }
                     }.transition(.opacity)
                 }
@@ -166,6 +170,10 @@ struct LibraryImportView: View {
         .interactiveDismissDisabled(model.phase == .importing || model.phase == .reading)
         .onChange(of: extensions.state.installations.map(\.id)) { _, _ in
             if model.phase == .preview { model.rebuild(reading: reading, categories: categories, extensions: extensions) }
+        }
+        .task {
+            guard let file, model.phase == .choosing else { return }
+            await model.open(file, copied: true, reading: reading, categories: categories, extensions: extensions)
         }
         .accessibilityIdentifier("library-import")
     }

@@ -1,6 +1,6 @@
 # Sync and backup
 
-Settings, Storage & performance, Sync & backup.
+Settings, Sync and backup. The setup guide's "I already use AniNext" offers the same ways.
 
 ## Backups
 
@@ -16,15 +16,15 @@ on: library, sources, settings. Its values replace the same values here; other t
 
 ## Sync
 
-Three ways, the same on both devices:
+Three ways, the same on both devices. The iCloud Drive folder comes first in the app:
 
+- **A folder in iCloud Drive**: needs the permission iOS gives when the folder is picked,
+  kept as a bookmark. The app makes `AnimeCompanion Sync` inside it.
 - **GitHub** (`GitHubSync`, `GitHubSyncFolder`): a secret gist called "AniNext sync" in the
   person's account, reached with a token that has only the `gist` permission. Each file is
   compressed and encrypted (ChaChaPoly) with a key made from the token by HKDF, so devices
   need the same token. The token is in the Keychain, never in a backup. It is sent only to
   api.github.com. A file is at most 9.5 MB. An unchanged gist costs one conditional request.
-- **A folder in iCloud Drive**: needs the permission iOS gives when the folder is picked,
-  kept as a bookmark. The app makes `AnimeCompanion Sync` inside it.
 - **iCloud on its own**: only when the app is signed with iCloud Documents and the
   `iCloud.com.animecompanion.ios` container. The unsigned IPA doesn't have it and signing
   tools usually drop it, so the page only offers it when `automaticAvailable()` says so.

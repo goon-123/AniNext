@@ -1,5 +1,17 @@
 # In-app screenshot gallery
 
+## Version 0.62 (files ending in `-0.62`)
+
+Captured on 2026-12-27 from the app itself on the iPhone 16 Pro Max and iPad simulators, by
+`ShowcaseUITests` on the `claude/showcase-video` branch. The titles and covers are real catalog
+entries; the account, library, progress and the source "Glass House" are made up for the demo.
+Reader and series page: *Pepper&Carrot* by David Revoy, https://www.peppercarrot.com, CC BY 4.0.
+`hero-0.62.jpg` and `themes-0.62.jpg` set several unedited captures side by side.
+
+## Earlier versions
+
+The older release pages still show these.
+
 These are original, user-provided screenshots of Anime Companion, copied without pixel edits, overlays, generated artwork or substitutions. They show real catalog entries and were captured across app versions. Dates below refer to when the source images were provided, rather than a guaranteed device capture timestamp. Visible schedules, playback results and library progress are snapshots, not current availability claims.
 
 | Repository file | Original capture | Provided | Screen |

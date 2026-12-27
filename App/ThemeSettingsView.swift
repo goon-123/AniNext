@@ -102,3 +102,36 @@ struct ThemeSettingsControls: View {
         var value = preferences; change(&value); saved = value.saved; ThemeSelection.shared.reload()
     }
 }
+
+/// Light or dark and the accent color, for the first page of Settings and the
+/// setup guide. The Look page has the rest.
+struct QuickLookControls: View {
+    @AppStorage(AppThemePreferences.storageKey) private var saved = AppThemePreferences().saved
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.system.rawValue
+    @Environment(\.colorScheme) private var scheme
+    private var preferences: AppThemePreferences { AppThemePreferences(saved: saved) }
+    var body: some View {
+        VStack(spacing: 12) {
+            Picker("Appearance", selection: $appearance) {
+                ForEach(AppAppearance.allCases) { Text($0 == .system ? "Automatic" : $0.label).tag($0.rawValue) }
+            }.pickerStyle(.segmented).accessibilityIdentifier("look-scheme")
+            HStack(spacing: 0) {
+                ForEach(AppAccent.allCases) { accent in
+                    let on = preferences.accent == accent && preferences.customAccent == nil
+                    let color = Color(uiColor: Theme.uiColor(ThemeRGB(hex: accent.hex(dark: scheme == .dark))!))
+                    Button { choose(accent) } label: {
+                        Circle().fill(color).frame(width: 28, height: 28).padding(4)
+                            .overlay { Circle().stroke(on ? color : .clear, lineWidth: 2.5) }
+                            .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+                    }.accessibilityLabel(accent.label).accessibilityIdentifier("look-accent-" + accent.rawValue).accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+        }
+        // One list row: without a style of its own, any button in it takes every tap.
+        .buttonStyle(.borderless)
+    }
+    private func choose(_ accent: AppAccent) {
+        var value = preferences; value.accent = accent; value.customAccent = nil
+        saved = value.saved; ThemeSelection.shared.reload()
+    }
+}

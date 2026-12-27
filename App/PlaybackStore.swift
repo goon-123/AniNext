@@ -53,7 +53,6 @@ final class PlaybackStore: ObservableObject {
     @Published var player = ExternalVideoPlayer.vidHub {
         didSet {
             defaults.set(player.rawValue, forKey: ExternalVideoPlayer.storageKey)
-            if player != oldValue { UserDefaults.standard.set(false, forKey: "setup.player.confirmed.v1") }
         }
     }
     @Published private(set) var installing = false
@@ -221,7 +220,7 @@ final class PlaybackStore: ObservableObject {
             }
             if !opened {
                 clearPending()
-                playerMessage = "\(record.destination.label) could not be opened. Install or update \(record.destination.label) on this device, or choose another player in Settings → Sources & playback → Video player."
+                playerMessage = "\(record.destination.label) could not be opened. Install or update \(record.destination.label) on this device, or choose another player in Settings → Video player."
             }
         } catch { clearPending(); playerMessage = error.localizedDescription }
     }
@@ -271,7 +270,7 @@ final class PlaybackStore: ObservableObject {
             let opened = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
                 UIApplication.shared.open(url, options: [:]) { continuation.resume(returning: $0) }
             }
-            playerMessage = opened ? "Opened in \(destination.label). Catalog playback does not change AniList or save a resume position here." : "\(destination.label) could not be opened. Install or update \(destination.label), or choose another player in Settings → Sources & playback → Video player."
+            playerMessage = opened ? "Opened in \(destination.label). Catalog playback does not change AniList or save a resume position here." : "\(destination.label) could not be opened. Install or update \(destination.label), or choose another player in Settings → Video player."
         } catch { playerMessage = error.localizedDescription }
     }
     #if DEBUG

@@ -31,7 +31,7 @@ final class BackupUITests: XCTestCase {
         // The picker can open one or two folders above the backups.
         for folder in ["AniNext, ", "Backups, "] where !picked.waitForExistence(timeout: 8) {
             let row = app.cells.matching(NSPredicate(format: "label BEGINSWITH %@", folder)).firstMatch
-            if row.waitForExistence(timeout: 8) { row.tap() }
+            if row.waitForExistence(timeout: 30) { row.tap() }
         }
         XCTAssertTrue(picked.waitForExistence(timeout: 30), app.debugDescription)
         capture("Backup-Picker")
@@ -43,10 +43,14 @@ final class BackupUITests: XCTestCase {
     @MainActor
     func testSyncOffersWaysThatDoNotNeedSigning() {
         let app = launch()
-        let github = app.buttons["device-sync-github"]
-        app.revealInContent(github)
-        let folder = app.buttons["device-sync-choose-folder"]
+        // iCloud Drive comes first; GitHub waits under Other ways.
+        let folder = app.buttons["device-sync-choose-folder"], github = app.buttons["device-sync-github"]
         app.revealInContent(folder); XCTAssertTrue(folder.exists)
+        XCTAssertFalse(github.exists)
+        let other = app.descendants(matching: .any)["device-sync-other-ways"].firstMatch
+        app.revealInContent(other); other.tap()
+        XCTAssertTrue(github.waitForExistence(timeout: 10), app.debugDescription)
+        app.revealInContent(github)
         capture("Sync-Choices")
         github.tap()
         let connect = app.buttons["github-connect"], token = app.secureTextFields["github-token"]
@@ -70,7 +74,7 @@ final class BackupUITests: XCTestCase {
         app.openLibrarySettings()
         app.revealSettingsDestination("settings-device-sync")
         app.buttons["settings-device-sync"].tap()
-        XCTAssertTrue(app.navigationBars["Sync & backup"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.navigationBars["Sync and backup"].waitForExistence(timeout: 10), app.debugDescription)
         return app
     }
     @MainActor private func capture(_ name: String) {

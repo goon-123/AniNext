@@ -1,3 +1,43 @@
+## Settings at a glance, and a setup guide with one question at a time (0.62.109, build 264)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `SettingsPage` has the rows of the first page (`categories`) and the pages inside them. Its
+  `title` is the row's and the page's name. `SettingsLink` opens a route: pushed on iPhone,
+  beside the list on iPad (`SettingsLinks.open`), and the guide over Settings for `.setupGuide`.
+- On a physical iPad (`PhoneDesign.onTablet`) Settings is a full-screen cover with two
+  `AppNavigationStack`s when it is at least 700 points wide. `presentation.path` is the right one's.
+- `QuickLookControls` (first page and guide) is one Form row with several buttons, so it needs
+  `.buttonStyle(.borderless)`. Its identifiers are `look-…`; the Look page's stay `theme-…`.
+- The guide: `SetupStep` (saved by name in `setup.step.v4`), `SetupInterests` and `SetupNeed` in
+  Core. `FirstRunSetupView(revisiting:startingAt:)` with a step shows only that page.
+- `LSApplicationQueriesSchemes` in project.yml lists the players `canOpenURL` asks about. A new
+  player needs its scheme there.
+- `companionDockHidden(hasBottomBar: true)` on a page with its own bottom bar. On iOS 26 the modifier
+  ignores the bottom safe area, and an inset added outside it (`seriesActionBar`) counts as safe
+  area, so the list ended behind the bar. iOS 18 simulators don't show it; test on iOS 26.
+- `LibraryImportView(file:imported:)` opens a backup that was already picked.
+- UI tests: `closeSettings()` and `leaveSettingsPage()` work with both layouts. On iPad the first
+  button of the navigation bars is Done on a row's page, so don't use it to go back.
+
+---
+
+## AniList in one tap, iCloud Drive first, and the page for the release (0.62.108, build 263)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `AppConfiguration.clientID` is `ownClientID` (typed, `anilist.clientID`) or `bundledClientID`
+  (`AniListClientID` in project.yml; a public number, never the client secret). In UI tests
+  `--ui-anilist-app` stands in for it.
+- `TextSanitizer.entities` reads named and numbered HTML entities, twice at most because feeds
+  escape them twice. `SeriesTitles` uses it too.
+- Put the identifier of a `DisclosureGroup` on its label: on the group it replaces the
+  identifiers of the rows inside.
+- `publish-release.yml`: BUILD_STATUS.md and HANDOFF.md may differ from the built commit;
+  pictures and everything else may not, so commit them before the IPA. Releases are Latest.
+
+---
+
 ## One simpler search on iPhone and iPad (0.62.107, build 262)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

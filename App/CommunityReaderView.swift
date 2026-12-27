@@ -76,7 +76,7 @@ struct CommunityThreadReader: View {
                     ShareLink(item: thread.url) { Image(systemName: "square.and.arrow.up") }.accessibilityLabel("Share this conversation")
                 }
             }
-            .companionDockHidden()
+            .companionDockHidden(hasBottomBar: true)
             .communityConnect(isPresented: $talk.connecting)
             .alert("That didn\u{2019}t work", isPresented: Binding(get: { talk.problem != nil }, set: { if !$0 { talk.problem = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -444,16 +444,5 @@ struct CommunitySourcePicker: View {
     var body: some View {
         Label("AniList", systemImage: "text.bubble").font(.caption).foregroundStyle(.secondary)
             .onAppear { if saved != CommunityDestination.aniList.rawValue { saved = CommunityDestination.aniList.rawValue } }
-    }
-}
-
-struct CommunitySourcesView: View {
-    var body: some View {
-        Form {
-            Section("Community source") { CommunitySourcePicker() }
-            Section("AniList") {
-                Text("Read, like, reply and start conversations about this season and your shows. My Shows, likes and replies use your connected AniList account.")
-            }
-        }.navigationTitle("Community sources").navigationBarTitleDisplayMode(.inline)
     }
 }

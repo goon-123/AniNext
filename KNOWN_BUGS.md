@@ -25,6 +25,15 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 
 ## Fixed
 
+### Build 264 (0.62.109) — awaiting phone confirmation
+
+### The last chapter of a series hides behind the Continue Reading bar
+
+- Reported: 27 December 2026, on iPhone.
+- What happened: scrolled to the very end, the last chapter only showed while pulling the list up.
+- Cause: on iOS 26 the page ignored the space at the bottom that its own bar takes.
+- Fix: `companionDockHidden(hasBottomBar:)`.
+
 ### Build 236 (0.62.81) — awaiting phone confirmation
 
 ### Temple Scan stops while reading the website
