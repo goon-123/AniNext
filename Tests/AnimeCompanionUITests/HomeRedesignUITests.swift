@@ -150,7 +150,7 @@ final class HomeRedesignUITests: XCTestCase {
         app.scrollViews["home-dashboard"].swipeUp()
         XCTAssertTrue(search.isHittable, app.debugDescription)
         capture("Home-Scrolled"); search.tap()
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.storySearchField.waitForExistence(timeout: 10))
     }
 
     @MainActor func testIPadPlacesSmallWidgetsSideBySideUnlessSingleColumn() throws {

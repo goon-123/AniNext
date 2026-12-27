@@ -1,3 +1,37 @@
+## One simpler search on iPhone and iPad (0.62.107, build 262)
+
+Everything in builds 227 to 261, plus the changes below. Not on main until it's
+approved.
+
+IPA: building
+UI tests: not run yet.
+
+- **The search for manga, novels and everything is redesigned**, and is the same page on both
+  devices. The row of seven scrolling choices is one row that fits: All, Manga, Novels and
+  Sources.
+- **Each part of the app looks in its own place.** Explore's Manga & Novels searches manga,
+  novels and the installed sources and never shows anime. Explore's Anime searches anime.
+  Home searches everything. The title at the top changes the place.
+- **Removed:** "Full catalogs & advanced filters" with its two links, and the Installed sources
+  card with its switch. "Only pinned sources" is in the "…" menu.
+- **Filters** is a button beside the field, like the anime search has. It filters the results in
+  place; what is picked shows as chips with an ×.
+- **Recent searches** show before anything is typed. They stay on the device.
+- The field stays at the top while the results scroll. Source covers keep their place while
+  sources answer, so the results under them don't jump.
+
+### Checklist
+1. Explore, Manga & Novels, magnifier: only manga, novels and your sources, no anime. All,
+   Manga, Novels and Sources each show the right titles.
+2. Explore, Anime, magnifier: only anime.
+3. Home's magnifier: everything. Tap the title at the top to change the place; the words stay.
+4. Filters in the manga search: pick a genre, the results change, the × takes it out.
+5. "…": Only pinned sources, Manage sources; from Home also Include sources in All.
+6. Clear the field: your last searches are there, tap one, then Clear.
+7. The same on iPad, upright and sideways.
+
+---
+
 ## News' top bar is readable on every picture (0.62.106, build 261)
 
 Everything in builds 227 to 260, plus the changes below. Not on main until it's

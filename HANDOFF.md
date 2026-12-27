@@ -1,3 +1,20 @@
+## One simpler search on iPhone and iPad (0.62.107, build 262)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `UnifiedExploreSearchView` is rewritten: `place` (`.reading` or `.catalogs`) is the title menu
+  (`PhoneSearchPlaceMenu`), `part` the segmented row (`StorySearchScope.parts`). Anime stays
+  `DiscoveryBrowseView`, opened as a page. `.all` is now `.catalogs` with "Include sources in All".
+- `UnifiedSearchKey` holds what is asked, not the part shown, so changing parts keeps results.
+  `prepare` always starts a new generation: a load the last task left behind can't block the next.
+- `CatalogSearchField`, `CatalogFilterButton` and `CatalogFilterChips` (PhoneAnimeSearch.swift)
+  are shared with the anime search. Filters use `MangaBakaFilterSheet` in place.
+- `InstalledMangaSearchView(plain: true)` leaves out the card, title and switch.
+- `RecentSearches` (Core, `search.recent.v1`) isn't synced or backed up.
+- UI tests: `app.storySearchField`, `chooseSearchPlace(_:)`, `searchPart(_:)`, `chooseSearchPart(_:)`.
+
+---
+
 ## News' top bar is readable on every picture (0.62.106, build 261)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

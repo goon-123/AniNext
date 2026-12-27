@@ -124,11 +124,9 @@ final class ExploreUpgradeTests: XCTestCase {
 
         let field = app.textFields["discovery-search"]
         field.tap(); field.typeText("Phase\n")
-        app.buttons["search-place"].tap()
-        app.tapMenuItem("Manga & novels + sources")
-        let reading = app.buttons["search-scope-reading"]
-        XCTAssertTrue(reading.waitForExistence(timeout: 10)); XCTAssertTrue(reading.isSelected)
-        XCTAssertEqual(app.searchFields.firstMatch.value as? String, "Phase", "The words come along")
+        app.chooseSearchPlace("reading")
+        XCTAssertTrue(app.storySearchField.waitForExistence(timeout: 10)); XCTAssertTrue(app.searchPart("All").isSelected)
+        XCTAssertEqual(app.storySearchField.value as? String, "Phase", "The words come along")
         capture("Search-Moved-To-Reading")
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 10)); XCTAssertEqual(field.value as? String, "Phase")

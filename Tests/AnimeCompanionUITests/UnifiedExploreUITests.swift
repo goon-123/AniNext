@@ -5,7 +5,7 @@ final class UnifiedExploreUITests: XCTestCase {
     @MainActor func testRelatedMangaAndNovelOpenMangaBakaAndBackReturnsToAnime() {
         let app = launch()
         app.openStorySearch()
-        let field = app.searchFields.firstMatch
+        let field = app.storySearchField
         XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap(); field.typeText("harbor\n")
         tap(app.buttons["explore-story-anilist:1"], app)
         XCTAssertTrue(app.scrollViews["anime-detail-scroll"].waitForExistence(timeout: 15))
@@ -25,7 +25,7 @@ final class UnifiedExploreUITests: XCTestCase {
     @MainActor func testUnlinkedAdaptationOffersMangaBakaSearch() {
         let app = launch(extra: ["--ui-related-mangabaka-missing"])
         app.openStorySearch()
-        let field = app.searchFields.firstMatch
+        let field = app.storySearchField
         XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap(); field.typeText("harbor\n")
         tap(app.buttons["explore-story-anilist:1"], app)
         app.openAnimeInfo()
@@ -66,7 +66,7 @@ final class UnifiedExploreUITests: XCTestCase {
     @MainActor func testCombinedSearchOpensBothProvidersAndPaginatesIndependently() {
         let app = launch()
         app.openStorySearch()
-        let field = app.searchFields.firstMatch
+        let field = app.storySearchField
         XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap(); field.typeText("harbor\n")
         XCTAssertTrue(app.buttons["explore-story-anilist:1"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["explore-story-mangabaka:73"].waitForExistence(timeout: 15))
@@ -82,13 +82,13 @@ final class UnifiedExploreUITests: XCTestCase {
         app.revealInContent(app.buttons["explore-story-mangabaka:75"])
         XCTAssertTrue(app.buttons["explore-story-anilist:3"].waitForExistence(timeout: 15))
         let counts = app.staticTexts["unified-search-counts"]
-        let loaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "4 anime · 4 manga & novels loaded"), object: counts)
+        let loaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "4 anime · 4 manga & novels"), object: counts)
         XCTAssertEqual(XCTWaiter.wait(for: [loaded], timeout: 15), .completed)
         XCTAssertFalse(app.buttons["explore-story-mangabaka:77"].exists)
         capture("Unified-Search-Paginated", app)
         if UIDevice.current.userInterfaceIdiom == .pad {
             XCUIDevice.shared.orientation = .landscapeLeft
-            XCTAssertTrue(app.searchFields.firstMatch.exists)
+            XCTAssertTrue(app.storySearchField.exists)
             capture("Unified-Search-Landscape", app)
             XCUIDevice.shared.orientation = .portrait
         }
@@ -123,7 +123,7 @@ final class UnifiedExploreUITests: XCTestCase {
     @MainActor func testReadingOutageKeepsAnimeHomeAndSearchUsable() {
         let app = launch(failedReading: true)
         app.openStorySearch()
-        let field = app.searchFields.firstMatch
+        let field = app.storySearchField
         XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap(); field.typeText("harbor\n")
         XCTAssertTrue(app.buttons["explore-story-anilist:1"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "unified-search-error-reading").firstMatch.waitForExistence(timeout: 25))
@@ -135,10 +135,10 @@ final class UnifiedExploreUITests: XCTestCase {
     @MainActor func testReplacingASearchRejectsLateResultsFromTheOldQuery() {
         let app = launch()
         app.openStorySearch()
-        let field = app.searchFields.firstMatch
+        let field = app.storySearchField
         XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap(); field.typeText("slow\n")
-        XCTAssertTrue(app.staticTexts["Searching catalogs…"].waitForExistence(timeout: 10))
-        app.buttons["Clear all-catalog search"].tap()
+        XCTAssertTrue(app.staticTexts["Searching…"].waitForExistence(timeout: 10))
+        app.buttons["Clear search"].tap()
         field.tap(); field.typeText("harbor\n")
         let result = app.buttons["explore-story-anilist:1"]
         XCTAssertTrue(result.waitForExistence(timeout: 15))

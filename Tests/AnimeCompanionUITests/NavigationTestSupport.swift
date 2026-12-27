@@ -362,59 +362,44 @@ extension XCUIApplication {
         let search = buttons["explore-search"]
         XCTAssertTrue(search.waitForExistence(timeout: 10)); search.tap()
     }
-    /// The search through every catalog, from Explore. The anime page's own
-    /// button searches anime only, and that page's title leads here.
-    @MainActor func openStorySearch() {
-        guard buttons["explore-media-anime"].exists, buttons["explore-media-anime"].isSelected else {
-            openExploreSearch()
-            // Each part of Explore opens its own search; this one is for all of them.
-            let every = buttons["search-scope-catalogs"]
-            XCTAssertTrue(every.waitForExistence(timeout: 10))
-            if !every.isSelected { every.tap() }
-            return
-        }
-        openExploreSearch()
+    /// The field of the search for manga, novels and everything.
+    @MainActor var storySearchField: XCUIElement { textFields["story-search-field"] }
+    /// Moves an open search to "Anime", "Manga & novels" or "Everything".
+    @MainActor func chooseSearchPlace(_ id: String) {
         let place = buttons["search-place"]
         XCTAssertTrue(place.waitForExistence(timeout: 10), debugDescription); place.tap()
-        let every = buttons["search-place-catalogs"]
-        XCTAssertTrue(every.waitForExistence(timeout: 10), debugDescription); every.tap()
+        let choice = buttons["search-place-" + id]
+        XCTAssertTrue(choice.waitForExistence(timeout: 10), debugDescription); choice.tap()
     }
-    /// Anime's full catalog search: the anime page's own button, or the story search's "Browse anime" link
-    /// (Dec 10 on). Its results are "discovery-entry-<id>" under the shared
-    /// "discovery-layout" control.
+    /// One part of a search's results: "All", "Anime", "Manga", "Novels" or "Sources".
+    @MainActor func searchPart(_ title: String) -> XCUIElement { segmentedControls.buttons[title].firstMatch }
+    @MainActor func chooseSearchPart(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let part = searchPart(title)
+        XCTAssertTrue(part.waitForExistence(timeout: 10), debugDescription, file: file, line: line); part.tap()
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: part)
+        XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 10), .completed, "\(title) wasn't selected", file: file, line: line)
+    }
+    /// The search through every catalog, from Explore. Each part of Explore
+    /// opens its own; the page's title leads here.
+    @MainActor func openStorySearch() {
+        openExploreSearch()
+        chooseSearchPlace("catalogs")
+        XCTAssertTrue(storySearchField.waitForExistence(timeout: 10), debugDescription)
+    }
+    /// Anime's full catalog search: the anime page's own button, or "Anime" in
+    /// the other search's title. Its results are "discovery-entry-<id>" under
+    /// the shared "discovery-layout" control.
     @MainActor func openAnimeCatalogSearch() {
         openExploreSearch()
         let field = textFields["discovery-search"]
         if field.waitForExistence(timeout: 12) { return }
-        let browse = buttons["Browse anime"].firstMatch
-        if !browse.waitForExistence(timeout: 10) {
+        if storySearchField.exists { chooseSearchPlace("anime") } else {
             // Recorded by name so a run shows whether the first tap was lost.
             XCTContext.runActivity(named: "Explore search needed a second tap") { _ in
                 let unified = buttons["unified-explore-search"]
                 if unified.exists && unified.isHittable { unified.tap() }
             }
         }
-        if !browse.waitForExistence(timeout: 10) {
-            // Name where the search went, if it opened in another tab's pages.
-            let tree = debugDescription
-            var found = [String]()
-            for tab in ["Home", "My Library"] {
-                let button = appTab(tab)
-                guard button.exists, button.isHittable else { continue }
-                button.tap()
-                if buttons["Browse anime"].waitForExistence(timeout: 4) { found.append(tab) }
-            }
-            XCTFail("Browse anime is missing" + (found.isEmpty ? "" : "; the search opened in " + found.joined(separator: ", ")) + "\n" + tree)
-            return
-        }
-        // The story search opens with its keyboard up; dragging its page puts it away.
-        for _ in 0..<6 where keyboards.firstMatch.exists || !browse.isHittable {
-            let up = keyboards.firstMatch.exists
-            let start = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.3 : 0.75))
-            let end = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.5 : 0.4))
-            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.05)
-        }
-        browse.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 15), "Anime search did not open\n" + debugDescription)
     }
     /// Explore's header opens one sheet of options. What a row there names opens

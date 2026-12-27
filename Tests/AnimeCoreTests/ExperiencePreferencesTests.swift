@@ -131,6 +131,30 @@ final class ExperiencePreferencesTests: XCTestCase {
             XCTAssertEqual(StorySearchScope.manga.includes(.reading(series)), type != "novel")
         }
     }
+    func testEachPlaceHasItsOwnParts() {
+        XCTAssertEqual(StorySearchScope.reading.parts, [.reading, .manga, .novels, .sources])
+        XCTAssertFalse(StorySearchScope.reading.parts.contains { $0.needsAnime }, "A manga search never shows anime")
+        XCTAssertEqual(StorySearchScope.anime.parts, [.anime])
+        XCTAssertEqual(StorySearchScope.catalogs.parts.first, .catalogs)
+        for place in StorySearchScope.places {
+            XCTAssertEqual(place.place, place)
+            XCTAssertEqual(place.parts.first, place)
+            XCTAssertEqual(Set(place.parts.map(\.partTitle)).count, place.parts.count)
+        }
+        XCTAssertEqual(StorySearchScope.sources.place, .reading)
+        XCTAssertEqual(StorySearchScope.all.place, .catalogs)
+    }
+    func testRecentSearchesKeepTheNewestOnce() {
+        var recent = RecentSearches()
+        for text in ["Harbor", " paper lanterns ", "x", "", "HARBOR"] { recent.add(text) }
+        XCTAssertEqual(recent.items, ["HARBOR", "paper lanterns"])
+        XCTAssertEqual(RecentSearches(saved: recent.saved), recent)
+        for index in 0..<20 { recent.add("Title \(index)") }
+        XCTAssertEqual(recent.items.count, RecentSearches.limit)
+        XCTAssertEqual(recent.items.first, "Title 19")
+        recent.remove("title 19"); XCTAssertEqual(recent.items.first, "Title 18")
+        XCTAssertTrue(RecentSearches(saved: "broken").items.isEmpty)
+    }
     func testArtworkSizingSharesVariantsNeverUndersamplesAndBoundsAllocation() {
         XCTAssertEqual(ArtworkDecodeSize.pixels(for: 401), ArtworkDecodeSize.pixels(for: 477))
         XCTAssertEqual(ArtworkDecodeSize.pixels(for: Int.min), 128)

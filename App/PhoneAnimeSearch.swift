@@ -1,9 +1,9 @@
 import SwiftUI
 import AnimeCore
 
-// Anime search on iPhone, and every anime list behind "See all": a search field
-// with one Filters button, what is picked as chips, then plain covers.
-// iPad keeps its row of menus.
+// Anime search, and every anime list behind "See all": a search field with one
+// Filters button, what is picked as chips, then plain covers. The search for
+// manga, novels and everything shares its field, button and chips.
 
 /// The names AniList's formats and statuses go by.
 enum AnimeFilterNames {
@@ -79,20 +79,55 @@ struct PhoneAnimeSearchTop: View {
         }
     }
     private var field: some View {
+        CatalogSearchField(text: $filters.search, prompt: prompt, identifier: "discovery-search", clear: "Clear category search", searching: searching)
+    }
+    private func button(_ count: Int) -> some View {
+        CatalogFilterButton(count: count, identifier: "anime-filters") { searching.wrappedValue = false; showFilters() }
+    }
+    private func chips(_ active: [AnimeActiveFilter]) -> some View {
+        CatalogFilterChips(items: active.map { item in
+            .init(id: "anime-filter-active-" + item.id, title: item.title) {
+                var value = filters, dub = dubFilters.selection
+                item.remove(&value, &dub)
+                if value != filters { filters = value }
+                if dub != dubFilters.selection { dubFilters.selection = dub }
+            }
+        })
+    }
+}
+
+// MARK: What every search page shares
+
+struct CatalogSearchField: View {
+    @Binding var text: String
+    let prompt: String
+    let identifier: String
+    /// What the clear button is called.
+    let clear: String
+    var searching: FocusState<Bool>.Binding
+    var submit: () -> Void = {}
+    var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
-            TextField(prompt, text: $filters.search).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.search)
-                .focused(searching).onSubmit { searching.wrappedValue = false }.accessibilityIdentifier("discovery-search")
-            if !filters.search.isEmpty {
-                Button { filters.search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).frame(width: 36, height: 44).contentShape(Rectangle()) }
-                    .buttonStyle(.plain).accessibilityLabel("Clear category search")
+            TextField(prompt, text: $text).textInputAutocapitalization(.never).autocorrectionDisabled().submitLabel(.search)
+                .focused(searching).onSubmit { searching.wrappedValue = false; submit() }.accessibilityIdentifier(identifier)
+            if !text.isEmpty {
+                Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary).frame(width: 36, height: 44).contentShape(Rectangle()) }
+                    .buttonStyle(.plain).accessibilityLabel(clear)
             }
         }.padding(.leading, 14).padding(.trailing, 6).frame(minHeight: 48)
             .background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .contentShape(Rectangle()).onTapGesture { searching.wrappedValue = true }
     }
-    private func button(_ count: Int) -> some View {
-        Button { searching.wrappedValue = false; showFilters() } label: {
+}
+
+/// Opens the page's filters and counts the ones that are picked.
+struct CatalogFilterButton: View {
+    let count: Int
+    let identifier: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
             Image(systemName: "line.3.horizontal.decrease").font(.title3.weight(.medium)).foregroundStyle(Theme.accent)
                 .frame(width: 48, height: 48).background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(alignment: .topTrailing) {
@@ -102,24 +137,25 @@ struct PhoneAnimeSearchTop: View {
                     }
                 }.contentShape(Rectangle())
         }.buttonStyle(.plain).dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .accessibilityLabel("Filters").accessibilityValue(count == 0 ? "None" : "\(count) picked").accessibilityIdentifier("anime-filters")
+            .accessibilityLabel("Filters").accessibilityValue(count == 0 ? "None" : "\(count) picked").accessibilityIdentifier(identifier)
     }
-    private func chips(_ active: [AnimeActiveFilter]) -> some View {
+}
+
+/// What is picked, each with its ×.
+struct CatalogFilterChips: View {
+    struct Item: Identifiable { let id: String; let title: String; let remove: () -> Void }
+    let items: [Item]
+    var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(active) { item in
-                    Button {
-                        var value = filters, dub = dubFilters.selection
-                        item.remove(&value, &dub)
-                        if value != filters { filters = value }
-                        if dub != dubFilters.selection { dubFilters.selection = dub }
-                    } label: {
+                ForEach(items) { item in
+                    Button(action: item.remove) {
                         HStack(spacing: 7) {
                             Text(item.title).lineLimit(1)
                             Image(systemName: "xmark").font(.caption2.weight(.bold)).accessibilityHidden(true)
                         }.font(.subheadline.weight(.semibold)).foregroundStyle(Color(uiColor: .systemBackground)).padding(.horizontal, 14).frame(minHeight: 36)
                             .background(Color.primary, in: Capsule()).frame(minHeight: 44).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityLabel("Remove " + item.title).accessibilityIdentifier("anime-filter-active-" + item.id)
+                    }.buttonStyle(.plain).accessibilityLabel("Remove " + item.title).accessibilityIdentifier(item.id)
                 }
             }
         }.contentMargins(.horizontal, Spotlight.margin, for: .scrollContent).padding(.horizontal, -Spotlight.margin)
@@ -128,25 +164,24 @@ struct PhoneAnimeSearchTop: View {
 
 // MARK: The bar
 
-/// The page's name, which is also where the search moves to another catalog.
+/// Where the search looks, as the page's title: anime, manga and novels, or everything.
 struct PhoneSearchPlaceMenu: View {
-    let title: String
+    let place: StorySearchScope
     let open: (StorySearchScope) -> Void
     var body: some View {
         Menu {
             Section("Search in") {
-                MenuChoice(title: "Anime", selected: true) {}
-                ForEach([StorySearchScope.catalogs, .reading, .all, .sources]) { scope in
-                    Button(scope == .reading ? "Manga & novels + sources" : scope == .sources ? "Installed sources" : scope.label) { open(scope) }
-                        .accessibilityIdentifier("search-place-" + scope.rawValue)
+                ForEach(StorySearchScope.places) { value in
+                    MenuChoice(title: value.placeTitle, selected: value == place) { if value != place { open(value) } }
+                        .accessibilityIdentifier("search-place-" + value.rawValue)
                 }
             }
         } label: {
             HStack(spacing: 5) {
-                Text(title).font(.headline)
+                Text(place.placeTitle).font(.headline)
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary).accessibilityHidden(true)
             }.foregroundStyle(Color.primary).lineLimit(1).frame(minHeight: 44).contentShape(Rectangle())
-        }.menuStyle(.button).buttonStyle(.plain).accessibilityLabel(title).accessibilityHint("Search somewhere else").accessibilityIdentifier("search-place")
+        }.menuStyle(.button).buttonStyle(.plain).accessibilityLabel("Search in " + place.placeTitle).accessibilityHint("Search somewhere else").accessibilityIdentifier("search-place")
     }
 }
 

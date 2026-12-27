@@ -69,26 +69,19 @@ final class MangaBrowsingUITests: XCTestCase {
         let app = launch()
         app.openMangaExplore()
         app.openExploreSearch()
-        let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap(); field.typeText("Glass\n")
-        // The scopes are a scrolling row: Sources can start past its right edge.
-        let sources = app.buttons["search-scope-sources"]
-        XCTAssertTrue(sources.waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["search-scope-reading"].isSelected, "Manga & Novels searches manga, novels and sources")
-        // By frame: asking an off-screen chip whether it's hittable is an error.
-        let window = app.windows.firstMatch
-        for _ in 0..<4 where sources.frame.maxX > window.frame.maxX - 8 {
-            let row = window.coordinate(withNormalizedOffset: .zero)
-            let y = sources.frame.midY - window.frame.minY
-            row.withOffset(CGVector(dx: window.frame.width * 0.8, dy: y))
-                .press(forDuration: 0.05, thenDragTo: row.withOffset(CGVector(dx: window.frame.width * 0.2, dy: y)))
-        }
-        sources.tap()
-        let pinned = app.switches["manga-search-pinned-only"]
-        XCTAssertTrue(pinned.waitForExistence(timeout: 10), app.debugDescription)
-        if pinned.value as? String == "1" { pinned.tap() }
-        XCTAssertTrue(app.buttons["manga-search-source-preview-en"].waitForExistence(timeout: 10))
+        let field = app.storySearchField
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.searchPart("All").isSelected, "Manga & Novels searches manga, novels and sources")
+        XCTAssertFalse(app.searchPart("Anime").exists, "It never looks for anime")
+        XCTAssertFalse(app.buttons["Browse anime"].exists)
+        capture("Manga-Search-Before-Typing", app)
+        field.tap(); field.typeText("Glass\n")
         let result = app.buttons["unified-source-title-preview-en-/series/0"]
+        XCTAssertTrue(result.waitForExistence(timeout: 15), app.debugDescription)
+        capture("Manga-Search-All", app)
+        app.buttons["manga-search-see-all"].tap()
+        XCTAssertTrue(app.searchPart("Sources").isSelected)
+        XCTAssertTrue(app.buttons["manga-search-source-preview-en"].waitForExistence(timeout: 10))
         XCTAssertTrue(result.waitForExistence(timeout: 15))
         capture("Bulk-Source-Search", app)
         result.tap()

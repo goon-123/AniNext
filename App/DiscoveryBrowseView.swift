@@ -130,7 +130,7 @@ struct DiscoveryBrowseView: View {
             .navigationTitle(titleOverride ?? category.label(season: selection)).navigationBarTitleDisplayMode(.inline)
             .toolbar(.visible, for: .navigationBar)
             .toolbar {
-                if isSearch { ToolbarItem(placement: .principal) { PhoneSearchPlaceMenu(title: titleOverride ?? "") { navigator?.open(ExploreSearchRoute(scope: $0, text: filters.search)) } } }
+                if isSearch { ToolbarItem(placement: .principal) { PhoneSearchPlaceMenu(place: .anime) { navigator?.open(ExploreSearchRoute(scope: $0, text: filters.search)) } } }
                 ToolbarItem(placement: .topBarTrailing) { PhoneAnimeSearchOptions(grid: layoutChoice.isGrid) { showDisplay = true } }
             }
             .sheet(isPresented: $showDisplay) { DisplayOptionsView() }

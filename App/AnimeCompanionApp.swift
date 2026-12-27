@@ -487,6 +487,7 @@ struct AppTabs: View {
                 for page in SeriesDetailPage.allCases { UserDefaults.standard.removeObject(forKey: page.storageKey) }
                 for surface in ExploreSurface.allCases { UserDefaults.standard.removeObject(forKey: surface.storageKey) }
                 UserDefaults.standard.removeObject(forKey: AnimeEpisodeFilter.storageKey)
+                UserDefaults.standard.removeObject(forKey: RecentSearches.storageKey)
                 var preferences = ProcessInfo.processInfo.arguments.contains("--ui-redesign-preview") ? AppTabPreferences() : AppTabPreferences(hidden: hidden)
                 if ProcessInfo.processInfo.arguments.contains("--ui-account-hidden-library") { preferences.setVisible(.library, false) }
                 if DesignTourPreview.active { preferences.setVisible(.downloads, true) }

@@ -168,6 +168,8 @@ struct InstalledMangaSearchView: View {
     /// More titles to search with, joined into the same results.
     var otherQueries: [String] = []
     let compact: Bool
+    /// Part of a search page that has its own title and options: no card, no switch.
+    var plain = false
     let refresh: Int
     var linkingTo: MangaSourceLinkTarget? = nil
     /// The series this search is for: each source's closest title comes first
@@ -215,19 +217,38 @@ struct InstalledMangaSearchView: View {
         }
         return titles
     }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+    @ViewBuilder var body: some View {
+        if plain { content } else { content.padding(16).background(Theme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 20)) }
+    }
+    @ViewBuilder private var plainHeading: some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                if compact { Text("Your sources").font(.headline).accessibilityAddTraits(.isHeader) }
+                if !search.isEmpty && !sources.isEmpty { summary }
+            }
+            Spacer(minLength: 8)
+            if compact {
+                Button(action: showAll) { SpotlightLink(title: "See all") }.buttonStyle(.plain)
+                    .accessibilityLabel("See all from your sources").accessibilityIdentifier("manga-search-see-all")
+            } else if !search.isEmpty && !sources.isEmpty { again }
+        }
+    }
+    private var again: some View {
+        Button { localRefresh += 1 } label: { Image(systemName: "arrow.clockwise").frame(minWidth: 44, minHeight: 44) }
+            .accessibilityLabel("Search sources again").disabled(search.isEmpty || sources.isEmpty)
+    }
+    private var content: some View {
+        VStack(alignment: .leading, spacing: plain && compact ? 12 : 16) {
+            if plain { plainHeading } else {
             HStack {
                 Label("Installed sources", systemImage: "square.stack.3d.up").font(.headline)
                 Spacer()
                 if compact { Button("See all", action: showAll).font(.caption.bold()) }
-                else {
-                    Button { localRefresh += 1 } label: { Image(systemName: "arrow.clockwise").frame(minWidth: 44, minHeight: 44) }
-                        .accessibilityLabel("Search sources again").disabled(search.isEmpty || sources.isEmpty)
-                }
+                else { again }
             }
             Toggle("Only pinned sources", isOn: $pinnedOnly).font(.subheadline)
                 .disabled(reading.loading || reading.unreadable).accessibilityIdentifier("manga-search-pinned-only")
+            }
             if extensions.loading || reading.loading { ProgressView("Loading installed sources…") }
             else if extensions.unreadableState {
                 Text("Saved sources could not be loaded. Reopen the app before changing them.").font(.caption).foregroundStyle(.orange)
@@ -239,8 +260,8 @@ struct InstalledMangaSearchView: View {
             } else if search.isEmpty {
                 Text("Search \(sources.count) \(pinnedOnly ? "pinned" : "enabled") sources at once. Results appear by source as they arrive.").font(.subheadline).foregroundStyle(.secondary)
             } else if compact {
-                if !preview.isEmpty { posters(preview) }
-                summary
+                if !preview.isEmpty { posters(preview) } else if pending > 0 && plain { waiting }
+                if !plain { summary }
                 if !model.errors.isEmpty { Button("Some sources need attention · See all", action: showAll).font(.caption).foregroundStyle(.orange) }
                 if let blocked = sources.first(where: { model.verificationRequired.contains($0.id) }) {
                     verificationAction(blocked)
@@ -249,12 +270,12 @@ struct InstalledMangaSearchView: View {
                     Text("No installed-source matches.").font(.caption).foregroundStyle(.secondary)
                 }
             } else {
-                summary
+                if !plain { summary }
                 LazyVStack(alignment: .leading, spacing: 24) {
                     ForEach(sources) { source in sourceResults(source) }
                 }
             }
-        }.padding(16).background(Theme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 20))
+        }
             // Its own element, so its name doesn't replace those of what it holds.
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("unified-installed-manga-results")
@@ -274,14 +295,29 @@ struct InstalledMangaSearchView: View {
                 MangaSourceSessionView(source: source, verifying: true, onContinue: {})
             }
     }
+    /// Keeps the shelf's place until the first covers arrive, so what is under it doesn't jump.
+    private var waiting: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 12) {
+                ForEach(0..<8, id: \.self) { _ in
+                    VStack(alignment: .leading, spacing: 5) {
+                        RoundedRectangle(cornerRadius: 12).fill(Spotlight.panel).frame(width: 120, height: 174)
+                        Text(" ").font(.caption.weight(.semibold)).lineLimit(2, reservesSpace: true)
+                        Text(" ").font(.caption2)
+                    }.frame(width: 120, alignment: .leading)
+                }
+            }
+        }.scrollDisabled(true).accessibilityHidden(true)
+    }
     private var summary: some View {
         HStack(spacing: 8) {
             if pending > 0 { ProgressView().controlSize(.small) }
-            Text((pending > 0 ? "\(max(0, sources.count - pending)) of \(sources.count) sources searched" : "\(sources.count) sources searched")
+            Text((pending > 0 ? "\(max(0, sources.count - pending)) of \(counted) searched" : "\(counted) searched")
                  + (model.passes > 1 ? (model.pass < model.passes ? " · title \(model.pass) of \(model.passes)" : " · \(model.passes) titles") : ""))
                 .font(.caption).foregroundStyle(.secondary)
         }.accessibilityIdentifier("manga-search-progress")
     }
+    private var counted: String { "\(sources.count) \(plain && pinnedOnly ? "pinned " : "")\(sources.count == 1 ? "source" : "sources")" }
     private func sourceResults(_ source: MangaSourceReference) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
@@ -354,9 +390,11 @@ struct InstalledMangaSearchView: View {
                             Text(title.manga.title).font(.caption.weight(.semibold)).lineLimit(2, reservesSpace: true)
                                 .multilineTextAlignment(.leading).foregroundStyle(.primary)
                             Text(title.source.name).font(.caption2).lineLimit(1).foregroundStyle(MangaStyle.accent)
-                            Text(chapterCount(counts[title.id])).font(.caption2.weight(.medium)).lineLimit(1)
-                                .monospacedDigit().foregroundStyle(.secondary)
-                                .accessibilityHidden(counts[title.id] == nil)
+                            if origin != nil {
+                                Text(chapterCount(counts[title.id])).font(.caption2.weight(.medium)).lineLimit(1)
+                                    .monospacedDigit().foregroundStyle(.secondary)
+                                    .accessibilityHidden(counts[title.id] == nil)
+                            }
                         }.frame(width: 120, alignment: .leading)
                     }.buttonStyle(.plain).accessibilityIdentifier("unified-source-title-" + title.source.sourceID + "-" + title.manga.url)
                 }

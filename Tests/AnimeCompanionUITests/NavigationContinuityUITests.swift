@@ -10,7 +10,7 @@ final class NavigationContinuityUITests: XCTestCase {
         let app = launch(["--ui-customization-preview", "--ui-unified-preview", "--ui-webtoon-preview"])
         XCTAssertTrue(app.buttons["unified-explore-search"].waitForExistence(timeout: 20))
         app.openStorySearch()
-        let field = app.searchFields.firstMatch
+        let field = app.storySearchField
         XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap(); field.typeText("harbor\n")
         let story = app.buttons["explore-story-anilist:1"]
         app.revealInContent(story); story.tap()

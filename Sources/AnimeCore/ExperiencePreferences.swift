@@ -32,7 +32,27 @@ public enum StorySearchScope: String, CaseIterable, Identifiable, Sendable {
     }
     public var needsAnime: Bool { self == .catalogs || self == .all || self == .anime }
     public var needsReading: Bool { self == .catalogs || self == .all || self == .reading || self == .manga || self == .novels }
-    public var needsInstalledSources: Bool { self == .all || self == .reading || self == .manga || self == .sources }
+    public var needsInstalledSources: Bool { self == .all || self == .reading || self == .sources }
+    /// Where a search looks: each part of the app opens its own, and the page's title changes it.
+    public static let places: [Self] = [.anime, .reading, .catalogs]
+    public var placeTitle: String { self == .catalogs ? "Everything" : label }
+    /// What a place's results can be narrowed to; the first one is all of it.
+    public var parts: [Self] {
+        switch self {
+        case .reading: return [.reading, .manga, .novels, .sources]
+        case .catalogs: return [.catalogs, .anime, .manga, .novels, .sources]
+        default: return [self]
+        }
+    }
+    public var partTitle: String { self == .reading || self == .catalogs || self == .all ? "All" : label }
+    /// The place a search that opens on this part belongs to.
+    public var place: Self {
+        switch self {
+        case .anime: return .anime
+        case .catalogs, .all: return .catalogs
+        case .reading, .manga, .novels, .sources: return .reading
+        }
+    }
     public func includes(_ story: ExploreStory) -> Bool {
         switch story {
         case .anime: return needsAnime
@@ -41,6 +61,25 @@ public enum StorySearchScope: String, CaseIterable, Identifiable, Sendable {
             return needsReading && (self == .novels ? value.type == "novel" : value.type != "novel")
         }
     }
+}
+
+/// The last searches, newest first. They stay on this device.
+public struct RecentSearches: Equatable, Sendable {
+    public static let storageKey = "search.recent.v1"
+    public static let limit = 8
+    public private(set) var items: [String] = []
+    public init(saved: String? = nil) {
+        let values = saved?.data(using: .utf8).flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? []
+        for value in values.reversed() { add(value) }
+    }
+    public var saved: String { (try? JSONEncoder().encode(items)).map { String(decoding: $0, as: UTF8.self) } ?? "[]" }
+    public mutating func add(_ text: String) {
+        let text = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(100))
+        guard text.count > 1 else { return }
+        remove(text)
+        items = Array(([text] + items).prefix(Self.limit))
+    }
+    public mutating func remove(_ text: String) { items.removeAll { $0.caseInsensitiveCompare(text) == .orderedSame } }
 }
 
 public struct LibraryViewPreset: Codable, Identifiable, Equatable, Sendable {
