@@ -2,7 +2,7 @@
 
 Everything in build 265, plus the changes below. Not on main until it's approved.
 
-IPA: building
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52164157992/artifacts/17999096313 (expires 2027-01-26)
 UI tests: not run yet.
 
 - **Covers find their English dub at once.** Every anime cover went through the whole list of dub releases each time it
