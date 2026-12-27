@@ -209,6 +209,9 @@ private final class BackSwipeController: UIViewController, UIGestureRecognizerDe
     }()
     static func note(_ text: String, in view: UIView?) {
         guard isOn, let window = view?.window else { return }
+        #if targetEnvironment(simulator) && arch(x86_64)
+        MainThreadSampler.start(in: window)
+        #endif
         if label.window !== window { window.addSubview(label) }
         label.accessibilityLabel = String(((label.accessibilityLabel ?? "") + " | " + text).suffix(1600))
     }

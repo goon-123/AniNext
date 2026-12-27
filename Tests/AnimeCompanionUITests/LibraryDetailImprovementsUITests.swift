@@ -78,7 +78,8 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
     }
     // Each step alone goes back; with several, a swipe was missed now and then. These have two each.
     @MainActor func testSwipeBackAfterTheSearchAndThePlayer() throws {
-        try swipesBack(rounds: 5) { self.searchEpisodes($0); $0.openAnimeInfo(); self.openAndClosePlayer($0) }
+        // Five rounds with missed swipes in them take longer than one test may.
+        try swipesBack(rounds: 3, sampled: true) { self.searchEpisodes($0); $0.openAnimeInfo(); self.openAndClosePlayer($0) }
     }
     @MainActor func testSwipeBackAfterTheEditorAndThePlayer() throws {
         try swipesBack { app in
@@ -107,9 +108,10 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
         XCTAssertTrue(field.waitForNonExistence(timeout: 10))
     }
     /// Every round is tried, and the log says what iOS did with each swipe.
-    @MainActor private func swipesBack(rounds: Int = 1, after steps: (XCUIApplication) -> Void) throws {
+    @MainActor private func swipesBack(rounds: Int = 1, sampled: Bool = false, after steps: (XCUIApplication) -> Void) throws {
         guard XCUIApplication.isPhone else { throw XCTSkip("iPad's page has its own way back") }
-        let app = launch(extra: ["--ui-swipe-recorder"]), entry = app.buttons["library-entry-1"]
+        let app = launch(extra: ["--ui-swipe-recorder"] + (sampled ? ["--ui-main-thread-sampler"] : [])), entry = app.buttons["library-entry-1"]
+        let sampler = app.descendants(matching: .any).matching(identifier: "main-thread-sampler").firstMatch
         let recorder = app.descendants(matching: .any).matching(identifier: "swipe-recorder").firstMatch
         var missed: [Int] = []
         for round in 1...rounds {
@@ -120,6 +122,7 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
             swipeFromTheEdge(app)
             let back = app.buttons["library-controls"].waitForExistence(timeout: 8)
             print("Swipe \(round) \(back ? "went back" : "MISSED"): \(recorder.exists ? recorder.label : "nothing recorded")")
+            if sampled { print("BUSY after round \(round)\n\(sampler.exists ? sampler.label : "nothing sampled")\nEND BUSY") }
             if !back { missed.append(round); capture("Swipe-Back-Missed-\(round)"); app.returnToBrowsing() }
             XCTAssertTrue(app.buttons["library-controls"].waitForExistence(timeout: 15))
         }
