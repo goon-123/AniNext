@@ -5,10 +5,10 @@ approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52029126434/artifacts/17944028089
 (expires 2027-01-26)
-UI tests: one run (52029140595). News and library options: everything passed on iPhone and
-iPad. Community: replying, liking and saving passed on iPad; hidden conversations, search and
-the new conversation form passed on iPhone. On iPhone the reply test sent before its text was
-typed (corrected); on iPad the simulator stopped answering in the other. Both are rerun.
+UI tests: two runs (52029140595, 52033799340). All Community, News and library options
+tests have passed on iPhone and iPad. In the first run two Community tests stopped, one sending
+before its text was typed (corrected) and one when the simulator stopped answering; both passed
+in the second.
 
 - **News, iPhone and iPad:** the title and buttons at the top were hard to read over a dark
   picture in light mode. The page's own color now lies behind them, and the picture on iPhone
