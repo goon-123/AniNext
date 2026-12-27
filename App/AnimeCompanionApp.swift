@@ -96,7 +96,7 @@ struct AppSessionView: View {
                     let stores: [any ObservableObject] = [store, store.exploreDubs, discoveryFilters, playback, seanime, navigation, navigation.tabSelection, weeklySchedule,
                                                           mangaExtensions, mangaReading, mangaReading.catalog, mangaReading.categories, mangaSourceLinks, mangaBaka, deviceSync]
                     let shared: [any ObservableObject] = [LinkedSeriesRecords.shared, SeriesGridWidths.shared, LibraryBarPresence.shared, LibraryRefreshCenter.shared,
-                                                          ArtworkRevisions.shared, ThemeSelection.shared, OfflineDownloadStore.shared, EpisodeReminders.shared, NewsListening.shared]
+                                                          ArtworkRevisions.shared, OfflineDownloadStore.shared, EpisodeReminders.shared, NewsListening.shared]
                     StoreChangeLog.shared.watch(stores + shared)
                 }
                 #endif
