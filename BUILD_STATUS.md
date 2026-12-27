@@ -2,8 +2,8 @@
 
 Everything in build 266, plus the changes below. Not on main until it's approved.
 
-IPA: building
-UI tests: not run yet.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52180387542/artifacts/18005216053 (expires 2027-01-26)
+UI tests: running (52180389912).
 
 - **This week and Airing today on Home** went through every dub release again each time anything in your library
   changed, also while you were scrolling My Library. They now do it once per change. On the iPad cover wall this was
