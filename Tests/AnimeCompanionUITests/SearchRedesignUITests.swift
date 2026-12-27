@@ -27,7 +27,7 @@ final class SearchRedesignUITests: XCTestCase {
         let status = app.buttons["Status, Any status"].firstMatch
         let row = status.waitForExistence(timeout: 10) ? status : app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Status'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5), app.debugDescription); row.tap()
-        app.tapMenuItem("Releasing")
+        app.tapMenuItem("Ongoing")
         capture("Search-Manga-Filters")
         app.buttons["discovery-filters-apply"].tap()
         let chip = app.buttons["story-filter-active-status"]
