@@ -234,15 +234,15 @@ final class SeanimeTorBoxUITests: XCTestCase {
         for (id, title, control) in [
             ("settings-torbox", "TorBox", "torbox-api-key"),
             ("settings-player", "Video player", ""),
-            ("settings-browsing", "Content preferences", "settings-adult-content"),
-            ("settings-tracking", "Watch tracking", "settings-auto-complete")
+            ("settings-browsing", "Ratings and discussions", "settings-adult-content"),
+            ("settings-accounts", "Accounts", "settings-auto-complete")
         ] {
             app.revealSettingsDestination(id)
             let row = app.buttons[id]; app.revealInContent(row); row.tap()
             XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout:10))
-            if !control.isEmpty { XCTAssertTrue(app.descendants(matching:.any).matching(identifier:control).firstMatch.exists) }
+            if !control.isEmpty { XCTAssertTrue(app.descendants(matching:.any).matching(identifier:control).firstMatch.waitForExistence(timeout:5)) }
             capture("Settings-\(title.replacingOccurrences(of:" ",with:"-"))")
-            app.navigationBars.buttons.firstMatch.tap()
+            app.leaveSettingsPage()
         }
         app.closeSettings()
         XCTAssertTrue(app.waitForExplore(timeout: 10))

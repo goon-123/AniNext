@@ -1,3 +1,40 @@
+## Settings at a glance, and a setup guide with one question at a time (0.62.109, build 264)
+
+Everything in builds 227 to 263, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: running.
+
+- **Settings says what everything is set to.** Your account is on top, then light or dark and the
+  accent color right on the page, then rows with their current choice beside them. Pages that held
+  a few links are gone: video sources, player, manga sources, reader, pages and sync are each one tap.
+- **A card shows what's left to set up**, such as a video source or sync, until it's done or put
+  away with the x.
+- **iPad shows the list on the left** and the page beside it.
+- **Everything is still there**, some of it moved. My Library has one page for its layout, marks,
+  start list and categories. Discussions are with ratings. Import from Tachimanga is under Sync and
+  backup, downloads and stored pictures share a page, watch tracking is under Accounts, and Reset is
+  under About.
+- **The setup guide asks one question on each page**, and only the ones that fit what you picked:
+  anime, manga and novels, or both. Sources can be added right there, and it says whether your video
+  player is on the device.
+- **"I already use AniNext"** brings everything over from iCloud Drive, GitHub or a backup file,
+  also one from Tachimanga, before any question.
+- **Not in the guide anymore:** the switch "I have this player installed", because the app checks.
+
+### Checklist
+1. Settings: change light or dark and the color on the first page. The page stays where it is.
+2. The rows show the right thing beside them (video sources, player, sources, last sync, downloads).
+3. Search in Settings for something you use, such as "grid" or "vibration". It opens the right page.
+4. The card "left to set up": tap it, then put it away with the x. It doesn't come back.
+5. Settings, Setup guide: go through it with both picked, then with only one.
+6. In the guide, "Open videos in": it says correctly whether VidHub is on the device.
+7. Setup guide, I already use AniNext, A backup file: pick a backup. It asks what to restore.
+8. iPad: the list stays on the left, pages open beside it, Done is at the top right. Also sideways.
+9. Look for a setting you use often. Is it where you expect it?
+
+---
+
 ## AniList in one tap, iCloud Drive first, and the page for the release (0.62.108, build 263)
 
 Everything in builds 227 to 262, plus the changes below. Not on main until it's approved.

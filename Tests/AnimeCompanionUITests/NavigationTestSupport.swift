@@ -494,38 +494,44 @@ extension XCUIApplication {
         revealLibraryControl("library-settings").tap()
         XCTAssertTrue(navigationBars["Settings"].waitForExistence(timeout: 10), debugDescription)
     }
-    /// Back through any pages and an open search, then Done, which only the
-    /// first Settings page has.
+    /// Back through any pages and an open search, then Done. iPhone has it on the
+    /// first page, iPad over the page beside the list.
     @MainActor func closeSettings() {
         for _ in 0..<5 {
-            let settings = navigationBars["Settings"], done = settings.buttons["Done"]
+            let done = buttons["settings-done"].firstMatch
             if done.exists && done.isHittable { done.tap(); return }
             let cancel = buttons["Cancel"].firstMatch
-            if settings.exists && cancel.exists && cancel.isHittable { cancel.tap() }
-            else { navigationBars.buttons.matching(NSPredicate(format: "label IN %@", ["Settings", "Back", "Sources & playback", "Appearance & layout", "Library & tracking",
-                "Discovery & Home", "Storage & performance", "Accounts & about"])).firstMatch.tap() }
+            if navigationBars["Settings"].exists && cancel.exists && cancel.isHittable { cancel.tap() } else { leaveSettingsPage() }
             _ = done.waitForExistence(timeout: 2)
         }
         XCTFail("Could not close Settings\n" + debugDescription)
     }
+    /// Back once. A page beside iPad's list has nothing to go back to.
+    @MainActor func leaveSettingsPage() {
+        let names = ["Settings", "Back"] + Self.settingsPages
+        let back = navigationBars.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label IN %@", names))
+        back.allElementsBoundByIndex.last { $0.isHittable }?.tap()
+    }
+    @MainActor private static let settingsPages = ["Accounts", "Look", "Video sources", "Video player", "Reader", "Home and Explore", "My Library",
+                                                   "Ratings and discussions", "Sync and backup", "Downloads and storage", "About"]
     @MainActor func revealSettingsDestination(_ id: String) {
         let parents = [
-            "settings-sources": ["playback-settings", "seanime-settings", "settings-torbox", "settings-player", "settings-safari-vidhub", "settings-manga-extensions"],
-            "settings-personalization": ["settings-bottom-tabs", "settings-ipad-layout", "settings-grid-density", "settings-series-appearance", "settings-page-designs"],
-            "settings-library": ["settings-library-defaults", "settings-tracking", "settings-manga-tracking"],
-            "settings-discovery": ["settings-home-sections", "settings-explore-design", "settings-browsing", "settings-community"],
-            "settings-storage": ["settings-downloads", "settings-device-sync", "settings-library-import"],
-            "settings-accounts": ["settings-account", "settings-account-switcher", "settings-mangabaka-account", "settings-reset-app", "settings-setup-guide", "settings-about"]
+            "settings-video-sources": ["playback-settings", "seanime-settings", "settings-torbox", "settings-safari-vidhub"],
+            "settings-personalization": ["settings-ipad-layout", "settings-grid-density", "settings-series-appearance", "settings-page-designs"],
+            "settings-discovery": ["settings-home-sections", "settings-explore-design", "settings-bottom-tabs"],
+            "settings-device-sync": ["settings-library-import"],
+            "settings-storage": ["settings-downloads", "settings-downloads-help"],
+            "settings-accounts": ["settings-account", "settings-account-switcher", "settings-mangabaka-account"],
+            "settings-about": ["settings-reset-app"]
         ]
         let parent = parents.first { $0.value.contains(id) }?.key
         if buttons[id].exists { return }
-        for title in ["Sources & playback", "Appearance & layout", "Library & tracking", "Discovery & Home", "Storage & performance", "Accounts & about"] where navigationBars[title].exists {
-            let back = navigationBars[title].buttons["Settings"]
-            if back.exists { back.tap() }
-        }
+        let first = buttons["settings-accounts"]
+        for _ in 0..<3 where !first.exists && !buttons[parent ?? id].exists { leaveSettingsPage(); _ = first.waitForExistence(timeout: 2) }
         if let parent {
             let row = buttons[parent]; revealInContent(row)
             XCTAssertTrue(row.waitForExistence(timeout: 10)); row.tap()
+            _ = buttons[id].waitForExistence(timeout: 5)
         }
     }
     /// iPad's adaptive tabs may be represented as a top bar or sidebar rather
@@ -600,7 +606,7 @@ extension XCUIApplication {
         // A sheet sits over the browse/detail panes; drag its form, not the
         // retained view underneath. The screen center is inside these sheets.
         // One query for all of them: asking for each in turn took over half a minute.
-        let sheets = ["Sources & playback", "Appearance & layout", "Library & tracking", "Discovery & Home", "Storage & performance", "Accounts & about", "Content preferences", "Reader", "Grid density", "Customize Home", "Saved views", "Accounts", "MangaBaka account", "Customize News", "Display options", "Dub filters", "Settings", "Watch in VidHub", "Find streams", "Source options", "Playback help", "Release information", "Edit AniList tracking", "Stremio add-ons", "Browse add-ons", "Review add-on", "Installed catalogs", "Exact video ID", "Add-on sources", "Subtitles", "Seanime extensions", "Torrent extensions", "TorBox", "AniList account", "Browsing & content", "Watch tracking", "Video player", "About & data sources", "Compatibility & privacy", "Review Seanime extension", "Seanime sources", "TorBox playback", "Configure provider"]
+        let sheets = ["Sources & playback", "Look", "Video sources", "Home and Explore", "Ratings and discussions", "Sync and backup", "Downloads and storage", "About", "Content preferences", "Reader", "Grid density", "Customize Home", "Saved views", "Accounts", "MangaBaka account", "Customize News", "Display options", "Dub filters", "Settings", "Watch in VidHub", "Find streams", "Source options", "Playback help", "Release information", "Edit AniList tracking", "Stremio add-ons", "Browse add-ons", "Review add-on", "Installed catalogs", "Exact video ID", "Add-on sources", "Subtitles", "Seanime extensions", "Torrent extensions", "TorBox", "AniList account", "Video player", "Compatibility & privacy", "Review Seanime extension", "Seanime sources", "TorBox playback", "Configure provider"]
         if navigationBars.matching(NSPredicate(format: "identifier IN %@", sheets)).firstMatch.exists {
             return self
         }

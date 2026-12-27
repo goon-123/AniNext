@@ -17,8 +17,12 @@ struct DeviceSyncSettingsView: View {
             backUp
             backups
             if sync.connected { connection } else { choices }
+            Section {
+                NavigationLink(value: SettingsRoute(page: .importLibrary)) { Label("Import from Tachimanga", systemImage: "tray.and.arrow.down") }
+                    .accessibilityIdentifier("settings-library-import")
+            } header: { Text("From another app") } footer: { Text("Your library, progress and categories.") }
             included
-        }.navigationTitle("Sync & backup").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle(SettingsPage.sync.title).navigationBarTitleDisplayMode(.inline)
             .task { await sync.refreshBackups() }
             .refreshable { await sync.refreshBackups() }
             .sheet(isPresented: $settingUpGitHub) { GitHubSyncSetupView() }
@@ -158,7 +162,7 @@ struct DeviceSyncSettingsView: View {
 }
 
 /// One token, made once and pasted on each device.
-private struct GitHubSyncSetupView: View {
+struct GitHubSyncSetupView: View {
     @EnvironmentObject private var sync: DeviceSyncStore
     @Environment(\.dismiss) private var dismiss
     @State private var token = ""

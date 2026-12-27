@@ -446,14 +446,3 @@ struct CommunitySourcePicker: View {
             .onAppear { if saved != CommunityDestination.aniList.rawValue { saved = CommunityDestination.aniList.rawValue } }
     }
 }
-
-struct CommunitySourcesView: View {
-    var body: some View {
-        Form {
-            Section("Community source") { CommunitySourcePicker() }
-            Section("AniList") {
-                Text("Read, like, reply and start conversations about this season and your shows. My Shows, likes and replies use your connected AniList account.")
-            }
-        }.navigationTitle("Community sources").navigationBarTitleDisplayMode(.inline)
-    }
-}

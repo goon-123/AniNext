@@ -224,7 +224,7 @@ final class AppSmokeTests: XCTestCase {
 
         app.appTab("My Library").tap()
         app.openLibrarySettings()
-        XCTAssertTrue(app.buttons["settings-sources"].exists)
+        XCTAssertTrue(app.buttons["settings-video-sources"].exists)
         app.revealSettingsDestination("settings-account")
         XCTAssertTrue(app.buttons["settings-account"].waitForExistence(timeout: 10)); app.buttons["settings-account"].tap()
         XCTAssertFalse(app.textFields["AniList app ID"].exists)

@@ -15,6 +15,9 @@ final class SettingsIndexTests: XCTestCase {
         XCTAssertEqual(SettingsIndex.search("dark mode").first?.anchor, .theme)
         XCTAssertEqual(SettingsIndex.search("torbox").first?.page, .torBox)
         XCTAssertEqual(SettingsIndex.search("nsfw").first?.page, .content)
+        XCTAssertEqual(SettingsIndex.search("setup guide").first?.page, .setupGuide)
+        XCTAssertEqual(SettingsIndex.search("comments").first?.anchor, .discussions)
+        XCTAssertEqual(SettingsIndex.search("offline").first?.anchor, .savedVideos)
         XCTAssertTrue(SettingsIndex.search("cover zebra").isEmpty)
         XCTAssertTrue(SettingsIndex.search("  ").isEmpty)
     }

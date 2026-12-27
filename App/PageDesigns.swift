@@ -9,11 +9,6 @@ struct PageDesignsSettingsView: View {
     @AppStorage(HomePictureLook.storageKey) private var picture = ""
     var body: some View {
         Form {
-            Section {
-                LibraryMarksPicker().accessibilityIdentifier("settings-library-marks")
-            } header: { Text("My Library") } footer: {
-                Text("A green dot and DUB on each cover, or words under the title with nothing on the picture. Also in My Library's own options.")
-            }
             SourcePageLookSection()
             Section {
                 Picker("Tiles", selection: Binding(get: { SeasonTilesLook(saved: seasons) }, set: { seasons = $0.rawValue })) {

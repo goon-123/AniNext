@@ -74,7 +74,7 @@ final class BackupUITests: XCTestCase {
         app.openLibrarySettings()
         app.revealSettingsDestination("settings-device-sync")
         app.buttons["settings-device-sync"].tap()
-        XCTAssertTrue(app.navigationBars["Sync & backup"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.navigationBars["Sync and backup"].waitForExistence(timeout: 10), app.debugDescription)
         return app
     }
     @MainActor private func capture(_ name: String) {

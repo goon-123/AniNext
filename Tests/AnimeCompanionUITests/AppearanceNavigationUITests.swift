@@ -23,7 +23,7 @@ final class AppearanceNavigationUITests: XCTestCase {
             XCTAssertTrue(button.isSelected, "The selected accent must update without navigating away")
         }
         // Both normal and searched directory entries use this same saved route.
-        app.navigationBars["Appearance & layout"].buttons["Settings"].tap()
+        app.leaveSettingsPage()
         openAppearance(app)
         app.revealInContent(app.buttons["theme-accent-ocean"])
         XCTAssertTrue(app.buttons["theme-accent-ocean"].isSelected)
@@ -47,8 +47,7 @@ final class AppearanceNavigationUITests: XCTestCase {
         app.revealInContent(canvas)
         XCTAssertTrue(canvas.label.contains("Classic") || canvas.value as? String == "Classic")
 
-        app.navigationBars["Appearance & layout"].buttons["Settings"].tap()
-        app.navigationBars["Settings"].buttons["Done"].tap()
+        app.closeSettings()
         XCTAssertTrue(app.buttons["home-actions"].waitForExistence(timeout: 10))
         app.appTab("Explore").tap()
         XCTAssertTrue(app.waitForExplore())
@@ -77,17 +76,18 @@ final class AppearanceNavigationUITests: XCTestCase {
         assertAppearanceVisible(app)
     }
     @MainActor private func assertAppearanceVisible(_ app: XCUIApplication) {
-        let bar = app.navigationBars["Appearance & layout"]
+        let bar = app.navigationBars["Look"]
         XCTAssertTrue(bar.waitForExistence(timeout: 10))
         // A synchronous assertion alone can miss the delayed pop after a tap.
         let popped = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            app.navigationBars["Settings"].isHittable
+            // iPad keeps the list beside the page.
+            XCUIApplication.isPhone && app.navigationBars["Settings"].isHittable
         }, object: nil)
         popped.isInverted = true
         wait(for: [popped], timeout: 0.8)
         // The whole app redraws in its new colors, which can take a moment.
         let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: bar)
         XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 8), .completed,
-                       "Changing a visual preference must keep the Appearance page open. Bar \(bar.frame)\n" + app.debugDescription)
+                       "Changing a visual preference must keep the Look page open. Bar \(bar.frame)\n" + app.debugDescription)
     }
 }

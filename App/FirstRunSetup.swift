@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import AnimeCore
 
 /// A version-independent first-launch marker. It is evaluated before any store
@@ -32,10 +33,9 @@ final class FirstRunSetupState: ObservableObject {
             defaults.set("inProgress", forKey: lifecycleKey)
             defaults.set(0, forKey: stepKey)
             defaults.removeObject(forKey: resultsKey)
-            defaults.removeObject(forKey: SetupStage.storageKey)
-            defaults.removeObject(forKey: SetupStage.guidedStorageKey)
-            defaults.removeObject(forKey: SetupStage.previousStorageKey)
-            defaults.removeObject(forKey: "setup.player.confirmed.v1")
+            for key in [SetupStep.storageKey, SetupStep.olderKey, SetupInterests.storageKey, SetupNeed.hiddenKey, SetupPlaybackRoute.storageKey] {
+                defaults.removeObject(forKey: key)
+            }
             defaults.set(false, forKey: "content.includeAdult")
             defaults.removeObject(forKey: MangaBakaContentFilter.storageKey)
             return true
@@ -70,198 +70,242 @@ final class FirstRunSetupState: ObservableObject {
     }
 }
 
+/// One question on each page, and only the ones that matter for what someone picked.
+/// Settings opens it again, from the first page or for one thing that is missing.
 struct FirstRunSetupView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var mangaBaka: MangaBakaStore
+    @EnvironmentObject private var sync: DeviceSyncStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let revisiting: Bool
+    /// Set when Settings asks for one page only.
+    let only: SetupStep?
     let onFinish: () -> Void
-    @State private var stage: SetupStage
+    @AppStorage(SetupInterests.storageKey) private var savedInterests = ""
+    @State private var interests: SetupInterests
+    @State private var step: SetupStep
+    @State private var covers: [URL] = []
+    /// A backup or another device brought everything back.
+    @State private var restored = false
     private var busy: Bool { store.connecting || mangaBaka.connecting }
 
-    init(revisiting: Bool = false, onFinish: @escaping () -> Void) {
-        self.revisiting = revisiting; self.onFinish = onFinish
+    init(revisiting: Bool = false, startingAt only: SetupStep? = nil, onFinish: @escaping () -> Void) {
+        self.revisiting = revisiting; self.only = only; self.onFinish = onFinish
         let defaults = UserDefaults.standard
-        _stage = State(initialValue: revisiting ? .welcome : SetupStage.restoring(
-            savedStep: defaults.object(forKey: SetupStage.storageKey) as? Int,
-            legacyStep: defaults.integer(forKey: FirstRunSetupState.stepKey),
-            previousStep: defaults.object(forKey: SetupStage.previousStorageKey) as? Int,
-            guidedStep: defaults.object(forKey: SetupStage.guidedStorageKey) as? Int))
+        _interests = State(initialValue: SetupInterests(saved: defaults.string(forKey: SetupInterests.storageKey)))
+        _step = State(initialValue: only ?? (revisiting ? .welcome : SetupStep.restoring(
+            saved: defaults.string(forKey: SetupStep.storageKey), older: defaults.object(forKey: SetupStep.olderKey) as? Int)))
     }
+
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    progress
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(stage.title).font(.largeTitle.bold()).tracking(-0.8)
-                        Text(stage.subtitle).font(.body).foregroundStyle(.secondary)
-                    }.fixedSize(horizontal: false, vertical: true)
-                    pageContent
-                }.padding(24).frame(maxWidth: 660, alignment: .leading).frame(maxWidth: .infinity)
-            }.id(stage).background(Theme.background.ignoresSafeArea()).scrollDismissesKeyboard(.interactively)
-                .safeAreaInset(edge: .bottom, spacing: 0) { footer }
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        if stage != .welcome { Button("Back", systemImage: "chevron.left") { move(-1) }.disabled(busy) }
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        if stage != .ready { Button("Set up later") { stage = .ready; if !revisiting { UserDefaults.standard.set(stage.rawValue, forKey: SetupStage.storageKey) } }.disabled(busy).accessibilityIdentifier("setup-skip-all") }
-                    }
-                }.appRoutes()
-        }.interactiveDismissDisabled(!revisiting)
-    }
-    private var progress: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("ANINEXT").font(.caption.bold()).tracking(2).foregroundStyle(Theme.accent)
-                Spacer()
-                Text("\(stage.rawValue + 1) of \(SetupStage.allCases.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-            }
-            HStack(spacing: 6) {
-                ForEach(SetupStage.allCases, id: \.rawValue) { item in
-                    Capsule().fill(item.rawValue <= stage.rawValue ? Theme.accent : Theme.secondarySurface).frame(height: 3)
+        GeometryReader { area in
+            let wide = area.size.width >= 700
+            HStack(spacing: 0) {
+                if wide {
+                    SetupCovers(urls: covers, fade: .trailing).frame(width: min(420, area.size.width * 0.42)).ignoresSafeArea()
                 }
-            }.accessibilityLabel("Setup step \(stage.rawValue + 1) of \(SetupStage.allCases.count)")
-        }
+                NavigationStack { page(wide: wide).appRoutes() }
+            }
+        }.background(Theme.background.ignoresSafeArea())
+            .interactiveDismissDisabled(!revisiting)
+            .asksAboutOpenedBackups(when: revisiting)
+            .task { await loadCovers() }
     }
-    @ViewBuilder private var pageContent: some View {
-        switch stage {
-        case .welcome:
-            VStack(alignment: .leading, spacing: 22) {
-                Image("AniNextLogo").resizable().scaledToFit().frame(width: 128, height: 128)
-                    .padding(8).background(AniNextBrand.background, in: RoundedRectangle(cornerRadius: 28))
-                    .padding(.vertical, 8).accessibilityHidden(true)
-                feature("Find your next favorite", detail: "Anime, manga and novels in one place.", symbol: "sparkles")
-                feature("Keep your place", detail: "Connect your own libraries and continue reading.", symbol: "bookmark.fill")
-                feature("Set up watching & reading", detail: "Add a video source and player, plus manga extensions for chapters.", symbol: "slider.horizontal.3")
-                Label("No account is required to explore.", systemImage: "person.crop.circle.badge.checkmark")
-                    .font(.caption).foregroundStyle(.secondary).padding(.top, 6)
+
+    // MARK: Pages
+
+    private func page(wide: Bool) -> some View {
+        Group {
+            if step == .welcome { welcome(wide: wide) } else {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader).accessibilityIdentifier("setup-title")
+                            Text(subtitle).font(.body).foregroundStyle(.secondary)
+                        }.fixedSize(horizontal: false, vertical: true)
+                        question
+                    }.padding(.horizontal, 20).padding(.vertical, 16).frame(maxWidth: 560, alignment: .leading).frame(maxWidth: .infinity)
+                }.id(step).scrollDismissesKeyboard(.interactively)
+                    .safeAreaInset(edge: .bottom, spacing: 0) { if step != .restore { footer } }
             }
-        case .libraries:
-            VStack(alignment: .leading, spacing: 20) {
-                aniListCard
-                VStack(alignment: .leading, spacing: 16) {
-                    connectionHeading("MangaBaka", symbol: "books.vertical", connected: mangaBaka.connected)
-                    if mangaBaka.connected {
-                        Text(mangaBaka.profile?.name ?? "Your reading library is connected.")
-                            .font(.subheadline).foregroundStyle(.secondary).privacySensitive()
-                        NavigationLink("Manage saved accounts") { MangaBakaAccountView() }
-                    } else { MangaBakaKeyEntry() }
-                }.companionPanel(padding: 18).accessibilityIdentifier("setup-mangabaka-connect")
-                Text("Each person connects their own account. Keys are entered here and stored in this device’s Keychain.")
-                    .font(.caption).foregroundStyle(.secondary)
+        }.background(Theme.background.ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { bar }
+            .toolbar(step == .welcome && !revisiting ? .hidden : .automatic, for: .navigationBar)
+    }
+    @ToolbarContentBuilder private var bar: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            if let previous, only == nil {
+                Button { go(previous) } label: { Label("Back", systemImage: "chevron.left") }.disabled(busy).accessibilityIdentifier("setup-back")
+            } else if revisiting {
+                Button(action: onFinish) { Label("Close", systemImage: "xmark") }.disabled(busy).accessibilityIdentifier("setup-close")
             }
-        case .adultContent:
-            VStack(alignment: .leading, spacing: 18) {
-                adultContentChoice(false, title: "Keep adult content hidden", detail: "Browse without adult-rated anime, manga, novels or mature reading sources.", symbol: "eye.slash")
-                adultContentChoice(true, title: "Enable adult content (18+)", detail: "Include adult anime and mature manga/novel ratings, and show compatible mature reading sources.", symbol: "eye")
-                Text("Hidden by default. Your choice is saved across the app; individual ratings can be adjusted later in Content preferences.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }.accessibilityElement(children: .contain).accessibilityIdentifier("setup-adult-content")
-        case .preferences:
-            VStack(alignment: .leading, spacing: 20) {
-                ThemeSettingsControls().companionPanel(padding: 18)
-                VStack(alignment: .leading, spacing: 12) {
-                    NavigationLink { ContentPreferencesView() } label: {
-                        Label("Content preferences", systemImage: "eye")
-                    }.accessibilityIdentifier("setup-explicit-content")
-                    Text("Choose anime, manga and novel content in one place. You can change it later in Settings.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }.companionPanel(padding: 18)
-                feature("Your layout, your choice", detail: "Hide, add and rearrange Home and Explore widgets whenever you like.", symbol: "rectangle.3.group")
+        }
+        if only == nil, let index = questions.firstIndex(of: step) {
+            ToolbarItem(placement: .principal) {
+                HStack(spacing: 5) {
+                    ForEach(questions.indices, id: \.self) { item in
+                        Capsule().fill(item <= index ? Theme.accent : Color.primary.opacity(0.16)).frame(width: 30, height: 5)
+                    }
+                }.accessibilityElement(children: .ignore).accessibilityLabel("Question \(index + 1) of \(questions.count)").accessibilityIdentifier("setup-progress")
             }
-        case .watch:
-            WatchSourceSetupView()
-        case .reading:
-            ReadingSourceSetupView()
-        case .ready:
-            VStack(alignment: .leading, spacing: 20) {
-                VStack(alignment: .leading, spacing: 16) {
-                    connectionHeading("AniList", symbol: "play.rectangle", connected: store.isSignedIn)
-                    connectionHeading("MangaBaka", symbol: "books.vertical", connected: mangaBaka.connected)
-                }.companionPanel(padding: 18).accessibilityIdentifier("setup-summary")
-                SourceSetupSummary()
-                Button { stage = .watch } label: {
-                    feature("Review watching & reading setup", detail: "AIOStreams or Seanime + TorBox, your player, and manga sources.", symbol: "play.rectangle.on.rectangle")
-                        .padding(18).background(Theme.surface, in: RoundedRectangle(cornerRadius: 18))
-                }.buttonStyle(.plain).accessibilityIdentifier("setup-review-playback")
-                Label("Everything here can be changed later in Settings.", systemImage: "checkmark.circle")
-                    .font(.caption).foregroundStyle(.secondary)
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Skip") { go(step.next(for: used)) }.disabled(busy).accessibilityIdentifier("setup-skip")
             }
         }
     }
-    private var aniListCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            connectionHeading("AniList", symbol: "play.rectangle", connected: store.isSignedIn)
-            if store.isSignedIn {
-                Text(store.viewer?.name ?? "Your anime library is connected.").font(.subheadline).foregroundStyle(.secondary).privacySensitive()
-            } else if AppConfiguration.clientID != nil {
-                Text("Sync your watchlist, ratings and episode progress.").font(.subheadline).foregroundStyle(.secondary)
-                Button("Connect AniList") { Task { await store.connect() } }
-                    .buttonStyle(.borderedProminent).disabled(store.connecting).accessibilityIdentifier("setup-anilist-connect")
-                if store.connecting { ProgressView("Opening AniList…") }
-                if let error = store.accountError { Text(error).font(.caption).foregroundStyle(.orange) }
+    private func welcome(wide: Bool) -> some View {
+        VStack(spacing: 0) {
+            if wide { Spacer(minLength: 0) } else {
+                SetupCovers(urls: covers, fade: .bottom).frame(maxWidth: .infinity, minHeight: 120, maxHeight: .infinity).ignoresSafeArea(edges: .top)
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Welcome to AniNext").font(.system(.largeTitle, weight: .heavy)).accessibilityAddTraits(.isHeader)
+                Text("Your anime, manga and novels in one place. Setting up takes a few taps.")
+                    .font(.title3).foregroundStyle(.secondary).padding(.top, 8).padding(.bottom, 26)
+                primary("Set up", id: "setup-start") { go(.interests) }
+                quiet("I already use AniNext", id: "setup-restore") { go(.restore) }.padding(.top, 6)
+                quiet("Look around first", id: "setup-later") { go(.ready) }
+            }.fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 24).padding(.bottom, 12).frame(maxWidth: 560)
+            if wide { Spacer(minLength: 0) }
+        }.frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    private var title: String {
+        switch step {
+        case .welcome: return "Welcome to AniNext"
+        case .restore: return "Welcome back"
+        case .interests: return "What are you here for?"
+        case .accounts: return "Bring your lists"
+        case .video: return "Where do videos come from?"
+        case .reading: return "Add a place to read"
+        case .look: return "Make it yours"
+        case .ready: return restored ? "Welcome back" : "You’re ready"
+        }
+    }
+    private var subtitle: String {
+        switch step {
+        case .welcome: return ""
+        case .restore: return "Bring your library, sources and settings to this \(SetupDevice.name). You sign in to your accounts again."
+        case .interests: return "Pick one or both. You only see the steps you need."
+        case .accounts: return "Optional. Everything can be browsed without an account."
+        case .video: return "AniNext has no videos of its own. Pick one way to find them."
+        case .reading: return "Sources from Keiyoushi. You can add more anytime."
+        case .look: return "Change any of this later in Settings."
+        case .ready: return restored ? "Your things are back. Accounts and keys are never in a backup, so sign in to those again." : "Anything you skipped waits in Settings, Setup guide."
+        }
+    }
+    @ViewBuilder private var question: some View {
+        switch step {
+        case .welcome: EmptyView()
+        case .restore:
+            SetupRestoreStep { nextStep in restored = true; go(nextStep) }
+        case .interests:
+            VStack(spacing: 12) {
+                SetupChoice(title: "Anime", detail: "Episodes, dubs and what airs next.", symbol: "tv", on: interests.anime) { interests.anime.toggle(); keepInterests() }
+                    .accessibilityIdentifier("setup-want-anime")
+                SetupChoice(title: "Manga and novels", detail: "Read here, with your place saved.", symbol: "book", on: interests.reading) { interests.reading.toggle(); keepInterests() }
+                    .accessibilityIdentifier("setup-want-reading")
+            }
+        case .accounts: SetupAccountsStep(interests: used)
+        case .video: SetupVideoStep()
+        case .reading: SetupReadingStep()
+        case .look: SetupLookStep(covers: covers)
+        case .ready: SetupSummary(interests: used)
+        }
+    }
+
+    // MARK: Buttons
+
+    @ViewBuilder private var footer: some View {
+        VStack(spacing: 4) {
+            if only != nil {
+                primary("Done", id: "setup-done", action: onFinish)
+            } else if step == .ready {
+                primary(revisiting ? "Done" : "Start exploring", id: "setup-start-exploring", action: finish)
+                quiet("See the guide again", id: "setup-again") { restored = false; go(.welcome) }
             } else {
-                Text("Anime browsing works right away. AniList syncing can be configured in Settings.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                NavigationLink("AniList connection settings") { AniListSettingsView() }
-                    .accessibilityIdentifier("setup-anilist-connect")
+                primary(step == questions.last ? "Finish" : "Continue", id: "setup-continue") { go(step.next(for: used)) }
+                    .disabled(step == .interests && interests.isEmpty)
             }
-        }.companionPanel(padding: 18)
+        }.padding(.horizontal, 20).padding(.vertical, 10).frame(maxWidth: 560).frame(maxWidth: .infinity).background(Theme.background)
     }
-    private var adultContentEnabled: Bool { store.includeAdult || store.mangaBakaContent.allowsMatureSources }
-    private func adultContentChoice(_ enabled: Bool, title: String, detail: String, symbol: String) -> some View {
-        Button { store.setAdultContentEnabled(enabled) } label: {
-            HStack(alignment: .top, spacing: 12) {
-                feature(title, detail: detail, symbol: symbol)
-                Image(systemName: adultContentEnabled == enabled ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(adultContentEnabled == enabled ? Theme.accent : Color.secondary)
-                    .font(.title3).accessibilityHidden(true)
-            }.companionPanel(padding: 18).contentShape(Rectangle())
-        }.buttonStyle(.plain)
-            .accessibilityIdentifier(enabled ? "setup-adult-enable" : "setup-adult-hide")
-            .accessibilityAddTraits(adultContentEnabled == enabled ? .isSelected : [])
+    private func primary(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title).font(.headline).frame(maxWidth: .infinity, minHeight: 40) }
+            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large).foregroundStyle(Theme.onAccent)
+            .disabled(busy).accessibilityIdentifier(id)
     }
-    private func feature(_ title: String, detail: String, symbol: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: symbol).font(.title3).foregroundStyle(Theme.accent).frame(width: 30).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }.frame(maxWidth: .infinity, alignment: .leading)
-        }.foregroundStyle(.primary)
+    private func quiet(_ title: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title).font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle()) }
+            .buttonStyle(.plain).foregroundStyle(Theme.accent).disabled(busy).accessibilityIdentifier(id)
     }
-    private func connectionHeading(_ name: String, symbol: String, connected: Bool) -> some View {
-        HStack(spacing: 10) {
-            Label(name, systemImage: symbol).font(.headline)
-            Spacer()
-            Text(connected ? "Connected" : "Optional").font(.caption.weight(.semibold)).foregroundStyle(connected ? Color.mint : .secondary)
-        }
-    }
-    private var footer: some View {
-        VStack(spacing: 8) {
-            Button {
-                if stage == .ready { finish() } else { move(1) }
-            } label: {
-                Text(stage == .ready ? "Start exploring" : stage == .welcome ? "Get started" : "Continue")
-                    .font(.headline).frame(maxWidth: .infinity, minHeight: 48)
-            }
-                .buttonStyle(.borderedProminent).foregroundStyle(Theme.onAccent).disabled(busy)
-                .accessibilityIdentifier(stage == .ready ? "setup-start-exploring" : "setup-continue")
-            if stage == .libraries { Text("You can continue without connecting an account.").font(.caption2).foregroundStyle(.secondary) }
-        }.padding(.horizontal, 24).padding(.vertical, 12).frame(maxWidth: 660).frame(maxWidth: .infinity)
-            .background(Theme.background)
-    }
-    private func move(_ direction: Int) {
-        guard let next = SetupStage(rawValue: stage.rawValue + direction), !busy else { return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { stage = next }
-        if !revisiting { UserDefaults.standard.set(next.rawValue, forKey: SetupStage.storageKey) }
+
+    // MARK: Moving
+
+    /// Nothing picked, and Skip on the first question, both mean both.
+    private var used: SetupInterests { interests.isEmpty ? SetupInterests() : interests }
+    private var questions: [SetupStep] { SetupStep.questions(for: used) }
+    private var previous: SetupStep? { step.previous(for: used) }
+    private func keepInterests() { if !interests.isEmpty { savedInterests = interests.saved } }
+    private func go(_ next: SetupStep) {
+        guard !busy else { return }
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { step = next }
+        if !revisiting { UserDefaults.standard.set(next.rawValue, forKey: SetupStep.storageKey) }
     }
     private func finish() {
         guard !busy else { return }
-        if !revisiting { UserDefaults.standard.set(SetupStage.ready.rawValue, forKey: SetupStage.storageKey) }
         onFinish()
+    }
+    private func loadCovers() async {
+        guard covers.isEmpty else { return }
+        let season = SeasonSelection.current()
+        var response = await store.exploreCache.load(season, includeAdult: false)?.response
+        if response == nil { response = try? await store.aniList.explore(season, includeAdult: false) }
+        guard let response, !Task.isCancelled else { return }
+        var seen = Set<URL>()
+        covers = Array(((response.trending.media ?? []) + (response.seasonal.media ?? [])).filter { $0.isAdult != true }
+            .compactMap(\.coverURL).filter { seen.insert($0).inserted }.prefix(12))
+    }
+}
+
+enum SetupDevice {
+    @MainActor static var name: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone" }
+}
+
+/// Covers in tilted columns that fade into the page. Colors until they load,
+/// and all there is without a connection.
+struct SetupCovers: View {
+    let urls: [URL]
+    let fade: Edge
+    private static let colors: [Color] = [.indigo, .orange, .teal, .pink, .blue, .purple, .mint, .red]
+    var body: some View {
+        GeometryReader { area in
+            let width = max(100, area.size.width / 3), height = width * 1.5
+            let rows = Int(area.size.height / height) + 3
+            HStack(alignment: .top, spacing: 10) {
+                ForEach(0..<4, id: \.self) { column in
+                    VStack(spacing: 10) {
+                        ForEach(0..<rows, id: \.self) { row in cover(column + row * 4).frame(width: width, height: height) }
+                    }.offset(y: column.isMultiple(of: 2) ? 0 : -height * 0.45)
+                }
+            }.rotationEffect(.degrees(-9)).frame(width: area.size.width, height: area.size.height)
+        }.clipped()
+            .mask { LinearGradient(stops: [.init(color: .black, location: 0.5), .init(color: .clear, location: 1)],
+                                   startPoint: fade == .bottom ? .top : .leading, endPoint: fade == .bottom ? .bottom : .trailing) }
+            .allowsHitTesting(false).accessibilityHidden(true)
+    }
+    private func cover(_ index: Int) -> some View {
+        SetupCover(url: urls.isEmpty ? nil : urls[index % urls.count], color: Self.colors[index % Self.colors.count])
+    }
+}
+struct SetupCover: View {
+    let url: URL?
+    let color: Color
+    var body: some View {
+        Color.clear.overlay {
+            ArtworkImage(url: url, pointSize: 200) { $0.resizable().scaledToFill() } placeholder: {
+                LinearGradient(colors: [color.opacity(0.55), color.opacity(0.25)], startPoint: .top, endPoint: .bottom)
+            }
+        }.clipShape(RoundedRectangle(cornerRadius: 14))
     }
 }

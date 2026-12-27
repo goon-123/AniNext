@@ -435,9 +435,7 @@ References: [VidHub integration](https://vidhub.okaapps.com/3rd-party-app-integr
 
 ## AniList sign-in setup
 
-1. Visit https://anilist.co/settings/developer and create an application.
-2. Name it **Anime Companion** and set its redirect URL to **animecompanion://oauth/anilist**.
-3. In the app, open Settings, enter the numeric **client ID**, and tap Connect AniList. Existing users can keep their configured client ID; no new AniList developer registration is needed for this update.
+AniNext's own AniList app ID comes with the app since 0.62.108: open Settings, Accounts, AniList and tap Connect AniList. To use an app of your own instead, register it at https://anilist.co/settings/developer with the redirect URL **animecompanion://oauth/anilist** and enter its numeric **client ID** under "Use my own AniList app".
 
 Only the client ID is needed. Do not paste a client secret or access token into the source. OAuth opens AniList's sign-in screen; the returned bearer token is stored in this device's Keychain. Expired credentials require signing in again. The sign-in request follows AniList's implicit mobile flow with the client ID, response type and a fresh random state value; AniList uses the redirect URI saved in the developer application. Both the callback URI and state are validated before a token is accepted.
 

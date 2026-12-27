@@ -1,3 +1,24 @@
+## Settings at a glance, and a setup guide with one question at a time (0.62.109, build 264)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `SettingsPage` has the rows of the first page (`categories`) and the pages inside them. Its
+  `title` is the row's and the page's name. `SettingsLink` opens a route: pushed on iPhone,
+  beside the list on iPad (`SettingsLinks.open`), and the guide over Settings for `.setupGuide`.
+- On a physical iPad (`PhoneDesign.onTablet`) Settings is a full-screen cover with two
+  `AppNavigationStack`s when it is at least 700 points wide. `presentation.path` is the right one's.
+- `QuickLookControls` (first page and guide) is one Form row with several buttons, so it needs
+  `.buttonStyle(.borderless)`. Its identifiers are `look-…`; the Look page's stay `theme-…`.
+- The guide: `SetupStep` (saved by name in `setup.step.v4`), `SetupInterests` and `SetupNeed` in
+  Core. `FirstRunSetupView(revisiting:startingAt:)` with a step shows only that page.
+- `LSApplicationQueriesSchemes` in project.yml lists the players `canOpenURL` asks about. A new
+  player needs its scheme there.
+- `LibraryImportView(file:imported:)` opens a backup that was already picked.
+- UI tests: `closeSettings()` and `leaveSettingsPage()` work with both layouts. On iPad the first
+  button of the navigation bars is Done on a row's page, so don't use it to go back.
+
+---
+
 ## AniList in one tap, iCloud Drive first, and the page for the release (0.62.108, build 263)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
