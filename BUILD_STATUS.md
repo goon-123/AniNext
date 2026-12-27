@@ -1,3 +1,26 @@
+## News' top bar is readable on every picture (0.62.106, build 261)
+
+Everything in builds 227 to 260, plus the changes below. Not on main until it's
+approved.
+
+IPA: building
+UI tests: running.
+
+- **News, iPhone and iPad:** the title and buttons at the top were hard to read over a dark
+  picture in light mode. The page's own color now lies behind them, and the picture on iPhone
+  starts lower, so less of it is covered.
+- **Saved and History with one story** say that it's at the top of the page, instead of
+  showing an empty list.
+- VoiceOver and the tests find the reply field and its Send button by their own names.
+
+### Checklist
+
+1. News in light mode, then dark: the back button, title, magnifier and options button are
+   easy to read over the picture.
+2. Save one story and open Saved: it's the large one, and the text says so.
+
+---
+
 ## New Community and News pages (0.62.105, build 260)
 
 Everything in builds 227 to 259, plus the changes below. Not on main until it's
@@ -5,7 +28,9 @@ approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52020308953/artifacts/17940134590
 (expires 2027-01-25)
-UI tests: running.
+UI tests: one run (52023407880). News, Visuals and the iPad layouts passed apart from two
+News tests that looked for the options button the wrong way. The Community tests found the
+reply field under the wrong name; replying itself isn't tested yet. All corrected in 261.
 
 - **Community** opens with your shows in a row of round covers, then "Ready to read"
   (episodes you've watched, and general talk) and "Watch first" (episodes still to watch,
@@ -49,7 +74,7 @@ approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51996318079/artifacts/17932612919
 (expires 2027-01-25)
-UI tests: two runs (52001656577, 52017126941). iPhone: everything passed, dragging rows in Explore's options included. iPad: everything passed except one test in the second run: after a scroll that rightly pressed nothing, a tap on an Order choice wasn't taken. Not known yet whether the app or the test is at fault (the test could tap a choice scrolled above the sheet's edge; corrected, and it now records where the choice was).
+UI tests: two runs (52001656577, 52017126941). iPhone: everything passed, dragging rows in Explore's options included. iPad: everything passed except one test in the second run, which was the test's own fault: the Order choice it tapped was under the sheet's fixed header. Corrected.
 
 - **Library options** look and work the same for both layouts, in the style of Explore
   options: iPad's version, with its first choice now the layout.

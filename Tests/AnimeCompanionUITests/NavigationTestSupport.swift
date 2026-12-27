@@ -136,10 +136,12 @@ extension XCUIApplication {
     @MainActor @discardableResult func revealLibraryControl(_ id: String) -> XCUIElement {
         openLibraryControls()
         let control = (id == "library-list-size" ? sliders : buttons)[id].firstMatch, page = scrollViews["library-controls-page"]
-        // Its middle has to be inside the page, or a tap lands beside the sheet.
+        // Its middle has to be inside the page and below the sheet's fixed header, which
+        // lies over the page: a choice under it counts as tappable, but the header takes the tap.
+        let done = buttons["library-controls-done"]
         for _ in 0..<8 {
             let place = control.exists ? control.frame : .zero, bounds = page.frame
-            let above = place.height > 0 && place.midY < bounds.minY + 12
+            let above = place.height > 0 && place.minY < done.frame.maxY + 8
             if place.height > 0, !above, place.midY < bounds.maxY - 12, control.isHittable { break }
             let start = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.24 : 0.62)), end = page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: above ? 0.62 : 0.24))
             start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.05)

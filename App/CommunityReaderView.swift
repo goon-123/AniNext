@@ -61,6 +61,8 @@ struct CommunityThreadReader: View {
                 }
             }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 28).frame(maxWidth: 860, alignment: .leading).frame(maxWidth: .infinity)
         }.background(Theme.background).scrollDismissesKeyboard(.interactively)
+            // Before the reply bar joins it, so the bar's field and buttons keep their own names.
+            .accessibilityIdentifier("community-native-reader")
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if !spoilerGate && !isLocked && loaded { CommunityReplyBar(talk: talk, threadID: thread.threadID) { shelf.markSeen(thread, replies: (replyCount ?? thread.commentCount ?? 0) + talk.sentCount) } }
             }
@@ -86,7 +88,6 @@ struct CommunityThreadReader: View {
             }
             .refreshable { if canLoad { await load(reset: true, refresh: true) } }
             .onChange(of: store.viewer?.id) { _, _ in spoilersAllowed = false; talk.forget() }
-            .accessibilityIdentifier("community-native-reader")
     }
     private var header: some View {
         HStack(alignment: .center, spacing: 16) {

@@ -102,6 +102,7 @@ struct NewsLead: View {
     }
     var body: some View {
         Group { if beside { wide } else { tall } }
+            .overlay(alignment: .top) { veil }
             .background(alignment: .top) { backdrop }
             .animation(.easeOut(duration: 0.3), value: picture != nil)
             .task(id: story.id) {
@@ -124,7 +125,7 @@ struct NewsLead: View {
                     .mask { if full { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.16), .init(color: .black, location: 0.74), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom) } else { RoundedRectangle(cornerRadius: 18, style: .continuous) } }
                     .frame(maxWidth: .infinity).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityHidden(true)
-                .padding(.top, full ? max(0, viewport.top - 44) : viewport.top + 8)
+                .padding(.top, full ? max(0, viewport.top - 14) : viewport.top + 8)
             words(lines: 5).padding(.top, full ? -6 : 18).padding(.horizontal, viewport.inset)
         }
     }
@@ -144,6 +145,12 @@ struct NewsLead: View {
             if let picture { Image(decorative: picture, scale: displayScale).resizable().scaledToFill().transition(.opacity) }
         }
     }
+    /// The page's own color behind the top bar, so its words and buttons read on any picture.
+    private var veil: some View {
+        LinearGradient(stops: [.init(color: Theme.background.opacity(0.88), location: 0), .init(color: Theme.background.opacity(0.8), location: 0.72), .init(color: Theme.background.opacity(0), location: 1)],
+                       startPoint: .top, endPoint: .bottom)
+            .frame(height: viewport.top + 26).allowsHitTesting(false).accessibilityHidden(true)
+    }
     /// The same picture, far out of focus, running out into the page.
     private var backdrop: some View {
         GeometryReader { geometry in
@@ -152,7 +159,6 @@ struct NewsLead: View {
                     Image(decorative: picture, scale: displayScale).resizable().scaledToFill()
                         .frame(width: geometry.size.width, height: geometry.size.height).blur(radius: 50, opaque: true).opacity(0.75)
                 }
-                LinearGradient(stops: [.init(color: .black.opacity(0.5), location: 0), .init(color: .clear, location: 0.22)], startPoint: .top, endPoint: .bottom)
                 LinearGradient(stops: [.init(color: Theme.background.opacity(beside ? 0.45 : 0.1), location: 0.1), .init(color: Theme.background.opacity(0.86), location: beside ? 0.7 : 0.55), .init(color: Theme.background, location: 1)], startPoint: .top, endPoint: .bottom)
             }.frame(width: geometry.size.width, height: geometry.size.height).clipped()
         }.allowsHitTesting(false).accessibilityHidden(true)

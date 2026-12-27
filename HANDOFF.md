@@ -1,3 +1,15 @@
+## News' top bar is readable on every picture (0.62.106, build 261)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `NewsLead.veil` lies over the picture down to 26 points below the bar.
+- Give a scroll view its identifier before `safeAreaInset`, or the inset's own controls
+  lose theirs (`CommunityThreadReader`, `LibraryControls`).
+- UI tests: a choice under a sheet's fixed header counts as hittable; `revealLibraryControl`
+  now scrolls it clear of the header.
+
+---
+
 ## New Community and News pages (0.62.105, build 260)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

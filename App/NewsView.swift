@@ -217,7 +217,7 @@ private struct NewsScreen: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(query.collection == .latest ? "Headlines" : query.collection.label).wideText(21).accessibilityAddTraits(.isHeader)
-                    if page != nil { Text(countText(count)).font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("news-results-count") }
+                    if page != nil { Text(countText(count) + (stories.isEmpty && count > 0 ? ", at the top of the page" : "")).font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("news-results-count") }
                 }
                 Spacer(minLength: 6)
                 if loading { ProgressView().controlSize(.small) }

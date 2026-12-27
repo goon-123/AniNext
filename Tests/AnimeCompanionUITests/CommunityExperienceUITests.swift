@@ -34,7 +34,7 @@ final class CommunityExperienceUITests: XCTestCase {
         let save = app.buttons["community-save"]
         save.tap(); expect(save, "label == %@", "Remove from Saved")
         capture("Conversation", app)
-        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars["Conversation"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.scrollViews["community-feed"].waitForExistence(timeout: 10))
         app.segmentedControls["community-filter"].buttons["Saved"].tap()
         let kept = app.buttons["community-thread-7101"]
@@ -55,7 +55,7 @@ final class CommunityExperienceUITests: XCTestCase {
         XCTAssertFalse(app.buttons["community-like-201"].exists)
         reveal.tap()
         XCTAssertTrue(app.buttons["community-like-201"].waitForExistence(timeout: 15))
-        app.navigationBars.buttons.firstMatch.tap()
+        app.navigationBars["Conversation"].buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.scrollViews["community-feed"].waitForExistence(timeout: 10))
         app.buttons["community-search"].tap()
         let field = app.textFields["community-search-field"]

@@ -8,7 +8,7 @@ final class NewsExperienceUITests: XCTestCase {
         let markRead = app.buttons["news-options-moonlit-season"]
         reveal(markRead, in: app); markRead.tap(); app.buttons["Mark as read"].tap()
         let filters = app.buttons["news-sources"]
-        reveal(filters, in: app, upward: false); filters.tap(); app.buttons["news-unread-only"].tap()
+        filters.tap(); app.buttons["news-unread-only"].tap()
         waitForCount(5, app)
         app.appTab("My Library").tap()
         let entry = app.buttons["library-entry-1"]
@@ -120,7 +120,7 @@ final class NewsExperienceUITests: XCTestCase {
         reveal(options, in: app); options.tap()
         app.buttons["Mark as read"].tap()
         let filter = app.buttons["news-sources"]
-        reveal(filter, in: app, upward: false); filter.tap()
+        filter.tap()
         app.buttons["news-unread-only"].tap()
         waitForCount(3, app) // The owned history fixture is also migrated as read.
         select("History", app)
