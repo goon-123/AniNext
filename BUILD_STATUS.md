@@ -1,10 +1,10 @@
 ## One simpler search on iPhone and iPad (0.62.107, build 262)
 
-Everything in builds 227 to 261, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 261, plus the changes below. On main since 2026-12-27.
 
-IPA: building
-UI tests: not run yet.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52047129537/artifacts/17951742719
+(expires 2027-01-26)
+UI tests: running.
 
 - **The search for manga, novels and everything is redesigned**, and is the same page on both
   devices. The row of seven scrolling choices is one row that fits: All, Manga, Novels and
@@ -34,8 +34,7 @@ UI tests: not run yet.
 
 ## News' top bar is readable on every picture (0.62.106, build 261)
 
-Everything in builds 227 to 260, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 260, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52029126434/artifacts/17944028089
 (expires 2027-01-26)
@@ -61,8 +60,7 @@ in the second.
 
 ## New Community and News pages (0.62.105, build 260)
 
-Everything in builds 227 to 259, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 259, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52020308953/artifacts/17940134590
 (expires 2027-01-25)
@@ -107,8 +105,7 @@ reply field under the wrong name; replying itself isn't tested yet. All correcte
 
 ## One set of options for My Library, larger marks on covers (0.62.104, build 259)
 
-Everything in builds 227 to 258, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 258, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51996318079/artifacts/17932612919
 (expires 2027-01-25)
@@ -142,8 +139,7 @@ UI tests: two runs (52001656577, 52017126941). iPhone: everything passed, draggi
 
 ## One sheet for Explore, rows you can drag (0.62.103, build 258)
 
-Everything in builds 227 to 257, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 257, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51990310022/artifacts/17928334546
 (expires 2027-01-25)
@@ -186,8 +182,7 @@ laid out, a first tap that opened nothing, a screenshot that timed out. Being re
 
 ## Airing and Dub on library covers, a view button in each list (0.62.102, build 257)
 
-Everything in builds 227 to 256, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 256, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51986211238/artifacts/17929010051
 (expires 2027-01-25)
@@ -222,8 +217,7 @@ UI tests: the marks and the view button passed once on an iPhone simulator. On i
 
 ## Smoother scrolling, smaller titles on covers (0.62.101, build 256)
 
-Everything in builds 227 to 255, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 255, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51982640710/artifacts/17926911260
 (expires 2027-01-25)
@@ -254,8 +248,7 @@ run yet.
 
 ## iPhone page style on iPad no longer freezes (0.62.100, build 255)
 
-Everything in builds 227 to 254, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 254, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51970348600/artifacts/17922453209
 (expires 2027-01-25)
@@ -280,8 +273,7 @@ was removed in build 256; the test runs again with build 257.
 
 ## Sheets no longer freeze AniNext (0.62.99, build 254)
 
-Everything in builds 227 to 253, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 253, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51939505800/artifacts/17911421829
 (expires 2027-01-25)
@@ -308,8 +300,7 @@ looked into. iPad's anime lists no longer offer 2 across; fixed for the next bui
 
 ## One Explore, and linked manga on Home from MangaBaka (0.62.98, build 253)
 
-Everything in builds 227 to 252, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 252, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51922746408/artifacts/17903834444
 (expires 2027-01-25)
@@ -346,8 +337,7 @@ tests or slow Macs.
 
 ## Every source syncs, and iPad's Explore, search and source pages (0.62.97, build 252)
 
-Everything in builds 227 to 251, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 251, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51920711421/artifacts/17902797307
 (expires 2027-01-25)
@@ -384,8 +374,7 @@ UI tests: see build 253
 
 ## Backup and sync, redone (0.62.96, build 251)
 
-Everything in builds 227 to 250, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 250, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51898633137/artifacts/17893925739
 (expires 2027-01-25)
@@ -424,8 +413,7 @@ UI tests: running
 
 ## Source page, season tiles and Home's manga covers, each with several designs (0.62.95, build 250)
 
-Everything in builds 227 to 249, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 249, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51895763123/artifacts/17892463403
 (expires 2027-01-25)
@@ -462,8 +450,7 @@ UI tests: running with build 251, which has all of this
 
 ## Tabs for the lists on Manga & Novels, a page style choice, and hold to add in a source (0.62.94, build 249)
 
-Everything in builds 227 to 248, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 248, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51891970002/artifacts/17891165873
 (expires 2027-01-25)
@@ -496,8 +483,7 @@ UI tests: stopped for build 250, which has all of this and runs the same tests
 
 ## iPhone or iPad view on either device, and iPad's navigation back at the top (0.62.93, build 248)
 
-Everything in builds 227 to 247, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 247, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51885186537/artifacts/17888631061
 (expires 2027-01-25)
@@ -536,8 +522,7 @@ UI tests: stopped for build 249, which has all of this and runs the same tests
 
 ## Anime search with one Filters page, and a search for each part (0.62.92, build 247)
 
-Everything in builds 227 to 246, plus the changes below. Not on main until it's
-approved. iPad's pages look the same.
+Everything in builds 227 to 246, plus the changes below. On main since 2026-12-27. iPad's pages look the same.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51878328217/artifacts/17885461122
 (expires 2027-01-25)
@@ -575,8 +560,7 @@ UI tests: stopped partway (41 passed, 4 failed: 2 test mistakes, 2 too slow); ru
 
 ## Spotlight back on Anime, anime search and feed fixes (0.62.91, build 246)
 
-Everything in builds 227 to 245, plus the changes below. Not on main until it's
-approved. iPad's pages look the same.
+Everything in builds 227 to 245, plus the changes below. On main since 2026-12-27. iPad's pages look the same.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51875268226/artifacts/17884741588
 (expires 2027-01-25)
@@ -614,8 +598,7 @@ UI tests: not run yet
 
 ## Explore without the picture, and feeds inside For you (0.62.90, build 245)
 
-Everything in builds 227 to 244, plus the changes below. Not on main until it's
-approved. On iPhone it replaces build 244's Explore; iPad is unchanged.
+Everything in builds 227 to 244, plus the changes below. On main since 2026-12-27. On iPhone it replaces build 244's Explore; iPad is unchanged.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51864604501/artifacts/17879813335
 (expires Jan 24 2027)
@@ -661,8 +644,7 @@ scrolled, fixed in build 246. The rest run again on 246.
 
 ## Sharp manga and novel covers on Explore (0.62.89, build 244)
 
-Everything in builds 227 to 243, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 243, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51848611279/artifacts/17874680979
 (expires Jan 24 2027)
@@ -694,8 +676,7 @@ the failures are the add-on test, which found a real mistake that is fixed in bu
 
 ## New Explore, My Library and Sources on iPhone (0.62.88, build 243)
 
-Everything in builds 227 to 242, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 242, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51830043952/artifacts/17865518943
 (expires Jan 24 2027)
@@ -733,8 +714,7 @@ UI tests: iPhone run 51833889536 had 88 pass and 19 fail; most failures were tes
 
 ## Torrent searches no longer get stuck (0.62.87, build 242)
 
-Everything in builds 227 to 241, plus the change below. Not on main until it's
-approved.
+Everything in builds 227 to 241, plus the change below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51813121089/artifacts/17859563538
 (expires Jan 24 2027)
@@ -753,8 +733,7 @@ UI tests: covered by the runs of builds 243 and 244 above
 
 ## Scrolling a page that slides up never presses its buttons (0.62.86, build 241)
 
-Everything in builds 227 to 240, plus the change below. Not on main until it's
-approved.
+Everything in builds 227 to 240, plus the change below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51803028443/artifacts/17856222484
 (expires Jan 24 2027)
@@ -783,8 +762,7 @@ or were updated.
 
 ## Covers in My Library count episodes like the list (0.62.85, build 240)
 
-Everything in builds 227 to 239, plus the change below. Not on main until it's
-approved.
+Everything in builds 227 to 239, plus the change below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51773830152/artifacts/17843799988
 (expires Jan 24 2027)
@@ -805,8 +783,7 @@ on either one were updated and run again in run 51775716214.
 
 ## Fixes for the new design (0.62.84, build 239)
 
-Everything in builds 227 to 238, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 238, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51738097927/artifacts/17831249170
 (expires Jan 24 2027)
@@ -828,8 +805,7 @@ but Local, stopped by the first bug below. The rest: see build 240.
 
 ## The new design: Home, Explore, My Library and Downloads (0.62.83, build 238)
 
-Everything in builds 227 to 237, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 237, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51726235704/artifacts/17826931061
 (expires Jan 24 2027)
@@ -870,8 +846,7 @@ Edit Home, Explore and Downloads. The rest: see builds 239 and 240.
 
 ## Local without the search card (0.62.82, build 237)
 
-Everything in builds 227 to 236, plus the change below. Not on main until it's
-approved.
+Everything in builds 227 to 236, plus the change below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51669799890/artifacts/17802149974
 UI tests: none rerun. The change only removes a card that no test uses.
@@ -892,8 +867,7 @@ UI tests: none rerun. The change only removes a card that no test uses.
 
 ## Temple Scan and the listed extensions (0.62.81, build 236)
 
-Everything in builds 227 to 235, plus the changes below. Not on main until it's
-approved. `main`'s extension tracker is merged in.
+Everything in builds 227 to 235, plus the changes below. On main since 2026-12-27. `main`'s extension tracker is merged in.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51650076764/artifacts/17796043960
 (expires Jan 23 2027)
@@ -932,8 +906,7 @@ slow Mac, fixed in `NavigationTestSupport.swift`.
 
 ## Websites verify by themselves (0.62.80, build 235)
 
-Everything in builds 227 to 234, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 234, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51622721828/artifacts/17786519648
 (expires Jan 23 2027)
@@ -973,8 +946,7 @@ so it was the test machine.
 
 ## Bar polish, linked marks and a new weekly widget (0.62.79, build 234)
 
-Everything in builds 227 to 233, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 233, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51604824725/artifacts/17778986958
 (expires Jan 23 2027)
@@ -1012,8 +984,7 @@ bug: two were a slow Mac, five came from three mistakes in the tests, fixed for 
 
 ## Simpler series pages and automatic MangaBaka updates (0.62.78, build 233)
 
-Everything in builds 227 to 232, plus the changes below. Not on main until it's
-approved.
+Everything in builds 227 to 232, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51594086521/artifacts/17773395693
 (expires Jan 23 2027)
@@ -1049,7 +1020,7 @@ UI tests: see build 234, which includes this build.
 ## iPad sidebar keeps open pages (0.62.77, build 232)
 
 Everything in builds 227 to 231, plus the change below, which only affects iPad.
-Not on main until it's approved.
+On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51523098316/artifacts/17742943991
 (expires Jan 23 2027)
@@ -1076,8 +1047,7 @@ same app code, with four more tests, so a slow simulator is likely but not prove
 
 ## Reset theme and unlinking fixes (0.62.76, build 231)
 
-Everything in builds 227 to 230, plus the fixes below. Not on main until it's
-approved.
+Everything in builds 227 to 230, plus the fixes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51506886024/artifacts/17737583483
 (expires Jan 23 2027)
@@ -1108,7 +1078,7 @@ iPad. The iPad sidebar still lost open pages; fixed in 232.
 
 ## Shortcuts page fix (0.62.75, build 230)
 
-Everything in build 229, plus the fix below. Not on main until it's approved.
+Everything in build 229, plus the fix below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/51492954482/artifacts/17730884425
 (expires Jan 23 2027). Replaced by build 231. Its UI tests found the bugs fixed
