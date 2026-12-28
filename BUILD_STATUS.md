@@ -29,7 +29,7 @@ UI tests: running.
 
 Everything in build 277, plus the changes below. Not on main until it's approved.
 
-IPA: building.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52358368619/artifacts/18079856646 (expires 2027-01-27)
 UI tests: running.
 
 - **An anime's episodes are slim rows on iPhone:** about seven on a screen instead of three or four. Tap the picture to play. Tap the
