@@ -3,7 +3,8 @@
 Everything in build 268, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52201181016/artifacts/18013461926 (expires 2027-01-27)
-UI tests: running (52201183876).
+UI tests: passed on iPhone (52201183876). On iPad the icon and shortcut tests passed; three others stopped on a slow Mac and
+are running again with quicker test helpers.
 
 - **Home and both Explore pages** keep all their rows ready. Until now each row was built at the moment it scrolled into
   view, which is what stuttered.

@@ -18,7 +18,8 @@ final class ScrollProfileUITests: XCTestCase {
     }
     /// Down and back up, for about as long as the recording takes.
     @MainActor private func profile(_ app: XCUIApplication, _ name: String) {
-        wait(3)
+        // Home and Explore add their rows one after another, which takes a slow Mac a few seconds.
+        wait(15)
         let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)), high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
         XCTContext.runActivity(named: "Scroll profile begins: \(name)") { _ in
             signal(name + ".on", 130)
@@ -46,6 +47,8 @@ final class ScrollProfileUITests: XCTestCase {
         profile(app, "Explore-Anime")
         app.openMangaExplore()
         profile(app, "Explore-Manga")
+        // Once more, to see how much two recordings of the same page differ.
+        app.appTab("Home").tap(); profile(app, "Home-Again")
     }
     @MainActor func testLibraryShelves() {
         let app = launch(["-library.look.v1", "shelves"])

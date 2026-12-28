@@ -56,7 +56,7 @@ final class PageDesignsUITests: XCTestCase {
 
     @MainActor
     func testSeasonTilesInEveryDesignOpenTheirSeason() throws {
-        executionTimeAllowance = 1200
+        executionTimeAllowance = 1800
         let app = launchTour()
         app.appTab("Explore").tap()
         let seasons = app.buttons["Seasons"], winter = app.buttons["explore-season-winter"]

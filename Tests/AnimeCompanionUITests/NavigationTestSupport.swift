@@ -723,13 +723,19 @@ extension XCUIApplication {
         XCTAssertEqual(field.value as? String, text)
     }
     @MainActor func revealInContent(_ element: XCUIElement, upward: Bool = true) {
+        // Finding the page and its bars takes up to half a minute on a busy Mac, and they don't change while it scrolls.
+        var surface = contentSurface
+        let bars = navigationBars.allElementsBoundByIndex.map(\.frame)
         for _ in 0..<24 {
-            let surface = contentSurface
+            if !surface.exists { surface = contentSurface }
             let bounds = surface.frame
             let frame = element.exists ? element.frame : .zero
+            // A row under a bar can't be tapped, and asking whether it can is an error too.
+            let middle = CGPoint(x: frame.midX, y: frame.midY)
+            let covered = bars.contains { $0.contains(middle) } && !navigationBars.descendants(matching: .any)[element.identifier].exists
             // Asking whether something past the edge can be tapped is an error.
             if frame.midX > bounds.minX, frame.midX < bounds.maxX, frame.midY > bounds.minY + 12,
-               frame.midY < bounds.maxY - 35, element.isHittable { return }
+               frame.midY < bounds.maxY - 35, !covered, element.isHittable { return }
             // The end of a row that scrolls sideways, such as Home's shortcuts.
             if element.exists, element.frame.height > 0, element.frame.midX >= bounds.maxX - 20,
                element.frame.midY > bounds.minY + 60, element.frame.midY < bounds.maxY - 60 {
