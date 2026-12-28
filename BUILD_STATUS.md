@@ -1,3 +1,24 @@
+## Swipe back works on the first try (0.62.121, build 276)
+
+Everything in build 275, plus the changes below. Not on main until it's approved.
+
+IPA: building.
+UI tests: swipe back passed on the anime page (52305993561) and the MangaBaka page (52330837610). The rest is running.
+
+- **Swiping back from an anime's page no longer gets lost**, also after an episode search or a video. The page measured its parts again
+  just as the finger landed, half a second or more on a slow Mac. It now takes less than 0.02 seconds.
+- **The MangaBaka page got the same change.**
+- **Find streams shows the title once.** On iOS 26 the small title of the bar stood beside, or over, the page's own from the start.
+- **A keyboard no longer has every tab built again** behind the page that is open.
+
+### Checklist
+1. Open an anime, search an episode, play one and come back: swipe back from the left edge goes back on the first try.
+2. The same on a MangaBaka page, also after scrolling and after More Info.
+3. Find streams: one title at the top. Scroll down: the small one appears in the bar. Scroll up: it goes away.
+4. Type in a few places (library search, Find streams' magnifying glass, a filter): nothing closes or jumps.
+
+---
+
 ## No more pauses in a large library, or while you read (0.62.120, build 275)
 
 Everything in build 274, plus the changes below. Not on main until it's approved.

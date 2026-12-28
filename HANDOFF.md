@@ -1,3 +1,16 @@
+## Swipe back works on the first try (0.62.121, build 276)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `AnimeDetailView.seriesScroll` and `MangaBakaDetailView.detailScroll` are a plain `VStack`: a `LazyVStack` of a few very tall blocks
+  measured them again when a finger landed. The long lists inside stay lazy. `MangaTitleDetailView` stays lazy, it jumps to a chapter.
+- `StreamPageSpace.gone`: how far the page's own title goes up before the bar shows it. iOS 26's bar is taller and clear.
+- `animeBrowseViewportHeight` and the root GeometryReader are gone, nothing read them. On iOS 26 each change of them, a keyboard for one,
+  set every tab's `rootView` again. Don't put anything in `CompanionTabEnvironment` that follows the free room on screen.
+- On GitHub's iOS 26.0 simulator menus in some sheets don't open; on a phone with iOS 26 they do.
+
+---
+
 ## No more pauses in a large library, or while you read (0.62.120, build 275)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
@@ -1059,7 +1072,7 @@ Feed editor (`App/DiscoveryFeedEditor.swift`,
   every tab's `rootView` when the `CompanionTabEnvironment` stamp
   changes, and the stamp includes `animeBrowseViewportHeight` from the
   root GeometryReader (`App/AnimeCompanionApp.swift`), which the
-  keyboard in the tag search can change. Not changed in this build.
+  keyboard in the tag search can change. Gone since build 276.
 
 Scrolling (feeds and stacks):
 

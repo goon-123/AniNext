@@ -29,9 +29,6 @@ struct AppNavigationStack<Root: View>: View {
         // Every route works in every stack, including sheets.
         root.appRoutes()
             .background(BackSwipeBridge(enabled: true, rootBack: rootBack ?? (isPresented ? { dismiss() } : nil)))
-            #if DEBUG
-            .modifier(SheetRecorderMark())
-            #endif
     }
 }
 

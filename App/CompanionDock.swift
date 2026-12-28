@@ -252,9 +252,6 @@ struct CompanionNativeTabs<Content: View>: UIViewControllerRepresentable {
         controller.view.tintColor = UIColor(Theme.accent)
         let stamp = CompanionTabEnvironment(context.environment)
         let environmentChanged = stamp != coordinator.environmentStamp
-        #if DEBUG
-        if environmentChanged, let before = coordinator.environmentStamp { SheetRecorder.note("tabs built again: " + SheetRecorder.difference(before, stamp)) }
-        #endif
         var hosts: [UIViewController] = []
         for tab in tabs {
             let key = contentKey(tab)

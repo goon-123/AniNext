@@ -53,7 +53,12 @@ private struct StreamBarIcon: View {
 }
 
 /// The page below the bar, which the title's own line scrolls out of.
-enum StreamPageSpace { static let name = "stream-page" }
+enum StreamPageSpace {
+    static let name = "stream-page"
+    /// Where that line is gone. iOS 26's bar is taller and clear: the line starts
+    /// beside it and stays in sight until it's above the bar's own title.
+    static var gone: CGFloat { if #available(iOS 26.0, *) { -42 } else { 0 } }
+}
 
 /// The cover, the title and how far the list is.
 struct StreamPickerHeader: View {
@@ -71,7 +76,7 @@ struct StreamPickerHeader: View {
                     .accessibilityAddTraits(.isHeader).accessibilityIdentifier("stream-picker-title")
                 Text(detail).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                     .accessibilityLabel(spoken).accessibilityIdentifier(detailID)
-                Color.clear.frame(height: 1).onGeometryChange(for: Bool.self) { $0.frame(in: .named(StreamPageSpace.name)).minY < 0 } action: { [place] in place.set($0) }
+                Color.clear.frame(height: 1).onGeometryChange(for: Bool.self) { $0.frame(in: .named(StreamPageSpace.name)).minY < StreamPageSpace.gone } action: { [place] in place.set($0) }
                     .accessibilityHidden(true)
             }.frame(maxWidth: .infinity, alignment: .leading)
             // The bar's two buttons stand here.
