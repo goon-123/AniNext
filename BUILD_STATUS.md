@@ -3,7 +3,8 @@
 Everything in build 274, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52275207917/artifacts/18044008925 (expires 2027-01-27)
-UI tests: running on iPhone and iPad (52280685348).
+UI tests (52280685348): 90 passed on iPhone and iPad, 2 failed because of the tests themselves (a tap lost on a busy Mac; a slider that
+passes a page that is ready). Both are repeated in 52305993561 with the tests fixed. A third of iPad's got no Mac and is running again.
 Scrolling (52280674289), time the app needs per frame on GitHub's slow Macs, build 273 > 275: My Library > All with a large library right
 after opening, longest pause 4.0-4.8 s > 0.6-0.8 s; Local 7-8 ms > 1 ms; Home 13-18 ms > 11-12 ms; long grids of covers and a source's
 titles about the same.
