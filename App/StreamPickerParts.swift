@@ -439,6 +439,8 @@ struct StreamPlace: Identifiable {
     /// A torrent extension, which has settings of its own.
     var provider: SeanimeInstallation? = nil
     var failed: Bool { if case .failed = state { return true }; return false }
+    /// Nothing came back, and it says why.
+    var explains: Bool { failed || (note != nil && state == .found(0)) }
     var finished: Bool { switch state { case .waiting, .searching: return false; default: return true } }
     var label: String {
         switch state {

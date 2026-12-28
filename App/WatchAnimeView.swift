@@ -223,7 +223,7 @@ struct WatchAnimeView: View {
         var notes: [String] = []
         if let error { notes.append(error) }
         if let skipped = sourceResults?.skippedCount, skipped > 0 { notes.append("\(skipped) malformed source entries were skipped.") }
-        let opensItself = picks.isEmpty && places.contains(where: \.failed)
+        let opensItself = picks.isEmpty && (error != nil || places.contains(where: \.explains))
         let open = Binding<Bool>(get: { statusOpen ?? opensItself }, set: { statusOpen = $0 })
         return VStack(alignment: .leading, spacing: 0) {
             StreamSearchStatus(places: places, torrents: torrents, availability: availability, notes: notes, open: open,
