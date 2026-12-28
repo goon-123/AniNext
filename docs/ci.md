@@ -38,6 +38,9 @@ gh workflow run ios-build.yml --ref <branch> -R goon-123/AnimeCompanion \
 - `ScrollProfileUITests` with `show_screens=true` samples AniNext while pages
   scroll; `scripts/scroll-profile.py` sums up what the main thread was busy with.
   Simulator numbers only compare one build with another.
+- `ScrollProfileUITests/testFrames` has AniNext scroll its own pages and prints
+  "Frame times": the processor time of every frame (`App/FrameMeter.swift`).
+  Better than the samples above, because no test is asking about the screen.
 
 Xcode's own video of every UI test is turned off (`scripts/no-test-recording.py`):
 encoding it used up to two of the Mac's processors. Tests keep their own pictures.

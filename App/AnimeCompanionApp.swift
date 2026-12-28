@@ -92,6 +92,7 @@ struct AppSessionView: View {
                 .task { if !artworkPreview { await mangaReading.load() } }
                 #if DEBUG
                 .task { await MangaTrackingPreview.seed(reading: mangaReading, links: mangaSourceLinks) }
+                .task { await FrameMeter.shared.run(navigation) }
                 .task {
                     let stores: [any ObservableObject] = [store, store.exploreDubs, discoveryFilters, playback, seanime, navigation, navigation.tabSelection, weeklySchedule,
                                                           mangaExtensions, mangaReading, mangaReading.catalog, mangaReading.categories, mangaSourceLinks, mangaBaka, deviceSync]

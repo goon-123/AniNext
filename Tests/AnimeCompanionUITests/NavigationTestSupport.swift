@@ -726,6 +726,8 @@ extension XCUIApplication {
         // Finding the page and its bars takes up to half a minute on a busy Mac, and they don't change while it scrolls.
         var surface = contentSurface
         let bars = navigationBars.allElementsBoundByIndex.map(\.frame)
+        // Edit Home and Explore's options have a title and Done of their own over their rows.
+        let header: CGFloat = surface.exists && surface.identifier.hasSuffix("edit-sheet") ? 80 : 12
         for _ in 0..<24 {
             if !surface.exists { surface = contentSurface }
             let bounds = surface.frame
@@ -734,7 +736,7 @@ extension XCUIApplication {
             let middle = CGPoint(x: frame.midX, y: frame.midY)
             let covered = frame.height > 0 && bars.contains { $0.contains(middle) } && !navigationBars.descendants(matching: .any)[element.identifier].exists
             // Asking whether something past the edge can be tapped is an error.
-            if frame.midX > bounds.minX, frame.midX < bounds.maxX, frame.midY > bounds.minY + 12,
+            if frame.midX > bounds.minX, frame.midX < bounds.maxX, frame.midY > bounds.minY + header,
                frame.midY < bounds.maxY - 35, !covered, element.isHittable { return }
             // The end of a row that scrolls sideways, such as Home's shortcuts.
             if element.exists, element.frame.height > 0, element.frame.midX >= bounds.maxX - 20,

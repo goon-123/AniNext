@@ -10,15 +10,25 @@ struct SteadyRows<Item: Identifiable, Top: View, Row: View, Foot: View>: View {
     @ViewBuilder let row: (Item) -> Row
     @ViewBuilder let foot: () -> Foot
     @State private var built = 2
+    #if DEBUG
+    /// The way before build 269, to compare the two (FrameMeter).
+    private static var lazy: Bool { ProcessInfo.processInfo.arguments.contains("--ui-lazy-rows") }
+    #else
+    private static var lazy: Bool { false }
+    #endif
     var body: some View {
-        VStack(alignment: .leading, spacing: spacing) {
-            top()
-            ForEach(items.prefix(built)) { row($0) }
-            if built >= items.count { foot() }
-        }.task(id: items.count) {
-            while built < items.count {
-                do { try await Task.sleep(for: .milliseconds(70)) } catch { return }
-                built += 1
+        if Self.lazy {
+            LazyVStack(alignment: .leading, spacing: spacing) { top(); ForEach(items) { row($0) }; foot() }
+        } else {
+            VStack(alignment: .leading, spacing: spacing) {
+                top()
+                ForEach(items.prefix(built)) { row($0) }
+                if built >= items.count { foot() }
+            }.task(id: items.count) {
+                while built < items.count {
+                    do { try await Task.sleep(for: .milliseconds(70)) } catch { return }
+                    built += 1
+                }
             }
         }
     }

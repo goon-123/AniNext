@@ -414,6 +414,29 @@ record_scrolls() {
     touch "$signals/$name.done"
   done
 }
+# Times every frame while AniNext scrolls its own pages, with its rows ready and
+# with rows built on the way, twice each. Needs no test, so it goes ahead of them.
+measure_frames() {
+  local app="$simulator_products/AnimeCompanion.app" out=/tmp/aninext-frames round way bundle
+  local look=(--ui-reset-content-preferences --ui-phase2-preview --ui-customization-preview --ui-unified-preview --ui-classic-explore
+    --ui-redesign-preview --ui-news-preview --ui-webtoon-preview --ui-tracking-preview --ui-tour-preview --ui-redesign-dark --ui-many-dubs)
+  rm -rf "$out"; mkdir -p "$out"
+  bundle="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
+  xcrun simctl install "$simulator_id" "$app"
+  for round in 1 2; do
+    for way in ready lazy; do
+      xcrun simctl terminate "$simulator_id" "$bundle" 2>/dev/null || true
+      SIMCTL_CHILD_DYLD_LIBRARY_PATH="$PWD/$simulator_products" SIMCTL_CHILD_DYLD_FRAMEWORK_PATH="$PWD/$simulator_products" \
+        xcrun simctl launch "$simulator_id" "$bundle" "${look[@]}" $([[ "$way" == lazy ]] && echo --ui-lazy-rows) \
+        --ui-measure-frames "$out/$way-$round.txt"
+      for _ in $(seq 1 240); do [[ -s "$out/$way-$round.txt" ]] && break; sleep 1; done
+      echo "Frame times, rows $way, round $round:"
+      cat "$out/$way-$round.txt" || echo "No answer from the app"
+    done
+  done
+  xcrun simctl terminate "$simulator_id" "$bundle" 2>/dev/null || true
+}
+if [[ "${UI_TESTS:-}" == *ScrollProfileUITests/testFrames* && "${PREBUILT_TESTS:-}" == 1 ]]; then measure_frames || true; fi
 run_tests() {
 # PREBUILT_TESTS=1 runs what the "Build simulator tests" job compiled.
 if [[ "${PREBUILT_TESTS:-}" == 1 ]]; then

@@ -39,6 +39,13 @@ final class ScrollProfileUITests: XCTestCase {
         while Date() < end, !FileManager.default.fileExists(atPath: "/tmp/aninext-scroll/" + file) { wait(0.5) }
     }
 
+    /// `check-simulator.sh` measured before the tests; this only says whether it worked.
+    func testFrames() throws {
+        for way in ["ready-1", "lazy-1", "ready-2", "lazy-2"] {
+            let report = try String(contentsOfFile: "/tmp/aninext-frames/\(way).txt", encoding: .utf8)
+            XCTAssertTrue(report.contains("Home, "), way + "\n" + report)
+        }
+    }
     @MainActor func testHomeAndExplore() {
         let app = launch()
         profile(app, "Home")
