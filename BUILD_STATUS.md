@@ -2,8 +2,8 @@
 
 Everything in build 274, plus the changes below. Not on main until it's approved.
 
-IPA: building
-UI tests: running on iPhone and iPad.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52275207917/artifacts/18044008925 (expires 2027-01-27)
+UI tests: running on iPhone and iPad (52280685348), and the scrolling measurement (52280674289).
 
 - **Reading no longer has the rest of the app work along.** The place in a chapter is kept every two seconds, and each time Home and My
   Library, still open behind the reader, put all their lists in order again. They now hear of it once, when the reader closes.
