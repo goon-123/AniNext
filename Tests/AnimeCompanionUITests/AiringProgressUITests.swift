@@ -81,15 +81,13 @@ final class AiringProgressUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.appTab("My Library").waitForExistence(timeout: 30)); app.appTab("My Library").tap()
         app.watchLibraryEntry(1)
-        let field = app.textFields["playback-episode-number"]
-        XCTAssertTrue(field.waitForExistence(timeout: 15)); XCTAssertEqual(field.value as? String, "9")
+        app.assertPlaybackEpisode(9)
         let source = app.buttons["playback-source-0"]
         XCTAssertTrue(source.waitForExistence(timeout: 15)); XCTAssertTrue(source.label.contains("anilist:1:9.json"))
         XCTAssertTrue(app.staticTexts["playback-anilist-progress"].label.contains("8 episodes watched"))
         capture("AniList-Default-VidHub-Episode")
         source.tap(); XCTAssertTrue(app.staticTexts["Preview launch · Episode 9"].waitForExistence(timeout: 10))
-        app.enterPlaybackEpisode(10)
-        app.buttons["playback-episode-go"].tap()
+        app.choosePlaybackEpisode(10)
         let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "anilist:1:10.json"), object: source)
         XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 15), .completed)
         capture("Progress-Aware-VidHub-Search")

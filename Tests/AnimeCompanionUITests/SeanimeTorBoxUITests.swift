@@ -96,12 +96,11 @@ final class SeanimeTorBoxUITests: XCTestCase {
         let watch = app.buttons["featured-watch-1"]
         app.revealInContent(watch, upward: false); watch.tap()
         XCTAssertTrue(app.navigationBars["Find streams"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.segmentedControls["playback-source-kind"].exists)
         XCTAssertTrue(app.buttons["playback-source-0"].waitForExistence(timeout: 15))
-        let count = app.staticTexts["seanime-result-count"]
-        let loaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", "2 "), object: count)
-        XCTAssertEqual(XCTWaiter.wait(for: [loaded], timeout: 65), .completed)
-        app.revealInContent(count); XCTAssertTrue(count.exists)
+        XCTAssertTrue(app.buttons["playback-source-kind"].waitForExistence(timeout: 15))
+        let count = app.staticTexts["playback-result-count"]
+        let loaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "2 more"), object: count)
+        XCTAssertEqual(XCTWaiter.wait(for: [loaded], timeout: 65), .completed, app.debugDescription)
         let first = app.buttons.matching(identifier: "seanime-torrent-result").matching(NSPredicate(format: "label CONTAINS %@", "On-device fixture")).firstMatch
         app.revealInContent(first); XCTAssertTrue(first.label.contains("English"))
         let result = app.buttons.matching(identifier: "seanime-torrent-result").matching(NSPredicate(format: "label CONTAINS %@", "Another provider")).firstMatch
@@ -119,7 +118,7 @@ final class SeanimeTorBoxUITests: XCTestCase {
         XCTAssertTrue(message.label.contains("TorBox file 10"), message.label); XCTAssertFalse(message.label.contains("synthetic-torbox-key"))
         capture("Unified-Watch-Streaming-Torrents-Inline-Files")
         let progress = app.staticTexts["playback-anilist-progress"]
-        app.revealInContent(progress, upward: false); XCTAssertTrue(progress.label.contains("8 episodes watched"))
+        XCTAssertTrue(progress.exists); XCTAssertTrue(progress.label.contains("8 episodes watched"))
     }
     @MainActor
     func testQueuedReceiptCanRefreshToFilesWithoutAnotherAdd() {

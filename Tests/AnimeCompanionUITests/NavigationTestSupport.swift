@@ -635,21 +635,33 @@ extension XCUIApplication {
         navigationBars.buttons.matching(NSPredicate(format: "identifier != 'ToggleSidebar'")).firstMatch.tap()
     }
 
-    @MainActor func enterPlaybackEpisode(_ number: Int) {
-        let field = textFields["playback-episode-number"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        let expected = String(number)
-        for _ in 0..<2 {
-            field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-            // Cold simulator keyboards can drop the last key if clearing and
-            // typing share one event. Keep both operations observable.
-            let count = (field.value as? String)?.count ?? 0
-            if count > 0 { field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count)) }
-            field.typeText(expected)
-            let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: field)
-            if XCTWaiter.wait(for: [typed], timeout: 5) == .completed { break }
-        }
-        XCTAssertEqual(field.value as? String, expected)
+    /// The episode Find streams looks for.
+    @MainActor func assertPlaybackEpisode(_ number: Int, _ message: String = "", file: StaticString = #filePath, line: UInt = #line) {
+        let bar = buttons["playback-episode"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 30), message + "\n" + debugDescription, file: file, line: line)
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Episode \(number)"), object: bar)
+        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 15), .completed, "\(message) \(bar.label)", file: file, line: line)
+    }
+    /// Opens the list of episodes and taps one of them.
+    @MainActor func choosePlaybackEpisode(_ number: Int, file: StaticString = #filePath, line: UInt = #line) {
+        let bar = buttons["playback-episode"], choice = buttons["playback-episode-\(number)"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 30), file: file, line: line)
+        if !choice.exists { revealInContent(bar, upward: false); bar.tap() }
+        XCTAssertTrue(choice.waitForExistence(timeout: 15), "The list shows episode \(number)\n" + debugDescription, file: file, line: line)
+        choice.tap()
+        XCTAssertTrue(choice.waitForNonExistence(timeout: 15), "The list closes after a pick\n" + debugDescription, file: file, line: line)
+        assertPlaybackEpisode(number, file: file, line: line)
+    }
+    /// Picks from one of the small menus over the streams, or from the three dots on top.
+    @MainActor func chooseInStreamMenu(_ menu: String, _ option: String, file: StaticString = #filePath, line: UInt = #line) {
+        let opener = buttons[menu]
+        XCTAssertTrue(opener.waitForExistence(timeout: 30), "\(menu) is there\n" + debugDescription, file: file, line: line)
+        if menu != "stream-picker-options" { revealInContent(opener) }
+        opener.tap()
+        let choice = buttons[option].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 15), "\(option) is in \(menu)\n" + debugDescription, file: file, line: line)
+        choice.tap()
+        XCTAssertTrue(choice.waitForNonExistence(timeout: 15), "The menu closes\n" + debugDescription, file: file, line: line)
     }
 
     /// Saves from the category sheet, uncategorized unless categories were ticked.
