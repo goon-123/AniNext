@@ -88,7 +88,7 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
         }
     }
     @MainActor func testSwipeBackAfterScrollingAndThePlayer() throws {
-        try swipesBack { app in
+        try swipesBack(rounds: 4) { app in
             app.openAnimeInfo(); app.revealInContent(app.descendants(matching: .any).matching(identifier: "detail-episodes-aired").firstMatch)
             self.openAndClosePlayer(app)
         }

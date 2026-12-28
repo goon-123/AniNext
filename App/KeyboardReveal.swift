@@ -27,6 +27,8 @@ private struct KeyboardReveal: UIViewRepresentable {
         /// The keyboard's top edge on screen, while it is up.
         private var keyboardTop: CGFloat?
         private var pending: DispatchWorkItem?
+        /// Looks left after a move, or when the page couldn't move far enough yet.
+        private var looks = 0
         init() {
             super.init(frame: .zero)
             isUserInteractionEnabled = false; isAccessibilityElement = false
@@ -42,8 +44,12 @@ private struct KeyboardReveal: UIViewRepresentable {
             reveal(after: 0.05)
         }
         @objc private func hidden() { keyboardTop = nil; pending?.cancel() }
-        /// Waits for the page to settle, then moves it only as far as needed.
-        func reveal(after delay: TimeInterval) {
+        /// Waits for the page to settle, then moves it only as far as needed. A busy
+        /// device makes the page's room for the keyboard later than it says the
+        /// keyboard is up, and a short page can't move before that: so it looks again
+        /// until the field is in view.
+        func reveal(after delay: TimeInterval) { looks = 10; look(after: delay) }
+        private func look(after delay: TimeInterval) {
             pending?.cancel()
             guard active else { return }
             let work = DispatchWorkItem { [weak self] in self?.reveal() }
@@ -51,11 +57,14 @@ private struct KeyboardReveal: UIViewRepresentable {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
         }
         private func reveal() {
+            // A finger on the page has the last word: no more looks after it.
             guard active, let keyboardTop, let window, let scroll = enclosingScroll,
                   !scroll.isDragging, !scroll.isDecelerating else { return }
             let onScreen = window.convert(convert(bounds, to: nil), to: window.screen.coordinateSpace)
             let covered = onScreen.maxY + 16 - keyboardTop
             guard covered > 0.5 else { return }
+            looks -= 1
+            if looks > 0 { look(after: 0.4) }
             let inset = scroll.adjustedContentInset
             let last = max(-inset.top, scroll.contentSize.height + inset.bottom - scroll.bounds.height)
             let target = min(scroll.contentOffset.y + covered, last)
