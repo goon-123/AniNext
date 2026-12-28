@@ -68,6 +68,9 @@ struct ChapterListToolbar: View {
     var onlyGroup: String?
     /// Bulk actions, behind a fourth button.
     var menu: AnyView?
+    /// A button to another layout, ahead of the others.
+    var layoutSwitch: LayoutSwitch?
+    struct LayoutSwitch { let symbol: String, label: String, id: String; let action: () -> Void }
     let toggleSearch: () -> Void
     let flip: () -> Void
     let openFilters: () -> Void
@@ -88,7 +91,7 @@ struct ChapterListToolbar: View {
     }
 
     var body: some View {
-        HStack(spacing: menu == nil ? 10 : 2) {
+        HStack(spacing: menu == nil && layoutSwitch == nil ? 10 : 2) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(countText)
                     .font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1)
@@ -101,6 +104,9 @@ struct ChapterListToolbar: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(([countText] + (matching.map { ["\($0.formatted()) shown"] } ?? []) + facts).joined(separator: ", "))
             .accessibilityIdentifier("chapter-toolbar-counts")
+            if let layoutSwitch {
+                control(layoutSwitch.symbol, active: false, label: layoutSwitch.label, id: layoutSwitch.id, action: layoutSwitch.action)
+            }
             control(searching ? "xmark" : "magnifyingglass", active: searching,
                     label: searching ? "Close search" : "Search \(noun.1)", id: "chapter-search-button", action: toggleSearch)
             Button(action: flip) {

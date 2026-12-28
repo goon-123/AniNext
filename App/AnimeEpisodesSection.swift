@@ -17,6 +17,13 @@ struct AnimeEpisodesSection: View {
     @State private var source: AnimeEpisodePage?
     @State private var requestID = UUID()
     @State private var displayLimit = 12
+    /// Details of episodes further on, by page: a long series shows them without loading everything before them.
+    @State private var further: [Int: [AnimeEpisodeMetadata]] = [:]
+    @State private var furtherRefreshID = 0
+    @AppStorage(EpisodeLayoutPreferences.styleKey) private var layoutStyle = ""
+    @AppStorage(EpisodeLayoutPreferences.numbersKey) private var layoutNumbers = ""
+    /// The episode on top of the numbers. Nil follows what's watched.
+    @State private var chosen: Int?
     @AppStorage(AnimeEpisodeFilter.storageKey) private var defaultFilter = AnimeEpisodeFilter.unwatched.rawValue
     @State private var filter: AnimeEpisodeFilter?
     @State private var query = ""
@@ -31,10 +38,20 @@ struct AnimeEpisodesSection: View {
         order.set(value, for: anime.id)
         withAnimation(.snappy(duration: 0.25)) { episodeOrder = order.saved }
     }
+    private var layoutChoice: EpisodeLayoutPreferences { EpisodeLayoutPreferences(style: layoutStyle, numbers: layoutNumbers, wide: PhoneDesign.wide) }
+    private var layout: AnimeEpisodeLayout { layoutChoice.layout(for: anime.id) }
+    private func changeLayout(_ change: (inout EpisodeLayoutPreferences) -> Void) {
+        var choice = layoutChoice
+        change(&choice)
+        withAnimation(.snappy(duration: 0.25)) { layoutStyle = choice.style; layoutNumbers = choice.numbers }
+    }
     @State private var trackingError: String?
     @State private var upcomingExpanded = false
     @State private var upcomingLimit = 6
     private var activeFilter: AnimeEpisodeFilter { filter ?? AnimeEpisodeFilter.defaultValue(saved: defaultFilter) }
+    /// Numbers always shows every episode.
+    private var listFilter: AnimeEpisodeFilter { layout == .numbers ? .all : activeFilter }
+    private var searchText: String { query.trimmingCharacters(in: .whitespaces) }
     private var currentFilterBinding: Binding<AnimeEpisodeFilter> {
         Binding(get: { activeFilter }, set: { filter = $0 })
     }
@@ -42,11 +59,11 @@ struct AnimeEpisodesSection: View {
     private var trackingBusy: Bool { store.savingMedia.contains(anime.id) || (store.isSignedIn && (store.loadingLibrary || store.savedAt == nil)) }
     private var watched: Int { store.entry(for: anime.id)?.progressValue ?? 0 }
     private var available: [AnimeEpisodeMetadata] {
-        AnimeEpisodeReleaseGroups.listedEpisodes(anime: anime, metadata: rows, watched: watched)
+        AnimeEpisodeReleaseGroups.listedEpisodes(anime: anime, metadata: rows + further.values.joined(), watched: watched)
     }
     private func filtered(_ episodes: [AnimeEpisodeMetadata]) -> [AnimeEpisodeMetadata] {
         let values = episodes.filter {
-            activeFilter.includes(episode: $0.number, watchedThrough: watched) &&
+            listFilter.includes(episode: $0.number, watchedThrough: watched) &&
             (query.isEmpty || ("\($0.number) " + ($0.title ?? "")).localizedCaseInsensitiveContains(query))
         }
         return newest ? Array(values.reversed()) : values
@@ -63,7 +80,8 @@ struct AnimeEpisodesSection: View {
         // A container: without `.contain` the tag would replace the search
         // field's and the rows' own tags.
         .accessibilityElement(children: .contain).accessibilityIdentifier("anime-episodes")
-        .onChange(of: activeFilter) { _, _ in resetLimits() }
+        .onChange(of: listFilter) { _, _ in resetLimits() }
+        .onChange(of: layout) { _, _ in resetLimits() }
         .onChange(of: query) { _, _ in resetLimits() }
         .onChange(of: upcomingExpanded) { _, expanded in if !expanded { upcomingLimit = 6 } }
     }
@@ -88,14 +106,18 @@ struct AnimeEpisodesSection: View {
     private func episodeContent(now: Date) -> some View {
         let groups = AnimeEpisodeReleaseGroups(anime: anime, episodes: available, now: now)
         let aired = filtered(groups.aired)
-        let narrowed = activeFilter != .all || !query.trimmingCharacters(in: .whitespaces).isEmpty
+        let narrowed = listFilter != .all || !searchText.isEmpty
+        let last = groups.aired.last?.number ?? 0
+        let top = chosen ?? EpisodeNumberRanges.start(watched: watched, through: last)
+        let asNumbers = layout == .numbers && searchText.isEmpty
+        let wanted = furtherPages(groups, shown: asNumbers ? [top] : aired.prefix(displayLimit).map(\.number))
         return VStack(alignment: .leading, spacing: 14) {
             episodeHeader(now: now)
-            if groups.hasUpcoming && activeFilter != .watched { upcomingDisclosure(groups) }
+            if groups.hasUpcoming && listFilter != .watched { upcomingDisclosure(groups) }
             StickyListHeader { stuck in
                 ChapterListToolbar(noun: ("episode", "episodes"), total: groups.aired.count, matching: narrowed ? aired.count : nil,
-                                   descending: newest, filterCount: activeFilter == .all ? 0 : 1, searching: searching, stuck: stuck,
-                                   accent: Theme.accent,
+                                   descending: newest, filterCount: listFilter == .all ? 0 : 1, searching: searching, stuck: stuck,
+                                   accent: Theme.accent, layoutSwitch: layoutSwitch(groups.aired.count),
                                    toggleSearch: {
                                        withAnimation(.snappy(duration: 0.25)) { searching.toggle() }
                                        if searching { searchFocused = true } else { query = "" }
@@ -111,19 +133,36 @@ struct AnimeEpisodesSection: View {
                     }
                     feedback
                     if aired.isEmpty && !loading { emptyEpisodes(groups) }
-                    LazyVStack(spacing: 12) {
-                        ForEach(Array(aired.prefix(displayLimit))) { episode in episodeCard(episode, released: true) }
+                    if asNumbers {
+                        if let episode = groups.aired.first(where: { $0.number == top }) ?? groups.aired.last {
+                            EpisodeNumbersView(numbers: groups.aired.map(\.number), newest: newest, watched: watched, signedIn: store.isSignedIn,
+                                               episode: episode, choose: { chosen = $0 }, actions: { actions($0, released: true) })
+                        }
+                        pagination(visibleCount: 0)
+                    } else {
+                        LazyVStack(spacing: rowSpacing) {
+                            ForEach(Array(aired.prefix(displayLimit))) { episode in episodeRow(episode, released: true) }
+                        }
+                        pagination(visibleCount: aired.count)
                     }
-                    pagination(visibleCount: aired.count)
                 }.padding(.top, 6)
             }
             attribution
         }
+        .task(id: FurtherDetails(pages: wanted, refresh: refreshID)) { await loadFurther(wanted) }
         .sheet(isPresented: $optionsShown) {
-            EpisodeListOptionsSheet(filter: currentFilterBinding, newest: Binding(get: { newest }, set: { setNewest($0) }),
+            EpisodeListOptionsSheet(layout: Binding(get: { layout }, set: { value in changeLayout { $0.choose(value, for: anime.id) } }),
+                                    filter: currentFilterBinding, newest: Binding(get: { newest }, set: { setNewest($0) }),
                                     defaultFilter: AnimeEpisodeFilter.defaultValue(saved: defaultFilter),
                                     makeDefault: { defaultFilter = activeFilter.rawValue })
         }
+    }
+    /// A long series offers its numbers next to the search, and Numbers the way back.
+    private func layoutSwitch(_ count: Int) -> ChapterListToolbar.LayoutSwitch? {
+        let numbers = layout == .numbers
+        guard numbers || count > AnimeEpisodeLayout.longSeries else { return nil }
+        return .init(symbol: numbers ? "list.bullet" : "square.grid.3x3", label: numbers ? "Show as a list" : "Show as numbers",
+                     id: "episode-layout-switch", action: { changeLayout { $0.setNumbers(!numbers, for: anime.id) } })
     }
     private func episodeHeader(now: Date) -> some View {
         HStack {
@@ -157,7 +196,7 @@ struct AnimeEpisodesSection: View {
         if groups.aired.isEmpty {
             return groups.hasUpcoming ? "No released episodes are listed yet." : "Episode details have not been announced."
         }
-        if activeFilter == .unwatched && query.isEmpty {
+        if listFilter == .unwatched && query.isEmpty {
             if let released = anime.releasedEpisodeCount(), watched >= released {
                 return "You're caught up. Use the filters to view watched episodes."
             }
@@ -165,10 +204,15 @@ struct AnimeEpisodesSection: View {
         }
         return "No released episodes match these filters."
     }
-    private func episodeCard(_ episode: AnimeEpisodeMetadata, released: Bool) -> some View {
-        AnimeEpisodeCard(episode: episode, watched: episode.number <= watched, canPlay: released,
+    private func actions(_ number: Int, released: Bool) -> EpisodeActions {
+        EpisodeActions(number: number, watched: number <= watched, released: released,
             canTrack: released && !trackingBusy, signedIn: store.isSignedIn,
-            play: { play(episode.number) }, setWatched: { track(episode, asWatched: $0) })
+            play: { play(number) }, setWatched: { track(number, asWatched: $0) })
+    }
+    private var rowSpacing: CGFloat { layout == .cards ? 12 : 0 }
+    @ViewBuilder private func episodeRow(_ episode: AnimeEpisodeMetadata, released: Bool) -> some View {
+        if layout == .cards { AnimeEpisodeCard(episode: episode, actions: actions(episode.number, released: released)) }
+        else { SlimEpisodeRow(episode: episode, actions: actions(episode.number, released: released), next: released && episode.number == watched + 1) }
     }
     private func upcomingDisclosure(_ groups: AnimeEpisodeReleaseGroups) -> some View {
         DisclosureGroup(isExpanded: $upcomingExpanded) {
@@ -196,9 +240,9 @@ struct AnimeEpisodesSection: View {
     }
     private func upcomingRows(_ groups: AnimeEpisodeReleaseGroups) -> some View {
         let episodes = filtered(groups.upcoming)
-        return LazyVStack(spacing: 12) {
+        return LazyVStack(spacing: rowSpacing) {
             if episodes.isEmpty { Text("More episode details have not been announced.").font(.caption).foregroundStyle(.secondary) }
-            ForEach(Array(episodes.prefix(upcomingLimit))) { episode in episodeCard(episode, released: false) }
+            ForEach(Array(episodes.prefix(upcomingLimit))) { episode in episodeRow(episode, released: false) }
             if episodes.count > upcomingLimit {
                 Button("Show more upcoming episodes") { upcomingLimit += 24 }.frame(minHeight: 44)
             }
@@ -207,11 +251,13 @@ struct AnimeEpisodesSection: View {
     @ViewBuilder private func pagination(visibleCount: Int) -> some View {
         if loading && !rows.isEmpty { ProgressView("Loading episode details…").font(.caption) }
         AutomaticPageFooter(cursor: "\(page)-\(displayLimit)",
-            ready: !loading && (visibleCount > displayLimit || (more && error == nil))) {
+            ready: !loading && (visibleCount > displayLimit || (moreWanted && error == nil))) {
             if visibleCount > displayLimit { displayLimit += 24 }
             else { await load(reset: false) }
-        }.id("\(anime.id)-\(refreshID)-\(activeFilter)-\(query)-\(newest)")
+        }.id("\(anime.id)-\(refreshID)-\(listFilter)-\(query)-\(newest)")
     }
+    /// Every released episode is listed once their number is known, and the shown ones bring their own details.
+    private var moreWanted: Bool { more && (anime.releasedEpisodeCount() == nil || !searchText.isEmpty) }
     @ViewBuilder private var attribution: some View {
         if let source {
             Link("Episode metadata · " + source.source, destination: source.sourceURL).font(.caption2).foregroundStyle(.secondary)
@@ -219,7 +265,8 @@ struct AnimeEpisodesSection: View {
         }
     }
     private func resetLimits() { displayLimit = 12; upcomingLimit = 6 }
-    private func track(_ episode: AnimeEpisodeMetadata, asWatched: Bool) {
+    private func track(_ number: Int, asWatched: Bool) {
+        let episode = available.first { $0.number == number } ?? AnimeEpisodeMetadata(number: number)
         guard AnimeEpisodeReleaseGroups.isReleased(episode, anime: anime) else { return }
         guard store.isSignedIn else { edit(); return }
         trackingError = nil
@@ -230,6 +277,25 @@ struct AnimeEpisodesSection: View {
             }
             catch { trackingError = error.localizedDescription }
         }
+    }
+    private struct FurtherDetails: Equatable { let pages: [Int]; let refresh: Int }
+    /// Pages with the details of what's shown, past the ones loaded in order.
+    private func furtherPages(_ groups: AnimeEpisodeReleaseGroups, shown: [Int]) -> [Int] {
+        var wanted = shown
+        if upcomingExpanded, let next = groups.next?.episode ?? groups.upcoming.first?.number { wanted.append(next) }
+        return Set(wanted.map { AnimeEpisodesClient.page(holding: $0) }).filter { $0 > max(1, page) }.sorted()
+    }
+    @MainActor private func loadFurther(_ pages: [Int]) async {
+        let refresh = furtherRefreshID != refreshID
+        for number in pages where refresh || further[number] == nil {
+            if further[number] == nil, let saved = await store.episodeMetadata.cached(for: anime, page: number), !Task.isCancelled {
+                further[number] = saved.episodes
+            }
+            guard !Task.isCancelled else { return }
+            guard let result = try? await store.episodeMetadata.page(for: anime, page: number, refresh: refresh), !Task.isCancelled else { continue }
+            further[number] = result.episodes
+        }
+        if !Task.isCancelled { furtherRefreshID = refreshID }
     }
     @MainActor private func load(reset: Bool, refresh: Bool = false) async {
         guard !AnimePremiere.defersEpisodes(for: anime) else {
@@ -275,6 +341,7 @@ struct AnimeEpisodesSection: View {
 /// Which episodes show and in what order, applied as they change.
 private struct EpisodeListOptionsSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Binding var layout: AnimeEpisodeLayout
     @Binding var filter: AnimeEpisodeFilter
     @Binding var newest: Bool
     let defaultFilter: AnimeEpisodeFilter
@@ -283,10 +350,20 @@ private struct EpisodeListOptionsSheet: View {
     var body: some View {
         AppNavigationStack {
             List {
-                Section("Show") {
-                    Picker("Show", selection: $filter) {
-                        ForEach(AnimeEpisodeFilter.allCases) { Text($0.title).tag($0) }
-                    }.pickerStyle(.segmented).accessibilityIdentifier("episode-filter-picker")
+                Section {
+                    Picker("Layout", selection: $layout) {
+                        ForEach(AnimeEpisodeLayout.allCases) { Text($0.title).tag($0) }
+                    }.pickerStyle(.segmented).accessibilityIdentifier("episode-layout-picker")
+                } header: { Text("Layout") } footer: {
+                    Text(layout == .numbers ? "Only for this anime. Green numbers are watched."
+                         : "For every anime. Numbers is chosen for one anime at a time and suits long ones.")
+                }
+                if layout != .numbers {
+                    Section("Show") {
+                        Picker("Show", selection: $filter) {
+                            ForEach(AnimeEpisodeFilter.allCases) { Text($0.title).tag($0) }
+                        }.pickerStyle(.segmented).accessibilityIdentifier("episode-filter-picker")
+                    }
                 }
                 Section {
                     Picker("Order", selection: $newest) {
@@ -295,10 +372,12 @@ private struct EpisodeListOptionsSheet: View {
                     }.pickerStyle(.inline).labelsHidden().accessibilityIdentifier("episode-order-picker")
                 } header: { Text("Order") } footer: { Text("Remembered for this anime. The arrow above the list flips it too.") }
                 Section {
-                    Button { makeDefault(); saved += 1 } label: {
-                        Label(filter == defaultFilter ? "Default: \(filter.title)" : "Make \(filter.title) the default for every anime",
-                              systemImage: filter == defaultFilter ? "checkmark.circle" : "pin")
-                    }.disabled(filter == defaultFilter).accessibilityIdentifier("episode-save-default-filter")
+                    if layout != .numbers {
+                        Button { makeDefault(); saved += 1 } label: {
+                            Label(filter == defaultFilter ? "Default: \(filter.title)" : "Make \(filter.title) the default for every anime",
+                                  systemImage: filter == defaultFilter ? "checkmark.circle" : "pin")
+                        }.disabled(filter == defaultFilter).accessibilityIdentifier("episode-save-default-filter")
+                    }
                     if filter != defaultFilter || newest {
                         Button("Reset", systemImage: "arrow.counterclockwise") { filter = defaultFilter; newest = false }
                             .accessibilityIdentifier("episode-options-reset")
@@ -308,6 +387,7 @@ private struct EpisodeListOptionsSheet: View {
             .navigationTitle("Episodes").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.fontWeight(.semibold) } }
             .sensoryFeedback(.selection, trigger: filter)
+            .sensoryFeedback(.selection, trigger: layout)
             .sensoryFeedback(.selection, trigger: newest)
             .sensoryFeedback(.success, trigger: saved)
         }
@@ -321,21 +401,18 @@ private struct AnimeEpisodeCard: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var textSize
     let episode: AnimeEpisodeMetadata
-    let watched: Bool
-    let canPlay: Bool
-    let canTrack: Bool
-    let signedIn: Bool
-    let play: () -> Void
-    let setWatched: (Bool) -> Void
+    let actions: EpisodeActions
+    private var watched: Bool { actions.watched }
+    private var canPlay: Bool { actions.released }
     @State private var expanded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var width: CGFloat { sizeClass == .regular ? 180 : 108 }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             if textSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 12) { thumbnail; HStack { labels; actions } }
+                VStack(alignment: .leading, spacing: 12) { thumbnail; HStack { labels; playButton } }
             } else {
-                HStack(alignment: .center, spacing: 12) { thumbnail; labels; actions }
+                HStack(alignment: .center, spacing: 12) { thumbnail; labels; playButton }
             }
             if let overview = episode.overview {
                 Text(overview).font(.subheadline).foregroundStyle(.secondary).lineLimit(expanded ? nil : 2)
@@ -346,12 +423,12 @@ private struct AnimeEpisodeCard: View {
             .overlay { RoundedRectangle(cornerRadius: Theme.radius).strokeBorder(watched ? Theme.accent.opacity(0.55) : Theme.border, lineWidth: watched ? 1.5 : 1) }
             .animation(AppMotion.content(reduceMotion), value: watched)
             .accessibilityIdentifier("episode-row-\(episode.number)")
-            .accessibilityValue(watched ? "Watched" : (canPlay ? "Unwatched" : "Not yet aired"))
+            .accessibilityValue(actions.state)
             .contentShape(RoundedRectangle(cornerRadius: Theme.radius))
-            .contextMenu { episodeMenu }
+            .contextMenu { EpisodeMenu(actions: actions) }
             .accessibilityHint("Touch and hold for episode actions")
             .accessibilityAction(named: Text(watched ? "Mark unwatched" : "Mark watched")) {
-                if canTrack { setWatched(!watched) }
+                if actions.canTrack { actions.setWatched(!watched) }
             }
     }
     private var thumbnail: some View {
@@ -386,33 +463,16 @@ private struct AnimeEpisodeCard: View {
         }.buttonStyle(.plain).disabled(episode.overview == nil)
             .accessibilityHint(episode.overview == nil ? "Episode metadata" : "Tap to expand or shorten the synopsis")
     }
-    private var actions: some View {
-        Button(action: play) {
+    private var playButton: some View {
+        Button(action: actions.play) {
             Image(systemName: canPlay ? (watched ? "arrow.counterclockwise" : "play.fill") : "clock")
                 .font(.headline).frame(width: 44, height: 44).background(Theme.accent.opacity(0.12), in: Circle())
-        }.buttonStyle(.plain).disabled(!canPlay).accessibilityLabel((watched ? "Replay" : "Find streams for") + " episode \(episode.number)")
+        }.buttonStyle(.plain).disabled(!canPlay).accessibilityLabel(actions.playLabel)
             .accessibilityIdentifier("episode-play-\(episode.number)").foregroundStyle(Theme.accent)
-    }
-    @ViewBuilder private var episodeMenu: some View {
-        if canPlay {
-            Button(watched ? "Replay episode" : "Find streams", systemImage: watched ? "arrow.counterclockwise" : "play.fill", action: play)
-            if signedIn {
-                Section {
-                    Button(watched ? "Mark unwatched" : "Mark watched", systemImage: watched ? "circle" : "checkmark.circle") {
-                        setWatched(!watched)
-                    }.disabled(!canTrack)
-                        .accessibilityIdentifier(watched ? "episode-unwatch-\(episode.number)" : "episode-mark-watched-\(episode.number)")
-                } header: {
-                    Text(watched ? "Progress becomes \(max(0, episode.number - 1)) watched" : "Watched through episode \(episode.number)")
-                }
-            } else {
-                Button("Connect AniList", systemImage: "person.crop.circle") { setWatched(true) }.disabled(!canTrack)
-            }
-        } else { Label("Not yet aired", systemImage: "clock") }
     }
 }
 
-private struct EpisodeArtworkPlaceholder: View {
+struct EpisodeArtworkPlaceholder: View {
     let number: Int
     var body: some View {
         ZStack {

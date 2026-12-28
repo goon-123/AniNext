@@ -7,7 +7,7 @@ public enum DeviceSyncPreferences {
         "appearance.scheme.v1", "appearance.theme.v1", "home.sections.v1", "home.ipadArtworkSize.v1", "home.columns.v1", "home.headerArtwork.v1", "home.reading.showsSource.v1", "home.community.filter.v1", "navigation.tabs.v1",
         TabletLayout.preferenceKey, "explore.layout.anime.v1", "explore.layout.reading.v1",
         "explore.layout.phoneAnime.v1", "explore.layout.phoneReading.v1",
-        "library.savedViews.v1", "discovery.feeds.v1", "chapters.preferences.v1", "episodes.newestFirst.v1", "library.layout", "library.sort", "library.reversed",
+        "library.savedViews.v1", "discovery.feeds.v1", "chapters.preferences.v1", "episodes.newestFirst.v1", EpisodeLayoutPreferences.numbersKey, "library.layout", "library.sort", "library.reversed",
         "library.anime.defaultStatus", "library.reading.defaultStatus", "library.combined.defaultStatus",
         "library.shared.grid.minimum.v1", "library.airingProgressSource", "library.mediaSection",
         "mangabaka.library.layout", "mangabaka.library.sort", "mangabaka.library.ascending",
@@ -40,7 +40,7 @@ public enum DeviceSyncPreferences {
     public static let deviceKeys: Set<String> = [
         DeviceView.storageKey, LibraryLook.storageKey, ReadingPageLook.storageKey, SourcePageLook.storageKey,
         SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey, LibraryMarksLook.storageKey,
-        "navigation.sidebarFolded.v1", "phone.animeBrowse.layout.v1", RememberedStreams.storageKey
+        "navigation.sidebarFolded.v1", "phone.animeBrowse.layout.v1", RememberedStreams.storageKey, EpisodeLayoutPreferences.styleKey
     ]
 }
 

@@ -1,3 +1,29 @@
+## Slim episode rows, and numbers for long anime (0.62.123, build 278)
+
+Everything in build 277, plus the changes below. Not on main until it's approved.
+
+IPA: building.
+UI tests: running.
+
+- **An anime's episodes are slim rows on iPhone:** about seven on a screen instead of three or four. Tap the picture to play. Tap the
+  words for the summary, with Play and Mark watched under it. The next one to watch has a light tint, watched ones a green check.
+- **Numbers for a long anime.** With more than 50 episodes there is a grid button above the list. It shows every episode as a number, in
+  parts of 50 or 100, green when watched. The chosen one stands on top with its picture, summary and Play. Any number can be typed. It is
+  remembered for that anime only, and also syncs to your other devices.
+- **Today's cards stay a choice:** the filter button above the episodes has Slim rows, Numbers and Cards. iPad's pages keep the cards
+  until you choose something else there.
+- **Episodes far into a long anime have their titles and pictures at once.** Until now they came only after everything before them had loaded.
+- **Ratings from MyAnimeList are now out of 10** like the others. Its episodes are rated out of 5, so 4.3 was shown as 4.3/10. It is 8.6.
+
+### Checklist
+1. Open an anime with new episodes: slim rows, the next one tinted. Tap the picture: Find streams opens. Tap the words: the summary opens.
+2. Open a long anime such as One Piece: tap the grid button above its episodes. The next episode stands on top. Tap a few numbers, type one.
+3. Go back and open it again: the numbers are still there. Another anime still has rows.
+4. The filter button above the episodes: switch to Cards and back.
+5. Hold a row or a number: Mark watched works as before.
+
+---
+
 ## Smooth zooming out, and no more empty covers in a source (0.62.122, build 277)
 
 Everything in build 276, plus the changes below. Not on main until it's approved.
@@ -27,7 +53,7 @@ UI tests: running.
 
 Everything in build 275, plus the changes below. Not on main until it's approved.
 
-IPA: building.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52349660131/artifacts/18074557679 (expires 2027-01-27)
 UI tests: swipe back passed on the anime page (52305993561) and the MangaBaka page (52330837610). The rest is running.
 
 - **Swiping back from an anime's page no longer gets lost**, also after an episode search or a video. The page measured its parts again

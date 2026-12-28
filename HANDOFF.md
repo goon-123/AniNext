@@ -1,3 +1,18 @@
+## Slim episode rows, and numbers for long anime (0.62.123, build 278)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `EpisodeLayoutPreferences` (Core): Slim rows or Cards for every anime on this device (`episodes.style.v1`, a device key), and a list of
+  anime shown as Numbers (`episodes.numbers.v1`, synced). Without a choice iPad's pages (`PhoneDesign.wide`) keep the cards.
+- `App/AnimeEpisodeLayouts.swift` has `SlimEpisodeRow` and `EpisodeNumbersView`. All three layouts take `EpisodeActions` and share `EpisodeMenu`.
+- `AnimeEpisodesSection.further` holds details by page, loaded for the episodes on screen only (`furtherPages`). The pages in order are
+  only loaded while the number of released episodes isn't known, or while searching.
+- Numbers ignores the filter, but not the search: with text in the field its results are rows.
+- MyAnimeList's episode scores go from 1 to 5 (`AnimeEpisodeDecoding.outOfTen`).
+- `--ui-long-series` gives the first library title 1,122 made-up episodes.
+
+---
+
 ## Smooth zooming out, and no more empty covers in a source (0.62.122, build 277)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

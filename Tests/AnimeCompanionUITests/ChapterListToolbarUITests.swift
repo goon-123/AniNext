@@ -114,6 +114,7 @@ final class ChapterListToolbarUITests: XCTestCase {
         app.revealInContent(arrow)
         XCTAssertEqual(arrow.value as? String, "Oldest first")
         XCTAssertTrue(element(app, "chapter-toolbar-counts").label.contains("episodes"), element(app, "chapter-toolbar-counts").label)
+        XCTAssertFalse(app.buttons["episode-layout-switch"].exists, "A short series needs no numbers")
         arrow.tap()
         wait(arrow, valueIs: "Newest first", app)
 
