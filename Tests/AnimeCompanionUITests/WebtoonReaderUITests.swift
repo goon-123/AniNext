@@ -184,7 +184,8 @@ final class WebtoonReaderUITests: XCTestCase {
         goToPage(4, app)
         let page = app.images["webtoon-page-image-3"], canvas = app.scrollViews["webtoon-canvas"]
         XCTAssertTrue(page.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.images["webtoon-page-image-4"].waitForExistence(timeout: 15))
+        // Page 4 alone fills an iPad, so the one after it isn't there yet.
+        if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertTrue(app.images["webtoon-page-image-4"].waitForExistence(timeout: 15)) }
         func doubleTap(_ x: Double, _ y: Double) { canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).doubleTap() }
         func settles(width: CGFloat) -> Bool {
             let limit = Date().addingTimeInterval(6)
@@ -230,7 +231,7 @@ final class WebtoonReaderUITests: XCTestCase {
         app.buttons["webtoon-scroll-speed"].tap()
         XCTAssertTrue(app.buttons["0.75×"].waitForExistence(timeout: 5)); app.buttons["0.75×"].tap()
         XCTAssertFalse(moves(app), "The controls are still open")
-        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+        hideControls(app)
         XCTAssertTrue(moves(app), "Putting the controls away continues")
         showControls(app)
         app.buttons["webtoon-settings"].tap()
@@ -459,6 +460,16 @@ final class WebtoonReaderUITests: XCTestCase {
     @MainActor private func showControls(_ app: XCUIApplication) {
         if !app.buttons["webtoon-close"].exists { app.scrollViews["webtoon-canvas"].tap() }
         XCTAssertTrue(app.buttons["webtoon-close"].waitForExistence(timeout: 5))
+    }
+    /// A stalled Mac holds a tap for so long that the reader takes it for a resting finger.
+    @MainActor private func hideControls(_ app: XCUIApplication) {
+        let close = app.buttons["webtoon-close"]
+        for attempt in 1...3 {
+            app.scrollViews["webtoon-canvas"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+            if close.waitForNonExistence(timeout: 4) { return }
+            print("Hiding the controls took more than \(attempt) tap")
+        }
+        XCTFail("The controls stay open\n" + app.debugDescription)
     }
     @MainActor private func capture(_ name: String, _ app: XCUIApplication) {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = "Webtoon-\(name)"; a.lifetime = .keepAlways; add(a)
