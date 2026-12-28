@@ -41,7 +41,8 @@ UI tests: to follow, on iPhone and iPad, and the menus on iOS 26.
 Everything in build 269, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52224672878/artifacts/18023581527 (expires 2027-01-27)
-UI tests: running (52224676338): source pages, extensions, migration and updates on iPhone and iPad.
+UI tests (52224676338): 37 of 42 passed on iPhone and iPad. Covers without scrolling: the test counted covers below the screen on
+iPhone, corrected. Being repeated: that one and the manga search from a series on iPhone, and two catalog tests a busy Mac cut short.
 
 - **Covers in a source load without scrolling.** AniNext asked for page 2 as soon as page 1 arrived, and all covers waited
   behind it. A cover that failed once was never asked for again until it was scrolled away and back. Both are fixed, and a

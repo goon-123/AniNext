@@ -38,14 +38,18 @@ final class MangaBrowsingUITests: XCTestCase {
         let app = launch(["--ui-manga-pagination", "--ui-slow-covers"])
         openSource(app)
         let opened = Date()
+        // Only the covers on screen count: a small iPhone shows two of them, an iPad all.
+        let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+        let visible = (0..<4).map { app.buttons["manga-title-\($0)"] }.filter { $0.exists && $0.frame.minY + $0.frame.width * 1.2 < bottom }
+        XCTAssertGreaterThanOrEqual(visible.count, 2, app.debugDescription)
         var drawn = 0
-        while drawn < 4, Date().timeIntervalSince(opened) < 45 {
+        while drawn < visible.count, Date().timeIntervalSince(opened) < 45 {
             let picture = app.screenshot().image
-            drawn = (0..<4).filter { isDrawn(app.buttons["manga-title-\($0)"], in: picture) }.count
+            drawn = visible.filter { isDrawn($0, in: picture) }.count
         }
-        print("Covers without scrolling: \(drawn) of 4 after \(String(format: "%.1f", Date().timeIntervalSince(opened))) s")
+        print("Covers without scrolling: \(drawn) of \(visible.count) after \(String(format: "%.1f", Date().timeIntervalSince(opened))) s")
         capture("Covers-Without-Scrolling", app)
-        XCTAssertEqual(drawn, 4)
+        XCTAssertEqual(drawn, visible.count)
     }
     /// A source opens with the titles of the last visit, also when its website can't be reached.
     @MainActor
