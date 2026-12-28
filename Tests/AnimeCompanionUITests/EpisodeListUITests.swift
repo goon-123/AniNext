@@ -38,7 +38,10 @@ final class EpisodeListUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 15), app.debugDescription)
         wait(title, labelContains: "1005. Old Friends, New Swords")
         XCTAssertEqual(plain(element("episode-numbers-progress", app).label), "1004 of 1122 watched")
-        XCTAssertTrue(app.buttons["episode-number-1005"].isSelected, "Starts on the next one to watch")
+        // Numbers are only there once they are on the screen.
+        let first = app.buttons["episode-number-1005"]
+        app.revealInContent(first)
+        XCTAssertTrue(first.isSelected, "Starts on the next one to watch")
         XCTAssertTrue(app.buttons["episode-part-1001"].isSelected)
         capture("Numbers", app)
 
@@ -56,12 +59,15 @@ final class EpisodeListUITests: XCTestCase {
         let field = app.textFields["episode-number-field"]
         app.revealInContent(field, upward: false); field.tap(); field.typeText("57")
         wait(title, labelContains: "57. Feathers")
-        XCTAssertEqual(app.buttons["episode-number-57"].label, "Episode 57, watched")
         app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10))
+        let typed = app.buttons["episode-number-57"]
+        app.revealInContent(typed)
+        XCTAssertEqual(typed.label, "Episode 57, watched"); XCTAssertTrue(typed.isSelected)
         let part = app.buttons["episode-part-101"]
         app.revealInContent(part); part.tap()
-        XCTAssertTrue(app.buttons["episode-number-150"].waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertFalse(app.buttons["episode-number-57"].exists)
+        app.revealInContent(app.buttons["episode-number-110"])
+        XCTAssertFalse(typed.exists)
         XCTAssertTrue(title.label.contains("57. Feathers"), title.label)
 
         app.terminate()
