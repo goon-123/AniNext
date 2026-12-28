@@ -2,7 +2,7 @@
 
 Everything in build 278, plus the changes below. Not on main until it's approved.
 
-IPA: building.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52375714948/artifacts/18088492367 (expires 2027-01-27)
 UI tests: running.
 
 - **More Info is open and in rows:** story, art, dates, publishers and other titles in one card. Publishers and other titles open their
