@@ -446,8 +446,17 @@ extension XCUIApplication {
         openExploreOptions()
         let picker = descendants(matching: .any).matching(identifier: id).firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 10), debugDescription)
-        openChoices(picker, choice)
-        tapMenuItem(choice); closeExploreOptions()
+        pickChoice(picker, choice); closeExploreOptions()
+    }
+    /// Picks a choice of a row in Explore options or Edit Home, which then names it.
+    /// A Mac that stalls can lose the tap, so it's repeated once.
+    @MainActor func pickChoice(_ row: XCUIElement, _ choice: String) {
+        openChoices(row, choice); tapMenuItem(choice)
+        let picked = NSPredicate(format: "label CONTAINS %@", choice)
+        if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: picked, object: row)], timeout: 5) == .completed { return }
+        tapMenuItem(choice)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: picked, object: row)], timeout: 10), .completed,
+                       "\(choice) wasn't picked\n" + debugDescription)
     }
     /// Unfolds the choices of a row in Explore options or Edit Home.
     @MainActor func openChoices(_ row: XCUIElement, _ choice: String) {

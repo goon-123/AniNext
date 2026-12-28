@@ -27,16 +27,20 @@ final class WebtoonReaderUITests: XCTestCase {
         XCTAssertTrue(link.isHittable, "Library linking must be reachable before scrolling through chapters")
         app.buttons["manga-read"].tap()
         XCTAssertTrue(app.images["webtoon-page-image-0"].waitForExistence(timeout: 20))
-        app.buttons["webtoon-go-to-page"].tap()
-        let field = app.alerts["Go to page"].textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
-        field.typeText(XCUIKeyboardKey.delete.rawValue + "3")
-        app.alerts["Go to page"].buttons["Go"].tap()
+        goToPage(3, app)
         XCTAssertTrue(app.images["webtoon-page-image-2"].waitForExistence(timeout: 15))
         let jumped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "3 / 8"), object: app.buttons["webtoon-go-to-page"])
         XCTAssertEqual(XCTWaiter.wait(for: [jumped], timeout: 10), .completed)
         XCTAssertTrue(app.buttons["webtoon-actions"].exists)
+    }
+    /// From page 1, whose number is replaced.
+    @MainActor private func goToPage(_ number: Int, _ app: XCUIApplication) {
+        app.buttons["webtoon-go-to-page"].tap()
+        let field = app.alerts["Go to page"].textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(XCUIKeyboardKey.delete.rawValue + "\(number)")
+        app.alerts["Go to page"].buttons["Go"].tap()
     }
     @MainActor
     func testClearingHistoryRequiresConfirmationAndKeepsSavedMangaAndProgress() {
@@ -335,7 +339,8 @@ final class WebtoonReaderUITests: XCTestCase {
         openFirstTitle(app)
         app.buttons["manga-read"].tap()
         XCTAssertTrue(app.images["webtoon-page-image-0"].waitForExistence(timeout: 20))
-        app.sliders["webtoon-page-scrubber"].adjust(toNormalizedSliderPosition: 5.0 / 7)
+        // Straight to it: the slider also shows, and rightly keeps, a page it passes that is ready.
+        goToPage(6, app)
         XCTAssertTrue(app.buttons["webtoon-retry-5"].waitForExistence(timeout: 15))
         showControls(app)
         app.buttons["webtoon-close"].tap()
