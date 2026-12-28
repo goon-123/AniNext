@@ -356,7 +356,10 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         return try await MangaRuntime.pages(apk, source: runtimeSource, modern: entry.descriptor.modernAPI, chapter: chapter, settings: settings)
     }
     /// A chapter's page, or a cover (`coverData`).
-    func imageData(_ source: MangaSourceReference, image: SourceMangaImage, kind: SourcePictureRequests.Kind = .page) async throws -> Data {
+    func imageData(_ source: MangaSourceReference, image: SourceMangaImage) async throws -> Data {
+        try await imageData(source, image: image, kind: .page)
+    }
+    func imageData(_ source: MangaSourceReference, image: SourceMangaImage, kind: SourcePictureRequests.Kind) async throws -> Data {
         #if DEBUG
         if MangaReaderPreview.owns(source.extensionID) {
             if kind == .cover { try await MangaReaderPreview.slowCover(image) }

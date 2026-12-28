@@ -278,27 +278,26 @@ extension MangaCover {
     /// scrolled to. A few at a time, after the ones on screen, and only where
     /// the website sends them directly.
     @MainActor static func loadAhead(_ titles: [MangaTitleReference], extensions: MangaExtensionStore) async {
-        var pending = titles[...]
-        await withTaskGroup(of: Void.self) { group in
-            func next() -> (@Sendable () async -> Void)? {
-                while let title = pending.popFirst() {
-                    let source = title.source, image = SourceMangaImage(index: 0, imageURL: title.coverAddress)
-                    guard !image.imageURL.isEmpty, extensions.loadsCoversDirectly(source, address: image.imageURL) else { continue }
-                    let key = MangaImageKey(source: source.id, version: extensions.coverVersion(source), page: image)
-                    guard MangaImagePipeline.covers.rememberedAnySize(key, width: 256) == nil else { continue }
-                    let cover = SourceCoverStore(source: source.id, title: title.manga.url, address: image.imageURL)
-                    return {
-                        try? await MangaImagePipeline.covers.prefetchBytes(for: key) {
-                            try await cover.load(keep: false, browsing: .browsing) { try await extensions.coverData(source, image: image) }
-                        }
-                    }
+        var work: [@Sendable () async -> Void] = []
+        for title in titles {
+            let source = title.source, image = SourceMangaImage(index: 0, imageURL: title.coverAddress)
+            guard !image.imageURL.isEmpty, extensions.loadsCoversDirectly(source, address: image.imageURL) else { continue }
+            let key = MangaImageKey(source: source.id, version: extensions.coverVersion(source), page: image)
+            guard MangaImagePipeline.covers.rememberedAnySize(key, width: 256) == nil else { continue }
+            let cover = SourceCoverStore(source: source.id, title: title.manga.url, address: image.imageURL)
+            work.append {
+                _ = try? await MangaImagePipeline.covers.prefetchBytes(for: key) {
+                    try await cover.load(keep: false, browsing: .browsing) { try await extensions.coverData(source, image: image) }
                 }
-                return nil
             }
-            for _ in 0..<3 { if let work = next() { group.addTask(operation: work) } }
+        }
+        let jobs = work
+        await withTaskGroup(of: Void.self) { group in
+            var next = 0
+            while next < min(3, jobs.count) { group.addTask(operation: jobs[next]); next += 1 }
             while await group.next() != nil {
-                guard !Task.isCancelled, let work = next() else { continue }
-                group.addTask(operation: work)
+                guard !Task.isCancelled, next < jobs.count else { continue }
+                group.addTask(operation: jobs[next]); next += 1
             }
         }
     }
