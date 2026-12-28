@@ -71,6 +71,10 @@ figure{margin:0}
 .pads img,.wide{border-radius:clamp(12px,1.6vw,22px);box-shadow:0 0 0 clamp(5px,.7vw,10px) #000}
 .wide{margin-top:44px;width:100%;box-shadow:none}
 
+.three{list-style:none;margin:52px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(28px,5vw,76px)}
+.three li{display:grid;gap:26px;align-content:start}
+.three .phone{box-shadow:0 0 0 clamp(4px,.55vw,8px) #f1eadf}
+.three li:nth-child(2) .phone{box-shadow:0 0 0 clamp(4px,.55vw,8px) var(--red)}
 .uses{margin:40px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(24px,4vw,56px)}
 .uses a{font-weight:700}
 .steps{list-style:none;counter-reset:s;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}
@@ -100,6 +104,9 @@ footer p{max-width:90ch;opacity:.8}
  .split .pair{order:2;max-width:520px;width:100%;margin:auto}
  .uses,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media(max-width:700px){
+ .three{grid-template-columns:minmax(0,1fr);gap:52px;max-width:360px;margin-inline:auto}
+}
 @media(max-width:560px){
  nav .hide{display:none}
  nav{gap:4px 20px}
@@ -118,6 +125,7 @@ footer p{max-width:90ch;opacity:.8}
 <a class="name" href="#top" id="top"><img src="icon.svg" width="40" height="40" alt="">AniNext</a>
 <a class="hide" href="#features">Features</a>
 <a class="hide" href="#install">Install</a>
+<a href="https://discord.gg/v3ST7Q6A5R">Discord</a>
 <a href="https://github.com/goon-123/AnimeCompanion">GitHub</a>
 </nav>
 <div class="hero">
@@ -144,7 +152,7 @@ footer p{max-width:90ch;opacity:.8}
 <ul class="facts">
 <li><h3>A week at a glance</h3>Air times for subs and dubs, with countdowns.</li>
 <li><h3>Tracks with AniList</h3>Sign in once. Finished episodes update your list.</li>
-<li><h3>Plays in your player</h3>Streams from your own add-ons open in VidHub, Infuse or Outplayer.</li>
+<li><h3>Picks the stream for you</h3>The one closest to what you played last is on top, in the same language and quality. It opens in VidHub, Infuse or Outplayer.</li>
 <li><h3>No spoilers</h3>An episode's discussion opens once you've watched it.</li>
 </ul>
 </div>
@@ -171,6 +179,18 @@ footer p{max-width:90ch;opacity:.8}
 </div>
 </div></section>
 
+<section class="band dark" id="sources"><div class="in">
+<div class="head"><h2>One series, however many sources</h2><p>The same manga is often on several sources, under several names. AniNext spots that and keeps it as one.</p></div>
+<ul class="three">
+<li><div class="phone"><img loading="lazy" src="screens/linked-0.62.jpg" width="720" height="1564" alt="One series with three sources, comparing how many chapters each has"></div>
+<div><h3>Link sources together</h3>See which one is furthest ahead or has gaps, and switch between them. Your progress is shared where the chapter numbers line up.</div></li>
+<li><div class="phone"><img loading="lazy" src="screens/duplicates-0.62.jpg" width="720" height="1564" alt="A series about to be saved next to the copy already in the library, marked as likely the same"></div>
+<div><h3>Catch duplicates</h3>Saving a series you already have under another name? AniNext compares titles, authors and covers and asks first. It finds the ones you saved twice too.</div></li>
+<li><div class="phone"><img loading="lazy" src="screens/match-0.62.jpg" width="720" height="1564" alt="Search results for a series, with the likely match first and the reasons for it"></div>
+<div><h3>Find the likely match</h3>Look a series up on MangaBaka and the best match comes first, with the reasons. Names in other languages count.</div></li>
+</ul>
+</div></section>
+
 <section class="band peach"><div class="in">
 <div class="head"><h2>Made for iPad too</h2><p>A layout of its own, with a wall of covers and pages beside each other. Backups run daily, and iCloud Drive or GitHub keeps your devices the same.</p></div>
 <div class="pads">
@@ -180,7 +200,7 @@ footer p{max-width:90ch;opacity:.8}
 </div></section>
 
 <section class="band dark"><div class="in">
-<div class="head"><h2>Your colors, your layout</h2><p>Pick an accent and a background, then choose what Home and Explore show, and in which order.</p></div>
+<div class="head"><h2>Your colors, your layout</h2><p>Pick an app icon, an accent and a background, then choose what Home and Explore show, and in which order.</p></div>
 <img class="wide" loading="lazy" src="screens/themes-0.62.jpg" width="1980" height="1043" alt="My Library in four themes: ocean, rose, emerald and amber">
 </div></section>
 
@@ -204,7 +224,7 @@ footer p{max-width:90ch;opacity:.8}
 <li><h3>Answer the setup guide</h3><div>It asks one question at a time, and you can skip any of them.</div></li>
 <li><h3>Connect your sources</h3><div>Add a stream add-on, a manga source, or both.</div></li>
 </ol>
-<p class="note">Updating? Install the new version over the old one, signed the same way, and your library stays. The Safari extension needs iOS 18 or later.</p>
+<p class="note">Updating? AniNext tells you when a new version is out. Install it over the old one, signed the same way, and your library stays. The Safari extension needs iOS 18 or later.</p>
 </div></section>
 
 <section class="band paper"><div class="in split" style="align-items:start">
@@ -214,7 +234,7 @@ footer p{max-width:90ch;opacity:.8}
 <details><summary>Does AniNext come with anime or manga?</summary><p>No. It hosts nothing and includes no streaming subscription. Videos and chapters come from the sources you add.</p></details>
 <details><summary>Do I need an account?</summary><p>Not to browse, or to keep a library on your device. AniList and MangaBaka accounts are only for tracking.</p></details>
 <details><summary>Why is it unsigned?</summary><p>Apple ties a signature to one developer account. With an unsigned file, everyone can use their own.</p></details>
-<details><summary>Is it finished?</summary><p>No, it's an early community release, built with AI assistance. If something breaks, <a href="https://github.com/goon-123/AnimeCompanion/issues">report it on GitHub</a>.</p></details>
+<details><summary>Is it finished?</summary><p>No, it's an early community release, built with AI assistance. If something breaks, <a href="https://github.com/goon-123/AnimeCompanion/issues">report it on GitHub</a> or tell us on <a href="https://discord.gg/v3ST7Q6A5R">Discord</a>.</p></details>
 </div>
 </div></section>
 
@@ -226,7 +246,7 @@ footer p{max-width:90ch;opacity:.8}
 </main>
 
 <footer class="band dark"><div class="in">
-<nav aria-label="More"><a href="https://github.com/goon-123/AnimeCompanion">GitHub</a><a href="https://github.com/goon-123/AnimeCompanion/releases">All releases</a><a href="https://github.com/goon-123/AnimeCompanion/issues">Report a problem</a><a href="extensions/">Extension tracker</a></nav>
+<nav aria-label="More"><a href="https://discord.gg/v3ST7Q6A5R">Discord</a><a href="https://github.com/goon-123/AnimeCompanion">GitHub</a><a href="https://github.com/goon-123/AnimeCompanion/releases">All releases</a><a href="https://github.com/goon-123/AnimeCompanion/issues">Report a problem</a><a href="extensions/">Extension tracker</a></nav>
 <p>AniNext is an independent project and isn't connected to the services it works with. Screenshots show a demo account; artwork belongs to its owners. The reader shows <a href="https://www.peppercarrot.com">Pepper&amp;Carrot</a> by David Revoy, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The typeface is <a href="archivo-license.txt">Archivo</a>.</p>
 </div></footer>
 <script>

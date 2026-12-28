@@ -50,11 +50,12 @@ UI tests: GitHub had no Macs for them; build 275's run covers the same pages.
 
 ## News of new versions, and Discord (0.62.118, build 273)
 
-Everything in build 272, plus the changes below. Approved for the public release.
+Everything in builds 265 to 272, plus the changes below. On main since 2026-12-28. Public release v0.62.118.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52253504480/artifacts/18035238806 (expires 2027-01-27)
-UI tests: running on iPhone and iPad (52257500931). The stream page (52250355065, same code): everything passed on iPhone. On iPad one
-test stopped while the app was still starting on a busy Mac, and is running again.
+UI tests: the update card, Updates, Discord and the stream page passed on iPhone and iPad (52250355065, 52257500931, 52269468811). In the
+last run the long stream list passed on iPad and failed on iPhone: GitHub's Mac stalled and lost a tap on a file, and the page kept
+answering. The same test passed on iPhone in 52250355065, with the same stream page. A repeat is queued.
 
 - **AniNext tells people about a new version.** It looks at the downloads on GitHub up to twice a day while it is used. A card on top of
   Home offers Download, What's new and Ignore. An ignored version stays away until the next one.
@@ -71,7 +72,7 @@ test stopped while the app was still starting on a busy Mac, and is running agai
 
 ## Find streams no longer freezes (0.62.117, build 272)
 
-Everything in build 271, plus the changes below. Not on main until it's approved.
+Everything in build 271, plus the changes below. On main since 2026-12-28.
 
 IPA: replaced by build 273 before it was built.
 UI tests: see build 273.
@@ -89,7 +90,7 @@ UI tests: see build 273.
 
 ## Find streams, play first (0.62.116, build 271)
 
-Everything in build 270, plus the changes below. Not on main until it's approved.
+Everything in build 270, plus the changes below. On main since 2026-12-28.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52234951921/artifacts/18027415476 (expires 2027-01-27)
 UI tests (52234955212): 67 of 72 passed on iPhone and iPad, also the ones repeated from 270. One found a freeze in the app (fixed
@@ -129,7 +130,7 @@ each device.
 
 ## Sources open, load covers and pass website checks faster (0.62.115, build 270)
 
-Everything in build 269, plus the changes below. Not on main until it's approved.
+Everything in build 269, plus the changes below. On main since 2026-12-28.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52224672878/artifacts/18023581527 (expires 2027-01-27)
 UI tests (52224676338): 37 of 42 passed on iPhone and iPad. Covers without scrolling: the test counted covers below the screen on
@@ -164,7 +165,7 @@ iPhone, corrected. That one, the manga search from a series and two catalog test
 
 ## Home and Explore scroll without building rows, and icons in six colors (0.62.114, build 269)
 
-Everything in build 268, plus the changes below. Not on main until it's approved.
+Everything in build 268, plus the changes below. On main since 2026-12-28.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52201181016/artifacts/18013461926 (expires 2027-01-27)
 UI tests: every picked test passed on iPhone (52201183876) and iPad (52201183876, 52211001305, 52217902634).
@@ -192,7 +193,7 @@ iPhone, against 1,358 and 1,621 ms before.
 
 ## Choices in Explore options and Edit Home open in place (0.62.113, build 268)
 
-Everything in build 267, plus the changes below. Not on main until it's approved.
+Everything in build 267, plus the changes below. On main since 2026-12-28.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52192103007/artifacts/18010419063 (expires 2027-01-27)
 UI tests: every picked test passed on iPhone (iOS 26) and iPad (52192105816). One iPad job is red: the scroll measurement couldn't quit the app
@@ -211,7 +212,7 @@ on its first try and passed on its second.
 
 ## Home's schedule stops working behind other pages (0.62.112, build 267)
 
-Everything in build 266, plus the changes below. Not on main until it's approved.
+Everything in build 266, plus the changes below. On main since 2026-12-28.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52180387542/artifacts/18005216053 (expires 2027-01-26)
 UI tests: 52180389912 and 52186538831. This week in both designs passed on both devices, the season tiles and page style
@@ -234,7 +235,7 @@ on iPad. On iPhone (iOS 26) the menus in Explore options and Edit Home didn't op
 
 ## Smoother scrolling, and pictures that stay (0.62.111, build 266)
 
-Everything in build 265, plus the changes below. Not on main until it's approved.
+Everything in build 265, plus the changes below. On main since 2026-12-28.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52164157992/artifacts/17999096313 (expires 2027-01-26)
 UI tests: scrolling measured on Home, Explore and My Library (52170191474, iPhone on iOS 26 and iPad); the rest not run
@@ -265,10 +266,10 @@ on this build.
 
 ## Pick your app icon, and Explore on iPad (0.62.110, build 265)
 
-Everything in build 264, plus the changes below. Not on main until it's approved.
+Everything in build 264, plus the changes below. On main since 2026-12-28.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52150391836/artifacts/17994057155 (expires 2027-01-26)
-UI tests: running (52150394860).
+UI tests: see builds 266 to 269.
 
 - **Five app icons to choose from:** Bookshelf (the new standard one, dark in light mode too),
   Turning page, Two pages, Books and Volumes. Settings, App icon on iPhone; Settings, Look on iPad. Each has a light, dark and tinted version.

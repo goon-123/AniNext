@@ -8,7 +8,7 @@
 
 Discover, track, watch and read, on iPhone and iPad.
 
-[**Download**](https://github.com/goon-123/AnimeCompanion/releases/latest) · [Website](https://goon-123.github.io/AnimeCompanion/) · [Screenshots](#a-closer-look) · [Features](#made-for-your-daily-watch-and-read) · [Setup](#get-started) · [Report a problem](https://github.com/goon-123/AnimeCompanion/issues)
+[**Download**](https://github.com/goon-123/AnimeCompanion/releases/latest) · [Website](https://goon-123.github.io/AnimeCompanion/) · [Screenshots](#a-closer-look) · [Features](#made-for-your-daily-watch-and-read) · [Setup](#get-started) · [Discord](https://discord.gg/v3ST7Q6A5R) · [Report a problem](https://github.com/goon-123/AnimeCompanion/issues)
 
 <img src="docs/assets/screenshots/hero-0.62.jpg" width="920" alt="AniNext on an iPad and four iPhones: My Library, Home, Explore for anime, Explore for manga and an anime page">
 
@@ -57,10 +57,13 @@ Discover, track, watch and read, on iPhone and iPad.
 - **Keep your place.** Track anime with AniList, and manga and novels with MangaBaka. Series you keep only on the device live in Local.
 - **Know what's next.** A weekly schedule, countdowns, English dub progress and new chapters from your sources.
 - **Read in the app.** Compatible manga sources open in a built-in reader with saved progress, webtoon scrolling and automatic next chapters.
+- **One series, however many sources.** AniNext spots duplicates by title, author and cover, suggests the likely MangaBaka match, and links several sources to one series.
+- **Press play sooner.** The stream closest to what you played last is on top, in the same language and quality. The rest wait below, sorted by quality.
 - **Search once.** Anime, manga, novels and your installed sources, each from its own part of the app or all together.
 - **Stay in the conversation.** AniList discussions open only once you've seen the episode, next to headlines about your own shows.
-- **Make it yours.** Accents, backgrounds, layouts, tabs, and what Home and Explore show and in which order.
+- **Make it yours.** App icons, accents, backgrounds, layouts, tabs, and what Home and Explore show and in which order.
 - **iPhone and iPad.** A layout for each, daily backups, and sync between your own devices.
+- **Stay up to date.** A card on Home says when a new version is out, with the download one tap away.
 
 ## Your sources. Your player.
 
@@ -87,6 +90,8 @@ Choose **VidHub, Infuse or Outplayer** during setup or under **Settings → Vide
 The selected player must be installed separately. The included Safari → VidHub extension continues to open videos in VidHub.
 
 ## Get started
+
+Stuck, or have an idea? Ask on [Discord](https://discord.gg/v3ST7Q6A5R).
 
 1. **Install a build.** Download the unsigned IPA from [Releases](https://github.com/goon-123/AnimeCompanion/releases/latest), then sign and install it using your preferred method. Supports iOS/iPadOS 17 or later; the optional Safari extension requires 18 or later.
 2. **Connect your libraries, if you want.** For AniList, tap Connect AniList and sign in on AniList's own page. For MangaBaka, paste an API key from your MangaBaka account. Browsing works without either.

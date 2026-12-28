@@ -1,10 +1,10 @@
 {
-  "tag": "v0.62.109",
-  "version": "0.62.109",
-  "build": "264",
-  "title": "AniNext 0.62.109 (build 264) \u2014 A new look",
-  "run_id": 52085361638,
-  "source_sha": "cdc72e4058f23703f930be98d4dab7da76c1cfde",
+  "tag": "v0.62.118",
+  "version": "0.62.118",
+  "build": "273",
+  "title": "AniNext 0.62.118 (build 273) \u2014 Streams picked for you, faster sources",
+  "run_id": 52253504480,
+  "source_sha": "c19607da6b1b899aea76b26c2f52ca8b1e08616f",
   "artifact_name": "AniNext-unsigned-IPA",
-  "artifact_sha256": "02bad56cc1e1d476b68ae165d4377fc81cf5623e6a77e953be1b700a0d265e0a"
+  "artifact_sha256": "ba15f5e395b331059cc651687f4f327f81e1122974febe1798d5e8a956e5b7a5"
 }
