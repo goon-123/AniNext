@@ -337,8 +337,11 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
             catch { return ["type": "error"] }
             let cookies = MangaSourceCookieJar.shared.cookies(source: sourceKey)
             if !cookies.isEmpty {
+                // All at once: one after another took a moment for each.
                 await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                    web.configuration.websiteDataStore.httpCookieStore.setCookies(cookies) { continuation.resume() }
+                    let left = DispatchGroup(), store = web.configuration.websiteDataStore.httpCookieStore
+                    for cookie in cookies { left.enter(); store.setCookie(cookie) { left.leave() } }
+                    left.notify(queue: .main) { continuation.resume() }
                 }
             }
             guard !closed, currentProfile else { return ["type": "error"] }
