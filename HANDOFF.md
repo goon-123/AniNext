@@ -1,3 +1,19 @@
+## Smooth zooming out, and no more empty covers in a source (0.62.122, build 277)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaCover` keeps its picture in `HeldMangaCover`, which SwiftUI doesn't watch. **Whoever finds a picture in memory after the view
+  was drawn has to draw it again** (`drewEmpty`, `arrivals`). `--ui-covers-ready-between` makes every cover arrive in that gap.
+- `WebtoonCanvas.window()` keeps as much ready while zoomed as at the normal size, around `WebtoonZoom.restingTop`, where zooming out ends.
+- A double tap's zoom is animated by `zoom(_:)`, not by the scroll view. While `isZooming`, `scheduleLayout()` puts new page sizes off and
+  auto scroll is suspended. Anything added during it goes through `UIView.performWithoutAnimation`.
+- `updateTiles(spare:)`: parts of a page on screen go on at once, the others one per frame through `tileLink`.
+- `MangaBitmap.tiles` are `UIImage`s with their own memory, made with `preparingForDisplay()`. Of a reader page `image` is only the first
+  part; use `width`, `height` and `ratio`. A cover has no tiles.
+- `WebtoonReaderModel.currentPage` lives in an `@Observable` of its own, so only views that show it follow it.
+
+---
+
 ## Swipe back works on the first try (0.62.121, build 276)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

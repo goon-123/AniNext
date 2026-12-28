@@ -1,3 +1,28 @@
+## Smooth zooming out, and no more empty covers in a source (0.62.122, build 277)
+
+Everything in build 276, plus the changes below. Not on main until it's approved.
+
+IPA: building.
+UI tests: running.
+
+- **Covers in the middle of a source's list no longer stay empty.** Since build 274 covers get ready before they scroll in. One that got
+  ready in the short moment after its place was drawn was put away as done, and its place wasn't drawn again. The large picture you get
+  by tapping a cover had the same gap.
+- **Double tap to zoom out moves smoothly.** The parts of the pages that come back into view were only added while the page was already
+  shrinking. They now stay ready while you are zoomed in. New pages that load during the zoom wait until it is done.
+- **Auto scroll waits for a zoom to end** instead of pulling the page away in the middle of it.
+- **New pages come in lighter.** A page that arrived put up to five large parts on screen in one go, and each was copied first. They
+  are now prepared beforehand and go on one per frame, those you see first.
+- **The page number no longer draws the whole reader again** on every page while the controls are away.
+
+### Checklist
+1. In a chapter, double tap to zoom in and double tap again: zooming out is as smooth as zooming in. Try the top and the end of a chapter too.
+2. Auto scroll through a long chapter: no hitch when new pages come in. Double tap while it runs: it zooms, then goes on.
+3. A source's list: scroll down fast, then back up. Every place gets its cover.
+4. Tap a cover on a series' page: the large picture opens.
+
+---
+
 ## Swipe back works on the first try (0.62.121, build 276)
 
 Everything in build 275, plus the changes below. Not on main until it's approved.

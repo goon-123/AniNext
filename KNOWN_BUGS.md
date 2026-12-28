@@ -25,6 +25,23 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 
 ## Fixed
 
+### Build 277 (0.62.122) — awaiting phone confirmation
+
+### Some covers in a source's list stay empty
+
+- Reported: 28 December 2026, on iPhone with build 275, with pictures of two sources: one row without covers in the middle of the list.
+- Cause: a cover that got ready right after its place was drawn, and before that place asked for it, was never drawn.
+
+### The reader stutters when a double tap zooms out
+
+- Reported: 28 December 2026, on iPhone. Zooming in was fine.
+- Cause: parts of the pages were added while the page was already shrinking.
+
+### Auto scroll hitches now and then
+
+- Reported: 28 December 2026, on iPhone: rarely, and very little.
+- Lead: a page that loads put all its large parts on screen in one frame. Not measured on a phone.
+
 ### Build 270 (0.62.115) — awaiting phone confirmation
 
 ### Covers in a source only load after scrolling

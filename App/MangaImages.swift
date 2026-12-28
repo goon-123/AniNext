@@ -258,6 +258,9 @@ struct MangaCover: View {
                 #endif
                 if let remembered = MangaImagePipeline.covers.remembered(requested, width: wanted) {
                     held.hold(remembered, key: requested, width: wanted)
+                    // It got ready after this cover was drawn and before this
+                    // ran: without drawing it again it would stay empty.
+                    if held.drewEmpty { arrivals += 1 }
                     if keep { await cover.keep(MangaImagePipeline.covers.cachedBytes(for: requested)) }
                     return
                 }
