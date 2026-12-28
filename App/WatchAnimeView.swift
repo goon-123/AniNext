@@ -118,7 +118,6 @@ struct WatchAnimeView: View {
         let places = addons + extensions
         let searching = !initialized || loading || torrents.loading
         let failed = !searching && (places.contains(where: \.failed) || error != nil)
-        // Rows only exist on screen, everything else stands still.
         return VStack(alignment: .leading, spacing: 0) {
             top(width: width)
             best(list, picks: picks, searching: searching).padding(.top, 16)

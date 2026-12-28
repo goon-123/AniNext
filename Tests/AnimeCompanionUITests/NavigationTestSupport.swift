@@ -648,6 +648,17 @@ extension XCUIApplication {
         XCTAssertTrue(bar.waitForExistence(timeout: 30), file: file, line: line)
         if !choice.exists { revealInContent(bar, upward: false); bar.tap() }
         XCTAssertTrue(choice.waitForExistence(timeout: 15), "The list shows episode \(number)\n" + debugDescription, file: file, line: line)
+        // A long list opens at the episode that is on and scrolls in place, so another one can stand behind the line above it.
+        let typed = textFields["playback-episode-number"]
+        if typed.exists {
+            let top = bar.frame.maxY + 22, bottom = typed.frame.minY - 12, middle = coordinate(withNormalizedOffset: .zero)
+            for _ in 0..<8 {
+                let y = choice.frame.midY
+                if y > top + 6, y < bottom - 6 { break }
+                let from = middle.withOffset(CGVector(dx: bar.frame.midX, dy: (top + bottom) / 2))
+                from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: y <= top + 6 ? 90 : -90)), withVelocity: .slow, thenHoldForDuration: 0.1)
+            }
+        }
         choice.tap()
         XCTAssertTrue(choice.waitForNonExistence(timeout: 15), "The list closes after a pick\n" + debugDescription, file: file, line: line)
         assertPlaybackEpisode(number, file: file, line: line)

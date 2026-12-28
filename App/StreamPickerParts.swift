@@ -146,21 +146,35 @@ struct StreamEpisodeGrid: View {
                 ToolbarItemGroup(placement: .keyboard) { if typing { Spacer(); Button("Go to episode", action: go).disabled(Int(text) == nil) } }
             }
     }
-    private var grid: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.spacing), count: perRow), spacing: Self.spacing) {
-            ForEach(1...max(1, count), id: \.self) { number in
-                let selected = number == episode, quiet = number <= watched || number >= (unaired ?? .max)
-                Button { select(number) } label: {
-                    Text(verbatim: String(number)).font(.body.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                        .foregroundStyle(selected ? Theme.onAccent : (quiet ? Color.secondary : Color.primary))
-                        .frame(maxWidth: .infinity, minHeight: Self.height)
-                        .background(selected ? Theme.accent : Color.clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .contentShape(Rectangle())
-                }.buttonStyle(SheetTap(.plain)).id(number)
-                    .accessibilityLabel("Episode \(number)" + (number <= watched ? ", watched" : (number >= (unaired ?? .max) ? ", not aired yet" : "")))
-                    .accessibilityAddTraits(selected ? .isSelected : []).accessibilityIdentifier("playback-episode-\(number)")
+    @ViewBuilder private var grid: some View {
+        if long {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.spacing), count: perRow), spacing: Self.spacing) {
+                ForEach(1...max(1, count), id: \.self) { cell($0) }
+            }
+        } else {
+            VStack(spacing: Self.spacing) {
+                ForEach(0..<max(1, rows), id: \.self) { row in
+                    HStack(spacing: Self.spacing) {
+                        ForEach(0..<perRow, id: \.self) { column in
+                            let number = row * perRow + column + 1
+                            if number <= max(1, count) { cell(number) } else { Color.clear.frame(maxWidth: .infinity).frame(height: Self.height) }
+                        }
+                    }
+                }
             }
         }
+    }
+    private func cell(_ number: Int) -> some View {
+        let selected = number == episode, quiet = number <= watched || number >= (unaired ?? .max)
+        return Button { select(number) } label: {
+            Text(verbatim: String(number)).font(.body.weight(.semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                .foregroundStyle(selected ? Theme.onAccent : (quiet ? Color.secondary : Color.primary))
+                .frame(maxWidth: .infinity, minHeight: Self.height)
+                .background(selected ? Theme.accent : Color.clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .contentShape(Rectangle())
+        }.buttonStyle(SheetTap(.plain)).id(number)
+            .accessibilityLabel("Episode \(number)" + (number <= watched ? ", watched" : (number >= (unaired ?? .max) ? ", not aired yet" : "")))
+            .accessibilityAddTraits(selected ? .isSelected : []).accessibilityIdentifier("playback-episode-\(number)")
     }
     private func go() { guard let number = Int(text) else { return }; typing = false; select(number) }
 }
@@ -316,19 +330,29 @@ struct StreamListHeading: View {
     }
 }
 
-/// The rows, by quality. Each row is built when it comes on screen.
+/// The rows, by quality, built in steps while the page scrolls.
 struct StreamGroups<Row: View>: View {
     let groups: [StreamPickList.Group]
     @ViewBuilder let row: (_ pick: StreamPick, _ first: Bool, _ last: Bool) -> Row
+    /// The rows that are built. More follow before the end of them comes on screen.
+    /// (Not a lazy stack: one open row among short ones kept it measuring forever.)
+    @State private var built = 40
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(groups) { group in
+        let count = groups.reduce(0) { $0 + $1.picks.count }
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(StreamPickList.first(built, of: groups)) { group in
                 Text(group.quality.label).font(.subheadline.weight(.bold)).foregroundStyle(.secondary)
                     .padding(.horizontal, 4).padding(.top, 16).padding(.bottom, 7).accessibilityAddTraits(.isHeader)
                 let first = group.picks.first?.id, last = group.picks.last?.id
                 ForEach(group.picks) { pick in row(pick, pick.id == first, pick.id == last) }
             }
-        }
+            if count > built {
+                Color.clear.frame(height: 1).accessibilityHidden(true)
+                    .onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < ($0.bounds(of: .scrollView)?.height ?? 900) + 1200 } action: { near in
+                        if near { built += 40 }
+                    }.id(built)
+            }
+        }.onChange(of: groups.isEmpty) { _, empty in if empty { built = 40 } }
     }
 }
 
@@ -370,7 +394,7 @@ struct StreamRow<Items: View, Details: View>: View {
                 }.buttonStyle(SheetTap(.plain)).disabled(pick.problem != nil || busy)
                     .accessibilityLabel(label).accessibilityIdentifier(identifier)
                 Menu(content: items) {
-                    Image(systemName: "ellipsis").font(.body.weight(.semibold)).foregroundStyle(.secondary)
+                    Image(systemName: "ellipsis").font(.body.weight(.semibold)).foregroundStyle(Color.secondary)
                         .frame(width: 48, height: 62).contentShape(Rectangle())
                 }.accessibilityLabel("More for this one").accessibilityIdentifier(moreIdentifier)
             }.contextMenu(menuItems: items)

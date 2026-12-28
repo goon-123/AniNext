@@ -178,6 +178,32 @@ final class StreamPickerUITests: XCTestCase {
         XCTAssertTrue(progress.exists); XCTAssertTrue(progress.label.contains("8 episodes watched"))
         capture("Exact-File-Handoff-Progress-Unchanged")
     }
+    /// A long list is built in steps while it scrolls. At its end stands an open
+    /// release, and playing one of its files puts a line on top of the page: that
+    /// is where 271 stopped answering on an iPad.
+    @MainActor
+    func testALongListShowsEveryRowAndKeepsAnswering() {
+        executionTimeAllowance = 1200
+        let app = openPicker(["--ui-many-streams"])
+        let count = app.staticTexts["playback-result-count"]
+        let loaded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "93 more"), object: count)
+        XCTAssertEqual(XCTWaiter.wait(for: [loaded], timeout: 65), .completed, app.debugDescription)
+        let page = app.scrollViews["stream-picker-scroll"], release = app.buttons["seanime-torrent-result"].firstMatch
+        XCTAssertFalse(release.exists, "The last rows aren't built yet")
+        for _ in 0..<30 where !release.exists { page.swipeUp(velocity: .fast) }
+        XCTAssertTrue(release.waitForExistence(timeout: 15), "The last row comes after all the others\n" + app.debugDescription)
+        app.revealInContent(release); capture("The-End-Of-A-Long-List"); release.tap()
+        let add = app.buttons["torbox-add-torrent"]
+        XCTAssertTrue(add.waitForExistence(timeout: 30)); app.revealInContent(add); add.tap()
+        let file = app.buttons["torbox-file-10"]
+        XCTAssertTrue(file.waitForExistence(timeout: 30)); app.revealInContent(file); file.tap()
+        let message = app.staticTexts["playback-player-message"]
+        XCTAssertTrue(message.waitForExistence(timeout: 30), "The page still answers\n" + app.debugDescription)
+        XCTAssertTrue(message.label.contains("TorBox file 10"), message.label)
+        capture("After-Playing-At-The-End")
+        app.buttons["Done"].tap()
+        XCTAssertTrue(count.waitForNonExistence(timeout: 30), "The page closes")
+    }
     /// On iOS 18 a plain button in a scrolling sheet also fires when a scroll
     /// starts on it, which here would play a video or fold a release away.
     @MainActor

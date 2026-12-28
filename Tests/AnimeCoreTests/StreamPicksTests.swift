@@ -87,6 +87,18 @@ final class StreamPicksTests: XCTestCase {
         XCTAssertNil(list.best); XCTAssertEqual(list.others, 3)
     }
 
+    func testALongListIsBuiltInSteps() throws {
+        var picks: [StreamPick] = []
+        for index in 0..<30 { picks.append(try direct(index, index < 20 ? "A 1080p JA" : "B 720p JA")) }
+        let groups = StreamPickList(picks, offersBest: false).groups
+        XCTAssertEqual(groups.map(\.picks.count), [20, 10])
+        XCTAssertEqual(StreamPickList.first(15, of: groups).map(\.picks.count), [15])
+        XCTAssertEqual(StreamPickList.first(20, of: groups).map(\.picks.count), [20])
+        XCTAssertEqual(StreamPickList.first(23, of: groups).map(\.picks.count), [20, 3])
+        XCTAssertEqual(StreamPickList.first(23, of: groups).last?.picks.map(\.id), groups.last?.picks.prefix(3).map(\.id))
+        XCTAssertEqual(StreamPickList.first(40, of: groups), groups); XCTAssertTrue(StreamPickList.first(0, of: groups).isEmpty)
+    }
+
     func testEachShowRemembersItsOwnStreamAndANewShowTakesTheLastOne() throws {
         var streams = RememberedStreams()
         XCTAssertNil(streams.stream(for: 1))

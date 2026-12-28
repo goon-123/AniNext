@@ -1,9 +1,29 @@
+## Find streams no longer freezes (0.62.117, build 272)
+
+Everything in build 271, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: running on iPhone and iPad.
+
+- **Find streams could freeze** when a file of an open torrent was played while the page was scrolled down. The list of
+  streams kept measuring its rows without end. It is built in a different way now, in steps while you scroll.
+- The three dots on a row are gray, like in the mockup.
+
+### Checklist
+1. Open a torrent (cloud) further down the list, scroll to its files and play one. Come back: the page scrolls and answers.
+2. An episode with many streams: scroll to the end quickly. All rows are there, up to "Searched … places".
+3. The checklist of build 271, below.
+
+---
+
 ## Find streams, play first (0.62.116, build 271)
 
 Everything in build 270, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52234951921/artifacts/18027415476 (expires 2027-01-27)
-UI tests: running on iPhone and iPad (52234955212). To follow: the menus on iOS 26.
+UI tests (52234955212): 67 of 72 passed on iPhone and iPad, also the ones repeated from 270. One found a freeze in the app (fixed
+in 272). One tapped the wrong place in the list of episodes and one ran out of time (both corrected), and a busy Mac cut one short on
+each device.
 
 - **One stream on top, with a big Play button.** It is the closest to what you played last: the same language first, then the
   nearest quality, then the same add-on. Each show remembers its own. A show without one takes the last one of all, and the
@@ -42,7 +62,7 @@ Everything in build 269, plus the changes below. Not on main until it's approved
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52224672878/artifacts/18023581527 (expires 2027-01-27)
 UI tests (52224676338): 37 of 42 passed on iPhone and iPad. Covers without scrolling: the test counted covers below the screen on
-iPhone, corrected. Being repeated: that one and the manga search from a series on iPhone, and two catalog tests a busy Mac cut short.
+iPhone, corrected. That one, the manga search from a series and two catalog tests a busy Mac cut short passed when repeated on 271.
 
 - **Covers in a source load without scrolling.** AniNext asked for page 2 as soon as page 1 arrived, and all covers waited
   behind it. A cover that failed once was never asked for again until it was scrolled away and back. Both are fixed, and a

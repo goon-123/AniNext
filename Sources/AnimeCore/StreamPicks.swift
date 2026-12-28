@@ -184,6 +184,15 @@ public struct StreamPickList: Equatable, Sendable {
         }
         self.best = best; self.others = others.count
     }
+    /// The first rows of the groups, for a page that builds a long list in steps.
+    public static func first(_ count: Int, of groups: [Group]) -> [Group] {
+        var left = max(0, count), result: [Group] = []
+        for group in groups where left > 0 {
+            result.append(group.picks.count <= left ? group : Group(quality: group.quality, picks: Array(group.picks.prefix(left))))
+            left -= group.picks.count
+        }
+        return result
+    }
     private static func best(in direct: [StreamPick], remembered: RememberedStream?, keeping: String?) -> StreamPick? {
         func closeness(_ pick: StreamPick) -> [Int] { remembered?.closeness(of: pick) ?? [pick.audio.english ? 1 : 0] }
         var best: (pick: StreamPick, closeness: [Int])?

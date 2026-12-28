@@ -1,3 +1,17 @@
+## Find streams no longer freezes (0.62.117, build 272)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `StreamGroups` was a `LazyVStack`. One open release among short rows, and the player's line appearing above them while the page
+  was scrolled to its end, kept `LazyStack.measureEstimates` going forever (main thread at 100%, seen on the iPad simulator).
+- It is a plain `VStack` now that builds 40 rows, and 40 more each time its end comes within 1,200 points of the screen
+  (`StreamPickList.first(_:of:)`). Don't put rows of very different heights back into a lazy stack.
+- A short list of episodes is plain rows too; a long one keeps its lazy grid inside its own scroll view of a fixed height.
+- `testALongListShowsEveryRowAndKeepsAnswering` (`--ui-many-streams`) plays a file at the end of a long list.
+- `choosePlaybackEpisode` scrolls the list of episodes in place first: it opens at the episode that is on.
+
+---
+
 ## Find streams, play first (0.62.116, build 271)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
@@ -12,7 +26,7 @@ IPA link, CI and phone checks: see BUILD_STATUS.md.
   the player opens.
 - The header is pulled up beside the toolbar with a negative padding of the bar's height. `HeaderPlace` shows the title in
   the bar once its own line has scrolled away. The navigation title stays "Find streams" for VoiceOver and tests.
-- Rows are flat children of one `LazyVStack` with their own corners, so a group of a hundred isn't built at once.
+- Rows are flat children of one stack with their own corners (272 replaced the lazy stack).
 - `OfflineDownloadRequest` is the download for a button or a menu item.
 - `PlaybackSourceRow` is still the row of the add-on catalogs (`AddonVideoSourcesView`).
 - Test names: `playback-episode` (button, "Episode 9"), `playback-episode-<n>`, `playback-source-<index>` also on the best one's

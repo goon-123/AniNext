@@ -89,6 +89,8 @@ final class SeanimeTorBoxUITests: XCTestCase {
     }
     @MainActor
     func testWatchCombinesStreamingTorrentSearchAndInlineFileHandoff() {
+        // Two extensions are installed by hand first, which a busy Mac takes most of ten minutes for.
+        executionTimeAllowance = 1200
         let app = launch()
         openSettings(app); saveFixtureKey(app); installFixture(app)
         installFixture(app, suffix: "second")
