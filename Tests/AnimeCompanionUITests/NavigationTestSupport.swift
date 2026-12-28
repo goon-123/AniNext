@@ -520,7 +520,7 @@ extension XCUIApplication {
             "settings-device-sync": ["settings-library-import"],
             "settings-storage": ["settings-downloads", "settings-downloads-help"],
             "settings-accounts": ["settings-account", "settings-account-switcher", "settings-mangabaka-account"],
-            "settings-about": ["settings-reset-app"]
+            "settings-about": ["settings-reset-app", "settings-update-check"]
         ]
         let parent = parents.first { $0.value.contains(id) }?.key
         if buttons[id].exists { return }

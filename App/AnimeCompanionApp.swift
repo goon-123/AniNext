@@ -121,6 +121,7 @@ struct AppSessionView: View {
                 }
                 .task(id: scenePhase) {
                     guard scenePhase == .active, !artworkPreview else { return }
+                    Task { await AppUpdateStore.shared.check() }
                     async let library: Void = store.refreshLibraryIfNeeded()
                     async let dubbed: Void = store.exploreDubs.keepUpdated(using: store.dubs)
                     _ = await (library, dubbed)

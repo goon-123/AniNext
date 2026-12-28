@@ -1,9 +1,29 @@
+## News of new versions, and Discord (0.62.118, build 273)
+
+Everything in build 272, plus the changes below. Approved for the public release.
+
+IPA: building
+UI tests: running on iPhone and iPad.
+
+- **AniNext tells people about a new version.** It looks at the downloads on GitHub up to twice a day while it is used. A card on top of
+  Home offers Download, What's new and Ignore. An ignored version stays away until the next one.
+- **Settings > About > Updates** has the same download, Check now, and a switch to turn the card off. The About row says "Update available".
+- **Discord:** "Join the Discord" in Settings and in About. Settings search finds it.
+
+### Checklist
+1. Settings: tap "Join the Discord". The invite opens.
+2. Settings > About > Check now: it says you have the newest version.
+3. When the next version is released: the card shows on Home. Download gets the file, Ignore hides it.
+4. The checklists of builds 272 and 271, below.
+
+---
+
 ## Find streams no longer freezes (0.62.117, build 272)
 
 Everything in build 271, plus the changes below. Not on main until it's approved.
 
-IPA: building
-UI tests: running on iPhone and iPad.
+IPA: replaced by build 273 before it was built.
+UI tests: see build 273.
 
 - **Find streams could freeze** when a file of an open torrent was played while the page was scrolled down. The list of
   streams kept measuring its rows without end. It is built in a different way now, in steps while you scroll.

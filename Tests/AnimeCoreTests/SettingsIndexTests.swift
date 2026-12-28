@@ -19,6 +19,8 @@ final class SettingsIndexTests: XCTestCase {
         XCTAssertEqual(SettingsIndex.search("setup guide").first?.page, .setupGuide)
         XCTAssertEqual(SettingsIndex.search("comments").first?.anchor, .discussions)
         XCTAssertEqual(SettingsIndex.search("offline").first?.anchor, .savedVideos)
+        XCTAssertEqual(SettingsIndex.search("discord").first?.anchor, .discord)
+        XCTAssertEqual(SettingsIndex.search("update").first?.anchor, .updates)
         XCTAssertTrue(SettingsIndex.search("cover zebra").isEmpty)
         XCTAssertTrue(SettingsIndex.search("  ").isEmpty)
     }

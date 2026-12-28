@@ -1,3 +1,16 @@
+## News of new versions, and Discord (0.62.118, build 273)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `Sources/AnimeCore/AppUpdate.swift`: `AppRelease` reads `releases/latest` (drafts, prereleases and other owners are refused),
+  `AppUpdateState` (`app.update.v1`, on this device only) keeps the last answer and the ignored version. `AppLinks` holds the invite and addresses.
+- `App/AppUpdates.swift`: `AppUpdateStore.check()` runs when the app becomes active, at most every 12 hours. `HomeAppUpdateBanner`
+  and the section in About show it. Every public release announces itself: nothing to do besides publishing it with an `.ipa`.
+- The version in the tag is compared by number, so a test build newer than the release says nothing.
+- `--ui-app-update` finds version 99.0.0; other UI tests never ask GitHub.
+
+---
+
 ## Find streams no longer freezes (0.62.117, build 272)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

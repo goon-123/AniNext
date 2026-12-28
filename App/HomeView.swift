@@ -121,7 +121,7 @@ private struct HomeDashboardView: View {
             let feed = slot.feedID.flatMap { feeds[$0] }
             return preferences.isHalf(slot, feedIsCompact: feed?.style == .compact || feed?.style == .featured)
         }
-        return SteadyRows(items: rows, spacing: Spotlight.gap) { HomeExtensionUpdatesBanner() } row: { row in
+        return SteadyRows(items: rows, spacing: Spotlight.gap) { HomeAppUpdateBanner(); HomeExtensionUpdatesBanner() } row: { row in
             line(row, feeds: feeds).transition(AppMotion.replacement(reduceMotion))
         } foot: {
             if slots.isEmpty && preferences.pictures.isEmpty { emptyLayout }

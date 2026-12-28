@@ -72,6 +72,7 @@ public enum SettingsAnchor: String, Hashable, Sendable {
     case adultAnime, mangaRatings, unrated, discussions
     case homeColumns, homeHeader
     case imageCache, savedVideos
+    case updates, discord
     case resetApp
 }
 
@@ -159,6 +160,8 @@ public enum SettingsIndex {
         .init("AniList", "Your anime account", "login sign in out connect anime tracking tracker account", .aniList),
         .init("MangaBaka", "Your manga and novel account", "login sign in out connect manga novel tracking tracker account", .mangaBaka),
         .init("Setup guide", "Connect services step by step", "onboarding tutorial help start introduction", .setupGuide),
+        .init("Updates", "Hear of new versions of AniNext and download them", "update upgrade version new latest release download ipa github notify notification check", .about, .updates),
+        .init("Discord", "Talk with other people who use AniNext", "community chat server invite join help support feedback contact", .about, .discord),
         .init("Reset app", "Erase everything on this device and start over", "delete data logout sign out factory clear erase", .about, .resetApp),
         .init("About and data sources", "Version, licenses and credits", "license credits attribution privacy version build", .about)
     ]
