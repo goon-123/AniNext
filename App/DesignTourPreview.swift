@@ -8,6 +8,12 @@ import AnimeCore
 enum DesignTourPreview {
     static var active: Bool { ProcessInfo.processInfo.arguments.contains("--ui-tour-preview") }
 
+    /// `--ui-long-lists`: lists as long as a library kept for years, for `FrameMeter`.
+    static let long = ProcessInfo.processInfo.arguments.contains("--ui-long-lists")
+    static var savedCount: Int { long ? 90 : 14 }
+    /// The titles of the source, 40 to a page.
+    static var sourceCount: Int { long ? 200 : 14 }
+
     private static let names = ["Lantern Harbor", "Paper Moon Courier", "Iron Tide", "The Last Stationmaster", "Kitsune Rental Office",
         "Low Orbit Café", "Blue Hour Detectives", "Thousand Step Shrine", "Witch of the Salt Flats", "Marrow & Moss", "Sunday Boxer",
         "Echo of the Deep", "Clockwork Rain", "The Cat Who Sells Umbrellas", "Starfall Relay", "Dragon on the Night Shift",
@@ -53,7 +59,8 @@ enum DesignTourPreview {
         return value
     }
     static func library() throws -> [LibraryEntry] {
-        let records: [[String: Any]] = watching.enumerated().map { index, item in
+        let more: [(id: Int, watched: Int, status: String)] = !long ? [] : (0..<200).map { (id: 2_000 + $0, watched: $0 % 12, status: ["CURRENT", "PLANNING", "COMPLETED", "PAUSED"][$0 % 4]) }
+        let records: [[String: Any]] = (watching + more).enumerated().map { index, item in
             ["id": item.id, "mediaId": item.id, "status": item.status, "progress": item.watched, "score": item.status == "COMPLETED" ? 8.5 : 0,
              "updatedAt": Int(Date().timeIntervalSince1970) - index * 7_200, "media": anime(item.id)]
         }
@@ -73,7 +80,8 @@ enum DesignTourPreview {
             "genres": genres[id % genres.count].map { $0.lowercased() }, "tags": [], "publishers": []]
     }
     static var listValues: [[String: Any]] {
-        reading.enumerated().map { index, item in
+        let more: [(id: Int, chapter: Double, state: String)] = !long ? [] : (0..<200).map { (id: 3_000 + $0, chapter: Double($0 % 60), state: ["reading", "plan_to_read", "completed", "paused"][$0 % 4]) }
+        return (reading + more).enumerated().map { index, item in
             ["series_id": item.id, "series": series(item.id), "state": item.state, "progress_chapter": item.chapter, "rating": item.state == "completed" ? 90 as Any : NSNull(),
              "updated_at": ISO8601DateFormatter().string(from: Date().addingTimeInterval(-Double(index) * 9_000))] as [String: Any]
         }
@@ -100,7 +108,7 @@ enum DesignTourPreview {
     @MainActor static func seed(reading store: MangaReadingStore) async {
         guard active, MangaReaderPreview.active else { return }
         await store.load()
-        for index in 0..<14 {
+        for index in 0..<savedCount {
             let title = MangaTrackingPreview.title(index), book = MangaReaderPreview.book(title.manga)
             if store.record(title.id)?.saved != true { await store.save(title, saved: true, chapters: book.chapters, confirmed: true) }
             guard index % 3 != 2 else { continue }
@@ -116,7 +124,7 @@ enum DesignTourPreview {
         if store.categories.value.categories.isEmpty {
             for (index, name) in categories.enumerated() {
                 guard let category = store.categories.create(name) else { continue }
-                store.categories.set((0..<14).filter { $0 % 3 == index }.map { MangaTrackingPreview.title($0).id }, in: category.id, included: true)
+                store.categories.set((0..<savedCount).filter { $0 % 3 == index }.map { MangaTrackingPreview.title($0).id }, in: category.id, included: true)
             }
         }
     }
@@ -159,6 +167,8 @@ enum DesignTourPreview {
     @MainActor private static var drawn: [String: Data] = [:]
     /// A drawn scene: a sky, a moon, hills and somebody standing on them.
     @MainActor static func picture(_ seed: Int, wide: Bool = false) -> Data {
+        // Drawing one takes the main thread's time, which is what gets measured.
+        let seed = long ? seed % 24 : seed
         let key = "\(seed)-\(wide)"
         if let known = drawn[key] { return known }
         let size = wide ? CGSize(width: 1100, height: 450) : CGSize(width: 600, height: 900)

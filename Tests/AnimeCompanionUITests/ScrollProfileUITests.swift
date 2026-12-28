@@ -41,9 +41,9 @@ final class ScrollProfileUITests: XCTestCase {
 
     /// `check-simulator.sh` measured before the tests; this only says whether it worked.
     func testFrames() throws {
-        for way in ["ready-1", "lazy-1", "ready-2", "lazy-2"] {
+        for way in ["long-1", "usual-1", "long-2", "usual-2"] {
             let report = try String(contentsOfFile: "/tmp/aninext-frames/\(way).txt", encoding: .utf8)
-            XCTAssertTrue(report.contains("Home, "), way + "\n" + report)
+            XCTAssertTrue(report.contains(way.hasPrefix("long") ? "Source, " : "Home, "), way + "\n" + report)
         }
     }
     @MainActor func testHomeAndExplore() {

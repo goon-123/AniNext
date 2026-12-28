@@ -91,7 +91,7 @@ enum MangaReaderPreview {
         }
         return ArtworkPipeline(data: ArtworkDataClient(transport: MangaPreviewIconTransport(data: data)))
     }()
-    static let titles = DesignTourPreview.active ? (0..<14).map(DesignTourPreview.savedTitle)
+    static let titles = DesignTourPreview.active ? (0..<DesignTourPreview.sourceCount).map(DesignTourPreview.savedTitle)
         : ["The Glass Harbor", "Orbit Runner", "Lanterns After Rain", "A Map of Tomorrow", "Silent Tide", "Blue Hour"].enumerated().map { index, title in
             if detailsActive, index == 3 { return detailedTitle }
             // The last one has no author or status, like many sources' titles.
@@ -172,6 +172,10 @@ enum MangaReaderPreview {
                             thumbnailURL: slowCovers ? "https://webtoon-preview.invalid/cover/\(launch)-\(batch)/\(index)" : manga.thumbnailURL)
             }
             return SourceMangaPage(mangas: entries, hasNext: args.contains("--ui-manga-pagination-error") ? page < 2 : page < 4)
+        }
+        if DesignTourPreview.long, query.isEmpty {
+            try await Task.sleep(for: .milliseconds(300))
+            return SourceMangaPage(mangas: Array(titles.dropFirst((page - 1) * 40).prefix(40)), hasNext: page * 40 < titles.count)
         }
         return SourceMangaPage(mangas: page == 1 ? titles.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) } : [], hasNext: false)
     }

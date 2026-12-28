@@ -1,4 +1,5 @@
 #if DEBUG
+import SwiftUI
 import UIKit
 import AnimeCore
 
@@ -24,10 +25,20 @@ import AnimeCore
         guard let file = Self.file else { return }
         var report = [String]()
         await rest(15)
-        for page in ["Home", "Explore-Anime", "Explore-Manga", "Library"] {
+        let short = ["Home", "Explore-Anime", "Explore-Manga", "Library"], long = ["Shelves-All", "Shelves-Local", "Anime", "Reading", "All", "Local", "Source"]
+        if DesignTourPreview.long { for seed in 0..<24 { _ = DesignTourPreview.picture(seed) } }
+        for page in DesignTourPreview.long ? long : short {
             switch page {
             case "Home": navigation.selectedTab = .home
             case "Library": navigation.selectedTab = .library
+            case "Shelves-All", "Shelves-Local":
+                UserDefaults.standard.set((page == "Shelves-All" ? LibrarySection.all : .saved).rawValue, forKey: LibrarySection.storageKey)
+                navigation.selectedTab = .library
+            case "Anime": open(navigation) { PhoneLibraryList(section: .anime, list: "all") }
+            case "Reading": open(navigation) { PhoneLibraryList(section: .written, list: "all") }
+            case "All": open(navigation) { PhoneLibraryList(section: .all, list: "all") }
+            case "Local": open(navigation) { PhoneLibraryList(section: .saved, list: "") }
+            case "Source": open(navigation) { MangaSourceBrowseView(source: MangaTrackingPreview.title(0).source) }
             default:
                 UserDefaults.standard.set(page == "Explore-Manga" ? "written" : "anime", forKey: "app.mediaSection")
                 navigation.selectedTab = .explore
@@ -35,9 +46,10 @@ import AnimeCore
             await rest(10)
             guard let scroll = longestPage() else { report.append("\(page): no page to scroll"); continue }
             self.scroll = scroll
+            try? page.write(toFile: file + "." + page, atomically: true, encoding: .utf8)
             // The first way down shows what is only built once, the others what every frame costs.
             var first = [Double](), later = [Double]()
-            for pass in 0..<4 {
+            for pass in 0..<(DesignTourPreview.long ? 3 : 4) {
                 let costs = await sweep(down: pass % 2 == 0)
                 if pass == 0 { first = costs } else { later += costs }
                 await rest(1)
@@ -45,6 +57,12 @@ import AnimeCore
             report.append("\(page), \(Int(scroll.contentSize.height)) pt: first \(summary(first)); then \(summary(later))")
         }
         try? (report.joined(separator: "\n") + "\n").write(toFile: file, atomically: true, encoding: .utf8)
+    }
+    /// A list or a source on My Library's stack, as a tap opens it.
+    private func open(_ navigation: AppNavigationStore, @ViewBuilder _ page: @escaping () -> some View) {
+        navigation.selectedTab = .library
+        navigation.library.path = NavigationPath()
+        navigation.library.path.append(PageRoute(id: UUID(), inDetail: false, split: false, page: { AnyView(page()) }))
     }
     private func rest(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
     private func sweep(down: Bool) async -> [Double] {
@@ -64,7 +82,7 @@ import AnimeCore
         guard let scroll else { return stop() }
         let top = -scroll.adjustedContentInset.top, bottom = max(top, scroll.contentSize.height + scroll.adjustedContentInset.bottom - scroll.bounds.height)
         let next = min(bottom, max(top, scroll.contentOffset.y + (down ? 30 : -30)))
-        if next == scroll.contentOffset.y || costs.count > 900 { return stop() }
+        if next == scroll.contentOffset.y || costs.count > (DesignTourPreview.long ? 400 : 900) { return stop() }
         scroll.contentOffset.y = next
     }
     private func stop() {

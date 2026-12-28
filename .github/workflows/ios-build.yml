@@ -44,13 +44,17 @@ on:
         description: iPhone simulator to use, for example iOS-26 iPhone 17 Pro Max
         type: string
         default: ''
+      run_name:
+        description: Lets test runs of one branch stand beside each other (a run replaces the one with the same name)
+        type: string
+        default: ''
   push:
     branches: [main]
   pull_request:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && !inputs.make_ipa && '-tests' || '' }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && !inputs.make_ipa && format('-tests{0}', inputs.run_name) || '' }}
   cancel-in-progress: true
 env:
   DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
