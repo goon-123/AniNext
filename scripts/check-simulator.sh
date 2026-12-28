@@ -446,6 +446,20 @@ measure_frames() {
   done
   xcrun simctl terminate "$simulator_id" "$bundle" 2>/dev/null || true
 }
+# A simulator that has just started sets up its own apps and widgets for
+# minutes, with a load of 300 to 500 on a hosted Mac. A tap can time out then
+# although AniNext is idle, so the first test waits for that to pass, four
+# minutes at most.
+wait_for_a_calm_mac() {
+  local left=48 load
+  while true; do
+    load="$(sysctl -n vm.loadavg 2>/dev/null | tr -d '{}' | awk '{print int($1)}' || true)"
+    if [[ "${load:-0}" -lt 40 || "$left" -le 0 ]]; then break; fi
+    sleep 5; left=$((left - 1))
+  done
+  echo "Load before the first test: ${load:-unknown}, after $(((48 - left) * 5)) seconds"
+}
+if [[ "${PREBUILT_TESTS:-}" == 1 ]]; then wait_for_a_calm_mac; fi
 if [[ "${UI_TESTS:-}" == *ScrollProfileUITests/testFrames* && "${PREBUILT_TESTS:-}" == 1 ]]; then measure_frames || true; fi
 run_tests() {
 # PREBUILT_TESTS=1 runs what the "Build simulator tests" job compiled.
