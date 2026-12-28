@@ -433,7 +433,7 @@ measure_frames() {
       if [[ "$way-$round" == long-2 ]]; then
         # What the main thread is busy with on each of them. The app names the page it scrolls.
         host_pid="$(pgrep -n -f '/AnimeCompanion\.app/AnimeCompanion( |$)' || true)"
-        for page in Anime Reading All Local Source; do
+        for page in Shelves-All Anime Reading All Local Source; do
           for _ in $(seq 1 240); do [[ -e "$out/long-2.txt.$page" ]] && break; sleep 0.5; done
           sample "$host_pid" 14 5 -mayDie -file "build/scroll-$page.txt" > /dev/null 2>&1 || true
           python3 scripts/scroll-profile.py "build/scroll-$page.txt" "$page" || true
