@@ -29,8 +29,9 @@ UI tests: to come.
 
 Everything in build 272, plus the changes below. Approved for the public release.
 
-IPA: building
-UI tests: running on iPhone and iPad.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52253504480/artifacts/18035238806 (expires 2027-01-27)
+UI tests: running on iPhone and iPad (52257500931). The stream page (52250355065, same code): everything passed on iPhone. On iPad one
+test stopped while the app was still starting on a busy Mac, and is running again.
 
 - **AniNext tells people about a new version.** It looks at the downloads on GitHub up to twice a day while it is used. A card on top of
   Home offers Download, What's new and Ignore. An ignored version stays away until the next one.
