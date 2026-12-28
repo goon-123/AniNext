@@ -61,7 +61,12 @@ private struct EpisodePicture: View {
     let size: CGFloat
     var body: some View {
         ArtworkImage(url: episode.imageURL, pointSize: size) { $0.resizable().scaledToFill() } placeholder: {
-            EpisodeArtworkPlaceholder(number: episode.number)
+            // The number alone, in the middle: play and the check mark have the corners.
+            ZStack {
+                LinearGradient(colors: [Theme.accent.opacity(0.35), Color.indigo.opacity(0.2), Theme.surface], startPoint: .topLeading, endPoint: .bottomTrailing)
+                Text(verbatim: String(episode.number)).font(.system(size: size > 200 ? 60 : 27, weight: .bold, design: .rounded))
+                    .monospacedDigit().lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(Theme.accent).padding(.horizontal, 30)
+            }
         }.opacity(watched ? 0.5 : 1).accessibilityHidden(true)
     }
 }

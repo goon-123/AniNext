@@ -472,7 +472,7 @@ private struct AnimeEpisodeCard: View {
     }
 }
 
-struct EpisodeArtworkPlaceholder: View {
+private struct EpisodeArtworkPlaceholder: View {
     let number: Int
     var body: some View {
         ZStack {
