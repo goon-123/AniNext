@@ -2,7 +2,7 @@
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
 
-- `SteadyRows` (`LastAnswer.swift`) replaces the `LazyVStack` of Home (`HomeView.page`) and of every `ExploreRows`: two rows
+- `SteadyRows` replaces the `LazyVStack` of Home (`HomeView.page`) and of every `ExploreRows`: two rows
   come with the page, the rest one every 70 ms. A lazy stack built each widget while the page was scrolled.
 - `SavedLayouts` keeps decoded `HomePreferences` and `DiscoveryFeeds` by their text. `HomeNewsSection.Page`,
   `HomeReadingKey`, `AppStore.showsOnce` and `HomeCommunityWidget.watched` do the same for lists. A store that such a key
