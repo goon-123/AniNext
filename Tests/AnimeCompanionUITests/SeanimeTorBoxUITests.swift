@@ -7,6 +7,8 @@ import UIKit
 final class SeanimeTorBoxUITests: XCTestCase {
     @MainActor
     func testOnDeviceTypeScriptSearchAndExactTorBoxFileHandoff() {
+        // Its settings, extension and search take more than ten minutes on a busy Mac.
+        executionTimeAllowance = 1200
         let app = launch()
         openSettings(app); saveFixtureKey(app); installFixture(app)
         openSearch(app)
