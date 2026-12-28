@@ -3,7 +3,10 @@
 Everything in build 274, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52275207917/artifacts/18044008925 (expires 2027-01-27)
-UI tests: running on iPhone and iPad (52280685348), and the scrolling measurement (52280674289).
+UI tests: running on iPhone and iPad (52280685348).
+Scrolling (52280674289), time the app needs per frame on GitHub's slow Macs, build 273 > 275: My Library > All with a large library right
+after opening, longest pause 4.0-4.8 s > 0.6-0.8 s; Local 7-8 ms > 1 ms; Home 13-18 ms > 11-12 ms; long grids of covers and a source's
+titles about the same.
 
 - **Reading no longer has the rest of the app work along.** The place in a chapter is kept every two seconds, and each time Home and My
   Library, still open behind the reader, put all their lists in order again. They now hear of it once, when the reader closes.
@@ -55,7 +58,8 @@ Everything in builds 265 to 272, plus the changes below. On main since 2026-12-2
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52253504480/artifacts/18035238806 (expires 2027-01-27)
 UI tests: the update card, Updates, Discord and the stream page passed on iPhone and iPad (52250355065, 52257500931, 52269468811). In the
 last run the long stream list passed on iPad and failed on iPhone: GitHub's Mac stalled and lost a tap on a file, and the page kept
-answering. The same test passed on iPhone in 52250355065, with the same stream page. A repeat is queued.
+answering. It passed on iPhone in 52250355065, with the same stream page, and again in the repeat. In that repeat the swipe back after the
+player missed twice (known since build 262).
 
 - **AniNext tells people about a new version.** It looks at the downloads on GitHub up to twice a day while it is used. A card on top of
   Home offers Download, What's new and Ignore. An ignored version stays away until the next one.
