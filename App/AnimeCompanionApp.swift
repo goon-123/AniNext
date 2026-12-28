@@ -547,14 +547,12 @@ struct AppTabs: View {
         }
     }
     @ViewBuilder private var navigationSurface: some View {
-        // Series change navigation-bar and bottom-dock visibility. Measure above
-        // those containers so their transitions cannot change Spotlight's height.
-        GeometryReader { viewport in
-            Group {
-                if PhoneDesign.wide && navigation.tabletLayout == .sidebar && sizeClass != .compact { sidebar }
-                else { destinationTabs(showDock: true).enlargedPhoneView() }
-            }.id(navigation.viewChanges).environment(\.animeBrowseViewportHeight, viewport.size.height + viewport.safeAreaInsets.top)
-        }
+        // Nothing here may depend on the room there is: a keyboard changes it, and
+        // on iOS 26 that built every tab again, under a sheet that was open.
+        Group {
+            if PhoneDesign.wide && navigation.tabletLayout == .sidebar && sizeClass != .compact { sidebar }
+            else { destinationTabs(showDock: true).enlargedPhoneView() }
+        }.id(navigation.viewChanges).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     @ViewBuilder private func destinationTabs(showDock: Bool) -> some View {
         if #available(iOS 26.0, *), showDock {
@@ -749,12 +747,7 @@ private struct AnimeTabPane<Content: View>: View {
 
 private struct AnimeDetailContextKey: EnvironmentKey { static let defaultValue = false }
 private struct AnimeSplitPresentationKey: EnvironmentKey { static let defaultValue = false }
-private struct AnimeBrowseViewportHeightKey: EnvironmentKey { static let defaultValue: CGFloat? = nil }
 extension EnvironmentValues {
-    var animeBrowseViewportHeight: CGFloat? {
-        get { self[AnimeBrowseViewportHeightKey.self] }
-        set { self[AnimeBrowseViewportHeightKey.self] = newValue }
-    }
     var animeSplitPresentation: Bool {
         get { self[AnimeSplitPresentationKey.self] }
         set { self[AnimeSplitPresentationKey.self] = newValue }

@@ -179,7 +179,6 @@ private struct CompanionTabEnvironment: Equatable {
     let legibility: String
     let contrast: String
     let differentiateColors: Bool
-    let viewport: CGFloat?
     let reduceTransparency: Bool
     let reduceMotion: Bool
     let interactionReady: Bool
@@ -192,7 +191,6 @@ private struct CompanionTabEnvironment: Equatable {
         legibility = String(describing: environment.legibilityWeight)
         contrast = String(describing: environment.colorSchemeContrast)
         differentiateColors = environment.accessibilityDifferentiateWithoutColor
-        viewport = environment.animeBrowseViewportHeight
         reduceTransparency = environment.accessibilityReduceTransparency
         reduceMotion = environment.accessibilityReduceMotion
         // Launch initially hides accessibility and interaction. Refresh the
@@ -254,6 +252,9 @@ struct CompanionNativeTabs<Content: View>: UIViewControllerRepresentable {
         controller.view.tintColor = UIColor(Theme.accent)
         let stamp = CompanionTabEnvironment(context.environment)
         let environmentChanged = stamp != coordinator.environmentStamp
+        #if DEBUG
+        if environmentChanged, let before = coordinator.environmentStamp { SheetRecorder.note("tabs built again: " + SheetRecorder.difference(before, stamp)) }
+        #endif
         var hosts: [UIViewController] = []
         for tab in tabs {
             let key = contentKey(tab)
@@ -279,7 +280,6 @@ struct CompanionNativeTabs<Content: View>: UIViewControllerRepresentable {
                     .environment(\.locale, inheritedEnvironment.locale)
                     .environment(\.calendar, inheritedEnvironment.calendar)
                     .environment(\.timeZone, inheritedEnvironment.timeZone)
-                    .environment(\.animeBrowseViewportHeight, inheritedEnvironment.animeBrowseViewportHeight)
                     .environment(\.browseInteractionReady, inheritedEnvironment.browseInteractionReady)
                     .environment(\.companionDockPresentation, presentation)
                     .environment(\.companionDockTab, tab))
