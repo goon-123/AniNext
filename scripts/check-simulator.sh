@@ -388,7 +388,7 @@ report_stalled_taps() {
 # a recording can take minutes, so the test waits for the files here: `.on` when
 # it can scroll, `.done` when the next page can begin.
 record_scrolls() {
-  local log="$1" done=0 name host_pid signals=/tmp/aninext-scroll
+  local log="$1" done=0 recorded="" name host_pid signals=/tmp/aninext-scroll
   rm -rf "$signals"; mkdir -p "$signals"
   while true; do
     sleep 0.5
@@ -399,6 +399,11 @@ record_scrolls() {
     host_pid="$(pgrep -n -f '/AnimeCompanion\.app/AnimeCompanion( |$)' || true)"
     if [[ -n "$host_pid" ]]; then
       : > "$signals/changes.txt"
+      # The first recording of a process can need a minute to begin, so a short one goes ahead.
+      if [[ "$host_pid" != "$recorded" ]]; then
+        sample "$host_pid" 1 10 -mayDie -file build/scroll-first.txt > /dev/null 2>&1 || true
+        recorded="$host_pid"
+      fi
       (sleep 1; touch "$signals/$name.on") &
       sample "$host_pid" 12 5 -mayDie -file "build/scroll-$name.txt" 2>&1 | tail -n 2 || true
       cp "$signals/changes.txt" "build/changes-$name.txt" || true

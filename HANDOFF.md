@@ -1,3 +1,15 @@
+## Choices in Explore options and Edit Home open in place (0.62.113, build 268)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `OptionChoiceRow` (`HomeCustomizationView.swift`) for a choice in Explore options and Edit Home, instead of a `Picker` or
+  `Menu` row. On the iOS 26.0 simulator a tap on either left no menu on screen, and Edit Home's list jumped back to its
+  top; iOS 18.5 was fine. The cause isn't known.
+- `scripts/check-simulator.sh` `record_scrolls`: follows the newest app process and warms up `sample` for each one. Before,
+  the first page of every scroll test was recorded after its scrolling was over and showed 0%.
+
+---
+
 ## Home's schedule stops working behind other pages (0.62.112, build 267)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
@@ -7,7 +19,6 @@ IPA link, CI and phone checks: see BUILD_STATUS.md.
   when the week's schedule was loaded, signed in, adult). Anything new these lists depend on must go into the key.
 - Both views observe `AppStore`, so they are redrawn by every one of its changes, also behind another tab.
 - `settingsAnchor(…, announces: false)` for a row whose own buttons say whether they are selected.
-- `OptionMenuRow` (`HomeCustomizationView.swift`) for a choice in Explore options and Edit Home, instead of a `Picker` row.
 - `App/StoreChangeLog.swift` (debug builds): which shared lists change while a page is measured, and from where.
 
 ---

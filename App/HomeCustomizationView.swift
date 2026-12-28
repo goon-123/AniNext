@@ -186,15 +186,15 @@ struct HomeCustomizationView: View {
         Toggle("Show a greeting", isOn: Binding(get: { !preferences.hidden.contains(.greeting) }, set: { value in update { $0.setVisible(.greeting, value) } }))
             .optionRow().accessibilityIdentifier("home-visible-greeting").editRow(top: 0, bottom: 0)
         if !isPad {
-            OptionMenuRow(title: "Manga on the picture", choices: HomePictureLook.allCases, name: \.title,
+            OptionChoiceRow(title: "Manga on the picture", identifier: "home-picture-look", choices: HomePictureLook.allCases, name: \.title,
                           selection: Binding(get: { HomePictureLook(saved: pictureLook) }, set: { pictureLook = $0.rawValue }))
-                .accessibilityIdentifier("home-picture-look").editRow(top: 0, bottom: 0)
+                .editRow(top: 0, bottom: 0)
         }
         if isPad {
-            OptionMenuRow(title: "Widgets", choices: HomeColumns.allCases.map(\.rawValue), name: { HomeColumns(rawValue: $0)?.title ?? $0 }, selection: $columns)
-                .settingsAnchor(.homeColumns, ground: .clear).accessibilityIdentifier("home-columns").editRow(top: 0, bottom: 0)
-            OptionMenuRow(title: "Artwork size", choices: HomeArtworkSize.allCases.map(\.rawValue), name: { HomeArtworkSize(rawValue: $0)?.title ?? $0 }, selection: $artworkSize)
-                .accessibilityIdentifier("home-ipad-artwork-size").editRow(top: 0, bottom: 0)
+            OptionChoiceRow(title: "Widgets", identifier: "home-columns", choices: HomeColumns.allCases.map(\.rawValue), name: { HomeColumns(rawValue: $0)?.title ?? $0 }, selection: $columns)
+                .settingsAnchor(.homeColumns, ground: .clear).editRow(top: 0, bottom: 0)
+            OptionChoiceRow(title: "Artwork size", identifier: "home-ipad-artwork-size", choices: HomeArtworkSize.allCases.map(\.rawValue), name: { HomeArtworkSize(rawValue: $0)?.title ?? $0 }, selection: $artworkSize)
+                .editRow(top: 0, bottom: 0)
         }
         action("Restore the default Home", "arrow.clockwise", "home-restore") { confirmReset = true }
         action("Show every widget", "eye", "home-show-all") { update { $0.setAllVisible(true) } }
@@ -246,26 +246,47 @@ extension View {
     func optionRow() -> some View { font(.callout.weight(.semibold)).tint(Theme.accent).frame(minHeight: 54) }
 }
 
-/// A choice in Explore options and Edit Home. The whole row opens the menu: on
-/// iOS 26 the menu of a plain Picker didn't open in these sheets.
-struct OptionMenuRow<Value: Hashable>: View {
+/// A choice in Explore options and Edit Home. The row unfolds its choices below
+/// itself: in the iOS 26 tests no menu stayed open in these sheets.
+struct OptionChoiceRow<Value: Hashable>: View {
     let title: String
+    let identifier: String
     let choices: [Value]
     let name: (Value) -> String
     @Binding var selection: Value
+    @State private var open = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        Menu {
-            Picker(title, selection: $selection) { ForEach(choices, id: \.self) { Text(name($0)).tag($0) } }.pickerStyle(.inline).labelsHidden()
-        } label: {
-            HStack(spacing: 10) {
-                Text(title).foregroundStyle(Color.primary).multilineTextAlignment(.leading)
-                Spacer(minLength: 8)
-                HStack(spacing: 5) {
-                    Text(name(selection)).fontWeight(.regular).lineLimit(1)
-                    Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.medium)).accessibilityHidden(true)
-                }.foregroundStyle(Theme.accent)
-            }.optionRow().contentShape(Rectangle()).accessibilityElement(children: .combine)
+        VStack(spacing: 0) {
+            Button { withAnimation(AppMotion.content(reduceMotion)) { open.toggle() } } label: {
+                HStack(spacing: 10) {
+                    Text(title).foregroundStyle(Color.primary).multilineTextAlignment(.leading)
+                    Spacer(minLength: 8)
+                    Text(name(selection)).fontWeight(.regular).lineLimit(1).foregroundStyle(Theme.accent)
+                    Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
+                        .rotationEffect(.degrees(open ? 180 : 0)).accessibilityHidden(true)
+                }.optionRow().contentShape(Rectangle())
+            }.accessibilityHint(open ? "Hides the choices" : "Shows the choices").accessibilityIdentifier(identifier)
+            if open {
+                VStack(spacing: 0) {
+                    ForEach(choices, id: \.self) { choice in
+                        if choice != choices.first { Spotlight.line.frame(height: 1).accessibilityHidden(true) }
+                        choiceButton(choice)
+                    }
+                }.background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 14, style: .continuous)).padding(.bottom, 10)
+                    .transition(.opacity)
+            }
         }.buttonStyle(.borderless)
+    }
+    private func choiceButton(_ choice: Value) -> some View {
+        let on = choice == selection
+        return Button { selection = choice; withAnimation(AppMotion.content(reduceMotion)) { open = false } } label: {
+            HStack(spacing: 10) {
+                Text(name(choice)).font(.callout.weight(on ? .semibold : .regular)).foregroundStyle(Color.primary).multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                if on { Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(Theme.accent).accessibilityHidden(true) }
+            }.padding(.horizontal, 14).frame(minHeight: 46).contentShape(Rectangle())
+        }.accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

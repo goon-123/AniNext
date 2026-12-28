@@ -446,23 +446,18 @@ extension XCUIApplication {
         openExploreOptions()
         let picker = descendants(matching: .any).matching(identifier: id).firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 10), debugDescription)
-        openMenuRow(picker, choice)
+        openChoices(picker, choice)
         tapMenuItem(choice); closeExploreOptions()
     }
-    /// Opens the menu of a row in Explore options or Edit Home. iOS 26 can put a
-    /// second button inside the row's own that can't be tapped, so this taps the place.
-    @MainActor func openMenuRow(_ picker: XCUIElement, _ choice: String) {
+    /// Unfolds the choices of a row in Explore options or Edit Home.
+    @MainActor func openChoices(_ row: XCUIElement, _ choice: String) {
+        row.tap()
         let item = buttons.matching(NSPredicate(format: "label == %@", choice)).firstMatch
-        for (name, place) in [("middle", 0.5), ("value", 0.9), ("title", 0.12)] {
-            picker.coordinate(withNormalizedOffset: CGVector(dx: place, dy: 0.5)).tap()
-            let after = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            if item.waitForExistence(timeout: 6) {
-                if name != "middle" { print("Menu row \(picker.identifier): opened only from its \(name)") }
-                return
-            }
-            after.name = "menu-row-\(name)"; after.lifetime = .keepAlways
-            XCTContext.runActivity(named: "The row's \(name) didn't open its menu") { $0.add(after) }
-        }
+        XCTAssertTrue(item.waitForExistence(timeout: 10), debugDescription)
+        let page = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        page.name = "Choices"; page.lifetime = .keepAlways
+        XCTContext.runActivity(named: "The choices") { $0.add(page) }
+        if !item.isHittable { revealInContent(item) }
     }
     /// MangaBaka's search with filters: See all under the most popular list.
     @MainActor func openReadingSearch() {

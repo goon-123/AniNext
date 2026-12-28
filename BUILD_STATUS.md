@@ -1,24 +1,41 @@
+## Choices in Explore options and Edit Home open in place (0.62.113, build 268)
+
+Everything in build 267, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: running after the IPA.
+
+- **Season tiles and Page style in Explore options, and the choices in Edit Home,** unfold right below their row instead of
+  opening a menu. In the iOS 26 tests no menu stayed open there.
+
+### Checklist
+1. Explore, Anime, options at the top right: tap Season tiles. Four choices unfold; pick one, they fold up and the page has
+   changed.
+2. The same for Page style on Manga & Novels: Tiles and Spotlight.
+3. Edit Home, at the bottom: Manga on the picture (iPhone), Widgets and Artwork size (iPad).
+
+---
+
 ## Home's schedule stops working behind other pages (0.62.112, build 267)
 
 Everything in build 266, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52180387542/artifacts/18005216053 (expires 2027-01-26)
-UI tests: running (52180389912).
+UI tests: 52180389912 and 52186538831. This week in both designs passed on both devices, the season tiles and page style
+on iPad. On iPhone (iOS 26) the menus in Explore options and Edit Home didn't open: see build 268.
 
 - **This week and Airing today on Home** went through every dub release again each time anything in your library
   changed, also while you were scrolling My Library. They now do it once per change. On the iPad cover wall this was
   about two thirds of AniNext's work in the measured scroll.
 - **The five app icons** are no longer all read out as selected for a moment after opening Settings, App icon.
 
-- **Season tiles and Page style in Explore options, and the choices in Edit Home,** open from anywhere on their row. In
-  the iOS 26 test the old rows didn't open their menu.
+- **Season tiles and Page style in Explore options, and the choices in Edit Home,** became menus over their whole row. The
+  iOS 26 test still didn't open them.
 
 ### Checklist
 1. iPad: pull down in My Library, All, and scroll the covers right away. Smooth?
 2. Home, This week and Airing today show the same shows and times as before. Tap a few days.
 3. Mark an episode watched or add a show, then go to Home: This week follows.
-4. Explore, options at the top right: tap the middle of Season tiles (Anime) and Page style (Manga & Novels). A menu opens
-   and the page changes. Edit Home, Manga on the picture: the same.
 
 ---
 

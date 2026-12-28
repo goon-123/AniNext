@@ -21,8 +21,8 @@ final class ScrollProfileUITests: XCTestCase {
         wait(3)
         let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)), high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
         XCTContext.runActivity(named: "Scroll profile begins: \(name)") { _ in
-            signal(name + ".on", 60)
-            let end = Date().addingTimeInterval(13)
+            signal(name + ".on", 130)
+            let end = Date().addingTimeInterval(14)
             var down = true, turns = 0
             while Date() < end {
                 (down ? low : high).press(forDuration: 0.02, thenDragTo: down ? high : low, withVelocity: 2200, thenHoldForDuration: 0)

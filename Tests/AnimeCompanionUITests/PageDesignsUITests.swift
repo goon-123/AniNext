@@ -159,7 +159,7 @@ final class PageDesignsUITests: XCTestCase {
         app.buttons["home-customize"].tap()
         let picker = element(app, "home-picture-look")
         app.revealInContent(picker)
-        app.openMenuRow(picker, style)
+        app.openChoices(picker, style)
         app.tapMenuItem(style); app.buttons["home-finish-editing"].tap()
         XCTAssertTrue(app.buttons["home-actions"].waitForExistence(timeout: 10))
     }
