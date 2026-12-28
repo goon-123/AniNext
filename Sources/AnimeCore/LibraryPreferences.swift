@@ -1,5 +1,15 @@
 import Foundation
 
+extension Array {
+    /// Put in order by what `key` reads from each value. It is read once, where
+    /// sorting the values themselves reads it again for every comparison: some
+    /// twenty times for each title of a long library.
+    func ordered<Key>(by key: (Element) -> Key, before: (Key, Key) -> Bool) -> [Element] {
+        let keys = map(key)
+        return indices.sorted { before(keys[$0], keys[$1]) }.map { self[$0] }
+    }
+}
+
 public enum LibraryScope: String, CaseIterable, Identifiable, Sendable {
     case anime, reading, combined
     public var id: String { rawValue }
@@ -38,12 +48,10 @@ public enum ReadingLibrarySort: String, CaseIterable, Identifiable, Sendable {
         }
     }
     public func sorted(_ values: [CombinedLibraryItem], ascending: Bool) -> [CombinedLibraryItem] {
-        let numbers = Dictionary(values.compactMap { item in number(item).map { (item.id, $0) } }, uniquingKeysWith: { first, _ in first })
-        return values.sorted { first, second in
+        values.ordered { (id: $0.id, title: $0.title, number: number($0)) } before: { first, second in
             if self != .title {
-                let a = numbers[first.id], b = numbers[second.id]
-                if (a == nil) != (b == nil) { return a != nil }
-                if let a, let b, a != b { return ascending ? a < b : a > b }
+                if (first.number == nil) != (second.number == nil) { return first.number != nil }
+                if let a = first.number, let b = second.number, a != b { return ascending ? a < b : a > b }
             }
             let order = first.title.localizedStandardCompare(second.title)
             if order == .orderedSame { return first.id < second.id }
@@ -83,11 +91,13 @@ public enum ReadingLibrarySort: String, CaseIterable, Identifiable, Sendable {
     }
     private static func timestamp(_ value: String) -> Double? {
         if let numeric = Double(value), numeric.isFinite { return numeric }
-        let format = ISO8601DateFormatter()
-        format.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = format.date(from: value) { return date.timeIntervalSince1970 }
-        format.formatOptions = [.withInternetDateTime]
-        return format.date(from: value)?.timeIntervalSince1970
+        return (exact.date(from: value) ?? whole.date(from: value))?.timeIntervalSince1970
+    }
+    // Setting one up costs far more than reading a date with it, and a list asks once for every title.
+    nonisolated(unsafe) private static let exact = formatter([.withInternetDateTime, .withFractionalSeconds])
+    nonisolated(unsafe) private static let whole = formatter([.withInternetDateTime])
+    private static func formatter(_ options: ISO8601DateFormatter.Options) -> ISO8601DateFormatter {
+        let value = ISO8601DateFormatter(); value.formatOptions = options; return value
     }
 }
 
@@ -110,16 +120,14 @@ public enum AnimeLibrarySort: String, CaseIterable, Identifiable, Sendable {
     }
     /// A title without the value sorted by stays last either way, and equal ones go by name.
     public func sorted(_ entries: [LibraryEntry], reversed: Bool = false, behind: (LibraryEntry) -> Int = { _ in 0 }) -> [LibraryEntry] {
-        let numbers = Dictionary(entries.compactMap { entry in number(entry, behind: behind).map { (entry.mediaId, $0) } }, uniquingKeysWith: { first, _ in first })
         let ascending = self == .airing ? !reversed : reversed
-        return entries.sorted { first, second in
+        return entries.ordered { (id: $0.mediaId, title: $0.media?.displayTitle ?? "", number: number($0, behind: behind)) } before: { first, second in
             if self != .title {
-                let a = numbers[first.mediaId], b = numbers[second.mediaId]
-                if (a == nil) != (b == nil) { return a != nil }
-                if let a, let b, a != b { return ascending ? a < b : a > b }
+                if (first.number == nil) != (second.number == nil) { return first.number != nil }
+                if let a = first.number, let b = second.number, a != b { return ascending ? a < b : a > b }
             }
-            let order = (first.media?.displayTitle ?? "").localizedStandardCompare(second.media?.displayTitle ?? "")
-            if order == .orderedSame { return first.mediaId < second.mediaId }
+            let order = first.title.localizedStandardCompare(second.title)
+            if order == .orderedSame { return first.id < second.id }
             return self == .title && reversed ? order == .orderedDescending : order == .orderedAscending
         }
     }
@@ -164,15 +172,13 @@ public enum SavedSeriesOrder: String, CaseIterable, Identifiable, Sendable {
     /// Series never read, or whose chapters weren't loaded yet, stay last either
     /// way; equal ones go by when they were saved, newest first.
     public func sorted(_ entries: [MangaLibraryEntry], reversed: Bool = false) -> [MangaLibraryEntry] {
-        let numbers = Dictionary(entries.compactMap { entry in number(entry).map { (entry.id, $0) } }, uniquingKeysWith: { first, _ in first })
-        return entries.sorted { first, second in
+        entries.ordered { (id: $0.id, title: $0.primary.title.manga.title, savedAt: $0.savedAt, number: number($0)) } before: { first, second in
             if self == .title {
-                let order = first.primary.title.manga.title.localizedStandardCompare(second.primary.title.manga.title)
+                let order = first.title.localizedStandardCompare(second.title)
                 if order != .orderedSame { return reversed ? order == .orderedDescending : order == .orderedAscending }
             } else {
-                let a = numbers[first.id], b = numbers[second.id]
-                if (a == nil) != (b == nil) { return a != nil }
-                if let a, let b, a != b { return reversed ? a < b : a > b }
+                if (first.number == nil) != (second.number == nil) { return first.number != nil }
+                if let a = first.number, let b = second.number, a != b { return reversed ? a < b : a > b }
             }
             return first.savedAt == second.savedAt ? first.id < second.id : first.savedAt > second.savedAt
         }

@@ -8,8 +8,8 @@ struct CombinedLibraryView: View {
     @EnvironmentObject private var reading: MangaBakaStore
     @EnvironmentObject private var dubs: ExploreDubStore
     @EnvironmentObject private var links: MangaSourceLinkStore
-    @EnvironmentObject private var mangaReading: MangaReadingStore
-    @EnvironmentObject private var extensions: MangaExtensionStore
+    /// Only for pull to refresh. Following them here would work the page out again for every change in a source or a chapter.
+    @Environment(\.companionSessionStores) private var stores
     @Environment(\.scenePhase) private var scene
     private var layout = SeriesLayoutChoice(.libraryAll)
     private var posterWidth = SeriesListPosterWidth()
@@ -31,20 +31,32 @@ struct CombinedLibraryView: View {
 
     private func merged(query: String, status: CombinedLibraryStatus) -> [CombinedLibraryItem] {
         CombinedLibraryItem.merge(anime: anime.isSignedIn ? anime.entries : [], reading: reading.connected ? reading.library : [],
-                                  includeAdult: anime.includeAdult, query: query, status: status, contentFilter: anime.mangaBakaContent)
+                                  includeAdult: anime.includeAdult, query: query, status: status, contentFilter: anime.mangaBakaContent, ordered: false)
     }
-    private var shown: [CombinedLibraryItem] {
-        (ReadingLibrarySort(rawValue: sortValue) ?? .title).sorted(merged(query: page.query, status: status), ascending: ascending)
+    /// What the titles and the counts depend on.
+    private struct Key: Equatable {
+        let anime: Int, reading: Int, signedIn: Bool, connected: Bool, adult: Bool, content: MangaBakaContentFilter
+        let query: String, status: CombinedLibraryStatus, sort: String, ascending: Bool
+    }
+    @State private var worked = LastAnswer<Key, LibraryTitles<CombinedLibraryItem>>()
+    private var titles: LibraryTitles<CombinedLibraryItem> {
+        let key = Key(anime: anime.entriesVersion, reading: reading.libraryVersion, signedIn: anime.isSignedIn, connected: reading.connected, adult: anime.includeAdult,
+                      content: anime.mangaBakaContent, query: page.query, status: status, sort: sortValue, ascending: ascending)
+        return worked.value(for: key) {
+            let everything = merged(query: "", status: .all)
+            let found = page.query.isEmpty ? (status == .all ? everything : everything.filter { $0.status == status }) : merged(query: page.query, status: status)
+            return LibraryTitles(shown: (ReadingLibrarySort(rawValue: sortValue) ?? .title).sorted(found, ascending: ascending), choices: choices(everything)) { $0.status?.rawValue ?? "" }
+        }
     }
 
     var body: some View {
-        let values = shown
+        let titles = titles, values = titles.shown
         let firstLoad = loading && values.isEmpty && page.query.isEmpty
         let covers = layout.isGrid && !error && (firstLoad || !values.isEmpty)
-        let lists = LibraryLists(choices: choices, chosen: status.rawValue, choose: { page.combined = CombinedLibraryStatus(rawValue: $0) ?? .active }, searchIdentifier: "combined-library-search")
+        let lists = LibraryLists(choices: titles.choices, chosen: status.rawValue, choose: { page.combined = CombinedLibraryStatus(rawValue: $0) ?? .active }, searchIdentifier: "combined-library-search")
         LibraryPage(page: page, collection: .libraryAll, startsWithCovers: covers, identifier: "combined-library", list: status.rawValue, lists: lists, loading: loading && !firstLoad,
                     refresh: { await refreshLibrary() }) { viewport in
-            content(values, lists: lists, firstLoad: firstLoad, viewport: viewport)
+            content(titles, lists: lists, firstLoad: firstLoad, viewport: viewport)
         } bar: {
             LibraryBar(page: page, lists: lists) { LibraryUndoMessage() }
         }
@@ -66,16 +78,17 @@ struct CombinedLibraryView: View {
             }
         }
     }
-    private var choices: [LibraryBarChoice] {
+    private func choices(_ all: [CombinedLibraryItem]) -> [LibraryBarChoice] {
         guard anime.isSignedIn || reading.connected else { return [] }
-        let all = merged(query: "", status: .all), counts = Dictionary(grouping: all, by: \.status).mapValues(\.count)
+        let counts = Dictionary(grouping: all, by: \.status).mapValues(\.count)
         return Self.statuses.map { status in
             LibraryBarChoice(id: status.rawValue, title: status == .all ? "Everything" : status.label, count: status == .all ? all.count : counts[status] ?? 0,
                              identifier: "combined-library-status-" + status.rawValue)
         }
     }
 
-    @ViewBuilder private func content(_ values: [CombinedLibraryItem], lists: LibraryLists, firstLoad: Bool, viewport: SpotlightViewport) -> some View {
+    @ViewBuilder private func content(_ titles: LibraryTitles<CombinedLibraryItem>, lists: LibraryLists, firstLoad: Bool, viewport: SpotlightViewport) -> some View {
+        let values = titles.shown
         // Worked out once, not by every title that scrolls in.
         let details = CoverDetails(.libraryAll, saved: savedDetails), linked = links.linkedSeries(for: reading)
         if error {
@@ -88,11 +101,7 @@ struct CombinedLibraryView: View {
         else if firstLoad { ProgressView("Loading your stories…").frame(maxWidth: .infinity).padding(.vertical, 60) }
         else if values.isEmpty { if !loading && !error { empty } }
         else if showsShelves {
-            let groups = Dictionary(grouping: values, by: \.status)
-            let shelves = lists.shelves(first: page.combined.rawValue) { id -> [CombinedLibraryItem] in
-                guard let status = CombinedLibraryStatus(rawValue: id) else { return [] }
-                return status == .all ? values : groups[status] ?? []
-            }
+            let shelves = lists.shelves(first: page.combined.rawValue) { $0 == CombinedLibraryStatus.all.rawValue ? values : titles.groups[$0] ?? [] }
             LibraryShelves(shelves: shelves, section: .all, everything: page.combined == .all ? nil : lists.choices.first { $0.id == "all" }) { item, place in tile(item, place: place, details: details, linked: linked) }
             if !connected { connect.padding(.horizontal, Spotlight.margin).padding(.top, 22) }
         } else if layout.isGrid {
@@ -183,9 +192,9 @@ struct CombinedLibraryView: View {
         async let watched: Void = anime.reloadLibrary(silent: true)
         async let books: Void = loadReading(refresh: true)
         _ = await (watched, books)
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, let stores else { return }
         var covers: [URL] = [], series: [MangaBakaSeries] = []
-        for item in shown {
+        for item in titles.shown {
             switch item {
             case .anime(let entry): if let url = entry.media?.coverURL { covers.append(url) }
             case .reading(let entry):
@@ -193,9 +202,9 @@ struct CombinedLibraryView: View {
             }
         }
         LibraryRefreshCenter.shared.check(
-            sources: LibraryRefreshCenter.sources(for: series, account: reading, links: links, reading: mangaReading),
+            sources: LibraryRefreshCenter.sources(for: series, account: reading, links: links, reading: stores.reading),
             covers: covers, listSummary: LibraryRefreshCenter.newEpisodes(before: before, after: anime.entries),
-            listFailed: error, extensions: extensions, reading: mangaReading)
+            listFailed: error, extensions: stores.extensions, reading: stores.reading)
     }
     /// Dub badges and counts, the same as in Anime.
     private func loadDubs(refresh: Bool = false) async {

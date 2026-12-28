@@ -9,6 +9,7 @@ import AnimeCore
     /// Saved source ID → its MangaBaka link for the connected account.
     private let links: [String: MangaSourceLink]
     private let standing: [String: SeriesTracking]
+    private let notInList: Int
     init(reading: MangaReadingStore, account: MangaBakaStore, links store: MangaSourceLinkStore, showMature: Bool) {
         let entries = reading.libraryEntries(showMature: showMature), byTitle = store.linksByTitle
         self.entries = entries
@@ -18,6 +19,7 @@ import AnimeCore
         } else { links = [:] }
         standing = byTitle.isEmpty ? [:] : Dictionary(entries.map { ($0.id, account.tracking(memberIDs: $0.memberIDs, byTitle: byTitle)) },
                                                       uniquingKeysWith: { first, _ in first })
+        notInList = standing.values.reduce(0) { $0 + ($1.state == .notInList ? 1 : 0) }
     }
     /// The MangaBaka link of any of the series' sources, the open source's first.
     func link(_ entry: MangaLibraryEntry) -> MangaSourceLink? { entry.memberIDs.lazy.compactMap { links[$0] }.first }
@@ -32,7 +34,9 @@ import AnimeCore
         case .unlinked: return link(entry) == nil
         }
     }
-    func count(_ filter: SavedSeriesFilter) -> Int { filter == .all ? entries.count : entries.filter { includes($0, filter) }.count }
+    func count(_ filter: SavedSeriesFilter) -> Int {
+        filter == .all ? entries.count : filter == .notInList ? notInList : entries.reduce(0) { $0 + (includes($1, filter) ? 1 : 0) }
+    }
 }
 
 extension SavedSeriesFilter {
@@ -119,7 +123,33 @@ struct SavedSeriesLibraryView: View {
 
     private var query: String { page.query.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var showMature: Bool { contentPreferences.mangaBakaContent.allowsMatureSources }
-    private var library: SavedLibrary { SavedLibrary(reading: reading, account: account, links: links, showMature: showMature) }
+    /// What the page shows, worked out when something in it changes and not every time it is drawn.
+    private struct Titles {
+        let library: SavedLibrary
+        let shown: [MangaLibraryEntry]
+        let recent: [MangaReadingRecord]
+        let choices: [LibraryBarChoice]
+        let shelves: [LibraryShelf<IndexedEntry>]
+    }
+    private struct Key: Equatable {
+        let versions: [Int], account: String?, mature: Bool, categories: SavedCategories
+        let filter: SavedSeriesFilter, order: SavedSeriesOrder, reversed: Bool, list: String, style: LibraryStyle
+    }
+    @State private var worked = LastAnswer<Key, Titles>()
+    private var titles: Titles {
+        func make() -> Titles {
+            let library = SavedLibrary(reading: reading, account: account, links: links, showMature: showMature), assigned = categories.value.assignments
+            let places = Dictionary(library.entries.map { entry in (entry.id, entry.memberIDs.reduce(into: Set<UUID>()) { $0.formUnion(assigned[$1] ?? []) }) },
+                                    uniquingKeysWith: { first, _ in first })
+            let shown = visible(library), choices = choices(library, places: places)
+            return Titles(library: library, shown: shown, recent: recent, choices: choices, shelves: style == .shelves && query.isEmpty && filter == .all ? shelves(shown, choices: choices, places: places) : [])
+        }
+        // A search also goes by the other names a series is known under, which come in one by one.
+        guard query.isEmpty else { return make() }
+        let key = Key(versions: [reading.version, links.version, account.trackingVersion], account: account.connected ? account.profile?.id : nil, mature: showMature,
+                      categories: categories.value, filter: filter, order: order, reversed: reversed, list: categoryID, style: style)
+        return worked.value(for: key) { make() }
+    }
     private var progressList: PhoneLocalList? { style == .list ? PhoneLocalList(rawValue: categoryID) : nil }
     private var selectedCategory: SavedCategory? { categories.categories.first { $0.id.uuidString == categoryID } }
     /// The last chapter read of each series, newest first.
@@ -130,13 +160,13 @@ struct SavedSeriesLibraryView: View {
     }
 
     var body: some View {
-        let library = library, shown = visible(library), recent = recent
+        let titles = titles, library = titles.library, shown = titles.shown, recent = titles.recent
         let covers = layout.isGrid && filter != .duplicates && (reading.loading || !recent.isEmpty || !shown.isEmpty)
-        let lists = LibraryLists(choices: choices(library), chosen: selectedCategory == nil && progressList == nil ? "" : categoryID, choose: { categoryID = $0 }, action: editCategories,
+        let lists = LibraryLists(choices: titles.choices, chosen: selectedCategory == nil && progressList == nil ? "" : categoryID, choose: { categoryID = $0 }, action: editCategories,
                                  searchIdentifier: "saved-series-search", searchPrompt: "Find a saved series")
         LibraryPage(page: page, collection: .saved, startsWithCovers: covers, identifier: "manga-library", list: categoryID + filter.rawValue, lists: lists, selecting: selectButton(library),
                     refresh: { refreshSources(shown) }) { viewport in
-            content(library, lists: lists, shown: shown, recent: recent, viewport: viewport)
+            content(titles, lists: lists, viewport: viewport)
         } bar: {
             if selecting { selectionBar(shown).transition(.opacity) }
             else {
@@ -252,9 +282,9 @@ struct SavedSeriesLibraryView: View {
 
     // MARK: Bar
 
-    private func choices(_ library: SavedLibrary) -> [LibraryBarChoice] {
+    private func choices(_ library: SavedLibrary, places: [String: Set<UUID>]) -> [LibraryBarChoice] {
         [LibraryBarChoice(id: "", title: style == .wall ? "All" : "All series", count: library.entries.count, identifier: "saved-category-all")] + progressChoices(library) + categories.categories.map { category in
-            LibraryBarChoice(id: category.id.uuidString, title: category.name, count: library.entries.filter { inCategory($0, category) }.count,
+            LibraryBarChoice(id: category.id.uuidString, title: category.name, count: places.values.reduce(0) { $0 + ($1.contains(category.id) ? 1 : 0) },
                              identifier: "saved-category-" + category.id.uuidString)
         }
     }
@@ -294,7 +324,8 @@ struct SavedSeriesLibraryView: View {
     // MARK: Content
 
     @ViewBuilder
-    private func content(_ library: SavedLibrary, lists: LibraryLists, shown: [MangaLibraryEntry], recent: [MangaReadingRecord], viewport: SpotlightViewport) -> some View {
+    private func content(_ titles: Titles, lists: LibraryLists, viewport: SpotlightViewport) -> some View {
+        let library = titles.library, shown = titles.shown, recent = titles.recent
         if reading.loading {
             if layout.isGrid { CoverWallPlaceholder(collection: .saved, viewport: viewport, leads: false) }
             else { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 60) }
@@ -309,27 +340,30 @@ struct SavedSeriesLibraryView: View {
             }
             if filter == .duplicates { LibraryColumn { comparisons(library) }.padding(.top, 14) }
             else if shown.isEmpty { emptyState(library) }
-            else if showsShelves { shelves(shown, library: library, lists: lists) }
+            else if showsShelves { shelves(titles, lists: lists) }
             else if layout.isGrid { wall(shown, library: library, width: viewport.width, underHeader: recent.isEmpty) }
             else { rows(shown, library: library, width: min(viewport.width, 1040) - Spotlight.margin * 2) }
         }
     }
     /// Reading now, the person's own categories, then what is new or finished.
-    private func shelves(_ shown: [MangaLibraryEntry], library: SavedLibrary, lists: LibraryLists) -> some View {
-        let items = shown.enumerated().map { IndexedEntry(index: $0.offset, entry: $0.element) }, details = CoverDetails(.saved, saved: savedDetails)
+    private func shelves(_ shown: [MangaLibraryEntry], choices: [LibraryBarChoice], places: [String: Set<UUID>]) -> [LibraryShelf<IndexedEntry>] {
+        let items = shown.enumerated().map { IndexedEntry(index: $0.offset, entry: $0.element) }
         let groups = Dictionary(grouping: items) { PhoneLocalList.of($0.entry) }, own = categories.categories
         func shelf(_ id: String, _ values: [IndexedEntry]) -> LibraryShelf<IndexedEntry>? {
-            guard !values.isEmpty, let choice = lists.choices.first(where: { $0.id == id }) else { return nil }
+            guard !values.isEmpty, let choice = choices.first(where: { $0.id == id }) else { return nil }
             return LibraryShelf(id: id, title: choice.title, items: values, identifier: choice.identifier)
         }
         var all: [LibraryShelf<IndexedEntry>?] = [shelf("reading", groups[.reading] ?? [])]
-        for category in own { all.append(shelf(category.id.uuidString, items.filter { inCategory($0.entry, category) })) }
+        for category in own { all.append(shelf(category.id.uuidString, items.filter { places[$0.entry.id]?.contains(category.id) == true })) }
         all.append(shelf("unread", groups[.unread] ?? []))
         all.append(shelf("finished", groups[.finished] ?? []))
-        let shelves = all.compactMap { $0 }
+        return all.compactMap { $0 }
+    }
+    private func shelves(_ titles: Titles, lists: LibraryLists) -> some View {
+        let library = titles.library, details = CoverDetails(.saved, saved: savedDetails)
         return VStack(alignment: .leading, spacing: 0) {
             if let missing = missing(library) { notice(missing).padding(.horizontal, Spotlight.margin).padding(.top, 18) }
-            LibraryShelves(shelves: shelves, section: .saved, everything: lists.choices.first) { item, place in
+            LibraryShelves(shelves: titles.shelves, section: .saved, everything: lists.choices.first) { item, place in
                 cell(item.entry, library: library) {
                     SavedSeriesTile(record: item.entry.primary, tracking: library.tracking(item.entry), sources: item.entry.sources.count, place: place, details: details,
                                     selecting: false, selected: false)

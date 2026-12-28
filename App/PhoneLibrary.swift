@@ -34,6 +34,19 @@ struct LibraryLists {
     var title: String { choices.first { $0.id == chosen }?.title ?? "My Library" }
 }
 
+/// A library page's titles in their order, and its lists with their counts.
+/// Worked out when something in them changes, not every time the page is drawn.
+struct LibraryTitles<Item> {
+    let shown: [Item]
+    let choices: [LibraryBarChoice]
+    /// The shown titles by the list they are in, for the iPhone's shelves.
+    let groups: [String: [Item]]
+    init(shown: [Item], choices: [LibraryBarChoice], list: (Item) -> String) {
+        self.shown = shown; self.choices = choices
+        groups = Dictionary(grouping: shown, by: list)
+    }
+}
+
 /// One list, opened from its shelf.
 struct PhoneLibraryList: View {
     let section: LibrarySection

@@ -29,6 +29,11 @@ struct CompanionSessionStores {
             .environmentObject(mangaBaka).environmentObject(reset).environmentObject(deviceSync)
     }
 }
+/// They are made together, so one of them says whether it's the same session. The app
+/// hands them out again whenever any of them changes, which is no change to these.
+extension CompanionSessionStores: Equatable {
+    static func == (first: Self, second: Self) -> Bool { first.reading === second.reading && first.app === second.app }
+}
 private struct CompanionSessionStoresKey: EnvironmentKey {
     static let defaultValue: CompanionSessionStores? = nil
 }

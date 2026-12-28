@@ -7,8 +7,8 @@ struct LibraryView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var navigation: AppNavigationStore
     @EnvironmentObject private var dubs: ExploreDubStore
-    @EnvironmentObject private var mangaExtensions: MangaExtensionStore
-    @EnvironmentObject private var mangaReading: MangaReadingStore
+    /// Only for pull to refresh. Following the manga stores here would work the page out again for every change in a source or a chapter.
+    @Environment(\.companionSessionStores) private var stores
     @Environment(\.scenePhase) private var scenePhase
     private var layout = SeriesLayoutChoice(.libraryAnime)
     private var posters = PosterPreferences(.library)
@@ -26,7 +26,10 @@ struct LibraryView: View {
     /// The iPhone's shelves hold every list.
     private var selected: LibraryStatus? { style == .shelves ? nil : page.anime }
     private var showsShelves: Bool { style == .shelves && page.query.isEmpty }
-    private var syncKey: String { "\(store.isSignedIn)-\(store.viewer?.id ?? 0)-\(store.entries.map(\.mediaId).sorted())" }
+    private var syncKey: String {
+        "\(store.isSignedIn)-\(store.viewer?.id ?? 0)-" + ids.value(for: store.entriesVersion) { "\(store.entries.map(\.mediaId).sorted())" }
+    }
+    @State private var ids = LastAnswer<Int, String>()
     private var firstLoad: Bool { store.loadingLibrary && store.entries.isEmpty }
 
     private func shown(_ all: [LibraryEntry]) -> [LibraryEntry] {
@@ -38,15 +41,30 @@ struct LibraryView: View {
         return (AnimeLibrarySort(rawValue: sortValue) ?? .airing).sorted(entries, reversed: reversed) { airing(for: $0, source: store.airingProgressSource)?.behindCount ?? 0 }
     }
 
+    /// What the titles and the counts depend on.
+    private struct Key: Equatable {
+        /// "Behind first" also goes by the time and the dubs.
+        struct Behind: Equatable { let source: AiringProgressSource, now: Date, dubs: [Int: LibraryDubProgress], events: [Int: [ReleaseEvent]] }
+        let entries: Int, signedIn: Bool, adult: Bool, list: LibraryStatus?, query: String, sort: String, reversed: Bool, behind: Behind?
+    }
+    @State private var worked = LastAnswer<Key, LibraryTitles<LibraryEntry>>()
+    private var titles: LibraryTitles<LibraryEntry> {
+        let behind = sortValue == AnimeLibrarySort.behind.rawValue ? Key.Behind(source: store.airingProgressSource, now: now, dubs: dubProgress, events: dubEvents) : nil
+        let key = Key(entries: store.entriesVersion, signedIn: store.isSignedIn, adult: store.includeAdult, list: selected, query: page.query, sort: sortValue, reversed: reversed, behind: behind)
+        return worked.value(for: key) {
+            let all = store.isSignedIn ? store.visibleEntries : []
+            return LibraryTitles(shown: shown(all), choices: store.isSignedIn ? choices(all) : []) { $0.status?.rawValue ?? "" }
+        }
+    }
+
     var body: some View {
-        let all = store.isSignedIn ? store.visibleEntries : []
-        let entries = shown(all)
+        let titles = titles, entries = titles.shown
         let covers = layout.isGrid && store.isSignedIn && store.libraryError == nil && (firstLoad || !entries.isEmpty)
-        let lists = LibraryLists(choices: store.isSignedIn ? choices(all) : [], chosen: selected?.rawValue ?? "all",
+        let lists = LibraryLists(choices: titles.choices, chosen: selected?.rawValue ?? "all",
                                  choose: { page.anime = LibraryStatus(rawValue: $0) }, searchIdentifier: "library-search")
         LibraryPage(page: page, collection: .libraryAnime, startsWithCovers: covers, identifier: "library-scroll", list: selected?.rawValue ?? "all", lists: lists,
                     loading: store.isSignedIn && store.loadingLibrary && !firstLoad, refresh: pull) { viewport in
-            if store.isSignedIn { content(entries, lists: lists, viewport: viewport) }
+            if store.isSignedIn { content(titles, lists: lists, viewport: viewport) }
             else { LibraryGuestView(showSettings: Binding(get: { false }, set: { if $0 { page.request = .settings } })).padding(.top, 56) }
         } bar: {
             LibraryBar(page: page, lists: lists) { LibraryUndoMessage() }
@@ -74,8 +92,8 @@ struct LibraryView: View {
             + [LibraryBarChoice(id: "all", title: "Everything", count: all.count, identifier: "library-status-all")]
     }
 
-    @ViewBuilder private func content(_ entries: [LibraryEntry], lists: LibraryLists, viewport: SpotlightViewport) -> some View {
-        let details = CoverDetails(.libraryAnime, saved: savedDetails)
+    @ViewBuilder private func content(_ titles: LibraryTitles<LibraryEntry>, lists: LibraryLists, viewport: SpotlightViewport) -> some View {
+        let entries = titles.shown, details = CoverDetails(.libraryAnime, saved: savedDetails)
         if let error = store.libraryError {
             LibraryColumn { NoticeView(message: error) { Task { await store.reloadLibrary() } } }.padding(.vertical, 14)
         }
@@ -84,8 +102,7 @@ struct LibraryView: View {
         else if entries.isEmpty { if store.libraryError == nil { empty } }
         else {
             if showsShelves {
-                let groups = Dictionary(grouping: entries) { $0.status?.rawValue ?? "" }
-                LibraryShelves(shelves: lists.shelves(first: page.anime?.rawValue ?? "all") { $0 == "all" ? entries : groups[$0] ?? [] }, section: .anime,
+                LibraryShelves(shelves: lists.shelves(first: page.anime?.rawValue ?? "all") { $0 == "all" ? entries : titles.groups[$0] ?? [] }, section: .anime,
                                everything: page.anime == nil ? nil : lists.choices.last) { entry, place in cover(entry, place: place, details: details) }
             } else if layout.isGrid {
                 CoverWall(entries, collection: .libraryAnime, width: viewport.width, underHeader: store.libraryError == nil, identifier: "library-grid",
@@ -149,10 +166,10 @@ struct LibraryView: View {
         let before = store.entries
         await store.reloadLibrary(silent: true)
         await loadDubs(refresh: true)
-        guard !Task.isCancelled else { return }
-        LibraryRefreshCenter.shared.check(sources: [], covers: shown(store.visibleEntries).compactMap { $0.media?.coverURL },
+        guard !Task.isCancelled, let stores else { return }
+        LibraryRefreshCenter.shared.check(sources: [], covers: titles.shown.compactMap { $0.media?.coverURL },
             listSummary: LibraryRefreshCenter.newEpisodes(before: before, after: store.entries),
-            listFailed: store.libraryError != nil, extensions: mangaExtensions, reading: mangaReading)
+            listFailed: store.libraryError != nil, extensions: stores.extensions, reading: stores.reading)
     }
     private func loadDubs(refresh: Bool = false) async {
         let key = syncKey

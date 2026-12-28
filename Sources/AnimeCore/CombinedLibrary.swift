@@ -31,26 +31,24 @@ public enum CombinedLibraryItem: Identifiable, Sendable {
             case "completed": return .completed; case "paused": return .paused; case "dropped": return .dropped; default: return nil }
         }
     }
+    /// `ordered` puts them in order by title; a caller with an order of its own leaves it out.
     public static func merge(anime: [LibraryEntry], reading: [MangaBakaLibraryEntry], includeAdult: Bool,
-        query: String = "", status: CombinedLibraryStatus = .all, contentFilter: MangaBakaContentFilter? = nil) -> [Self] {
-        let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        query: String = "", status: CombinedLibraryStatus = .all, contentFilter: MangaBakaContentFilter? = nil, ordered: Bool = true) -> [Self] {
+        let text = query.trimmingCharacters(in: .whitespacesAndNewlines), filter = contentFilter ?? .legacy(includeAdult: includeAdult)
         var seen = Set<String>()
-        let entries = anime.map(Self.anime) + reading.map(Self.reading)
-        return entries.filter { item in
+        let found = (anime.map(Self.anime) + reading.map(Self.reading)).filter { item in
             guard seen.insert(item.id).inserted, status == .all || status == item.status else { return false }
-            let titles: [String]
             switch item {
             case .anime(let entry):
                 guard let media = entry.media, includeAdult || media.isAdult != true else { return false }
-                titles = [media.displayTitle, media.title?.english ?? "", media.title?.romaji ?? "", media.title?.userPreferred ?? ""]
+                return text.isEmpty || [media.displayTitle, media.title?.english ?? "", media.title?.romaji ?? "", media.title?.userPreferred ?? ""]
+                    .contains { $0.localizedStandardContains(text) }
             case .reading(let entry):
-                guard let series = entry.series, series.isVisible(contentFilter: contentFilter ?? .legacy(includeAdult: includeAdult)) else { return false }
-                titles = [series.displayTitle, series.title, series.nativeTitle ?? ""] + series.titles.map(\.title)
+                guard let series = entry.series, series.isVisible(contentFilter: filter) else { return false }
+                return text.isEmpty || ([series.displayTitle, series.title, series.nativeTitle ?? ""] + series.titles.map(\.title))
+                    .contains { $0.localizedStandardContains(text) }
             }
-            return text.isEmpty || titles.contains { $0.localizedStandardContains(text) }
-        }.sorted {
-            let order = $0.title.localizedStandardCompare($1.title)
-            return order == .orderedSame ? $0.id < $1.id : order == .orderedAscending
         }
+        return ordered ? ReadingLibrarySort.title.sorted(found, ascending: true) : found
     }
 }

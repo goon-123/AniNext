@@ -1,9 +1,25 @@
+import Combine
 import SwiftUI
 import AnimeCore
 
 @MainActor
 final class MangaReadingStore: ObservableObject {
-    @Published private(set) var state = MangaReadingState() { didSet { recordPlaces = nil; groupPlaces = nil; version += 1 } }
+    private(set) var state = MangaReadingState() {
+        willSet { if quiet { untold = true } else { untold = false; objectWillChange.send() } }
+        didSet { recordPlaces = nil; groupPlaces = nil; version += 1; changes.send() }
+    }
+    /// After every change of `state`, also one the pages aren't told of yet.
+    let changes = PassthroughSubject<Void, Never>()
+    /// The place in a chapter is kept every two seconds while it's read. Home, My Library
+    /// and the series' page are all still there behind the reader, and each time they were
+    /// told of it they worked themselves out again while its pages scrolled. They hear of
+    /// it once, when the reader closes.
+    private var quiet = false
+    private var untold = false
+    func showProgress() {
+        guard untold else { return }
+        untold = false; objectWillChange.send()
+    }
     /// Goes up with every change of `state`.
     private(set) var version = 0
     /// Where each title is in the state, and the series it is linked in. Covers
@@ -130,8 +146,9 @@ final class MangaReadingStore: ObservableObject {
     }
     func setPreferred(_ id: String) async { await change { $0.setPreferred(id) } }
     func setSyncsProgress(_ on: Bool, group: String) async { await change { $0.setSyncsProgress(on, group: group) } }
-    func progress(_ title: MangaTitleReference, positions: [MangaReadingPosition]) async -> Bool {
-        await change { state in
+    /// `quietly` is the reader's, which is in front of every page that shows it: `showProgress()` tells them.
+    func progress(_ title: MangaTitleReference, positions: [MangaReadingPosition], quietly: Bool = false) async -> Bool {
+        await change(quietly: quietly) { state in
             for position in positions { state.record(title, position: position) }
         }
     }
@@ -255,11 +272,12 @@ final class MangaReadingStore: ObservableObject {
     }
     nonisolated private static func isReadingKey(_ key: String) -> Bool { key.hasPrefix("reader.") || key.hasPrefix("book.") }
     @discardableResult
-    private func change(_ mutation: @escaping @Sendable (inout MangaReadingState) -> Void) async -> Bool {
+    private func change(quietly: Bool = false, _ mutation: @escaping @Sendable (inout MangaReadingState) -> Void) async -> Bool {
         guard !unreadable else { return false }
         do {
             let value = try await storage.update(mutation)
-            if value.revision >= state.revision { state = value }
+            // Nothing waits between these, so no other change is held back with it.
+            if value.revision >= state.revision { quiet = quietly; state = value; quiet = false }
             return true
         } catch {
             self.error = "Your reading changes could not be saved. Try again."

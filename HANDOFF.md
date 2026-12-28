@@ -1,3 +1,19 @@
+## No more pauses in a large library, or while you read (0.62.120, build 275)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaReadingStore.state` isn't `@Published`: it sends `objectWillChange` itself, except for `progress(_:positions:quietly: true)`, which
+  only the reader uses. `showProgress()` announces what was held back; the reader's transition calls it as it starts to leave, and the
+  reader once more after its last save. Whoever needs every change without a view listens to `changes` (`DeviceSyncStore` does).
+- The library pages keep `LibraryTitles` (order, counts, shelves) in a `LastAnswer` by a `Key`. **Anything new that decides which titles
+  show, or in what order, has to be in that `Key`.** Local's also holds its shelves and what each series is linked to.
+- Those pages reach the reading and extension stores through `\.companionSessionStores`, which doesn't follow them. They only need them to refresh.
+- `Array.ordered(by:before:)` reads each value's key once. `MangaBakaSeries.displayTitle` goes through a series' names once.
+- `MangaBakaStore.libraryVersion` counts changes of the list alone, `trackingVersion` those of the reading list and the sync log.
+- `scripts/check-simulator.sh` samples My Library's shelves right after a start as well (`Shelves-All`).
+
+---
+
 ## Faster pages on Comix, and lists that scroll without lag (0.62.119, build 274)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

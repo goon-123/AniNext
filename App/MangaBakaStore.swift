@@ -51,10 +51,12 @@ final class MangaBakaStore: ObservableObject {
     @Published private(set) var revision = UUID()
     @Published private(set) var recommendationState = MangaBakaRecommendationsState()
     @Published private(set) var recommendationCacheNotice: String?
-    @Published private(set) var library: [MangaBakaLibraryEntry] = [] { didSet { listsVersion += 1 } }
+    @Published private(set) var library: [MangaBakaLibraryEntry] = [] { didSet { listsVersion += 1; libraryVersion += 1 } }
     @Published private(set) var entries: [Int: MangaBakaLibraryEntry] = [:] { didSet { listsVersion += 1 } }
     /// Goes up with every change of `library` and `entries`.
     private(set) var listsVersion = 0
+    /// Goes up with every change of `library` alone.
+    private(set) var libraryVersion = 0
     @Published private(set) var loadingLibrary = false
     @Published private(set) var hasMoreLibrary = false
     @Published private(set) var libraryTotal: Int?
@@ -633,7 +635,7 @@ final class MangaBakaStore: ObservableObject {
 
     /// The connected account's whole reading list as last checked, kept on
     /// this device so the library can show what is tracked without a request.
-    @Published private(set) var readingList: MangaBakaReadingList?
+    @Published private(set) var readingList: MangaBakaReadingList? { didSet { trackingVersion += 1 } }
     @Published private(set) var checkingList = false
     @Published private(set) var listCheckError: String?
     /// Set when the check stopped for the account or the connection, not this list.
@@ -642,7 +644,9 @@ final class MangaBakaStore: ObservableObject {
     @Published private(set) var listCheckLoaded = 0
     @Published private(set) var listCheckTotal: Int?
     /// The last chapter update sent for each linked series on this device.
-    @Published private(set) var syncLog = MangaBakaSyncLog()
+    @Published private(set) var syncLog = MangaBakaSyncLog() { didSet { trackingVersion += 1 } }
+    /// Goes up when what `tracking(memberIDs:byTitle:)` answers can change.
+    private(set) var trackingVersion = 0
     private var listCheck: Task<Void, Never>?
 
     /// The list for the connected account, or nil when it hasn't been checked.

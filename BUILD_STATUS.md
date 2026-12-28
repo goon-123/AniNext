@@ -1,9 +1,32 @@
+## No more pauses in a large library, or while you read (0.62.120, build 275)
+
+Everything in build 274, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: running on iPhone and iPad.
+
+- **Reading no longer has the rest of the app work along.** The place in a chapter is kept every two seconds, and each time Home and My
+  Library, still open behind the reader, put all their lists in order again. They now hear of it once, when the reader closes.
+- **My Library puts its lists in order only when they change.** Every part of it (All, Anime, Manga & Novels, Local) did that again for
+  any change in the app: a source being used, a check that finished, a chapter that was read.
+- **Putting them in order is about four times faster.** To compare two series it looked through all the names both are known under. Each
+  name is now read once. The order itself is the same as before; tests compare the two.
+
+### Checklist
+1. Open AniNext and scroll My Library right away, also while it still loads: All, Anime, Manga & Novels, Local. No pauses.
+2. Read a long chapter for a minute: no small hitch every two seconds.
+3. Close the reader, with the button and with a swipe: the series' page, Continue on Local and Home show how far you got.
+4. My Library: change the sort order, search, and add a title from Explore. The lists and their counts are right.
+5. The checklist of build 274, below.
+
+---
+
 ## Faster pages on Comix, and lists that scroll without lag (0.62.119, build 274)
 
 Everything in build 273, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52260965493/artifacts/18039130757 (expires 2027-01-27)
-UI tests: running on iPhone and iPad.
+UI tests: GitHub had no Macs for them; build 275's run covers the same pages.
 
 - **Comix loads several pages at once.** Its addresses name other servers that have the same page. AniNext sent every page like that
   through the extension, which loads one after another. The first two of a chapter still go that way, and the rest load beside each other.
