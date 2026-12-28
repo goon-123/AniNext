@@ -338,7 +338,7 @@ report_stalled_tests() {
 # doesn't get idle for 24 seconds is probably frozen. Print what the app was
 # doing at that moment, so the job log can tell which. A frozen app can also
 # leave the test waiting for an answer about the screen: that counts when the
-# app itself is busy.
+# app itself is busy, or when no answer comes for 24 seconds.
 # `sample` can hang on an overloaded Mac, which would keep the next stall from
 # being recorded, so it's stopped after 40 seconds.
 sample_briefly() {
@@ -361,7 +361,8 @@ report_stalled_taps() {
       stalled=yes
     elif [[ "$line" == *"Checking existence of"* || "$line" == *" Find the "* ]] && [[ "$same" -ge 1 && -n "$host_pid" ]]; then
       busy="$(ps -o %cpu= -p "$host_pid" 2>/dev/null | tr -d ' ' | cut -d. -f1 || true)"
-      [[ "${busy:-0}" -ge 60 ]] && stalled=yes
+      # No answer for 24 seconds counts too: an app can also be stuck while it waits.
+      [[ "${busy:-0}" -ge 60 || "$same" -ge 4 ]] && stalled=yes
     fi
     if [[ "$stalled" == yes ]]; then
       reports=$((reports + 1))
@@ -387,22 +388,55 @@ report_stalled_taps() {
 # a recording can take minutes, so the test waits for the files here: `.on` when
 # it can scroll, `.done` when the next page can begin.
 record_scrolls() {
-  local log="$1" done=0 name host_pid signals=/tmp/aninext-scroll
+  local log="$1" done=0 recorded="" name host_pid signals=/tmp/aninext-scroll
   rm -rf "$signals"; mkdir -p "$signals"
   while true; do
     sleep 0.5
     name="$(grep -o 'Scroll profile begins: [A-Za-z0-9-]*' "$log" 2>/dev/null | sed -n "$((done + 1))p" || true)"
     [[ -n "$name" ]] || continue
     done=$((done + 1)); name="${name##*: }"
-    host_pid="$(pgrep -f '/AnimeCompanion\.app/AnimeCompanion( |$)' | head -1 || true)"
+    # The newest one: the previous test's app can still be closing.
+    host_pid="$(pgrep -n -f '/AnimeCompanion\.app/AnimeCompanion( |$)' || true)"
     if [[ -n "$host_pid" ]]; then
+      : > "$signals/changes.txt"
+      # The first recording of a process can need a minute to begin, so a short one goes ahead.
+      if [[ "$host_pid" != "$recorded" ]]; then
+        sample "$host_pid" 1 10 -mayDie -file build/scroll-first.txt > /dev/null 2>&1 || true
+        recorded="$host_pid"
+      fi
       (sleep 1; touch "$signals/$name.on") &
       sample "$host_pid" 12 5 -mayDie -file "build/scroll-$name.txt" 2>&1 | tail -n 2 || true
+      cp "$signals/changes.txt" "build/changes-$name.txt" || true
       python3 scripts/scroll-profile.py "build/scroll-$name.txt" "$name" || true
+      echo "Lists that changed meanwhile, and from where:"
+      sort "build/changes-$name.txt" | uniq -c | sort -rn | head -12 | xcrun swift-demangle -simplified | cut -c1-700 || true
     fi
     touch "$signals/$name.done"
   done
 }
+# Times every frame while AniNext scrolls its own pages, with its rows ready and
+# with rows built on the way, twice each. Needs no test, so it goes ahead of them.
+measure_frames() {
+  local app="$simulator_products/AnimeCompanion.app" out=/tmp/aninext-frames round way bundle
+  local look=(--ui-reset-content-preferences --ui-phase2-preview --ui-customization-preview --ui-unified-preview --ui-classic-explore
+    --ui-redesign-preview --ui-news-preview --ui-webtoon-preview --ui-tracking-preview --ui-tour-preview --ui-redesign-dark --ui-many-dubs)
+  rm -rf "$out"; mkdir -p "$out"
+  bundle="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
+  xcrun simctl install "$simulator_id" "$app"
+  for round in 1 2; do
+    for way in ready lazy; do
+      xcrun simctl terminate "$simulator_id" "$bundle" 2>/dev/null || true
+      SIMCTL_CHILD_DYLD_LIBRARY_PATH="$PWD/$simulator_products" SIMCTL_CHILD_DYLD_FRAMEWORK_PATH="$PWD/$simulator_products" \
+        xcrun simctl launch "$simulator_id" "$bundle" "${look[@]}" $([[ "$way" == lazy ]] && echo --ui-lazy-rows) \
+        --ui-measure-frames "$out/$way-$round.txt"
+      for _ in $(seq 1 240); do [[ -s "$out/$way-$round.txt" ]] && break; sleep 1; done
+      echo "Frame times, rows $way, round $round:"
+      cat "$out/$way-$round.txt" || echo "No answer from the app"
+    done
+  done
+  xcrun simctl terminate "$simulator_id" "$bundle" 2>/dev/null || true
+}
+if [[ "${UI_TESTS:-}" == *ScrollProfileUITests/testFrames* && "${PREBUILT_TESTS:-}" == 1 ]]; then measure_frames || true; fi
 run_tests() {
 # PREBUILT_TESTS=1 runs what the "Build simulator tests" job compiled.
 if [[ "${PREBUILT_TESTS:-}" == 1 ]]; then

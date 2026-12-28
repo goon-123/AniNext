@@ -22,40 +22,47 @@ final class PhaseOneReliabilityUITests: XCTestCase {
     @MainActor
     func testFailedSourceRefreshKeepsTheSelectedEpisodeAndPreviouslyLoadedSources() throws {
         let app = openPlayback(extra: ["--ui-playback-refresh-failure"])
-        app.buttons["reload-playback-sources"].tap()
+        app.chooseInStreamMenu("stream-picker-options", "Look again")
+        let status = app.buttons["stream-search-status"]
+        let failed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "UI preview didn't answer"), object: status)
+        XCTAssertEqual(XCTWaiter.wait(for: [failed], timeout: 15), .completed, app.debugDescription)
+        app.revealInContent(status); status.tap()
         let notice = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "The add-on could not be reached or timed out.")).firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["playback-source-0"].exists)
-        XCTAssertEqual(app.textFields["playback-episode-number"].value as? String, "9")
+        app.assertPlaybackEpisode(9)
         XCTAssertFalse(app.staticTexts["playback-empty-results"].exists)
         let source = app.buttons["playback-source-0"]
-        for _ in 0..<6 where !source.isHittable { app.contentSurface.swipeUp() }
-        XCTAssertTrue(source.isHittable); source.tap()
+        app.revealInContent(source, upward: false); source.tap()
         XCTAssertTrue(app.staticTexts["Preview launch · Episode 9"].waitForExistence(timeout: 10))
         capture("Sources-Preserved-After-Failed-Refresh")
     }
     @MainActor
     func testVidHubReturnSavesResumeOnlyForTheLaunchedEpisode() throws {
         let app = openPlayback(extra: ["--ui-playback-return-preview"])
-        app.buttons["playback-source-0"].tap()
-        let resume = app.staticTexts["playback-resume-position"]
-        XCTAssertTrue(resume.waitForExistence(timeout: 10))
-        XCTAssertEqual(resume.label, "Resume at 2:05")
-        XCTAssertTrue(app.staticTexts["playback-anilist-progress"].label.contains("8 episodes watched"), "A player return must not change AniList progress")
-        app.enterPlaybackEpisode(10)
-        app.buttons["playback-episode-go"].tap()
         let source = app.buttons["playback-source-0"]
+        source.tap()
+        func says(_ start: String, _ message: String) {
+            let said = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", start), object: source)
+            XCTAssertEqual(XCTWaiter.wait(for: [said], timeout: 15), .completed, "\(message): \(source.label)")
+        }
+        says("Resume at 2:05 · ", "The button says where it stopped")
+        capture("Resume-On-The-Play-Button")
+        let restart = app.buttons["playback-restart"]
+        app.revealInContent(restart); restart.tap(); says("Play from the beginning · ", "Starting over is a tap away"); restart.tap()
+        says("Resume at 2:05 · ", "And back")
+        XCTAssertTrue(app.staticTexts["playback-anilist-progress"].label.contains("8 episodes watched"), "A player return must not change AniList progress")
+        app.choosePlaybackEpisode(10)
         let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "anilist:1:10.json"), object: source)
         XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 15), .completed)
-        let cleared = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: resume)
-        XCTAssertEqual(XCTWaiter.wait(for: [cleared], timeout: 10), .completed)
+        says("Play · ", "Episode 10 has nothing to go on with")
         capture("Callback-Progress-Isolated-By-Episode")
         app.buttons["Done"].tap()
         // Watching from the library leaves the library underneath.
         app.watchLibraryEntry(1)
-        XCTAssertTrue(resume.waitForExistence(timeout: 10))
-        XCTAssertEqual(app.textFields["playback-episode-number"].value as? String, "9")
-        XCTAssertEqual(resume.label, "Resume at 2:05", "The saved time still belongs to AniList's next episode, not episode 10")
+        app.assertPlaybackEpisode(9)
+        XCTAssertTrue(source.waitForExistence(timeout: 15))
+        says("Resume at 2:05 · ", "The saved time still belongs to AniList's next episode, not episode 10")
     }
     @MainActor
     func testDubFilterFindsAMatchBeyondTheFirstFourPages() throws {
@@ -102,7 +109,7 @@ final class PhaseOneReliabilityUITests: XCTestCase {
         XCTAssertTrue(app.appTab("My Library").waitForExistence(timeout: 30)); app.appTab("My Library").tap()
         app.watchLibraryEntry(1)
         XCTAssertTrue(app.buttons["playback-source-0"].waitForExistence(timeout: 15))
-        XCTAssertEqual(app.textFields["playback-episode-number"].value as? String, "9")
+        app.assertPlaybackEpisode(9)
         return app
     }
     @MainActor private func capture(_ name: String) {

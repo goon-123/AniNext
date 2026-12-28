@@ -104,6 +104,8 @@ struct SourcePageTint: View {
 struct SourceModeWords: View {
     let modes: [(name: String, value: String)]
     @Binding var mode: String
+    /// The titles shown are from last time and the new ones are loading.
+    var updating = false
     var body: some View {
         ViewThatFits(in: .horizontal) { row(22, 22); row(19, 16); row(16, 12) }
     }
@@ -116,6 +118,7 @@ struct SourceModeWords: View {
                 }.buttonStyle(.plain).accessibilityAddTraits(mode == item.value ? .isSelected : []).accessibilityIdentifier("manga-source-mode-" + item.value)
             }
             Spacer(minLength: 0)
+            if updating { ProgressView().controlSize(.small).accessibilityLabel("Checking for new titles").accessibilityIdentifier("manga-catalog-updating") }
         }
     }
 }

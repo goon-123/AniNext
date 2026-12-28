@@ -24,8 +24,7 @@ final class LibraryScheduleRedesignUITests: XCTestCase {
         XCTAssertEqual(app.textFields["tracking-episode-input"].value as? String, "8")
         app.buttons["Cancel"].tap()
         app.watchLibraryEntry(1)
-        XCTAssertTrue(app.textFields["playback-episode-number"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.textFields["playback-episode-number"].value as? String, "9")
+        app.assertPlaybackEpisode(9)
         app.buttons["Done"].tap()
         XCTAssertTrue(entry.waitForExistence(timeout: 10))
         // Opening actions and playback must not mark an episode watched.

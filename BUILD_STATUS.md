@@ -1,3 +1,250 @@
+## News of new versions, and Discord (0.62.118, build 273)
+
+Everything in builds 265 to 272, plus the changes below. On main since 2026-12-28. Public release v0.62.118.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52253504480/artifacts/18035238806 (expires 2027-01-27)
+UI tests: the update card, Updates, Discord and the stream page passed on iPhone and iPad (52250355065, 52257500931, 52269468811). In the
+last run the long stream list passed on iPad and failed on iPhone: GitHub's Mac stalled and lost a tap on a file, and the page kept
+answering. The same test passed on iPhone in 52250355065, with the same stream page. A repeat is queued.
+
+- **AniNext tells people about a new version.** It looks at the downloads on GitHub up to twice a day while it is used. A card on top of
+  Home offers Download, What's new and Ignore. An ignored version stays away until the next one.
+- **Settings > About > Updates** has the same download, Check now, and a switch to turn the card off. The About row says "Update available".
+- **Discord:** "Join the Discord" in Settings and in About. Settings search finds it.
+
+### Checklist
+1. Settings: tap "Join the Discord". The invite opens.
+2. Settings > About > Check now: it says you have the newest version.
+3. When the next version is released: the card shows on Home. Download gets the file, Ignore hides it.
+4. The checklists of builds 272 and 271, below.
+
+---
+
+## Find streams no longer freezes (0.62.117, build 272)
+
+Everything in build 271, plus the changes below. On main since 2026-12-28.
+
+IPA: replaced by build 273 before it was built.
+UI tests: see build 273.
+
+- **Find streams could freeze** when a file of an open torrent was played while the page was scrolled down. The list of
+  streams kept measuring its rows without end. It is built in a different way now, in steps while you scroll.
+- The three dots on a row are gray, like in the mockup.
+
+### Checklist
+1. Open a torrent (cloud) further down the list, scroll to its files and play one. Come back: the page scrolls and answers.
+2. An episode with many streams: scroll to the end quickly. All rows are there, up to "Searched … places".
+3. The checklist of build 271, below.
+
+---
+
+## Find streams, play first (0.62.116, build 271)
+
+Everything in build 270, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52234951921/artifacts/18027415476 (expires 2027-01-27)
+UI tests (52234955212): 67 of 72 passed on iPhone and iPad, also the ones repeated from 270. One found a freeze in the app (fixed
+in 272). One tapped the wrong place in the list of episodes and one ran out of time (both corrected), and a busy Mac cut one short on
+each device.
+
+- **One stream on top, with a big Play button.** It is the closest to what you played last: the same language first, then the
+  nearest quality, then the same add-on. Each show remembers its own. A show without one takes the last one of all, and the
+  first English stream comes first until you have played something.
+- **The Play button says where you stopped** ("Resume at 12:40"). Below it: start from the beginning, and that holds for
+  every stream on the page. Beside it: download for offline.
+- **The rest in short rows, by quality.** What it sounds like, then size, format and add-on on one line. A play sign plays
+  right away. A cloud is a torrent, which opens in place with its TorBox files.
+- **Three dots on every row**, or hold it: play from the beginning, with subtitles, download, information.
+- **One line for the episode.** Arrows go one back or on, a tap on it shows all episodes with the watched ones dimmed.
+  Long shows also take a typed number. Discuss sits beside it.
+- **Two small menus instead of three rows of buttons:** audio, and type with the torrent sort. The magnifying glass filters.
+- **The search says how far it is on one line.** It opens to every add-on and torrent extension. When one doesn't answer, the
+  line moves up with an orange mark, and says what went wrong.
+- Look again, TorBox files, sources and options, the torrent search and help are behind the three dots on top.
+- The torrent search in Settings has the same rows. iPhone and iPad.
+
+### Checklist
+1. Open Find streams on an episode: is the right one on top? Tap Play.
+2. Play another one from the list, come back, then go to the next episode: the same kind (language, quality, add-on) is on top.
+3. Stop halfway and come back: the button says "Resume at …". "Start from the beginning" starts at 0:00.
+4. Tap "Episode …": all episodes show, the watched ones dimmed. Pick one. Try the arrows too.
+5. A long show: type a number and tap Go.
+6. Audio menu, type menu, the magnifying glass, and "Show all sources" when nothing matches.
+7. Three dots on a row, and holding a row: beginning, subtitles, download, information.
+8. Tap a torrent (cloud): it opens in place. Add to TorBox, then play a file.
+9. The line at the end ("Searched 4 places"): tap it to see each add-on.
+10. Scroll the list: smooth, and a scroll that starts on a row plays nothing.
+11. The same page on iPad.
+
+---
+
+## Sources open, load covers and pass website checks faster (0.62.115, build 270)
+
+Everything in build 269, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52224672878/artifacts/18023581527 (expires 2027-01-27)
+UI tests (52224676338): 37 of 42 passed on iPhone and iPad. Covers without scrolling: the test counted covers below the screen on
+iPhone, corrected. That one, the manga search from a series and two catalog tests a busy Mac cut short passed when repeated on 271.
+
+- **Covers in a source load without scrolling.** AniNext asked for page 2 as soon as page 1 arrived, and all covers waited
+  behind it. A cover that failed once was never asked for again until it was scrolled away and back. Both are fixed, and a
+  failed cover is tried three more times by itself.
+- **Several covers at once.** They came one after another through the source. Now up to six load side by side, straight from
+  the website, with the source's own settings. A website that wants its source to load them still gets that.
+- **A source opens with the titles of your last visit** while it asks for new ones, also without internet. A series
+  opens with its chapters the same way.
+- **What you open goes first.** Opening a page no longer waits for searches or update checks of other sources.
+- **Less work for each cover.** Every cover checked the whole source file again, on the part of the app that draws the screen.
+- **Website checks:** start sooner, are noticed as done sooner, and stay valid after closing AniNext or updating the source,
+  for as long as the website allows. Covers that already show stay while a check runs. A check that wants you still goes to
+  the Verify button.
+- **A dropped connection** is tried once more before a page shows an error.
+
+### Checklist
+1. Open a source and don't touch the screen: all covers you can see appear.
+2. Scroll down fast: the next covers come in steadily, the next page too.
+3. Leave the source and open it again: titles and covers are there at once.
+4. Close AniNext completely and open the same source: the same, and new titles replace the old ones by themselves.
+5. Open the source that showed "Verifying": how long does it take now? Close AniNext, open the source again: it shouldn't
+   verify again (unless the website's own time ran out).
+6. Open a series you opened before: its chapters are there at once. Continue Reading opens right away.
+7. Read a chapter in two or three sources: pages look right, none scrambled or missing.
+8. Airplane mode: a source you visited still shows its last titles, with Try again.
+
+---
+
+## Home and Explore scroll without building rows, and icons in six colors (0.62.114, build 269)
+
+Everything in build 268, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52201181016/artifacts/18013461926 (expires 2027-01-27)
+UI tests: every picked test passed on iPhone (52201183876) and iPad (52201183876, 52211001305, 52217902634).
+Frame times on the simulator (52217902634, two rounds each): with ready rows the longest frame while scrolling Home was 24 to 30 ms on
+iPhone, against 1,358 and 1,621 ms before.
+
+- **Home and both Explore pages** keep all their rows ready. Until now each row was built at the moment it scrolled into
+  view, which is what stuttered.
+- **Headlines on Home** went through the saved news and reading history about ten times whenever they appeared. Now once
+  for each change. The reading, library and community widgets also keep what they worked out.
+- **The picture on top** fades with a plain color fade instead of a mask made again for every frame.
+- **App icon:** each of the five designs also comes in cream, red, yellow, green, blue and black. A color stays on a dark
+  home screen; Original turns dark like before. Pick a design and a color, then tap Use this icon. When iOS is busy, AniNext
+  tries again by itself.
+
+### Checklist
+1. Open AniNext, wait two seconds, and scroll Home down and up. Smoother than 268?
+2. The same on Explore, Anime and Manga & Novels.
+3. Home still shows everything you had on it, in your order, with Edit Home at the bottom.
+4. Headlines on Home: open one, save one. It's marked right away.
+5. Settings, App icon: pick a design and a color, tap Use this icon. The home screen changes. Try three or four.
+6. The same with a dark home screen: the color stays.
+
+---
+
+## Choices in Explore options and Edit Home open in place (0.62.113, build 268)
+
+Everything in build 267, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52192103007/artifacts/18010419063 (expires 2027-01-27)
+UI tests: every picked test passed on iPhone (iOS 26) and iPad (52192105816). One iPad job is red: the scroll measurement couldn't quit the app
+on its first try and passed on its second.
+
+- **Season tiles and Page style in Explore options, and the choices in Edit Home,** unfold right below their row instead of
+  opening a menu. In the iOS 26 tests no menu stayed open there.
+
+### Checklist
+1. Explore, Anime, options at the top right: tap Season tiles. Four choices unfold; pick one, they fold up and the page has
+   changed.
+2. The same for Page style on Manga & Novels: Tiles and Spotlight.
+3. Edit Home, at the bottom: Manga on the picture (iPhone), Widgets and Artwork size (iPad).
+
+---
+
+## Home's schedule stops working behind other pages (0.62.112, build 267)
+
+Everything in build 266, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52180387542/artifacts/18005216053 (expires 2027-01-26)
+UI tests: 52180389912 and 52186538831. This week in both designs passed on both devices, the season tiles and page style
+on iPad. On iPhone (iOS 26) the menus in Explore options and Edit Home didn't open: see build 268.
+
+- **This week and Airing today on Home** went through every dub release again each time anything in your library
+  changed, also while you were scrolling My Library. They now do it once per change. On the iPad cover wall this was
+  about two thirds of AniNext's work in the measured scroll.
+- **The five app icons** are no longer all read out as selected for a moment after opening Settings, App icon.
+
+- **Season tiles and Page style in Explore options, and the choices in Edit Home,** became menus over their whole row. The
+  iOS 26 test still didn't open them.
+
+### Checklist
+1. iPad: pull down in My Library, All, and scroll the covers right away. Smooth?
+2. Home, This week and Airing today show the same shows and times as before. Tap a few days.
+3. Mark an episode watched or add a show, then go to Home: This week follows.
+
+---
+
+## Smoother scrolling, and pictures that stay (0.62.111, build 266)
+
+Everything in build 265, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52164157992/artifacts/17999096313 (expires 2027-01-26)
+UI tests: scrolling measured on Home, Explore and My Library (52170191474, iPhone on iOS 26 and iPad); the rest not run
+on this build.
+
+- **Covers find their English dub at once.** Every anime cover went through the whole list of dub releases each time it
+  was drawn. The list has thousands of episodes, so this cost the most on pages full of covers.
+- **Your own lists are looked up the same way:** whether a show is in your library, and what a saved series is linked to.
+- **Less to draw:** a cover no longer has its gray placeholder underneath, the tiles and Stacks in Explore are drawn as
+  one flat picture each, and covers are prepared for the screen before they scroll in.
+- **Pictures stay on the device.** Covers in Explore, search, stacks and sources are kept for a week or longer (up to
+  250 MB, the oldest go first) and show right away, also offline. Until now each website decided, often only minutes.
+- **Coming back to AniNext** keeps the latest pictures ready instead of loading them again.
+- **Explore's tiles open with the pictures they had last time.**
+- **Settings, Clear image cache** clears these pictures too. Covers of your library stay.
+
+### Checklist
+1. Scroll Home, Explore (Anime, and Manga & Novels), My Library and a source: smoother than before? Tell me which page
+   still stutters most, if any.
+2. Open Explore, Manga & Novels and scroll through it once. Close AniNext completely, open it and go back there: tiles,
+   Stacks and covers are there right away.
+3. Do the same in flight mode: the pictures you already saw still show.
+4. Switch to another app for a minute and come back: covers don't load again.
+5. DUB marks, ratings and "in your library" marks on covers are the same as before.
+6. The tiles in Explore look the same as before, sharp and with the turned cover.
+
+---
+
+## Pick your app icon, and Explore on iPad (0.62.110, build 265)
+
+Everything in build 264, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52150391836/artifacts/17994057155 (expires 2027-01-26)
+UI tests: see builds 266 to 269.
+
+- **Five app icons to choose from:** Bookshelf (the new standard one, dark in light mode too),
+  Turning page, Two pages, Books and Volumes. Settings, App icon on iPhone; Settings, Look on iPad. Each has a light, dark and tinted version.
+- **The opening screen shows the new books** instead of the star.
+- **Coming soon:** every date is the same size. A show with a short title had a smaller number.
+- **Explore, Anime on iPad has the season tiles:** winter, spring, summer and fall under "What will you watch?", with
+  TV shows, movies, online and specials one tap away. Explore options has their designs, and can move or hide them.
+- **Explore, Manga & Novels has two styles, Tiles and Spotlight,** instead of iPhone and iPad. Every device now starts
+  with Tiles, which was the iPhone's page. Explore options, Page style; also Settings, Page designs.
+- **Settings:** the "left to set up" card lines up to the left, and on iPad row names stay on one line and the last
+  backup's time shows in full.
+
+### Checklist
+1. After installing, the home screen shows the bookshelf with the N.
+2. Settings, App icon: tap each of the five. iOS says it changed, and the home screen shows it.
+3. Dark mode, and tinted icons if you use them: the icon follows.
+4. Close AniNext completely and open it: the opening screen shows the same books, without a jump or flash.
+5. iPad, Explore, Anime: the four seasons are under the picture. Tap one, go back, then tap Kinds.
+6. iPad, Explore, Anime, Coming soon: all the dates are the same size, also beside short titles.
+7. iPad, Explore, Manga & Novels: it opens as Tiles. In Explore options, Page style, switch to Spotlight and back.
+8. iPad: close AniNext completely, open it, open a series from a source and hold a chapter for a second. You get a
+   menu, not the chapter.
+
+---
+
 ## Settings at a glance, and a setup guide with one question at a time (0.62.109, build 264)
 
 Everything in builds 227 to 263, plus the changes below. On main since 2026-12-27. Public release v0.62.109.

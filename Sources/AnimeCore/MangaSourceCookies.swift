@@ -3,8 +3,9 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Memory-only, source-isolated sessions. Never uses Safari's or the app's
-/// shared cookie store; a source's cookies only go to matching HTTPS origins.
+/// Source-isolated sessions. Never uses Safari's or the app's shared cookie
+/// store; a source's cookies only go to matching HTTPS origins. The app gives
+/// `keeper` to keep them between launches, as a browser does.
 public final class MangaSourceCookieJar: @unchecked Sendable {
     public static let shared = MangaSourceCookieJar()
     /// The user agent of the app's own web views. Website checks (Cloudflare)
@@ -31,14 +32,41 @@ public final class MangaSourceCookieJar: @unchecked Sendable {
     }
     private let lock = NSLock()
     private var sessions: [String: [HTTPCookie]] = [:]
-    public init() {}
+    /// Sources whose kept cookies were already read.
+    private var opened = Set<String>()
+    private var keeper: MangaSessionKeeping?
+    public init(keeper: MangaSessionKeeping? = nil) { self.keeper = keeper }
+    /// Before anything asks for a source's cookies.
+    public func keep(with keeper: MangaSessionKeeping) { lock.lock(); self.keeper = keeper; lock.unlock() }
     public func cookies(source: String) -> [HTTPCookie] {
         lock.lock(); defer { lock.unlock() }
-        return (sessions[source] ?? []).filter { $0.expiresDate.map { $0 > Date() } ?? true }
+        return stored(source).filter { $0.expiresDate.map { $0 > Date() } ?? true }
     }
     public func replace(source: String, cookies: [HTTPCookie]) {
         lock.lock(); defer { lock.unlock() }
-        sessions[source] = bounded(cookies)
+        store(bounded(cookies), source)
+    }
+    /// An updated extension goes on with the session it had.
+    public func move(from old: String, to new: String) {
+        guard old != new else { return }
+        let session = cookies(source: old)
+        lock.lock(); defer { lock.unlock() }
+        if !session.isEmpty && stored(new).isEmpty { store(session, new) }
+        sessions[old] = nil; opened.insert(old)
+        keeper?.changed(source: old, cookies: [])
+    }
+    /// Only with the lock held.
+    private func stored(_ source: String) -> [HTTPCookie] {
+        if let session = sessions[source] { return session }
+        guard let keeper, opened.insert(source).inserted else { return [] }
+        let session = bounded(keeper.cookies(source: source))
+        sessions[source] = session
+        return session
+    }
+    private func store(_ cookies: [HTTPCookie], _ source: String) {
+        opened.insert(source)
+        sessions[source] = cookies
+        keeper?.changed(source: source, cookies: cookies)
     }
     /// Import browser changes without reverting a later native HTTP update or
     /// deletion. `initial` must be the exact snapshot returned by `cookies` at
@@ -47,14 +75,14 @@ public final class MangaSourceCookieJar: @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         let incoming = Dictionary(bounded(cookies).map { (CookieKey($0), $0) }, uniquingKeysWith: { _, value in value })
         let previous = Dictionary(initial.map { (CookieKey($0), $0) }, uniquingKeysWith: { _, value in value })
-        var current = sessions[source] ?? []
+        var current = stored(source)
         for key in Set(previous.keys).union(incoming.keys) {
             let existing = current.first { CookieKey($0) == key }
             guard existing === previous[key] else { continue }
             current.removeAll { CookieKey($0) == key }
             if let value = incoming[key] { current.append(value) }
         }
-        sessions[source] = Array(current.filter { $0.expiresDate.map { $0 > Date() } ?? true }.suffix(256))
+        store(Array(current.filter { $0.expiresDate.map { $0 > Date() } ?? true }.suffix(256)), source)
     }
     private struct CookieKey: Hashable {
         let name: String
@@ -69,8 +97,17 @@ public final class MangaSourceCookieJar: @unchecked Sendable {
             !$0.domain.isEmpty && $0.domain.utf8.count <= 253 && $0.value.utf8.count <= 16_384
         }.suffix(256))
     }
-    public func clear(source: String) { lock.lock(); sessions.removeValue(forKey: source); lock.unlock() }
-    public func clearAll() { lock.lock(); sessions.removeAll(); lock.unlock() }
+    public func clear(source: String) {
+        lock.lock(); defer { lock.unlock() }
+        sessions[source] = []; opened.insert(source)
+        keeper?.changed(source: source, cookies: [])
+    }
+    /// For a reset, which also clears what was kept.
+    public func clearAll() {
+        lock.lock(); defer { lock.unlock() }
+        sessions.removeAll(); opened.removeAll()
+        keeper?.clearAll()
+    }
     public func header(source: String, url: URL) -> String? {
         guard url.scheme?.lowercased() == "https", let host = url.host?.lowercased() else { return nil }
         let encodedPath = URLComponents(url: url, resolvingAgainstBaseURL: false)?.percentEncodedPath ?? ""
@@ -93,13 +130,14 @@ public final class MangaSourceCookieJar: @unchecked Sendable {
             let domain = $0.domain.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
             return domain.contains(".") && (host == domain || host.hasSuffix("." + domain))
         }
+        guard !incoming.isEmpty else { return }
         lock.lock(); defer { lock.unlock() }
-        var current = sessions[source] ?? []
+        var current = stored(source)
         for cookie in incoming {
             current.removeAll { $0.name == cookie.name && $0.domain == cookie.domain && $0.path == cookie.path }
             if let cookie = normalized(cookie) { current.append(cookie) }
         }
-        sessions[source] = Array(current.suffix(256))
+        store(Array(current.suffix(256)), source)
     }
     private func normalized(_ cookie: HTTPCookie) -> HTTPCookie? {
         // swift-corelibs Foundation retains Max-Age without applying it to
@@ -123,5 +161,44 @@ public final class MangaSourceCookieJar: @unchecked Sendable {
         let additions = session.split(separator: ";").filter { !names.contains(name($0)) }
             .map { $0.trimmingCharacters(in: .whitespaces) }
         return ([explicit] + additions).joined(separator: "; ")
+    }
+}
+
+/// Where cookies stay between launches. Called with the jar's lock held:
+/// `changed` must return at once.
+public protocol MangaSessionKeeping: AnyObject, Sendable {
+    func cookies(source: String) -> [HTTPCookie]
+    func changed(source: String, cookies: [HTTPCookie])
+    func clearAll()
+}
+
+/// A cookie as it is kept. Only cookies the website gave an end date are, as in
+/// a browser; one that ends with the session does.
+public struct MangaKeptCookie: Codable, Equatable, Sendable {
+    public let name: String
+    public let value: String
+    public let domain: String
+    public let path: String
+    public let expires: Date
+    public let secure: Bool
+    public let scriptless: Bool
+
+    /// Nothing for a cookie that ends with the session, or within minutes.
+    public init?(_ cookie: HTTPCookie, now: Date = Date()) {
+        guard let expires = cookie.expiresDate, expires.timeIntervalSince(now) > 300,
+              // Cloudflare renews this one with every answer.
+              cookie.name != "__cf_bm" else { return nil }
+        name = cookie.name; value = cookie.value; domain = cookie.domain; path = cookie.path
+        self.expires = expires; secure = cookie.isSecure; scriptless = cookie.isHTTPOnly
+    }
+    public var cookie: HTTPCookie? {
+        guard expires > Date() else { return nil }
+        var properties: [HTTPCookiePropertyKey: Any] = [.name: name, .value: value, .domain: domain, .path: path, .expires: expires]
+        if secure { properties[.secure] = "TRUE" }
+        if scriptless { properties[HTTPCookiePropertyKey("HttpOnly")] = "TRUE" }
+        return HTTPCookie(properties: properties)
+    }
+    public static func kept(_ cookies: [HTTPCookie], now: Date = Date()) -> [MangaKeptCookie] {
+        cookies.compactMap { MangaKeptCookie($0, now: now) }.sorted { ($0.domain, $0.path, $0.name) < ($1.domain, $1.path, $1.name) }
     }
 }

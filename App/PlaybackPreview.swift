@@ -29,7 +29,13 @@ actor PlaybackPreviewTransport: HTTPTransport {
                 ["name": "Unlisted provider", "description": "Multi audio · 720p · 900 MB", "url": "https://video.example/unknown.mkv"],
                 ["name": "Torrent provider", "description": "Audio: en", "infoHash": "preview"]
             ]
-            let selection = ProcessInfo.processInfo.arguments.contains("--ui-playback-ja-only") ? Array(sources.prefix(1)) : sources
+            var selection = ProcessInfo.processInfo.arguments.contains("--ui-playback-ja-only") ? Array(sources.prefix(1)) : sources
+            if ProcessInfo.processInfo.arguments.contains("--ui-many-streams") {
+                for number in 1...90 {
+                    let quality = ["1080p", "720p", "480p"][number % 3]
+                    selection.append(["name": "Long list \(number)", "description": "\(quality) · \(number)00 MB\nAudio: ja", "url": "https://video.example/long-\(number).mkv"])
+                }
+            }
             return (try JSONSerialization.data(withJSONObject: ["streams": selection]), response)
         }
         let malformed = ProcessInfo.processInfo.arguments.contains("--ui-playback-malformed-source")

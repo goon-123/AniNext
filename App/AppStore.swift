@@ -32,7 +32,12 @@ final class AppStore: ObservableObject {
     private var lastLibraryFetch: Date?
     private var lastLibraryAttempt: Date?
     @Published var viewer: Viewer?
-    @Published var entries: [LibraryEntry] = []
+    @Published var entries: [LibraryEntry] = [] { didSet { entryPlaces = nil; entriesVersion += 1 } }
+    /// Where each show is in `entries`. Every cover asks for its own while the page scrolls.
+    private var entryPlaces: [Int: Int]?
+    /// Goes up with every change of `entries`, to tell a change without comparing them all.
+    private(set) var entriesVersion = 0
+    private var onceEach: (version: Int, adult: Bool, entries: [LibraryEntry])?
     @Published var isSignedIn = false
     @Published private(set) var restoring = true
     @Published var connecting = false
@@ -138,6 +143,7 @@ final class AppStore: ObservableObject {
             UserDefaults.standard.set("list", forKey: "schedule.weekly.layout")
             UserDefaults.standard.set(StreamAudioFilter.all.rawValue, forKey: "playback.audioFilter")
             UserDefaults.standard.set(TorrentSort.seeders.rawValue, forKey: "playback.torrentSort")
+            UserDefaults.standard.removeObject(forKey: RememberedStreams.storageKey)
             UserDefaults.standard.set(TorBoxWebDAVSort.newest.rawValue, forKey: "torbox.files.sort")
         }
         if phaseTwoPreview && !ProcessInfo.processInfo.arguments.contains("--ui-phase2-keep-display") && !ProcessInfo.processInfo.arguments.contains("--ui-library-design-preview") {
@@ -163,7 +169,19 @@ final class AppStore: ObservableObject {
     func isVisible(_ anime: Anime) -> Bool { includeAdult || anime.isAdult != true }
     var visibleEntries: [LibraryEntry] { entries.filter { $0.media.map(isVisible) ?? true } }
     var watching: [LibraryEntry] { visibleEntries.filter { $0.status == .watching || $0.status == .rewatching } }
-    func entry(for mediaId: Int) -> LibraryEntry? { entries.first { $0.mediaId == mediaId } }
+    /// Every show in the library once, last changed first. Several widgets on Home count and
+    /// list from it, so it's put in order once for each change.
+    var showsOnce: [LibraryEntry] {
+        if let onceEach, onceEach.version == entriesVersion, onceEach.adult == includeAdult { return onceEach.entries }
+        let found = HomeLibraryContent.unique(visibleEntries)
+        onceEach = (entriesVersion, includeAdult, found)
+        return found
+    }
+    func entry(for mediaId: Int) -> LibraryEntry? {
+        let places = entryPlaces ?? Dictionary(entries.enumerated().map { ($1.mediaId, $0) }, uniquingKeysWith: { first, _ in first })
+        entryPlaces = places
+        return places[mediaId].map { entries[$0] }
+    }
 
     func restore() async {
         guard !restored else { return }; restored = true

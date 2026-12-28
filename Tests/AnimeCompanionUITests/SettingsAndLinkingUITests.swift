@@ -41,8 +41,31 @@ final class SettingsAndLinkingUITests: XCTestCase {
         openSettings(app)
         let appearance = app.buttons["settings-personalization"]
         XCTAssertTrue(appearance.waitForExistence(timeout: 10)); appearance.tap()
-        XCTAssertTrue(on.waitForExistence(timeout: 10)); selected(on)
+        XCTAssertTrue(app.navigationBars["Look"].waitForExistence(timeout: 10))
+        app.revealInContent(on); selected(on)
         below.tap(); selected(below)
+    }
+
+    /// `--ui-app-update` finds version 99.0.0 in the downloads.
+    @MainActor
+    func testANewVersionIsAnnouncedOnHomeUntilItIsIgnored() {
+        let app = launch(["--ui-app-update"])
+        app.appTab("Home").tap()
+        let ignore = app.buttons["home-app-update-ignore"]
+        XCTAssertTrue(ignore.waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "home-app-update-title").firstMatch.label.contains("AniNext 99.0.0 is out"))
+        XCTAssertTrue(app.buttons["home-app-update-download"].exists); XCTAssertTrue(app.buttons["home-app-update-notes"].exists)
+        app.revealInContent(ignore); capture("New-Version-On-Home", app); ignore.tap()
+        XCTAssertTrue(ignore.waitForNonExistence(timeout: 15), "An ignored version stays away")
+        openSettings(app)
+        app.revealSettingsDestination("settings-about")
+        let discord = app.descendants(matching: .any).matching(identifier: "settings-discord").firstMatch
+        XCTAssertTrue(discord.waitForExistence(timeout: 15), app.debugDescription)
+        capture("Settings-Discord", app)
+        app.buttons["settings-about"].tap()
+        XCTAssertTrue(app.buttons["settings-update-check"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "settings-update-download").firstMatch.exists, "It can still be downloaded")
+        capture("About-Updates", app)
     }
 
     @MainActor
@@ -153,12 +176,12 @@ final class SettingsAndLinkingUITests: XCTestCase {
         app.appTab("My Library").tap()
         app.openLibrarySettings()
     }
-    @MainActor private func launch() -> XCUIApplication {
+    @MainActor private func launch(_ extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["--ui-phase2-preview", "--ui-customization-preview", "--ui-webtoon-preview", "--ui-tracking-preview",
-                               "--ui-details-preview", "--ui-webtoon-session", UUID().uuidString]
+                               "--ui-details-preview", "--ui-webtoon-session", UUID().uuidString] + extra
         app.launch()
         XCTAssertTrue(app.appTab("My Library").waitForExistence(timeout: 60))
         return app

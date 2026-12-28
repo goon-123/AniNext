@@ -13,18 +13,16 @@ final class SourceAudioUITests: XCTestCase {
         XCTAssertTrue(english.label.contains("EN + JA · English & Japanese audio"))
         XCTAssertTrue(english.label.contains("1080p · HEVC · 2.4 GB"))
         XCTAssertFalse(english.label.contains("invalid expression"))
-        let languages = app.segmentedControls["playback-audio-filter"]
-        reveal(languages, in: app, upward: false); languages.buttons["English"].tap()
+        XCTAssertTrue(english.label.hasPrefix("Play · "), "The English one is the one to play first")
+        let languages = app.buttons["playback-audio-filter"]
+        app.chooseInStreamMenu("playback-audio-filter", "English")
         XCTAssertTrue(english.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["playback-source-0"].exists, "Japanese audio with English subtitles must not match English audio")
         XCTAssertFalse(app.buttons["playback-source-2"].exists, "Unspecified multi audio must not be guessed English")
-        let field = app.textFields["playback-episode-number"]
-        reveal(field, in: app, upward: false)
-        app.enterPlaybackEpisode(10)
-        app.buttons["playback-episode-go"].tap()
+        app.choosePlaybackEpisode(10)
         let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "anilist:1:10.json"), object: english)
         XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 15), .completed)
-        XCTAssertTrue(languages.buttons["English"].isSelected)
+        XCTAssertEqual(languages.value as? String, "English")
         reveal(english, in: app); english.tap()
         XCTAssertTrue(app.staticTexts["Preview launch · Episode 10"].waitForExistence(timeout: 10))
         capture("English-Audio-Selected-And-Correct-Episode")
@@ -44,8 +42,7 @@ final class SourceAudioUITests: XCTestCase {
         let source = app.buttons["playback-source-0"]
         reveal(source, in: app); XCTAssertTrue(source.label.contains("JA · Japanese audio"))
         XCTAssertFalse(source.label.contains("EN · English audio"))
-        let languages = app.segmentedControls["playback-audio-filter"]
-        reveal(languages, in: app, upward: false); languages.buttons["English"].tap()
+        app.chooseInStreamMenu("playback-audio-filter", "English")
         let reset = app.buttons["playback-reset-source-filters"]
         XCTAssertTrue(reset.waitForExistence(timeout: 10)); reveal(reset, in: app)
         XCTAssertFalse(app.staticTexts["playback-empty-results"].exists)

@@ -22,13 +22,24 @@ extension EnvironmentValues {
 /// Artwork a widget can show, whichever catalog the title comes from.
 enum HomeArtwork {
     case anime(Anime), source(MangaTitleReference), series(MangaBakaSeries)
+    /// Only the picture, from the last time the app was open.
+    case picture(URL)
+    /// Where the cover is, when it isn't a source's.
+    var coverURL: URL? {
+        switch self {
+        case .anime(let anime): return anime.coverURL
+        case .series(let series): return series.coverURL
+        case .picture(let url): return url
+        case .source: return nil
+        }
+    }
     var isAnime: Bool { if case .anime = self { return true }; return false }
     /// The colour this title is known by, when it is already on the device.
     @MainActor var accent: PosterAccent? {
         switch self {
         case .anime(let anime): return PosterAccent(hex: anime.coverImage?.color)
         case .source(let title): return CoverPalette.shared.remembered(title)
-        case .series: return nil
+        case .series, .picture: return nil
         }
     }
 }
@@ -47,6 +58,8 @@ struct HomeCover: View {
             case .anime(let anime): AnimeCover(anime: anime, width: width, cornerRadius: 0, identifierPrefix: "home", badgeStyle: .none)
             case .source(let title): MangaCover(title: title, width: width)
             case .series(let series): MangaBakaCover(series: series, width: width, cornerRadius: 0, full: full, sharp: sharp)
+            case .picture(let url):
+                ArtworkImage(url: url, pointSize: width * 1.45) { $0.resizable().scaledToFill() } placeholder: { Theme.surface }.accessibilityHidden(true)
             }
         }.frame(width: width, height: width * 1.45).clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }

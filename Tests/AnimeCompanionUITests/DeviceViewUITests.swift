@@ -34,36 +34,37 @@ final class DeviceViewUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 15), .completed, app.debugDescription)
         settle(); capture("Library-Look")
         // Explore still belongs to this device.
-        app.appTab("Explore").tap(); openManga(app)
-        XCTAssertEqual(app.staticTexts["What will you read?"].waitForExistence(timeout: 10), phone)
+        app.appTab("Explore").tap()
+        XCTAssertTrue(element(app, phone ? "explore-kind-tv" : "explore-season-winter").waitForExistence(timeout: 15), app.debugDescription)
     }
 
-    /// Manga & Novels shows the other device's page alone, and comes back.
+    /// Manga & Novels starts with Tiles on both devices, and has Spotlight as its other style.
     @MainActor
     func testMangaPageChangesItsStyleAlone() {
         let app = launch(), phone = XCUIApplication.isPhone
         app.appTab("Explore").tap(); openManga(app)
         let formats = app.staticTexts["What will you read?"], picture = element(app, "reading-spotlight")
-        XCTAssertTrue((phone ? formats : picture).waitForExistence(timeout: 20), app.debugDescription)
-        style(phone ? "iPad" : "iPhone", app)
-        XCTAssertTrue((phone ? picture : formats).waitForExistence(timeout: 20), app.debugDescription)
-        settle(); capture("Manga-Style-Other")
-        app.revealInContent(app.buttons["explore-list-rising"]); capture("Manga-Style-Other-Lists")
+        XCTAssertTrue(formats.waitForExistence(timeout: 20), app.debugDescription)
+        settle(); capture("Manga-Tiles")
+        app.revealInContent(app.buttons["explore-list-rising"]); capture("Manga-Tiles-Lists")
+        style("Spotlight", app)
+        XCTAssertTrue(picture.waitForExistence(timeout: 20), app.debugDescription)
+        settle(); capture("Manga-Spotlight")
         // My Library still belongs to this device.
         app.appTab("My Library").tap()
         XCTAssertEqual(element(app, "library-shelves").waitForExistence(timeout: 10), phone)
         app.appTab("Explore").tap()
-        style(phone ? "iPhone" : "iPad", app)
-        XCTAssertTrue((phone ? formats : picture).waitForExistence(timeout: 20), app.debugDescription)
-        settle(); capture("Manga-Style-Own")
+        style("Tiles", app)
+        XCTAssertTrue(formats.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertFalse(picture.exists)
     }
 
-    /// iPad's manga page has the sources as icons, and feeds inside For you.
+    /// On iPad, Spotlight has the sources as icons, and feeds inside For you.
     @MainActor
     func testIPadsMangaPageHasSourcesAndFeedsLikeIPhone() throws {
         guard !XCUIApplication.isPhone else { throw XCTSkip("iPhone's page has its own test") }
         let app = launch()
-        app.appTab("Explore").tap(); openManga(app)
+        app.appTab("Explore").tap(); openManga(app); style("Spotlight", app)
         XCTAssertTrue(element(app, "reading-spotlight").waitForExistence(timeout: 20), app.debugDescription)
         capture("iPad-Manga-Picture")
         let new = app.buttons["explore-new-feed"]
@@ -82,7 +83,7 @@ final class DeviceViewUITests: XCTestCase {
         app.appTab("Home").tap(); settle(); capture(name + "-Home")
         app.appTab("Explore").tap(); settle(); capture(name + "-Anime")
         openManga(app)
-        XCTAssertEqual(app.staticTexts["What will you read?"].waitForExistence(timeout: 10), phoneView, app.debugDescription)
+        XCTAssertTrue(app.staticTexts["What will you read?"].waitForExistence(timeout: 10), app.debugDescription)
         settle(); capture(name + "-Manga")
         app.appTab("My Library").tap()
         XCTAssertEqual(element(app, "library-shelves").waitForExistence(timeout: 10), phoneView, app.debugDescription)

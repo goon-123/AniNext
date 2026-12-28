@@ -23,10 +23,22 @@ struct AiringThisWeekView: View {
     @State private var pendingAnimeID: Int?
     /// The day whose releases are listed. Nil follows today.
     @State private var focusedDay: Date?
+    @State private var worked = LastAnswer<HomeReleasesKey, WeekReleases>()
     private struct HomeDaySelection: Identifiable { let day: Date; let anime: [Anime]; var id: Date { day } }
     private var week: ScheduleWeek { ScheduleWeek(containing: now, firstWeekday: 1) }
     private var trackedIDs: Set<Int> { store.isSignedIn ? Set(store.visibleEntries.map(\.mediaId)) : [] }
-    private var events: [ReleaseEvent] {
+    /// The week as drawn. Thousands of dub episodes go into it, so it's worked
+    /// out once per change and not on every redraw.
+    private struct WeekReleases { let events: [ReleaseEvent]; let ids: [String]; let dates: [String]; let days: [DayReleases] }
+    private var releases: WeekReleases {
+        let week = self.week, now = self.now
+        return worked.value(for: HomeReleasesKey(now: now, store: store, dubs: dubs, schedule: schedule.snapshot(in: week.window))) {
+            let events = workedOutEvents(), tracked = trackedIDs
+            return WeekReleases(events: events, ids: events.map(\.id), dates: events.map { "\($0.id)@\($0.date?.timeIntervalSince1970 ?? 0)" },
+                                days: week.days.map { DayReleases(day: $0, titles: ScheduleDayReleases(on: $0, events: events, now: now).tracked(ids: tracked)) })
+        }
+    }
+    private func workedOutEvents() -> [ReleaseEvent] {
         let snapshot = schedule.snapshot(in: week.window)
         var events = snapshot.events
         let known = store.visibleEntries.compactMap(\.media).reduce(into: [Int: Anime]()) { $0[$1.id] = $1 }
@@ -70,8 +82,7 @@ struct AiringThisWeekView: View {
     /// Seven days, and what airs on the chosen one. Classic shows a cover for
     /// each day; the other style keeps to the dates.
     private var weeklyContent: some View {
-        let week = self.week, events = self.events, ids = trackedIDs, now = self.now
-        let days = week.days.map { DayReleases(day: $0, titles: ScheduleDayReleases(on: $0, events: events, now: now).tracked(ids: ids)) }
+        let releases = self.releases, days = releases.days, now = self.now
         let shown = days.first { $0.day == focusedDay } ?? days.first { Calendar.current.isDate($0.day, inSameDayAs: now) } ?? days.first
         return VStack(alignment: .leading, spacing: 12) {
             HomeWidgetHeader(title: "This week") {
@@ -80,13 +91,13 @@ struct AiringThisWeekView: View {
             VStack(alignment: .leading, spacing: 6) {
                 if style == .grid { covers(days, shown: shown) }
                 else { HStack(spacing: 0) { ForEach(days) { day in dayButton(day, selected: day.day == shown?.day) { dayDate(day, selected: day.day == shown?.day) } } } }
-                if let shown { releases(shown, in: days, total: days.reduce(0) { $0 + $1.titles.count }) }
+                if let shown { shownReleases(shown, in: days, total: days.reduce(0) { $0 + $1.titles.count }) }
             }
             retry
         }
         .animation(AppMotion.content(reduceMotion), value: shown?.day)
-        .animation(AppMotion.content(reduceMotion), value: events.map(\.id))
-        .task(id: events.map { "\($0.id)@\($0.date?.timeIntervalSince1970 ?? 0)" }) { await EpisodeReminders.shared.follow(events) }
+        .animation(AppMotion.content(reduceMotion), value: releases.ids)
+        .task(id: releases.dates) { await EpisodeReminders.shared.follow(releases.events) }
         .accessibilityElement(children: .contain).accessibilityIdentifier("home-airing-week")
     }
 
@@ -160,7 +171,7 @@ struct AiringThisWeekView: View {
 
     // MARK: The chosen day
 
-    @ViewBuilder private func releases(_ shown: DayReleases, in days: [DayReleases], total: Int) -> some View {
+    @ViewBuilder private func shownReleases(_ shown: DayReleases, in days: [DayReleases], total: Int) -> some View {
         let limit = shown.titles.count == 5 ? 5 : 4
         if shown.titles.isEmpty { emptyDay(shown, in: days, total: total) }
         else {

@@ -8,7 +8,7 @@ final class ScrollProfileUITests: XCTestCase {
         continueAfterFailure = true
         let app = XCUIApplication()
         app.launchArguments = ["--ui-reset-content-preferences", "--ui-phase2-preview", "--ui-customization-preview", "--ui-unified-preview", "--ui-classic-explore",
-                               "--ui-redesign-preview", "--ui-news-preview", "--ui-webtoon-preview", "--ui-tracking-preview", "--ui-tour-preview", "--ui-redesign-dark"] + extra
+                               "--ui-redesign-preview", "--ui-news-preview", "--ui-webtoon-preview", "--ui-tracking-preview", "--ui-tour-preview", "--ui-redesign-dark", "--ui-many-dubs", "--ui-log-store-changes"] + extra
         app.launch()
         XCTAssertTrue(app.buttons["home-customize"].waitForExistence(timeout: 60), app.debugDescription)
         return app
@@ -18,11 +18,12 @@ final class ScrollProfileUITests: XCTestCase {
     }
     /// Down and back up, for about as long as the recording takes.
     @MainActor private func profile(_ app: XCUIApplication, _ name: String) {
-        wait(3)
+        // Home and Explore add their rows one after another, which takes a slow Mac a few seconds.
+        wait(15)
         let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.78)), high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
         XCTContext.runActivity(named: "Scroll profile begins: \(name)") { _ in
-            signal(name + ".on", 60)
-            let end = Date().addingTimeInterval(13)
+            signal(name + ".on", 130)
+            let end = Date().addingTimeInterval(14)
             var down = true, turns = 0
             while Date() < end {
                 (down ? low : high).press(forDuration: 0.02, thenDragTo: down ? high : low, withVelocity: 2200, thenHoldForDuration: 0)
@@ -38,6 +39,13 @@ final class ScrollProfileUITests: XCTestCase {
         while Date() < end, !FileManager.default.fileExists(atPath: "/tmp/aninext-scroll/" + file) { wait(0.5) }
     }
 
+    /// `check-simulator.sh` measured before the tests; this only says whether it worked.
+    func testFrames() throws {
+        for way in ["ready-1", "lazy-1", "ready-2", "lazy-2"] {
+            let report = try String(contentsOfFile: "/tmp/aninext-frames/\(way).txt", encoding: .utf8)
+            XCTAssertTrue(report.contains("Home, "), way + "\n" + report)
+        }
+    }
     @MainActor func testHomeAndExplore() {
         let app = launch()
         profile(app, "Home")
@@ -46,6 +54,8 @@ final class ScrollProfileUITests: XCTestCase {
         profile(app, "Explore-Anime")
         app.openMangaExplore()
         profile(app, "Explore-Manga")
+        // Once more, to see how much two recordings of the same page differ.
+        app.appTab("Home").tap(); profile(app, "Home-Again")
     }
     @MainActor func testLibraryShelves() {
         let app = launch(["-library.look.v1", "shelves"])

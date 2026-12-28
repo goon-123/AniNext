@@ -19,7 +19,7 @@ struct MangaBakaExploreView: View {
             else { MangaBakaExploreContent(viewport: viewport, page: $page, customize: customize, model: preferences.readingExplore) }
         }.onChange(of: phone, initial: true) { _, phone in
             ExploreSurface.startReadingPage()
-            // The iPhone's page has no picture for the header to stand on.
+            // Tiles have no picture for the header to stand on.
             if phone, page.hasPicture || page.accent != nil { page.hasPicture = false; page.accent = nil }
         }
     }

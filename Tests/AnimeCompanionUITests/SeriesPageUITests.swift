@@ -26,13 +26,6 @@ final class SeriesPageUITests: XCTestCase {
         XCTAssertEqual(read.frame.minY, y, accuracy: 2)
         capture("Bar-After-Scrolling", app)
 
-        // At the very end the last chapter rests above the bar, not behind it.
-        let last = app.buttons["manga-chapter-3"]
-        for _ in 0..<4 { app.swipeUp() }
-        XCTAssertTrue(last.waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertLessThanOrEqual(last.frame.maxY, read.frame.minY, "The last chapter is hidden behind the bar")
-        capture("Last-Chapter", app)
-
         // Touch and hold offers selecting, and the bar takes the toolbar's place.
         let counts = app.descendants(matching: .any)["chapter-toolbar-counts"].firstMatch
         wait(counts, "label CONTAINS '4 chapters' AND label CONTAINS '4 unread'")
@@ -68,6 +61,25 @@ final class SeriesPageUITests: XCTestCase {
         for _ in 0..<4 where !(read.exists && read.isHittable) { app.swipeDown() }
         XCTAssertTrue(read.label.hasPrefix("Re-read"), read.label)
         capture("Finished", app)
+    }
+
+    /// At the very end of a long list the last chapter rests above the bar, not
+    /// behind it. A list that fits the screen can't show that.
+    @MainActor
+    func testTheLastChapterOfALongListStaysAboveTheBar() {
+        let app = launch(["--ui-chapter-groups-preview"])
+        openSource(app)
+        app.buttons["manga-title-0"].tap()
+        let read = app.buttons["manga-read"], last = app.buttons["manga-chapter-126"]
+        XCTAssertTrue(read.waitForExistence(timeout: 20), app.debugDescription)
+        for _ in 0..<40 where !last.exists { app.swipeUp(velocity: .fast) }
+        XCTAssertTrue(last.exists, app.debugDescription)
+        // The page can't go further once two swipes leave the row where it was.
+        var before = CGFloat.infinity
+        for _ in 0..<6 where abs(last.frame.maxY - before) > 1 { before = last.frame.maxY; app.swipeUp() }
+        capture("Last-Chapter", app)
+        XCTAssertFalse(app.buttons["manga-chapter-0"].exists && app.buttons["manga-chapter-0"].isHittable, "The list must be longer than the screen")
+        XCTAssertLessThanOrEqual(last.frame.maxY, read.frame.minY, "The last chapter is hidden behind the bar")
     }
 
     @MainActor

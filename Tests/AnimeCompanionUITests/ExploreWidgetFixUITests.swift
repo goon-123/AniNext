@@ -82,8 +82,8 @@ final class ExploreWidgetFixUITests: XCTestCase {
         let off = app.buttons["explore-hide-catalog.spotlight"], on = app.buttons["explore-show-catalog.spotlight"]
         app.revealInContent(off); off.tap()
         app.closeExploreOptions()
-        // iPhone starts with its tiles, iPad with the Top 10.
-        let first = app.buttons[XCUIApplication.isPhone ? "explore-kind-tv" : "explore-category-topTen"]
+        // iPhone starts with the kinds of shows, iPad with the seasons.
+        let first = app.buttons[XCUIApplication.isPhone ? "explore-kind-tv" : "explore-season-winter"]
         XCTAssertTrue(first.waitForExistence(timeout: 10))
         let header = element("explore-media-switch", app)
         // The editor may still be sliding away.

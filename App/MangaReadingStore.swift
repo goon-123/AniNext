@@ -3,7 +3,14 @@ import AnimeCore
 
 @MainActor
 final class MangaReadingStore: ObservableObject {
-    @Published private(set) var state = MangaReadingState()
+    @Published private(set) var state = MangaReadingState() { didSet { recordPlaces = nil; groupPlaces = nil; version += 1 } }
+    /// Goes up with every change of `state`.
+    private(set) var version = 0
+    /// Where each title is in the state, and the series it is linked in. Covers
+    /// ask for theirs while the page scrolls, and a title's id is put together
+    /// from its parts every time it is read.
+    private var recordPlaces: [String: Int]?
+    private var groupPlaces: [String: Int]?
     @Published private(set) var loading = true
     @Published private(set) var unreadable = false
     @Published var error: String?
@@ -41,7 +48,11 @@ final class MangaReadingStore: ObservableObject {
         }
         loadTask = task; await task.value
     }
-    func record(_ id: String) -> MangaReadingRecord? { state.record(id) }
+    func record(_ id: String) -> MangaReadingRecord? {
+        let places = recordPlaces ?? Dictionary(state.records.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        recordPlaces = places
+        return places[id].map { state.records[$0] }
+    }
     /// Saves or unsaves a title. With `linkingTo`, it joins that saved series as another source.
     /// `confirmed` means the person already answered the duplicate prompt for it.
     func save(_ title: MangaTitleReference, saved: Bool, chapters: [SourceMangaChapter] = [],
@@ -70,15 +81,22 @@ final class MangaReadingStore: ObservableObject {
 
     // MARK: Linked sources
 
-    func group(containing id: String) -> MangaSeriesGroup? { state.group(containing: id) }
+    func group(containing id: String) -> MangaSeriesGroup? {
+        let groups = state.groups ?? []
+        let places = groupPlaces ?? Dictionary(groups.enumerated().flatMap { place, group in group.members.map { ($0, place) } }, uniquingKeysWith: { first, _ in first })
+        groupPlaces = places
+        return places[id].map { groups[$0] }
+    }
     /// Every source linked with `id`, its preferred source first; just `id` when it isn't linked.
     func linkedSources(of id: String) -> [MangaReadingRecord] {
-        guard let group = state.group(containing: id) else { return record(id).map { [$0] } ?? [] }
-        let members = group.members.compactMap { state.record($0) }
+        guard let group = group(containing: id) else { return record(id).map { [$0] } ?? [] }
+        let members = group.members.compactMap { record($0) }
         return members.filter { $0.id == group.preferred } + members.filter { $0.id != group.preferred }
     }
     /// The title a series opens with: the preferred source when `id` is linked.
-    func preferredTitle(for id: String) -> MangaTitleReference? { state.preferredRecord(for: id)?.title }
+    func preferredTitle(for id: String) -> MangaTitleReference? {
+        (group(containing: id).flatMap { record($0.preferred) } ?? record(id))?.title
+    }
     func libraryEntries(showMature: Bool) -> [MangaLibraryEntry] {
         state.libraryEntries { showMature || !$0.title.source.adult }
     }
@@ -91,7 +109,7 @@ final class MangaReadingStore: ObservableObject {
     }
     /// Linked sources whose chapter numbers line up with `id`'s, so progress applies to them too.
     func sourcesSharingProgress(with id: String) -> [String] {
-        guard let group = state.group(containing: id), group.syncsProgress, let source = record(id) else { return [] }
+        guard let group = group(containing: id), group.syncsProgress, let source = record(id) else { return [] }
         return group.members.filter { member in
             member != id && record(member).map { MangaChapterNumbering.compatible(source, $0) } == true
         }
@@ -99,7 +117,7 @@ final class MangaReadingStore: ObservableObject {
     /// Keeps the first record of each linked series, so lists show a series once.
     func onePerSeries(_ records: [MangaReadingRecord]) -> [MangaReadingRecord] {
         var seen = Set<String>()
-        return records.filter { record in seen.insert(state.group(containing: record.id)?.id ?? record.id).inserted }
+        return records.filter { record in seen.insert(group(containing: record.id)?.id ?? record.id).inserted }
     }
     @discardableResult
     func link(_ ids: [String], preferred: String? = nil) async -> Bool {

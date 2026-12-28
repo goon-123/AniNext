@@ -45,7 +45,7 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
     @MainActor func testSwipeBackAfterThePlayer() throws {
         try swipesBack { app in
             app.openAnimeActions(); app.buttons["watch-in-vidhub"].tap()
-            let field = app.textFields["playback-episode-number"]
+            let field = app.buttons["playback-episode"]
             XCTAssertTrue(field.waitForExistence(timeout: 10)); app.buttons["Done"].tap()
             XCTAssertTrue(field.waitForNonExistence(timeout: 10))
         }
@@ -68,11 +68,9 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
     @MainActor func testSwipeBackAfterChoosingAnotherEpisode() throws {
         try swipesBack(rounds: 2) { app in
             app.openAnimeActions(); app.buttons["watch-in-vidhub"].tap()
-            let field = app.textFields["playback-episode-number"]
+            let field = app.buttons["playback-episode"]
             XCTAssertTrue(field.waitForExistence(timeout: 10))
-            app.enterPlaybackEpisode(2); app.buttons["playback-episode-go"].tap()
-            let second = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '2'"), object: field)
-            XCTAssertEqual(XCTWaiter.wait(for: [second], timeout: 15), .completed)
+            app.choosePlaybackEpisode(2)
             app.buttons["Done"].tap(); XCTAssertTrue(field.waitForNonExistence(timeout: 10))
         }
     }
@@ -103,7 +101,7 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
     }
     @MainActor private func openAndClosePlayer(_ app: XCUIApplication) {
         app.openAnimeActions(); app.buttons["watch-in-vidhub"].tap()
-        let field = app.textFields["playback-episode-number"]
+        let field = app.buttons["playback-episode"]
         XCTAssertTrue(field.waitForExistence(timeout: 10)); app.buttons["Done"].tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 10))
     }
@@ -177,11 +175,8 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
         XCTAssertEqual(app.textFields["tracking-episode-input"].value as? String, "16")
         app.buttons["Cancel"].tap()
         app.openAnimeActions(); app.buttons["watch-in-vidhub"].tap()
-        XCTAssertTrue(app.textFields["playback-episode-number"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.textFields["playback-episode-number"].value as? String, "17")
-        app.enterPlaybackEpisode(2); app.buttons["playback-episode-go"].tap()
-        let second = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '2'"), object: app.textFields["playback-episode-number"])
-        XCTAssertEqual(XCTWaiter.wait(for: [second], timeout: 15), .completed)
+        app.assertPlaybackEpisode(17)
+        app.choosePlaybackEpisode(2)
         app.buttons["Done"].tap()
         if UIDevice.current.userInterfaceIdiom == .pad {
             XCUIDevice.shared.orientation = .landscapeLeft
@@ -192,7 +187,7 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
             app.returnToBrowsing()
         } else {
             // A swipe that starts while the sheet is still closing goes to the sheet.
-            XCTAssertTrue(app.textFields["playback-episode-number"].waitForNonExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["playback-episode"].waitForNonExistence(timeout: 10))
             XCTAssertTrue(options.waitForExistence(timeout: 10))
             _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Settle")], timeout: 1)
             // A slow Mac can miss the first edge touch, so one more is allowed; the log says which one worked.
@@ -228,10 +223,10 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
             options.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             let watch = app.buttons["watch-in-vidhub"]
             XCTAssertTrue(watch.waitForExistence(timeout: 15), "The page answers in round \(round)"); watch.tap()
-            XCTAssertTrue(app.textFields["playback-episode-number"].waitForExistence(timeout: 15))
-            if let episode { app.enterPlaybackEpisode(episode); app.buttons["playback-episode-go"].tap() }
+            XCTAssertTrue(app.buttons["playback-episode"].waitForExistence(timeout: 15))
+            if let episode { app.choosePlaybackEpisode(episode) }
             app.buttons["Done"].tap()
-            XCTAssertTrue(app.textFields["playback-episode-number"].waitForNonExistence(timeout: 15), "The player closes in round \(round)")
+            XCTAssertTrue(app.buttons["playback-episode"].waitForNonExistence(timeout: 15), "The player closes in round \(round)")
         }
         XCTAssertTrue(options.waitForExistence(timeout: 10))
     }

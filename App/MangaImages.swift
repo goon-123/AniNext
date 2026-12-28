@@ -42,7 +42,7 @@ actor MangaImagePipeline {
         lifetime = coverArtwork ? 1800 : 300
         bytes = .init(maximumCount: coverArtwork ? 256 : 64, maximumCost: coverArtwork ? 24_000_000 : 32_000_000)
         images = .init(maximumCount: coverArtwork ? 160 : 32, maximumCost: coverArtwork ? 32_000_000 : 64_000_000)
-        memory = coverArtwork ? DecodedImageMemory(countLimit: 400, maximumCost: 160_000_000, share: 28) : nil
+        memory = coverArtwork ? DecodedImageMemory(countLimit: 500, maximumCost: 200_000_000, share: 24) : nil
     }
 
     private nonisolated func variant(for key: MangaImageKey, width: Int) -> Variant {
@@ -121,9 +121,9 @@ actor MangaImagePipeline {
         return try Self.decoded(data, width: variant.width)
     }
     private static func decodedCover(_ data: Data, width: Int) async throws -> MangaBitmap {
-        try decoded(data, width: width)
+        try decoded(data, width: width, cover: true)
     }
-    private static func decoded(_ data: Data, width variantWidth: Int) throws -> MangaBitmap {
+    private static func decoded(_ data: Data, width variantWidth: Int, cover: Bool = false) throws -> MangaBitmap {
         try Task.checkCancellation()
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithData(data as CFData, options),
@@ -140,7 +140,8 @@ actor MangaImagePipeline {
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
         ]
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnail as CFDictionary) else { throw ArtworkError.invalidData }
+        guard var image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnail as CFDictionary) else { throw ArtworkError.invalidData }
+        if cover { image = ScreenBitmap.ready(image) }
         try Task.checkCancellation()
         // Prepare long-strip slices while decoding. Scrolling should only
         // attach the already decoded tiles that are near the viewport.
@@ -173,6 +174,15 @@ actor MangaImagePipeline {
     func hold(_ bitmap: MangaBitmap, key: MangaImageKey, width: Int) { self.bitmap = bitmap; self.key = key; self.width = width }
 }
 
+private struct VerifiesForCoversKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// On a source's own page: covers its website stops start the website's check.
+    var verifiesForCovers: Bool {
+        get { self[VerifiesForCoversKey.self] }
+        set { self[VerifiesForCoversKey.self] = newValue }
+    }
+}
+
 @MainActor
 struct MangaCover: View {
     @EnvironmentObject private var extensions: MangaExtensionStore
@@ -180,6 +190,7 @@ struct MangaCover: View {
     var width: CGFloat = 180
     @Environment(\.displayScale) private var scale
     @Environment(\.keepsArtwork) private var keepsArtwork
+    @Environment(\.verifiesForCovers) private var verifies
     @State private var held = HeldMangaCover()
     /// Changes when a cover arrives that wasn't in memory, to draw it.
     @State private var arrivals = 0
@@ -198,7 +209,10 @@ struct MangaCover: View {
     }
     @AppStorage(MangaAnimation.enabledKey) private var animatedImages = true
     private var image: SourceMangaImage { SourceMangaImage(index: 0, imageURL: title.coverAddress) }
-    private var key: MangaImageKey { MangaImageKey(source: title.source.id, version: extensions.searchRevision(title.source), page: image) }
+    private var key: MangaImageKey { MangaImageKey(source: title.source.id, version: extensions.coverVersion(title.source), page: image) }
+    /// A cover that couldn't load is asked for again once the website is
+    /// verified or the source's settings change; one that shows stays.
+    private struct Wanted: Hashable { let key: MangaImageKey; let revision: String }
     var body: some View {
         let _ = arrivals
         let bitmap = self.bitmap
@@ -213,7 +227,7 @@ struct MangaCover: View {
                 }
             }
         }.clipped().accessibilityHidden(true)
-            .task(id: key) {
+            .task(id: Wanted(key: key, revision: extensions.searchRevision(title.source))) {
                 let requested = key, wanted = pixelWidth
                 guard held.key != requested || held.width != wanted else { return }
                 let request = image, source = title.source, store = extensions, keep = keepsArtwork
@@ -224,16 +238,25 @@ struct MangaCover: View {
                     return
                 }
                 guard !request.imageURL.isEmpty else { return }
-                do {
-                    let value = try await MangaImagePipeline.covers.image(key: requested, width: wanted) {
-                        try await cover.load(keep: keep) {
-                            try await MangaRuntime.$quietSourceLoad.withValue(true) { try await store.imageData(source, image: request) }
+                var tries = 0
+                while !Task.isCancelled {
+                    do {
+                        let value = try await MangaImagePipeline.covers.image(key: requested, width: wanted) {
+                            try await cover.load(keep: keep, browsing: .browsing) { try await store.coverData(source, image: request) }
                         }
+                        guard !Task.isCancelled, requested == key else { return }
+                        held.hold(value, key: requested, width: wanted); arrivals += 1
+                        if keep { await cover.keep(MangaImagePipeline.covers.cachedBytes(for: requested)) }
+                        return
+                    } catch {
+                        guard !Task.isCancelled else { return }
+                        if verifies, MangaExtensionError.needsWebsiteVerification(error) { MangaAutoVerifier.shared.start([source], extensions: store) }
+                        // It used to stay empty until it was scrolled away and back.
+                        guard let wait = SourceRetry.cover(after: tries, error) else { return }
+                        tries += 1
+                        try? await Task.sleep(for: .seconds(wait))
                     }
-                    guard !Task.isCancelled, requested == key else { return }
-                    held.hold(value, key: requested, width: wanted); arrivals += 1
-                    if keep { await cover.keep(MangaImagePipeline.covers.cachedBytes(for: requested)) }
-                } catch {}
+                }
             }
     }
 }
@@ -244,12 +267,37 @@ extension MangaCover {
     @MainActor static func bitmap(for title: MangaTitleReference, extensions: MangaExtensionStore, width: Int = 256) async -> MangaBitmap? {
         let image = SourceMangaImage(index: 0, imageURL: title.coverAddress), source = title.source
         guard !image.imageURL.isEmpty else { return nil }
-        let key = MangaImageKey(source: source.id, version: extensions.searchRevision(source), page: image)
+        let key = MangaImageKey(source: source.id, version: extensions.coverVersion(source), page: image)
         if let known = MangaImagePipeline.covers.rememberedAnySize(key, width: width) { return known }
         let cover = SourceCoverStore(source: source.id, title: title.manga.url, address: image.imageURL)
         return try? await MangaImagePipeline.covers.image(key: key, width: width) {
-            try await cover.load(keep: false) {
-                try await MangaRuntime.$quietSourceLoad.withValue(true) { try await extensions.imageData(source, image: image) }
+            try await cover.load(keep: false, browsing: .browsing) { try await extensions.coverData(source, image: image) }
+        }
+    }
+    /// Covers of titles further down their list, fetched before they are
+    /// scrolled to. A few at a time, after the ones on screen, and only where
+    /// the website sends them directly.
+    @MainActor static func loadAhead(_ titles: [MangaTitleReference], extensions: MangaExtensionStore) async {
+        var work: [@Sendable () async -> Void] = []
+        for title in titles {
+            let source = title.source, image = SourceMangaImage(index: 0, imageURL: title.coverAddress)
+            guard !image.imageURL.isEmpty, extensions.loadsCoversDirectly(source, address: image.imageURL) else { continue }
+            let key = MangaImageKey(source: source.id, version: extensions.coverVersion(source), page: image)
+            guard MangaImagePipeline.covers.rememberedAnySize(key, width: 256) == nil else { continue }
+            let cover = SourceCoverStore(source: source.id, title: title.manga.url, address: image.imageURL)
+            work.append {
+                _ = try? await MangaImagePipeline.covers.prefetchBytes(for: key) {
+                    try await cover.load(keep: false, browsing: .browsing) { try await extensions.coverData(source, image: image) }
+                }
+            }
+        }
+        let jobs = work
+        await withTaskGroup(of: Void.self) { group in
+            var next = 0
+            while next < min(3, jobs.count) { group.addTask(operation: jobs[next]); next += 1 }
+            while await group.next() != nil {
+                guard !Task.isCancelled, next < jobs.count else { continue }
+                group.addTask(operation: jobs[next]); next += 1
             }
         }
     }
@@ -276,7 +324,12 @@ struct SourceCoverStore: Sendable {
     /// Covers kept before titles had their own key.
     private var addressKey: String { CoverArchive.key(source: source, imageURL: address) }
 
-    func load(keep: Bool, archive: CoverArchive = .shared, download: @Sendable () async throws -> Data) async throws -> Data {
+    /// Days a cover seen in a source's lists is shown before it is downloaded again.
+    private static let browsingAge: TimeInterval = 7 * 86_400
+
+    /// `browsing` keeps the covers of titles that aren't saved, so a source's
+    /// pages open with them the next time.
+    func load(keep: Bool, archive: CoverArchive = .shared, browsing: CoverArchive? = nil, download: @Sendable () async throws -> Data) async throws -> Data {
         if await archive.record(for: titleKey)?.origin == address, let saved = await archive.data(for: titleKey) { return saved }
         if let saved = await archive.data(for: addressKey) {
             if keep {
@@ -285,13 +338,23 @@ struct SourceCoverStore: Sendable {
             }
             return saved
         }
+        let seen = await browsing?.data(for: addressKey)
+        if let seen, let checked = await browsing?.record(for: addressKey)?.checkedAt, Date().timeIntervalSince(checked) < Self.browsingAge {
+            if keep {
+                await archive.store(seen, for: titleKey, record: CoverRecord(origin: address, checkedAt: checked))
+                await browsing?.remove(addressKey)
+            }
+            return seen
+        }
         do {
             let data = try await download()
+            if !keep, ArtworkPipeline.opens(data) { await browsing?.store(data, for: addressKey, record: CoverRecord(origin: address, checkedAt: Date())) }
             if keep { await archive.store(data, for: titleKey, record: CoverRecord(origin: address, checkedAt: Date())) }
             return data
         } catch {
             // Offline, or the source cannot be reached: the cover kept for this title still shows.
             if !(error is CancellationError), let saved = await archive.data(for: titleKey) { return saved }
+            if !(error is CancellationError), let seen { return seen }
             throw error
         }
     }

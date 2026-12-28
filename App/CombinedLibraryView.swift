@@ -203,7 +203,7 @@ struct CombinedLibraryView: View {
     }
     private func applyDubs() {
         let known = Dictionary(anime.entries.compactMap { $0.media.map { ($0.id, $0) } }, uniquingKeysWith: { first, _ in first })
-        dubProgress = dubs.loaded ? known.mapValues { LibraryDubProgress(anime: $0, snapshot: dubs.snapshot, index: dubs.index) } : [:]
+        dubProgress = known.compactMapValues { dubs.progress(for: $0) }
     }
     private func loadReading(refresh: Bool = false) async {
         guard reading.connected else { return }

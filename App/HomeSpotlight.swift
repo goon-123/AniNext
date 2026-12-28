@@ -50,6 +50,7 @@ struct HomeSpotlight: View {
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var selection: String?
     @State private var fresh: [String: Int] = [:]
+    @State private var worked = LastAnswer<HomeReadingKey, [HomePictureItem]>()
     @State private var watching: Anime?
     @State private var marking: Set<String> = []
     @State private var marked: Marked?
@@ -64,7 +65,9 @@ struct HomeSpotlight: View {
         ContinueWatchingItem.items(entries: anime.watching, playback: playback.progress).prefix(limit).compactMap { item in item.entry.media.map { .show(item, $0) } }
     }
     private func reads(_ limit: Int) -> [HomePictureItem] {
-        HomeReadingItem.items(reading: reading, books: books, links: links, extensions: extensions, anime: anime, records: records, limit: limit).map { .book($0) }
+        worked.value(for: HomeReadingKey(reading: reading, books: books, links: links, extensions: extensions, anime: anime, records: records, limit: limit)) {
+            HomeReadingItem.items(reading: reading, books: books, links: links, extensions: extensions, anime: anime, records: records, limit: limit).map { .book($0) }
+        }
     }
     private var items: [HomePictureItem] {
         let shows = preferences.pictures.contains(.watching) ? self.shows(preferences.count(for: .watching)) : []

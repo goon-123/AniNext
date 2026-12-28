@@ -6,7 +6,9 @@ import AnimeCore
 @MainActor
 final class LinkedSeriesRecords: ObservableObject {
     static let shared = LinkedSeriesRecords()
-    @Published private(set) var records: [Int: MangaBakaSeries] = [:]
+    @Published private(set) var records: [Int: MangaBakaSeries] = [:] { didSet { version += 1 } }
+    /// Goes up with every change of `records`.
+    private(set) var version = 0
     /// The saved copy was read: Home waits for it rather than change its covers a moment later.
     @Published private(set) var ready = false
     private static let key = "linked-series-v1"

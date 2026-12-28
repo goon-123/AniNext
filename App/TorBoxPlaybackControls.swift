@@ -13,6 +13,9 @@ struct TorBoxPlaybackControls: View {
     let anime: Anime?
     let episode: Int
     var restart = false
+    /// Told when a file of this release is about to play.
+    var played: () -> Void = {}
+    @State private var notice: String?
     @State private var needsDownload = false
     @State private var forgetConfirmed = false
     @State private var job: TorBoxJob?
@@ -65,15 +68,15 @@ struct TorBoxPlaybackControls: View {
                             .font(.caption).foregroundStyle(.secondary)
                         Button { add(cachedOnly: false) } label: {
                             Label("Download with TorBox", systemImage: "arrow.down.to.line").frame(maxWidth: .infinity)
-                        }.buttonStyle(SheetTap(.borderedProminent)).controlSize(.large).tint(.mint).foregroundStyle(.black)
+                        }.buttonStyle(SheetTap(.borderedProminent)).buttonBorderShape(.capsule).controlSize(.large).tint(Theme.accent).foregroundStyle(Theme.onAccent)
                             .disabled(provider == nil).accessibilityIdentifier("torbox-download-torrent")
                         Text("Uses your TorBox storage and download limits.").font(.caption2).foregroundStyle(.secondary)
                     } else {
                         Button { add(cachedOnly: true) } label: {
-                            Label("Add cached copy", systemImage: "cloud").frame(maxWidth: .infinity)
-                        }.buttonStyle(SheetTap(.borderedProminent)).controlSize(.large).tint(.mint).foregroundStyle(.black)
+                            Label("Add to TorBox", systemImage: "cloud").frame(maxWidth: .infinity)
+                        }.buttonStyle(SheetTap(.borderedProminent)).buttonBorderShape(.capsule).controlSize(.large).tint(Theme.accent).foregroundStyle(Theme.onAccent)
                             .disabled(provider == nil).accessibilityIdentifier("torbox-add-torrent")
-                        Text("Cached only · Won’t start an uncached download").font(.caption2).foregroundStyle(.secondary)
+                        Text("Only if TorBox already has it. Nothing starts downloading.").font(.caption2).foregroundStyle(.secondary)
                     }
                 } else {
                     Button("Check existing TorBox files") { load() }.buttonStyle(SheetTap(.borderless)).accessibilityIdentifier("torbox-check-existing")
@@ -82,7 +85,7 @@ struct TorBoxPlaybackControls: View {
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(cloud?.ready == true && cloud?.videoFiles.isEmpty == true ? "No playable video files" : status)
-                            .font(.subheadline.weight(.semibold)).foregroundStyle(cloud?.ready == true ? Color.mint : .primary)
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(cloud?.ready == true ? Spotlight.finished : .primary)
                             .accessibilityIdentifier("torbox-job-status")
                         if cloud?.ready != true && error == nil && !needsAttention {
                             Text("Updates automatically · Safe to leave and return").font(.caption2).foregroundStyle(.secondary)
@@ -98,7 +101,7 @@ struct TorBoxPlaybackControls: View {
                         .disabled(busy).accessibilityLabel("TorBox options").accessibilityIdentifier("torbox-options")
                 }
                 if cloud?.ready != true, let progress {
-                    ProgressView(value: progress).tint(.mint).accessibilityLabel("Download progress")
+                    ProgressView(value: progress).tint(Spotlight.finished).accessibilityLabel("Download progress")
                         .accessibilityValue("\(Int((progress * 100).rounded())) percent").accessibilityIdentifier("torbox-download-progress")
                 }
                 if busy { ProgressView(activity).font(.caption).accessibilityIdentifier("torbox-loading") }
@@ -117,23 +120,25 @@ struct TorBoxPlaybackControls: View {
                         if cloud.videoFiles.count > 1 { Text("\(cloud.videoFiles.count) videos").font(.caption).foregroundStyle(.secondary) }
                     }
                     ForEach(cloud.videoFiles) { file in
-                        Button { play(file, cloud: cloud) } label: {
-                            HStack(alignment: .top, spacing: 10) {
-                                Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(.mint).padding(.top, 3)
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text(file.short_name?.isEmpty == false ? file.short_name! : file.name)
-                                        .font(.subheadline).foregroundStyle(.primary).lineLimit(3)
-                                    PlaybackAudioBadge(audio: StreamAudioInfo(texts: [file.name]), compact: true)
-                                }.frame(maxWidth: .infinity, alignment: .leading)
-                            }.padding(.vertical, 8).contentShape(Rectangle())
-                        }.buttonStyle(SheetTap(.plain)).disabled(busy || provider == nil)
-                            .accessibilityLabel("Play in \(playback.player.label) · \(file.name) · \(StreamAudioInfo(texts: [file.name]).label)")
-                            .accessibilityIdentifier("torbox-file-\(file.id)")
-                        OfflineFileDownloadButton(title: file.name, filename: file.name, provider: "Seanime / TorBox",
-                            anime: anime, episode: cloud.videoFiles.count == 1 ? episode : nil, adult: provider?.adult == true,
-                            resolve: { try seanime.torBox().playbackURL(torrent: cloud, fileID: file.id) })
-                            .disabled(busy || provider == nil)
-                        if file.id != cloud.videoFiles.last?.id { Divider() }
+                        let audio = StreamAudioInfo(texts: [file.name])
+                        HStack(spacing: 0) {
+                            Button { play(file, cloud: cloud) } label: {
+                                HStack(spacing: 11) {
+                                    Image(systemName: "play.fill").font(.callout).foregroundStyle(Theme.accent)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(file.short_name?.isEmpty == false ? file.short_name! : file.name)
+                                            .font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(3)
+                                        Text(facts(file, audio)).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+                                    }.frame(maxWidth: .infinity, alignment: .leading)
+                                }.padding(.vertical, 9).padding(.leading, 14).frame(minHeight: 52).contentShape(Rectangle())
+                            }.buttonStyle(SheetTap(.plain)).disabled(busy || provider == nil)
+                                .accessibilityLabel("Play in \(playback.player.label) · \(file.name) · \(audio.label)")
+                                .accessibilityIdentifier("torbox-file-\(file.id)")
+                            StreamSaveButton(request: OfflineDownloadRequest(title: file.name, filename: file.name, provider: "Seanime / TorBox",
+                                anime: anime, episode: cloud.videoFiles.count == 1 ? episode : nil, adult: provider?.adult == true,
+                                resolve: { try seanime.torBox().playbackURL(torrent: cloud, fileID: file.id) }), size: 48, plain: true) { notice = $0 }
+                                .disabled(busy || provider == nil)
+                        }.background(Theme.secondarySurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                 }
             }
@@ -141,6 +146,9 @@ struct TorBoxPlaybackControls: View {
                 Text(message).font(.caption).accessibilityIdentifier("torbox-player-message")
             }
         }
+        .alert("Downloads", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } })) {
+            Button("OK", role: .cancel) { notice = nil }
+        } message: { Text(notice ?? "") }
         .confirmationDialog("Forget this local reference?", isPresented: $forgetConfirmed, titleVisibility: .visible) {
             Button("Forget reference", role: .destructive) { seanime.forgetJob(for: torrent); job = nil; cloud = nil; checked = false; load() }
         } message: { Text("The next check will look for this release in TorBox before offering to add it.") }
@@ -152,6 +160,13 @@ struct TorBoxPlaybackControls: View {
             if phase != .active { cancel() }
             else if job != nil { load() }
         }
+    }
+    private func facts(_ file: TorBoxFile, _ audio: StreamAudioInfo) -> String {
+        var parts: [String] = []
+        if audio.english && audio.japanese { parts.append("English + Japanese") }
+        else if audio.english { parts.append("English") } else if audio.japanese { parts.append("Japanese") } else { parts.append("Audio not listed") }
+        if let size = file.size, size.isFinite, size > 0, size < 1e15 { parts.append(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)) }
+        return parts.joined(separator: " · ")
     }
     private func cancel() { generation = UUID(); work?.cancel(); statusWork?.cancel(); runner?.cancel(); busy = false }
     private func followStatus() {
@@ -239,6 +254,7 @@ struct TorBoxPlaybackControls: View {
                 try Task.checkCancellation(); guard generation == attempt, provider != nil, seanime.hasTorBoxKey else { return }
                 let data = try JSONSerialization.data(withJSONObject: ["name": file.name, "url": url.absoluteString, "behaviorHints": ["filename": file.name]])
                 let stream = try JSONDecoder().decode(StremioStream.self, from: data)
+                played()
                 if let anime { await playback.play(stream: stream, anime: anime, episode: episode, subtitle: nil, restart: restart) }
                 else { await playback.playUntracked(stream: stream, title: file.name) }
             } catch is CancellationError {} catch {

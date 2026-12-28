@@ -41,11 +41,10 @@ final class ExploreAndAddonUITests: XCTestCase {
         // English comes first, so this one can start below the screen.
         let alpha = app.buttons["playback-source-1"]
         app.revealInContent(alpha); XCTAssertTrue(alpha.label.contains("From Alpha sources"))
-        let audio = app.segmentedControls["playback-audio-filter"]
-        app.revealInContent(audio, upward: false); audio.buttons["English"].tap()
+        app.chooseInStreamMenu("playback-audio-filter", "English")
         XCTAssertFalse(app.buttons["playback-source-1"].exists, "Japanese audio with English subtitles must not match English audio")
         XCTAssertTrue(beta.exists)
-        XCTAssertEqual(app.textFields["playback-episode-number"].value as? String, "9")
+        app.assertPlaybackEpisode(9)
         app.revealInContent(beta); beta.tap()
         let launch = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", "Preview launch · Episode 9", "Beta sources")).firstMatch
         XCTAssertTrue(launch.waitForExistence(timeout: 10))

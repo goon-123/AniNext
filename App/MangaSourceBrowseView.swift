@@ -13,12 +13,23 @@ final class MangaBrowseModel: ObservableObject {
     @Published private(set) var error: String?
     /// The last failure was a captcha or bot check that the website wants solved.
     @Published private(set) var needsVerification = false
+    /// The titles from last time, while the website is asked for this time's.
+    @Published private(set) var remembered: [SourceManga] = []
     var mangas: [SourceManga] { pagination.mangas }
+    /// The titles the last page brought.
+    var latest: ArraySlice<SourceManga> { pagination.mangas[before...] }
+    private var before = 0
+    /// What the page shows.
+    var shown: [SourceManga] { pagination.page == 0 ? remembered : pagination.mangas }
     var hasNext: Bool { pagination.continuation == .more }
     var stalled: Bool { pagination.continuation == .stalled }
     var paginationID: String { generation.uuidString + ":\(pagination.page)" }
     private var generation = UUID()
     private var selection = ""
+    private let shelf: SourcePageShelf?
+    private let lifetime = AppDataSession()
+    /// `shelf` keeps the first page of Popular and Latest between visits.
+    init(shelf: SourcePageShelf? = nil) { self.shelf = shelf }
     /// Filters only shape searches, so they key only those.
     private func key(_ source: MangaSourceReference, _ mode: String, _ query: String, _ filters: [MangaSourceFilter]) -> String {
         source.id + "\u{1f}" + mode + "\u{1f}" + query + (mode == "search" ? "\u{1f}" + MangaSourceFilter.fingerprint(filters) : "")
@@ -30,23 +41,62 @@ final class MangaBrowseModel: ObservableObject {
     func load(_ source: MangaSourceReference, extensions: any MangaCatalogLoading, mode: String, query: String, filters: [MangaSourceFilter] = [],
               reset: Bool, automatic: Bool = false) async {
         let filters = mode == "search" ? filters : []
-        if reset { generation = UUID(); selection = key(source, mode, query, filters); pagination = MangaCatalogPagination() }
+        if reset {
+            let next = key(source, mode, query, filters)
+            // A refresh keeps the titles until the new ones are here.
+            let earlier = selection == next ? shown : []
+            generation = UUID(); selection = next; pagination = MangaCatalogPagination(); remembered = earlier; before = 0
+            if earlier.isEmpty, mode != "search" { recall(source, mode: mode) }
+        }
         else if loading || selection != key(source, mode, query, filters) || pagination.continuation == .end || (automatic && (stalled || error != nil)) { return }
         let token = generation, next = pagination.page + 1
         loading = true; error = nil; needsVerification = false
         defer { if token == generation { loading = false } }
         do {
-            let result = try await extensions.browse(extensionID: source.extensionID, sourceID: source.sourceID,
-                mode: mode, query: query, page: next, filters: filters)
+            let result = try await page(next, source, extensions: extensions, mode: mode, query: query, filters: filters)
             try Task.checkCancellation()
             guard token == generation else { return }
+            before = next == 1 ? 0 : pagination.mangas.count
             pagination.append(result)
+            if next == 1, mode != "search", let shelf, lifetime.isCurrent { await shelf.keep(result, source: source.id, mode: mode) }
         } catch is CancellationError {} catch {
             if token == generation && !Task.isCancelled {
                 self.error = error.localizedDescription
                 needsVerification = MangaExtensionError.needsWebsiteVerification(error)
             }
         }
+    }
+    /// Asks once more by itself when the connection dropped or the website stumbled.
+    private func page(_ number: Int, _ source: MangaSourceReference, extensions: any MangaCatalogLoading, mode: String, query: String,
+                      filters: [MangaSourceFilter]) async throws -> SourceMangaPage {
+        do {
+            return try await extensions.browse(extensionID: source.extensionID, sourceID: source.sourceID, mode: mode, query: query, page: number, filters: filters)
+        } catch where SourceRetry.passes(error) {
+            try await Task.sleep(for: .seconds(1))
+            return try await extensions.browse(extensionID: source.extensionID, sourceID: source.sourceID, mode: mode, query: query, page: number, filters: filters)
+        }
+    }
+    private func recall(_ source: MangaSourceReference, mode: String) {
+        guard let shelf else { return }
+        let token = generation
+        Task { [weak self] in
+            guard let page = await shelf.page(source: source.id, mode: mode), let self,
+                  token == self.generation, self.pagination.page == 0 else { return }
+            var kept = MangaCatalogPagination()
+            kept.append(page)
+            self.remembered = kept.mangas
+        }
+    }
+}
+
+extension SourcePageShelf {
+    /// The shelf the app's pages use. Tests with drawn sources start without one.
+    static var pages: SourcePageShelf? {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("--ui-webtoon-preview"), !arguments.contains("--ui-source-shelf") { return nil }
+        #endif
+        return shared
     }
 }
 
@@ -59,10 +109,10 @@ struct MangaSourceBrowseView: View {
     private var showMature: Bool { contentPreferences.mangaBakaContent.allowsMatureSources }
     let source: MangaSourceReference
     let linkingTo: MangaSourceLinkTarget?
-    @StateObject private var model = MangaBrowseModel()
+    @StateObject private var model = MangaBrowseModel(shelf: .pages)
     @ObservedObject private var verifier = MangaAutoVerifier.shared
     /// The first page of Latest, for the design with a row of it over Popular.
-    @StateObject private var newest = MangaBrowseModel()
+    @StateObject private var newest = MangaBrowseModel(shelf: .pages)
     @AppStorage(SourcePageLook.storageKey) private var savedLook = ""
     @State private var place = SourceBarPlace()
     /// The search bar reached the top, so the source's name moves into the bar.
@@ -131,12 +181,26 @@ struct MangaSourceBrowseView: View {
                 await reload()
             }
             .quickAddQuestions($quickAdd, message: $quickMessage)
+            .environment(\.verifiesForCovers, true)
             .task { await links.load() }
-            .task(id: key) {
-                guard showMature || !source.adult else { return }
+            // Beside the titles, which don't wait for it.
+            .task(id: isHidden) {
+                guard !isHidden else { return }
                 await reading.load()
                 await reading.visit(source)
+            }
+            .task(id: key) {
+                guard !isHidden else { return }
+                verifier.ahead(source, extensions: extensions)
                 await model.loadIfNeeded(source, extensions: extensions, mode: mode, query: submitted, filters: filters)
+                if model.pagination.page > 0 { verifier.notNeeded(source) }
+            }
+            .task(id: model.paginationID) {
+                // The covers on screen first, then those further down.
+                guard model.pagination.page > 0 else { return }
+                try? await Task.sleep(for: .milliseconds(400))
+                guard !Task.isCancelled, await LibraryNetwork.allowsCoverChecks() else { return }
+                await MangaCover.loadAhead(model.latest.prefix(36).map { MangaTitleReference(source: source, manga: $0) }, extensions: extensions)
             }
     }
     private var isHidden: Bool { source.adult && !showMature }
@@ -237,8 +301,9 @@ struct MangaSourceBrowseView: View {
             SourcePageHeader(source: source, activeFilters: activeFilters, filters: { showFilters = true }, website: { showWebsite = true }, settings: { showSettings = true })
                 .padding(.top, 6)
             SourceBarGap(place: place, stuck: $stuck)
-            SourceModeWords(modes: modes, mode: $mode)
+            SourceModeWords(modes: modes, mode: $mode, updating: updating)
             filterLine
+            outdated
             titles
             paginationFooter
         }
@@ -254,6 +319,7 @@ struct MangaSourceBrowseView: View {
         page {
             chips
             filterLine
+            outdated
             titles
             paginationFooter
         }.floatingSearch(text: $query, prompt: "Search \(source.name)", folded: false, submit: search) { filterButton.buttonStyle(.plain).foregroundStyle(Theme.accent) }
@@ -266,14 +332,16 @@ struct MangaSourceBrowseView: View {
                 Text(source.name).font(.title3.weight(.bold)).lineLimit(1).accessibilityAddTraits(.isHeader)
             }.padding(.top, 10)
             if mode == "popular" {
-                if latest && !newest.mangas.isEmpty { newestShelf }
+                if latest && !newest.shown.isEmpty { newestShelf }
                 HStack {
                     Text("Popular").wideText(22).accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 0)
+                    updatingMark
                     layoutControl
                 }.padding(.top, 6)
             } else { chips }
             filterLine
+            outdated
             titles
             paginationFooter
         }
@@ -294,7 +362,7 @@ struct MangaSourceBrowseView: View {
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 12) {
-                    ForEach(newest.mangas.prefix(20).enumerated().map { IndexedManga(index: $0.offset, manga: $0.element) }) { item in
+                    ForEach(newest.shown.prefix(20).enumerated().map { IndexedManga(index: $0.offset, manga: $0.element) }) { item in
                         titleLink(item, linked: linked, name: "manga-latest-") { title, saved, linked in MangaTitleCard(title: title, saved: saved, linked: linked) }
                             .frame(width: 120)
                     }
@@ -315,7 +383,28 @@ struct MangaSourceBrowseView: View {
                     }
                 }
             }.scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            updatingMark
             layoutControl
+        }
+    }
+    /// The titles from last time show while this time's load.
+    private var updating: Bool { model.loading && model.pagination.page == 0 && !model.remembered.isEmpty }
+    @ViewBuilder private var updatingMark: some View {
+        if updating { ProgressView().controlSize(.small).accessibilityLabel("Checking for new titles").accessibilityIdentifier("manga-catalog-updating") }
+    }
+    /// Over titles from last time, when the website couldn't be asked.
+    @ViewBuilder private var outdated: some View {
+        if let error = model.error, model.pagination.page == 0, !model.remembered.isEmpty {
+            WebsiteCheckStatus(source: source) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("These are from your last visit. " + error).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 10) {
+                        Button("Try again") { Task { await reload() } }.accessibilityIdentifier("manga-catalog-retry")
+                        Button(model.needsVerification ? "Verify on website" : "Open website") { showWebsite = true }.accessibilityIdentifier("manga-catalog-verify")
+                    }.font(.subheadline).buttonStyle(.bordered).buttonBorderShape(.capsule)
+                    MangaSourceUpdateButton(source: source) { await reload() }
+                }
+            }.accessibilityElement(children: .contain).accessibilityIdentifier("manga-catalog-outdated")
         }
     }
     @ViewBuilder private var filterLine: some View {
@@ -334,7 +423,7 @@ struct MangaSourceBrowseView: View {
         }.font(.subheadline).accessibilityIdentifier("manga-source-clear-filters")
     }
     @ViewBuilder private var titles: some View {
-        let items = model.mangas.enumerated().map { IndexedManga(index: $0.offset, manga: $0.element) }
+        let items = model.shown.enumerated().map { IndexedManga(index: $0.offset, manga: $0.element) }
         let linked = account.connected ? links.linkedTitles(for: account.profile?.id) : []
         if layout.isGrid {
             SeriesGrid(items, collection: .sources, identifier: "manga-source-grid") { item in titleLink(item, linked: linked) { title, saved, linked in
@@ -368,6 +457,7 @@ struct MangaSourceBrowseView: View {
                         modeButton(submitted.isEmpty ? "Filtered" : "Search", icon: filters.isEmpty ? "magnifyingglass" : "line.3.horizontal.decrease", value: "search")
                     }
                     Spacer(minLength: 0)
+                    updatingMark
                     if filters.isEmpty && !model.mangas.isEmpty {
                         Text("\(model.mangas.count) loaded").font(.caption).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
                             .accessibilityLabel("\(model.mangas.count) titles loaded")
@@ -376,6 +466,7 @@ struct MangaSourceBrowseView: View {
                         clearFilters
                     }
                 }
+                outdated
                 titles
                 paginationFooter
             }.padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 16)
@@ -414,7 +505,10 @@ struct MangaSourceBrowseView: View {
     /// when loading becomes true (which used to cancel every next-page request).
     private var paginationFooter: some View {
         VStack(spacing: 12) {
-            if model.loading {
+            if model.pagination.page == 0 && !model.remembered.isEmpty {
+                // The page says above the titles how the visit is going.
+                EmptyView()
+            } else if model.loading {
                 ProgressView(model.mangas.isEmpty ? "Loading titles…" : "Loading more titles…")
                     .accessibilityIdentifier("manga-catalog-loading")
             } else if model.needsVerification && verifier.isChecking(source) {

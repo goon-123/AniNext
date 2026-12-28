@@ -123,8 +123,7 @@ final class PolishedDesignUITests: XCTestCase {
         XCTAssertTrue(watch.label.contains("Resume episode 9"))
         capture("Cinematic-Details-Header")
         watch.tap()
-        XCTAssertTrue(app.textFields["playback-episode-number"].waitForExistence(timeout: 15))
-        XCTAssertEqual(app.textFields["playback-episode-number"].value as? String, "9")
+        app.assertPlaybackEpisode(9)
         let source = app.buttons["playback-source-0"]
         XCTAssertTrue(source.waitForExistence(timeout: 15)); source.tap()
         XCTAssertTrue(app.staticTexts["Preview launch · Episode 9"].waitForExistence(timeout: 10))

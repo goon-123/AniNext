@@ -11,21 +11,46 @@ final class MangaBookModel: ObservableObject {
     private var attempted = false
     /// Tried at least once, whatever came of it.
     @Published private(set) var finished = false
-    init(_ title: MangaTitleReference) { manga = title.manga }
+    private let shelf: SourcePageShelf?
+    private let lifetime = AppDataSession()
+    private var recalled = false
+    /// The chapters shown are the ones from the last visit.
+    @Published private(set) var earlier = false
+    init(_ title: MangaTitleReference, shelf: SourcePageShelf? = .pages) { manga = title.manga; self.shelf = shelf }
+    /// The chapters as they were on the last visit, until the website has answered.
+    func recall(_ title: MangaTitleReference) async {
+        guard let shelf, !recalled, chapters.isEmpty else { return }
+        recalled = true
+        guard let book = await shelf.book(title: title.id), chapters.isEmpty, !Task.isCancelled else { return }
+        manga = title.manga.merging(book.manga)
+        chapters = MangaChapterSequence.readingOrder(book.chapters)
+        earlier = true
+    }
     func load(_ title: MangaTitleReference, extensions: MangaExtensionStore, reading: MangaReadingStore, force: Bool = false) async {
         guard !loading, !attempted || force else { return }
         attempted = true; loading = true; error = nil; needsVerification = false
         defer { loading = false; finished = !Task.isCancelled || finished }
+        await recall(title)
         do {
-            let book = try await extensions.book(title)
+            let book = try await fetch(title, extensions: extensions)
             try Task.checkCancellation()
+            earlier = false
             manga = title.manga.merging(book.manga)
             chapters = MangaChapterSequence.readingOrder(book.chapters)
             await reading.metadata(MangaTitleReference(source: title.source, manga: manga), chapters: chapters)
+            if let shelf, lifetime.isCurrent { await shelf.keep(book, title: title.id) }
         } catch is CancellationError { attempted = false }
         catch {
             self.error = error.localizedDescription
             needsVerification = MangaExtensionError.needsWebsiteVerification(error)
+        }
+    }
+    /// Asks once more by itself when the connection dropped or the website stumbled.
+    private func fetch(_ title: MangaTitleReference, extensions: MangaExtensionStore) async throws -> MangaBook {
+        do { return try await extensions.book(title) }
+        catch where SourceRetry.passes(error) {
+            try await Task.sleep(for: .seconds(1))
+            return try await extensions.book(title)
         }
     }
 }
@@ -442,7 +467,8 @@ private struct MangaTitleDetailContent: View {
     // MARK: Actions
 
     private var barAction: SeriesBarAction {
-        if let action = readingAction { return .reading(action, record: record, chapters: model.chapters) { open($0) } }
+        // "Re-read" can turn into "Continue" once the new chapters are known.
+        if let action = readingAction, !(model.earlier && model.loading && action.kind == .reread) { return .reading(action, record: record, chapters: model.chapters) { open($0) } }
         if extensions.loading || model.loading || !model.finished { return .loadingChapters }
         return .notLoaded(failed: model.error != nil) { Task { await loadChapters(force: true) } }
     }
@@ -489,7 +515,7 @@ private struct MangaTitleDetailContent: View {
                     .padding(.bottom, 6)
             }
             if !sourceReady && !extensions.loading { unavailableSource }
-            if extensions.loading || model.loading {
+            if extensions.loading || (model.loading && model.chapters.isEmpty) {
                 ProgressView("Loading chapters…")
             }
             if let error = model.error {
@@ -692,6 +718,16 @@ private struct MangaTitleDetailContent: View {
     }
     private func loadChapters(force: Bool = false) async {
         guard !Task.isCancelled, sourceReady, showMature || !matureSource else { return }
+        if resumeOnOpen, !resumed, !force {
+            // The chapter to go on with is known from last time, and so is the
+            // one after it: it opens now and the list is refreshed meanwhile.
+            await model.recall(current)
+            if let chapter = readingAction?.chapter, chapter != model.chapters.last {
+                resumed = true; open(chapter)
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled else { return }
+            }
+        }
         await model.load(current, extensions: extensions, reading: reading, force: force || model.error != nil)
         guard !Task.isCancelled, resumeOnOpen, !resumed, model.error == nil,
               let chapter = readingAction?.chapter else { return }

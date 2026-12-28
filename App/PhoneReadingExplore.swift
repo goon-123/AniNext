@@ -13,7 +13,7 @@ struct PhoneReadingExplore: View {
     @EnvironmentObject private var preferences: AppStore
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(DiscoveryFeeds.storageKey) private var savedFeeds = ""
-    @StateObject private var covers = PhoneKindCovers()
+    @StateObject private var covers = PhoneKindCovers("reading")
     @State private var widgetRefreshID = 0
     /// Opened from the page, not from its row: rows come and go while scrolling and loading.
     @State private var editor: DiscoveryFeedEditorRequest?
@@ -44,6 +44,7 @@ struct PhoneReadingExplore: View {
         .environment(\.panelFill, Spotlight.panel).environment(\.homeShelfInset, Spotlight.margin)
         .readingActionSheets().discoveryFeedEditor($editor)
         .modifier(ExploreWidgetSupport(surface: .phoneReading, refreshID: widgetRefreshID))
+        .onAppear { covers.start(key: coverKey) }
         .task(id: filter) { await model.load(api: account.api, contentFilter: filter) }
         .task(id: "\(account.connected)-\(account.connectionID)-\(filter)") { await account.loadRecommendations(contentFilter: filter) }
         .onChange(of: scenePhase) { _, phase in
@@ -82,13 +83,15 @@ struct PhoneReadingExplore: View {
 
     private static let kinds = zip(MangaBakaFormat.allCases, PhoneKind.tints).map { PhoneKind(id: $0.rawValue, title: $0.label, detail: $0.detail, tint: $1) }
     private static func calm(_ series: MangaBakaSeries) -> Bool { series.coverURL != nil && series.contentRating == MangaBakaContentRating.safe.rawValue }
+    /// The same after every launch, unlike the order of a set.
+    private var coverKey: String { filter.ratings.map(\.rawValue).sorted().joined(separator: ",") + (filter.includeUnrated ? ",unrated" : "") }
     private func fillCovers() async {
         guard model.items[.popular] != nil || model.errors[.popular] != nil else { return }
         let listed = (values(.popular) + values(.topRated) + values(.trending)).filter(Self.calm)
         var known: [String: HomeArtwork] = [:]
         for series in listed where known[series.type] == nil { known[series.type] = .series(series) }
         let api = account.api, filter = self.filter
-        await covers.fill(Self.kinds.map(\.id), key: "\(filter)", known: known) { id in
+        await covers.fill(Self.kinds.map(\.id), key: coverKey, known: known) { id in
             guard let format = MangaBakaFormat(rawValue: id) else { return nil }
             let found = try? await api.browse(.init(format: format), limit: 12, contentFilter: filter).items.filter { $0.isVisible(contentFilter: filter) && $0.coverURL != nil }
             return (found?.first(where: Self.calm) ?? found?.first).map(HomeArtwork.series)

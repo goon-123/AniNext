@@ -1,5 +1,6 @@
 import SwiftUI
 import ImageIO
+import UIKit
 import AnimeCore
 
 // CGImage is immutable after creation. This wrapper is the only unchecked bridge
@@ -11,27 +12,45 @@ struct ArtworkBitmap: @unchecked Sendable {
 
 /// Decoded images a view can read on its first frame. A cover that scrolls
 /// back into view, or a screen that opens again, shows its picture at once
-/// instead of a placeholder. NSCache is thread-safe and gives memory back when
-/// the system needs it.
+/// instead of a placeholder. They stay when the app goes to the background,
+/// where only the latest are kept.
 final class DecodedImageMemory<Key: Hashable & Sendable, Value>: @unchecked Sendable {
-    private final class Entry { let value: Value; init(_ value: Value) { self.value = value } }
-    private let cache = NSCache<DecodedImageKey, Entry>()
+    private let cache: RecentCache<Key, Value>
+    private var background: (any NSObjectProtocol)?
     /// `share`: the fraction of the device's memory this cache may hold, as 1 / share.
     init(countLimit: Int, maximumCost: Int, share: UInt64) {
-        cache.countLimit = countLimit
-        cache.totalCostLimit = Int(min(UInt64(maximumCost), ProcessInfo.processInfo.physicalMemory / share))
+        let cache = RecentCache<Key, Value>(maximumCount: countLimit, maximumCost: Int(min(UInt64(maximumCost), ProcessInfo.processInfo.physicalMemory / share)))
+        self.cache = cache
+        background = NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { _ in
+            cache.trim(toCost: 48_000_000)
+        }
     }
-    func value(for key: Key) -> Value? { cache.object(forKey: DecodedImageKey(key))?.value }
-    func insert(_ value: Value, for key: Key, cost: Int) { cache.setObject(Entry(value), forKey: DecodedImageKey(key), cost: cost) }
-    func remove(_ key: Key) { cache.removeObject(forKey: DecodedImageKey(key)) }
-    func removeAll() { cache.removeAllObjects() }
+    deinit { if let background { NotificationCenter.default.removeObserver(background) } }
+    func value(for key: Key) -> Value? { cache.value(for: key) }
+    func insert(_ value: Value, for key: Key, cost: Int) { cache.insert(value, for: key, cost: cost) }
+    func remove(_ key: Key) { cache.remove(key) }
+    func removeAll() { cache.removeAll() }
 }
 
-private final class DecodedImageKey: NSObject {
-    let value: AnyHashable
-    init(_ value: some Hashable) { self.value = AnyHashable(value) }
-    override var hash: Int { value.hashValue }
-    override func isEqual(_ object: Any?) -> Bool { (object as? DecodedImageKey)?.value == value }
+/// A decoded picture in the form the screen draws without converting it. Many
+/// covers come in another color space or byte order; each would be converted on
+/// the main thread in the frame it scrolls in. Made where pictures are decoded,
+/// away from it.
+enum ScreenBitmap {
+    static func ready(_ image: CGImage) -> CGImage {
+        let wide = image.colorSpace?.isWideGamutRGB == true
+        guard let space = CGColorSpace(name: wide ? CGColorSpace.displayP3 : CGColorSpace.sRGB) else { return image }
+        let opaque: Bool
+        switch image.alphaInfo {
+        case .none, .noneSkipFirst, .noneSkipLast: opaque = true
+        default: opaque = false
+        }
+        let layout = (opaque ? CGImageAlphaInfo.noneSkipFirst : .premultipliedFirst).rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        guard let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: layout) else { return image }
+        context.interpolationQuality = .none; context.setBlendMode(.copy)
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return context.makeImage() ?? image
+    }
 }
 
 /// Covers whose server sent a new picture during this session. Views showing
@@ -64,7 +83,7 @@ actor ArtworkPipeline {
     private struct FlightKey: Hashable, Sendable { let image: Key; let refresh: Bool }
     private let data: ArtworkDataClient
     /// Decoded bitmaps, readable without waiting for the actor.
-    nonisolated let memory = DecodedImageMemory<Key, CGImage>(countLimit: 300, maximumCost: 160_000_000, share: 24)
+    nonisolated let memory = DecodedImageMemory<Key, CGImage>(countLimit: 600, maximumCost: 240_000_000, share: 20)
     private let requests = RequestCoalescer<FlightKey, ArtworkBitmap>()
     private var generation: UInt64 = 0
     private static let sizes = [128, 192, 256, 384, 512, 768, 1024, 1536, 2048, 2560, 3200]
@@ -160,7 +179,7 @@ actor ArtworkPipeline {
             kCGImageSourceThumbnailMaxPixelSize: pixels]
         guard let source = CGImageSourceCreateWithData(bytes as CFData, options),
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnailOptions as CFDictionary) else { throw ArtworkError.invalidData }
-        return image
+        return ScreenBitmap.ready(image)
     }
     /// True when the bytes open as a picture, so a refresh never replaces a kept cover with an error page.
     static func opens(_ data: Data) -> Bool {
@@ -171,6 +190,11 @@ actor ArtworkPipeline {
     func clearMemory() async {
         generation &+= 1; memory.removeAll()
         await data.clearMemory()
+    }
+    /// Everything but the library's covers, on the device too.
+    func clearBrowsing() async {
+        generation &+= 1; memory.removeAll()
+        await data.clearBrowsing()
     }
     func accent(at url: URL) async -> PosterAccent {
         do {
@@ -285,9 +309,11 @@ struct ArtworkImage<Content: View, Placeholder: View>: View {
     @ViewBuilder let placeholder: () -> Placeholder
     var body: some View {
         ArtworkPhaseView(url: url, pointSize: pointSize, animatesCachedImages: animatesCachedImages) { phase in
+            // Only one of the two is there: a placeholder under every cover doubles
+            // what the screen has to draw while the page scrolls.
             ZStack {
-                placeholder().opacity(phase.image == nil ? 1 : 0)
                 if let image = phase.image { content(image).transition(.opacity) }
+                else { placeholder().transition(.opacity) }
             }.animation(.easeOut(duration: reduceMotion ? 0.12 : 0.32), value: phase.image != nil)
         }
     }

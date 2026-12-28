@@ -56,13 +56,19 @@ final class PageDesignsUITests: XCTestCase {
 
     @MainActor
     func testSeasonTilesInEveryDesignOpenTheirSeason() throws {
-        guard XCUIApplication.isPhone else { throw XCTSkip("The tiles are on the iPhone's page") }
+        executionTimeAllowance = 1800
         let app = launchTour()
         app.appTab("Explore").tap()
         let seasons = app.buttons["Seasons"], winter = app.buttons["explore-season-winter"]
         app.revealInContent(seasons)
-        XCTAssertTrue(app.buttons["explore-kind-tv"].exists, "The kinds of shows come first")
-        seasons.tap()
+        if XCUIApplication.isPhone {
+            XCTAssertTrue(app.buttons["explore-kind-tv"].exists, "The kinds of shows come first")
+            seasons.tap()
+        } else {
+            XCTAssertTrue(winter.exists, "iPad opens on the seasons")
+            app.buttons["Kinds"].tap(); XCTAssertTrue(app.buttons["explore-kind-tv"].waitForExistence(timeout: 5))
+            settle(); capture("Kinds"); seasons.tap()
+        }
         for (style, name) in [("With covers", "Covers"), ("This season first", "Current"), ("Season colors", "Colors")] {
             chooseSeasons(style, app)
             // The lower row is only there once it is near the screen.
@@ -81,6 +87,9 @@ final class PageDesignsUITests: XCTestCase {
         app.revealInContent(app.buttons["explore-kind-tv"])
         XCTAssertFalse(seasons.exists); XCTAssertFalse(winter.exists)
         capture("Seasons-None")
+        // The day of every show that is about to start is written equally large.
+        app.revealInContent(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'explore-coming-library-'")).firstMatch)
+        settle(); capture("Coming-Soon")
     }
 
     @MainActor
@@ -150,7 +159,7 @@ final class PageDesignsUITests: XCTestCase {
         app.buttons["home-customize"].tap()
         let picker = element(app, "home-picture-look")
         app.revealInContent(picker)
-        (picker.buttons.firstMatch.exists ? picker.buttons.firstMatch : picker).tap()
+        app.openChoices(picker, style)
         app.tapMenuItem(style); app.buttons["home-finish-editing"].tap()
         XCTAssertTrue(app.buttons["home-actions"].waitForExistence(timeout: 10))
     }

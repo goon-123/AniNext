@@ -31,6 +31,59 @@ final class MangaBrowsingUITests: XCTestCase {
         reveal(app.staticTexts["manga-catalog-end"], in: app)
         XCTAssertFalse(app.buttons["manga-catalog-retry"].exists)
     }
+    /// Covers used to stay empty until the page was scrolled: one that failed was
+    /// never asked for again, and page 2 was loaded before the covers of page 1.
+    @MainActor
+    func testCoversAppearWithoutScrollingEvenAfterAFailure() throws {
+        let app = launch(["--ui-manga-pagination", "--ui-slow-covers"])
+        openSource(app)
+        let opened = Date()
+        // Only the covers on screen count: a small iPhone shows two of them, an iPad all.
+        let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+        let visible = (0..<4).map { app.buttons["manga-title-\($0)"] }.filter { $0.exists && $0.frame.minY + $0.frame.width * 1.2 < bottom }
+        XCTAssertGreaterThanOrEqual(visible.count, 2, app.debugDescription)
+        var drawn = 0
+        while drawn < visible.count, Date().timeIntervalSince(opened) < 45 {
+            let picture = app.screenshot().image
+            drawn = visible.filter { isDrawn($0, in: picture) }.count
+        }
+        print("Covers without scrolling: \(drawn) of \(visible.count) after \(String(format: "%.1f", Date().timeIntervalSince(opened))) s")
+        capture("Covers-Without-Scrolling", app)
+        XCTAssertEqual(drawn, visible.count)
+    }
+    /// A source opens with the titles of the last visit, also when its website can't be reached.
+    @MainActor
+    func testASourceOpensWithItsLastTitlesWhileItsWebsiteIsAsked() {
+        let app = launch(["--ui-source-shelf"])
+        openSource(app)
+        XCTAssertFalse(app.otherElements["manga-catalog-outdated"].exists)
+        app.terminate()
+        app.launchArguments.append("--ui-catalog-offline")
+        app.launch()
+        XCTAssertTrue(app.waitForExplore(timeout: 15))
+        app.openMangaCollection("sources")
+        let source = app.buttons["manga-source-preview-en"]
+        XCTAssertTrue(source.waitForExistence(timeout: 30)); source.tap()
+        XCTAssertTrue(app.buttons["manga-title-0"].waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(app.buttons["manga-catalog-retry"].waitForExistence(timeout: 30))
+        capture("Last-Visit-Offline", app)
+    }
+    /// The drawn covers are colorful; the placeholder is a dark, dull blue.
+    @MainActor private func isDrawn(_ element: XCUIElement, in screenshot: UIImage) -> Bool {
+        guard element.exists, let whole = screenshot.cgImage else { return false }
+        let frame = element.frame, scale = CGFloat(whole.width) / max(1, screenshot.size.width)
+        guard let part = whole.cropping(to: CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.width * 1.2 * scale)) else { return false }
+        let side = 24
+        var bytes = [UInt8](repeating: 0, count: side * side * 4)
+        guard let context = CGContext(data: &bytes, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        context.draw(part, in: CGRect(x: 0, y: 0, width: side, height: side))
+        let colorful = stride(from: 0, to: bytes.count, by: 4).filter { index in
+            let color = bytes[index..<index + 3]
+            return Int(color.max()!) - Int(color.min()!) > 64
+        }.count
+        return colorful > side * side / 10
+    }
     @MainActor
     func testAnimeDetailsFromLibraryAndExploreOpenFreshEditableMangaSearch() {
         let app = launch()

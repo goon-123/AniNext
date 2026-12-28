@@ -446,31 +446,29 @@ extension XCUIApplication {
         openExploreOptions()
         let picker = descendants(matching: .any).matching(identifier: id).firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 10), debugDescription)
-        (picker.buttons.firstMatch.exists ? picker.buttons.firstMatch : picker).tap()
+        openChoices(picker, choice)
         tapMenuItem(choice); closeExploreOptions()
     }
-    /// MangaBaka's search with filters: a button on iPad's page, and See all under
-    /// the most popular list on iPhone's.
+    /// Unfolds the choices of a row in Explore options or Edit Home.
+    @MainActor func openChoices(_ row: XCUIElement, _ choice: String) {
+        row.tap()
+        let item = buttons.matching(NSPredicate(format: "label == %@", choice)).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 10), debugDescription)
+        let page = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        page.name = "Choices"; page.lifetime = .keepAlways
+        XCTContext.runActivity(named: "The choices") { $0.add(page) }
+        if !item.isHittable { revealInContent(item) }
+    }
+    /// MangaBaka's search with filters: See all under the most popular list.
     @MainActor func openReadingSearch() {
-        if Self.isPhone {
-            let popular = buttons["explore-list-popular"], all = buttons["explore-list-link"]
-            revealInContent(popular); popular.tap()
-            revealInContent(all); all.tap(); return
-        }
-        openReadingButton("mangabaka-search")
+        let popular = buttons["explore-list-popular"], all = buttons["explore-list-link"]
+        revealInContent(popular); popular.tap()
+        revealInContent(all); all.tap()
     }
-    /// Every feed: a button on iPad's page, and a hold on + in For you on iPhone's.
+    /// Every feed: a hold on + in For you.
     @MainActor func openFeedManager() {
-        if Self.isPhone {
-            let add = buttons["explore-new-feed"]
-            revealInContent(add); add.press(forDuration: 1.2); tapMenuItem("All feeds"); return
-        }
-        openReadingButton("discovery-feeds-manage")
-    }
-    @MainActor private func openReadingButton(_ id: String) {
-        let tool = buttons[id]
-        XCTAssertTrue(tool.waitForExistence(timeout: 15), debugDescription)
-        revealInContent(tool); tool.tap()
+        let add = buttons["explore-new-feed"]
+        revealInContent(add); add.press(forDuration: 1.2); tapMenuItem("All feeds")
     }
     /// The series page's Info tab, called More Info outside the Classic design.
     @MainActor func openAnimeInfo() {
@@ -522,18 +520,23 @@ extension XCUIApplication {
             "settings-device-sync": ["settings-library-import"],
             "settings-storage": ["settings-downloads", "settings-downloads-help"],
             "settings-accounts": ["settings-account", "settings-account-switcher", "settings-mangabaka-account"],
-            "settings-about": ["settings-reset-app"]
+            "settings-about": ["settings-reset-app", "settings-update-check"]
         ]
         let parent = parents.first { $0.value.contains(id) }?.key
         if buttons[id].exists { return }
-        let first = buttons["settings-accounts"]
-        for _ in 0..<3 where !first.exists && !buttons[parent ?? id].exists { leaveSettingsPage(); _ = first.waitForExistence(timeout: 2) }
-        if let parent {
-            let row = buttons[parent]; revealInContent(row)
-            XCTAssertTrue(row.waitForExistence(timeout: 10)); row.tap()
-            _ = buttons[id].waitForExistence(timeout: 5)
-        }
+        let rows = buttons.matching(NSPredicate(format: "identifier IN %@", Self.settingsRows))
+        for _ in 0..<3 where !rows.firstMatch.exists { leaveSettingsPage(); _ = rows.firstMatch.waitForExistence(timeout: 2) }
+        // The list only holds the rows near the screen, so go the way the row is.
+        let target = parent ?? id, order = Self.settingsRows
+        let shown = rows.allElementsBoundByIndex.compactMap { order.firstIndex(of: $0.identifier) }
+        guard let place = order.firstIndex(of: target) else { return }
+        revealInContent(buttons[target], upward: place > (shown.min() ?? 0))
+        if parent != nil { buttons[target].tap(); _ = buttons[id].waitForExistence(timeout: 5) }
     }
+    /// The first page's rows, top to bottom.
+    @MainActor private static let settingsRows = ["settings-accounts", "settings-personalization", "settings-app-icon", "settings-video-sources", "settings-player", "settings-manga-extensions",
+                                                  "settings-reader", "settings-discovery", "settings-library", "settings-browsing", "settings-device-sync",
+                                                  "settings-storage", "settings-setup-guide", "settings-about"]
     /// iPad's adaptive tabs may be represented as a top bar or sidebar rather
     /// than the phone's bottom tab bar. Keep feature assertions in both modes.
     @MainActor func appTab(_ title: String) -> XCUIElement {
@@ -590,6 +593,8 @@ extension XCUIApplication {
     }
 
     @MainActor var contentSurface: XCUIElement {
+        // Settings first: on a slow Mac everything below takes half a minute to rule out.
+        if navigationBars.matching(NSPredicate(format: "identifier IN %@", ["Settings"] + Self.settingsPages.filter { $0 != "My Library" })).firstMatch.exists { return self }
         if navigationBars["Customize News"].exists { return self }
         let news = scrollViews["news-list"]
         if news.exists && news.isHittable { return news }
@@ -630,21 +635,44 @@ extension XCUIApplication {
         navigationBars.buttons.matching(NSPredicate(format: "identifier != 'ToggleSidebar'")).firstMatch.tap()
     }
 
-    @MainActor func enterPlaybackEpisode(_ number: Int) {
-        let field = textFields["playback-episode-number"]
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        let expected = String(number)
-        for _ in 0..<2 {
-            field.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-            // Cold simulator keyboards can drop the last key if clearing and
-            // typing share one event. Keep both operations observable.
-            let count = (field.value as? String)?.count ?? 0
-            if count > 0 { field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: count)) }
-            field.typeText(expected)
-            let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: field)
-            if XCTWaiter.wait(for: [typed], timeout: 5) == .completed { break }
+    /// The episode Find streams looks for.
+    @MainActor func assertPlaybackEpisode(_ number: Int, _ message: String = "", file: StaticString = #filePath, line: UInt = #line) {
+        let bar = buttons["playback-episode"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 30), message + "\n" + debugDescription, file: file, line: line)
+        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Episode \(number)"), object: bar)
+        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 15), .completed, "\(message) \(bar.label)", file: file, line: line)
+    }
+    /// Opens the list of episodes and taps one of them.
+    @MainActor func choosePlaybackEpisode(_ number: Int, file: StaticString = #filePath, line: UInt = #line) {
+        let bar = buttons["playback-episode"], choice = buttons["playback-episode-\(number)"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 30), file: file, line: line)
+        if !choice.exists { revealInContent(bar, upward: false); bar.tap() }
+        XCTAssertTrue(choice.waitForExistence(timeout: 15), "The list shows episode \(number)\n" + debugDescription, file: file, line: line)
+        // A long list opens at the episode that is on and scrolls in place, so another one can stand behind the line above it.
+        let typed = textFields["playback-episode-number"]
+        if typed.exists {
+            let top = bar.frame.maxY + 22, bottom = typed.frame.minY - 12, middle = coordinate(withNormalizedOffset: .zero)
+            for _ in 0..<8 {
+                let y = choice.frame.midY
+                if y > top + 6, y < bottom - 6 { break }
+                let from = middle.withOffset(CGVector(dx: bar.frame.midX, dy: (top + bottom) / 2))
+                from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: y <= top + 6 ? 90 : -90)), withVelocity: .slow, thenHoldForDuration: 0.1)
+            }
         }
-        XCTAssertEqual(field.value as? String, expected)
+        choice.tap()
+        XCTAssertTrue(choice.waitForNonExistence(timeout: 15), "The list closes after a pick\n" + debugDescription, file: file, line: line)
+        assertPlaybackEpisode(number, file: file, line: line)
+    }
+    /// Picks from one of the small menus over the streams, or from the three dots on top.
+    @MainActor func chooseInStreamMenu(_ menu: String, _ option: String, file: StaticString = #filePath, line: UInt = #line) {
+        let opener = buttons[menu]
+        XCTAssertTrue(opener.waitForExistence(timeout: 30), "\(menu) is there\n" + debugDescription, file: file, line: line)
+        if menu != "stream-picker-options" { revealInContent(opener) }
+        opener.tap()
+        let choice = buttons[option].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 15), "\(option) is in \(menu)\n" + debugDescription, file: file, line: line)
+        choice.tap()
+        XCTAssertTrue(choice.waitForNonExistence(timeout: 15), "The menu closes\n" + debugDescription, file: file, line: line)
     }
 
     /// Saves from the category sheet, uncategorized unless categories were ticked.
@@ -718,13 +746,21 @@ extension XCUIApplication {
         XCTAssertEqual(field.value as? String, text)
     }
     @MainActor func revealInContent(_ element: XCUIElement, upward: Bool = true) {
+        // Finding the page and its bars takes up to half a minute on a busy Mac, and they don't change while it scrolls.
+        var surface = contentSurface
+        let bars = navigationBars.allElementsBoundByIndex.map(\.frame)
+        // Edit Home and Explore's options have a title and Done of their own over their rows.
+        let header: CGFloat = surface.exists && surface.identifier.hasSuffix("edit-sheet") ? 80 : 12
         for _ in 0..<24 {
-            let surface = contentSurface
+            if !surface.exists { surface = contentSurface }
             let bounds = surface.frame
             let frame = element.exists ? element.frame : .zero
+            // A row under a bar can't be tapped, and asking whether it can is an error too.
+            let middle = CGPoint(x: frame.midX, y: frame.midY)
+            let covered = frame.height > 0 && bars.contains { $0.contains(middle) } && !navigationBars.descendants(matching: .any)[element.identifier].exists
             // Asking whether something past the edge can be tapped is an error.
-            if frame.midX > bounds.minX, frame.midX < bounds.maxX, frame.midY > bounds.minY + 12,
-               frame.midY < bounds.maxY - 35, element.isHittable { return }
+            if frame.midX > bounds.minX, frame.midX < bounds.maxX, frame.midY > bounds.minY + header,
+               frame.midY < bounds.maxY - 35, !covered, element.isHittable { return }
             // The end of a row that scrolls sideways, such as Home's shortcuts.
             if element.exists, element.frame.height > 0, element.frame.midX >= bounds.maxX - 20,
                element.frame.midY > bounds.minY + 60, element.frame.midY < bounds.maxY - 60 {

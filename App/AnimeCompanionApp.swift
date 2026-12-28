@@ -6,7 +6,7 @@ import AnimeCore
 struct AnimeCompanionApp: App {
     @UIApplicationDelegateAdaptor(OfflineDownloadAppDelegate.self) private var downloadDelegate
     // Before any page reads the choices it changes.
-    init() { DesignUpdate.apply(.standard) }
+    init() { DesignUpdate.apply(.standard); MangaSessionKeeper.start() }
     var body: some Scene {
         WindowGroup { AppSessionHost() }
             .backgroundTask(.appRefresh(NewsAlertCenter.task)) { await NewsAlertCenter.shared.checkInBackground() }
@@ -92,6 +92,14 @@ struct AppSessionView: View {
                 .task { if !artworkPreview { await mangaReading.load() } }
                 #if DEBUG
                 .task { await MangaTrackingPreview.seed(reading: mangaReading, links: mangaSourceLinks) }
+                .task { await FrameMeter.shared.run(navigation) }
+                .task {
+                    let stores: [any ObservableObject] = [store, store.exploreDubs, discoveryFilters, playback, seanime, navigation, navigation.tabSelection, weeklySchedule,
+                                                          mangaExtensions, mangaReading, mangaReading.catalog, mangaReading.categories, mangaSourceLinks, mangaBaka, deviceSync]
+                    let shared: [any ObservableObject] = [LinkedSeriesRecords.shared, SeriesGridWidths.shared, LibraryBarPresence.shared, LibraryRefreshCenter.shared,
+                                                          ArtworkRevisions.shared, OfflineDownloadStore.shared, EpisodeReminders.shared, NewsListening.shared]
+                    StoreChangeLog.shared.watch(stores + shared)
+                }
                 #endif
                 .keepsLibraryCovers(anime: store, reading: mangaBaka, saved: mangaReading, extensions: mangaExtensions, enabled: !artworkPreview && !skipsLaunch)
                 .task {
@@ -105,6 +113,7 @@ struct AppSessionView: View {
                     OfflineDownloadStore.shared.setActive(phase == .active)
                     deviceSync.setActive(phase == .active)
                     if phase == .background {
+                        MangaSessionKeeper.shared.flush()
                         NewsAlertCenter.shared.schedule()
                         Task { await deviceSync.pause() }
                         Task { await mangaBaka.api.persistCache() }
@@ -112,6 +121,7 @@ struct AppSessionView: View {
                 }
                 .task(id: scenePhase) {
                     guard scenePhase == .active, !artworkPreview else { return }
+                    Task { await AppUpdateStore.shared.check() }
                     async let library: Void = store.refreshLibraryIfNeeded()
                     async let dubbed: Void = store.exploreDubs.keepUpdated(using: store.dubs)
                     _ = await (library, dubbed)

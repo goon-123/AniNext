@@ -32,7 +32,7 @@ final class DefaultLayoutTests: XCTestCase {
     }
     func testAnimeShipsWithItsPictureTheCountdownAndTheTopTenFirst() {
         let value = ExplorePreferences(surface: .anime)
-        XCTAssertEqual(value.visible, [.catalog(.spotlight), .widget(.seasonCountdown), .catalog(.topTen), .catalog(.seasonal), .catalog(.upcoming),
+        XCTAssertEqual(value.visible, [.catalog(.spotlight), .widget(.seasonCountdown), .catalog(.animeFormats), .catalog(.topTen), .catalog(.seasonal), .catalog(.upcoming),
             .catalog(.previousSeason), .catalog(.topAnime), .catalog(.studios), .catalog(.animeGenres)])
         XCTAssertEqual(value.widgetOptions.layout(for: .seasonCountdown), .compact)
         XCTAssertEqual(value.hidden, [.catalog(.trending)])
@@ -50,12 +50,16 @@ final class DefaultLayoutTests: XCTestCase {
         XCTAssertEqual(ExplorePreferences(surface: .anime, saved: try saved(order, hidden: hidden)), ExplorePreferences(surface: .anime))
         // One row hidden, or one row moved, is an arrangement of someone's own.
         let less = ExplorePreferences(surface: .anime, saved: try saved(order, hidden: hidden + ["catalog.upcoming"]))
-        XCTAssertEqual(less.order.map(\.id), order)
+        // The tiles joined under the picture in build 265, wherever the rest stands.
+        XCTAssertEqual(less.order.map(\.id).filter { $0 != "catalog.animeFormats" }, order)
+        XCTAssertEqual(less.order[1], .catalog(.animeFormats)); XCTAssertTrue(less.visible.contains(.catalog(.animeFormats)))
+        let counted = ExplorePreferences(surface: .anime, saved: try saved(["catalog.spotlight", "widget.seasonCountdown", "catalog.trending"], hidden: [], version: 4))
+        XCTAssertEqual(Array(counted.order.prefix(4)), [.catalog(.spotlight), .widget(.seasonCountdown), .catalog(.animeFormats), .catalog(.trending)])
         XCTAssertFalse(less.visible.contains(.catalog(.upcoming)))
         XCTAssertFalse(less.visible.contains(.catalog(.topTen)))
         XCTAssertTrue(less.visible.contains(.catalog(.trending)))
         // Saved by this version, the same rows are what was chosen now.
-        XCTAssertEqual(ExplorePreferences(surface: .anime, saved: try saved(order, hidden: hidden, version: 3)).order.map(\.id), order)
+        XCTAssertEqual(ExplorePreferences(surface: .anime, saved: try saved(order, hidden: hidden, version: 3)).order.map(\.id).filter { $0 != "catalog.animeFormats" }, order)
         // Reading: nobody changed the order, but two feeds were pinned to it.
         let first = UUID(), second = UUID()
         var rows = ExploreSurface.reading.catalog.map { ExploreRow.catalog($0).id }
@@ -99,7 +103,7 @@ final class DefaultLayoutTests: XCTestCase {
         XCTAssertFalse(value.showsPicture)
     }
     func testUntouchedAnimeStockLayoutUpgradesWhileCustomLayoutsStaySaved() {
-        let ids = ExploreSurface.anime.catalog.map { ExploreRow.catalog($0).id }
+        let ids = ExploreSurface.anime.catalog.filter { $0 != .animeFormats }.map { ExploreRow.catalog($0).id }
         let data = try! JSONSerialization.data(withJSONObject: ["order": ids, "hidden": [String]()])
         let stock = ExplorePreferences(surface: .anime, saved: String(decoding: data, as: UTF8.self))
         XCTAssertEqual(stock.visible, ExploreSurface.anime.defaultRows)

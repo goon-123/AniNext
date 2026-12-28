@@ -69,16 +69,13 @@ final class ImmersivePlaybackTests: XCTestCase {
         let source = app.buttons["playback-source-0"]
         XCTAssertTrue(source.waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["find-playback-sources"].exists)
-        XCTAssertEqual(app.textFields["playback-episode-number"].value as? String, "9")
+        app.assertPlaybackEpisode(9)
         capture("Autoloaded-Sources")
         source.tap()
         XCTAssertTrue(app.staticTexts["Preview launch · Episode 9"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.navigationBars["Selected source"].exists)
         XCTAssertFalse(app.buttons["launch-vidhub"].exists)
-        let field = app.textFields["playback-episode-number"]
-        app.enterPlaybackEpisode(10)
-        XCTAssertEqual(field.value as? String, "10")
-        app.buttons["playback-episode-go"].tap()
+        app.choosePlaybackEpisode(10)
         let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "anilist:1:10.json"), object: source)
         XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 10), .completed)
         source.tap()

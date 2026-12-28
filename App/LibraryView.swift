@@ -15,7 +15,8 @@ struct LibraryView: View {
     @AppStorage(AnimeLibrarySort.storageKey) private var sortValue = AnimeLibrarySort.airing.rawValue
     @AppStorage(AnimeLibrarySort.reversedKey) private var reversed = false
     @AppStorage(CoverDetails.key(.libraryAnime)) private var savedDetails = ""
-    @State private var dubEvents: [ReleaseEvent] = []
+    /// Dub dates by show, earliest first.
+    @State private var dubEvents: [Int: [ReleaseEvent]] = [:]
     @State private var dubProgress: [Int: LibraryDubProgress] = [:]
     @State private var now = Date()
     private static let statuses: [LibraryStatus] = [.watching, .planning, .completed, .paused, .dropped, .rewatching]
@@ -134,7 +135,7 @@ struct LibraryView: View {
                                     dub: dubProgress[anime.id], nextDub: nextDub(for: anime.id), now: now)
     }
     private func nextDub(for id: Int) -> ReleaseEvent? {
-        dubEvents.first { $0.anime.id == id && ($0.date ?? .distantPast) > now }
+        dubEvents[id]?.first { ($0.date ?? .distantPast) > now }
     }
     /// There is nothing to pull for before AniList is connected.
     private var pull: (@MainActor () async -> Void)? {
@@ -161,7 +162,7 @@ struct LibraryView: View {
     }
     private func applyDubs() {
         let known = Dictionary(store.entries.compactMap { $0.media.map { ($0.id, $0) } }, uniquingKeysWith: { first, _ in first })
-        dubEvents = dubs.snapshot?.events(knownMedia: known).filter { known[$0.anime.id] != nil } ?? []
-        dubProgress = dubs.loaded ? known.mapValues { LibraryDubProgress(anime: $0, snapshot: dubs.snapshot, index: dubs.index) } : [:]
+        dubEvents = Dictionary(grouping: dubs.snapshot?.events(knownMedia: known).filter { known[$0.anime.id] != nil } ?? [], by: \.anime.id)
+        dubProgress = known.compactMapValues { dubs.progress(for: $0) }
     }
 }

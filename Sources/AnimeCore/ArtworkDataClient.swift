@@ -42,6 +42,12 @@ public actor ArtworkDataClient {
     private let transport: any HTTPTransport
     /// Library and saved-series covers kept on the device. Nil for injected transports.
     private let archive: CoverArchive?
+    /// Everything else that was shown lately, so Explore opens with its pictures
+    /// however short a time their servers let them be kept.
+    private let browsing: CoverArchive?
+    /// A picture shown from `browsing` is asked about again after this long.
+    static let browsingAge: TimeInterval = 7 * 86_400
+    private var renewing = Set<URL>()
     private let httpCache: URLCache?
     private var cache = BoundedCache<URL, ArtworkData>(maximumCount: 64, maximumCost: 24_000_000)
     private let requests = RequestCoalescer<Key, ArtworkData>()
@@ -49,15 +55,16 @@ public actor ArtworkDataClient {
     private var refreshing: [URL: UUID] = [:]
     private var latestWrites: [URL: UUID] = [:]
 
-    public init(transport: (any HTTPTransport)? = nil, archive: CoverArchive? = nil) {
-        if let transport { self.transport = transport; httpCache = nil; self.archive = archive }
+    public init(transport: (any HTTPTransport)? = nil, archive: CoverArchive? = nil, browsing: CoverArchive? = nil) {
+        if let transport { self.transport = transport; httpCache = nil; self.archive = archive; self.browsing = browsing }
         else {
             self.archive = archive ?? .shared
+            self.browsing = browsing ?? .browsing
             let configuration = URLSessionConfiguration.default
             configuration.httpCookieStorage = nil
             configuration.httpShouldSetCookies = false
             configuration.urlCredentialStorage = nil
-            configuration.urlCache = URLCache(memoryCapacity: 8_000_000, diskCapacity: 128_000_000,
+            configuration.urlCache = URLCache(memoryCapacity: 8_000_000, diskCapacity: 48_000_000,
                                               diskPath: "AnimeCompanion-public-artwork")
             httpCache = configuration.urlCache
             configuration.requestCachePolicy = .useProtocolCachePolicy
@@ -111,7 +118,12 @@ public actor ArtworkDataClient {
     /// keeps the picture already on the device.
     public func revalidate(_ url: URL, olderThan age: TimeInterval = 86_400, now: Date = Date(),
                            accept: (@Sendable (Data) -> Bool)? = nil) async -> CoverCheck {
-        guard let archive, ["https", "http"].contains(url.scheme?.lowercased() ?? ""), url.host != nil,
+        guard let archive else { return .notKept }
+        return await check(url, in: archive, olderThan: age, now: now, accept: accept)
+    }
+    private func check(_ url: URL, in archive: CoverArchive, olderThan age: TimeInterval, now: Date,
+                       accept: (@Sendable (Data) -> Bool)?) async -> CoverCheck {
+        guard ["https", "http"].contains(url.scheme?.lowercased() ?? ""), url.host != nil,
               url.user == nil, url.password == nil else { return .notKept }
         let key = CoverArchive.key(for: url)
         guard let record = await archive.record(for: key) else { return .notKept }
@@ -164,14 +176,34 @@ public actor ArtworkDataClient {
         guard let archive else { return }
         let key = CoverArchive.key(for: url)
         if await archive.contains(key) { return }
+        // Already on the device from browsing: it moves to the library's covers.
+        if let browsing, let data = await browsing.data(for: key) {
+            await archive.store(data, for: key, record: await browsing.record(for: key))
+            await browsing.remove(key); return
+        }
         if let value = cache.value(for: url) { await archive.store(value.data, for: key, record: Self.record(value, now: Date())); return }
         _ = try? await image(at: url, keep: true)
     }
     private func archived(_ url: URL) async -> ArtworkData? {
-        guard let archive, let data = await archive.data(for: CoverArchive.key(for: url)) else { return nil }
+        let key = CoverArchive.key(for: url)
+        if let data = await archive?.data(for: key) { return remember(data, for: url) }
+        guard let browsing, let data = await browsing.data(for: key) else { return nil }
+        let checked = await browsing.record(for: key)?.checkedAt
+        if checked.map({ Date().timeIntervalSince($0) >= Self.browsingAge }) ?? true { renew(url, in: browsing) }
+        return remember(data, for: url)
+    }
+    private func remember(_ data: Data, for url: URL) -> ArtworkData {
         let value = ArtworkData(data: data, expiresAt: Date().addingTimeInterval(300))
         cache.insert(value, for: url, cost: data.count, expiresAt: value.expiresAt)
         return value
+    }
+    /// Shows the kept picture now and looks for a newer one behind it.
+    private func renew(_ url: URL, in browsing: CoverArchive) {
+        guard renewing.insert(url).inserted else { return }
+        Task {
+            _ = await check(url, in: browsing, olderThan: 0, now: Date(), accept: nil)
+            renewing.remove(url)
+        }
     }
     private func fetch(_ url: URL, refresh: Bool) async throws -> ArtworkData {
         if !refresh, let value = cache.value(for: url) { return value }
@@ -200,13 +232,27 @@ public actor ArtworkDataClient {
                                 lastModified: response.value(forHTTPHeaderField: "Last-Modified"))
         if generation == started, latestWrites[url] == write {
             cache.insert(value, for: url, cost: data.count, expiresAt: value.expiresAt, now: now)
+            // Kept without making the picture wait for it.
+            if let browsing, !Self.forbidsStoring(response) {
+                let archive = self.archive, key = CoverArchive.key(for: url), record = Self.record(value, now: now)
+                Task {
+                    if await archive?.contains(key) != true { await browsing.store(data, for: key, record: record) }
+                }
+            }
         }
         return value
     }
     public func clearMemory() { generation &+= 1; cache.removeAll() }
+    /// Forgets every picture that isn't part of the library.
+    public func clearBrowsing() async {
+        clearMemory()
+        httpCache?.removeAllCachedResponses()
+        await browsing?.removeAll()
+    }
     public func discard(_ url: URL) async {
         cache.remove(url)
         await archive?.remove(CoverArchive.key(for: url))
+        await browsing?.remove(CoverArchive.key(for: url))
         httpCache?.removeCachedResponse(for: URLRequest(url: url))
     }
 
@@ -235,11 +281,16 @@ public actor ArtworkDataClient {
         }
         return 300
     }
-    private static func httpDate(_ value: String) -> Date? {
+    private static func forbidsStoring(_ response: HTTPURLResponse) -> Bool {
+        (response.value(forHTTPHeaderField: "Cache-Control") ?? "").lowercased().contains("no-store")
+    }
+    /// Made once: making one takes longer than reading a date with it.
+    private static let dateFormat: DateFormatter = {
         let format = DateFormatter(); format.locale = Locale(identifier: "en_US_POSIX")
         format.timeZone = TimeZone(secondsFromGMT: 0); format.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
-        return format.date(from: value)
-    }
+        return format
+    }()
+    private static func httpDate(_ value: String) -> Date? { dateFormat.date(from: value) }
 }
 
 public enum ArtworkSizing {

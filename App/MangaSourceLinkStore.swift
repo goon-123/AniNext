@@ -3,7 +3,9 @@ import AnimeCore
 
 @MainActor
 final class MangaSourceLinkStore: ObservableObject {
-    @Published private(set) var state = MangaSourceLinkState()
+    @Published private(set) var state = MangaSourceLinkState() { didSet { version += 1 } }
+    /// Goes up with every change of `state`.
+    private(set) var version = 0
     @Published private(set) var loading = true
     @Published private(set) var unreadable = false
     @Published private(set) var error: String?

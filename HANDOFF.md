@@ -1,3 +1,163 @@
+## News of new versions, and Discord (0.62.118, build 273)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `Sources/AnimeCore/AppUpdate.swift`: `AppRelease` reads `releases/latest` (drafts, prereleases and other owners are refused),
+  `AppUpdateState` (`app.update.v1`, on this device only) keeps the last answer and the ignored version. `AppLinks` holds the invite and addresses.
+- `App/AppUpdates.swift`: `AppUpdateStore.check()` runs when the app becomes active, at most every 12 hours. `HomeAppUpdateBanner`
+  and the section in About show it. Every public release announces itself: nothing to do besides publishing it with an `.ipa`.
+- The version in the tag is compared by number, so a test build newer than the release says nothing.
+- `--ui-app-update` finds version 99.0.0; other UI tests never ask GitHub.
+
+---
+
+## Find streams no longer freezes (0.62.117, build 272)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `StreamGroups` was a `LazyVStack`. One open release among short rows, and the player's line appearing above them while the page
+  was scrolled to its end, kept `LazyStack.measureEstimates` going forever (main thread at 100%, seen on the iPad simulator).
+- It is a plain `VStack` now that builds 40 rows, and 40 more each time its end comes within 1,200 points of the screen
+  (`StreamPickList.first(_:of:)`). Don't put rows of very different heights back into a lazy stack.
+- A short list of episodes is plain rows too; a long one keeps its lazy grid inside its own scroll view of a fixed height.
+- `testALongListShowsEveryRowAndKeepsAnswering` (`--ui-many-streams`) plays a file at the end of a long list.
+- `choosePlaybackEpisode` scrolls the list of episodes in place first: it opens at the episode that is on.
+
+---
+
+## Find streams, play first (0.62.116, build 271)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `Sources/AnimeCore/StreamPicks.swift`: `StreamPick` (one add-on stream or torrent release, its name read once for quality and
+  audio), `StreamPickList` (the best one, then groups by quality) and `RememberedStreams` (`playback.rememberedStreams.v1`,
+  the last 300 shows, a device key: in backups, not synced). `RememberedStream.closeness` is the order: language, nearest
+  quality, exact audio, provider, codec. `keeping` holds the best one still while add-ons answer.
+- `WatchAnimeView` keeps loading and playing. The parts are in `App/StreamPickerParts.swift`; `SeanimeSearchView` uses the same
+  rows. `StreamPickBook` works the list out once per change (`revision` of the results, filters, remembered stream).
+- What is played is remembered at once, but the page takes it only when the app becomes active again, so nothing moves while
+  the player opens.
+- The header is pulled up beside the toolbar with a negative padding of the bar's height. `HeaderPlace` shows the title in
+  the bar once its own line has scrolled away. The navigation title stays "Find streams" for VoiceOver and tests.
+- Rows are flat children of one stack with their own corners (272 replaced the lazy stack).
+- `OfflineDownloadRequest` is the download for a button or a menu item.
+- `PlaybackSourceRow` is still the row of the add-on catalogs (`AddonVideoSourcesView`).
+- Test names: `playback-episode` (button, "Episode 9"), `playback-episode-<n>`, `playback-source-<index>` also on the best one's
+  Play button, `playback-source-more-<index>`, `seanime-release-more`, `stream-search-status`. Audio and type are menus now.
+  `--ui-reset-content-preferences` also forgets the remembered streams.
+
+---
+
+## Sources open, load covers and pass website checks faster (0.62.115, build 270)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `SourceWorkQueue` (Core) replaces the runtime's `OperationQueue` and its barriers. One job per source; `waiting` (someone
+  looks at an empty page) has three places of its own, so searches and background work can't hold it up.
+- `SourcePictureLoader` downloads covers directly with the headers and cookies the extension's last requests used
+  (`SourcePictureRequests`), and falls back to the extension. A host whose picture only comes through the extension is
+  remembered. Chapter pages go direct only after their folder has twice shown that the extension hands them over
+  unchanged (`MangaPictureWitness`), so descrambled pages stay with the extension. An address with a `#` always does.
+- `AutomaticPageFooter.nearEnd` holds the page it was measured for. Before, the empty page of a new catalog counted as
+  "near the end", and page 2 was asked for before page 1's covers.
+- `SourcePageShelf` keeps the first page of each catalog and each opened series in Caches. `MangaBrowseModel.shown` is what the
+  page draws; `mangas` stays only what this visit loaded.
+- `MangaSessionKeeper` keeps website cookies with an end date, and the page of the last passed check, in the Keychain of this
+  device. Its lock comes last: never create an `AppDataSession` while holding the cookie jar's lock.
+- `MangaAutoVerifier`: `ahead` starts the check of a page that was checked before, beside the first request. The waits are in
+  `MangaWebsiteChecks`. Nothing answers a check; one that wants a person still goes to Verify.
+- Package checksums: once per launch and off the main thread (`verifyOnce`). `coverVersion` no longer changes with the session,
+  so a passed check doesn't reload covers that show.
+- Tests: `SourceLoadingTests` (Core), `SourceLoadingRuntimeTests`, `MangaBrowsingUITests` with `--ui-slow-covers` and
+  `--ui-source-shelf`.
+
+---
+
+## Home and Explore scroll without building rows, and icons in six colors (0.62.114, build 269)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `SteadyRows` replaces the `LazyVStack` of Home (`HomeView.page`) and of every `ExploreRows`: two rows
+  come with the page, the rest one every 70 ms. A lazy stack built each widget while the page was scrolled.
+- `SavedLayouts` keeps decoded `HomePreferences` and `DiscoveryFeeds` by their text. `HomeNewsSection.Page`,
+  `HomeReadingKey`, `AppStore.showsOnce` and `HomeCommunityWidget.watched` do the same for lists. A store that such a key
+  depends on counts its changes in `version` or `listsVersion`: a new input of the list needs its own entry in the key.
+- Icons: `AppIconChoice` is a design and a tint. `node Tools/AppIcons/make.cjs` draws the colored ones, their previews and
+  the list in `project.yml`. Their dark version is the same picture, so the color stays; the originals keep a dark one.
+
+---
+
+## Choices in Explore options and Edit Home open in place (0.62.113, build 268)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `OptionChoiceRow` (`HomeCustomizationView.swift`) for a choice in Explore options and Edit Home, instead of a `Picker` or
+  `Menu` row. On the iOS 26.0 simulator a tap on either left no menu on screen, and Edit Home's list jumped back to its
+  top; iOS 18.5 was fine. The cause isn't known.
+- `scripts/check-simulator.sh` `record_scrolls`: follows the newest app process and warms up `sample` for each one. Before,
+  the first page of every scroll test was recorded after its scrolling was over and showed 0%.
+
+---
+
+## Home's schedule stops working behind other pages (0.62.112, build 267)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `App/LastAnswer.swift`: a view holds one in `@State` and gets the kept answer until its key changes. `HomeReleasesKey`
+  is the key for `AiringThisWeekView` and `HomeTodayWidget` (minute, `AppStore.entriesVersion`, `ExploreDubStore.revision`,
+  when the week's schedule was loaded, signed in, adult). Anything new these lists depend on must go into the key.
+- Both views observe `AppStore`, so they are redrawn by every one of its changes, also behind another tab.
+- `settingsAnchor(…, announces: false)` for a row whose own buttons say whether they are selected.
+- `App/StoreChangeLog.swift` (debug builds): which shared lists change while a page is measured, and from where.
+
+---
+
+## Smoother scrolling, and pictures that stay (0.62.111, build 266)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `DubLookup` (Core) keeps dub history and dates by AniList and MyAnimeList ID. `ExploreDubStore.progress(for:)` uses it;
+  don't call `LibraryDubProgress(anime:snapshot:index:)` with the whole snapshot from a view. `DubLookupTests` compares both.
+- `AppStore.entry(for:)`, `MangaReadingStore.record(_:)` and `group(containing:)` use an index that is made again after
+  the list changes. Views should call these, not `state.record` or `state.group`, which go through every title.
+- `ArtworkDataClient` has a second archive, `CoverArchive.browsing` (Caches, 250 MB), for every public picture that isn't
+  in the library. It ignores the server's cache time except `no-store`; a picture older than a week shows at once and is
+  asked about behind it. `CoverArchive.shared` is still only the library's. `keep` moves a picture from one to the other.
+  `SourceCoverStore.load(browsing:)` does the same for sources' covers.
+- `DecodedImageMemory` is built on `RecentCache` (Core) instead of `NSCache`, which iOS empties when the app goes to the
+  background. It is cut to 48 MB there, and a memory warning still empties it.
+- `ScreenBitmap.ready` redraws covers in sRGB or Display P3, BGRA, off the main thread. Reader pages skip it.
+- `ArtworkImage` has either the picture or the placeholder in the tree. A `content` that needs the placeholder's size
+  must set its own frame.
+- `PhoneKindCovers` saves each tile's picture address per page and content filter, and picks a new one after a day, for
+  the next launch. `HomeArtwork.picture` is such an address. Nothing that can hold a `MangaAnimatedImage` may go in
+  `drawingGroup()`: it can't draw UIKit views.
+- `ScrollProfileUITests` now runs with `--ui-many-dubs` (6,000 dub episodes); the demo's two hid the cost above.
+
+---
+
+## Pick your app icon, and Explore on iPad (0.62.110, build 265)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `AppIconChoice` (App/AppIconPicker.swift) lists the icons by their app icon set's name; `AppIcon` is the standard
+  one, so its alternate name is nil. A new icon needs an `.appiconset` (light, dark, tinted), a small
+  `…Preview.imageset` and its name in `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` in project.yml. The IPA job
+  checks that the app's Info.plist lists every one.
+- `ReadingPageLook` is now `.tiles` (default everywhere) or `.spotlight`, under a new key (v2), so an iPhone or iPad
+  choice made before starts over on Tiles. Still not synced. Its surfaces keep their names: `.phoneReading` and `.reading`.
+- `.animeFormats` ("Kinds and seasons") is on `ExploreSurface.anime` too. An arranged iPad page gets it under the
+  picture, or under the countdown when that is next. `SeasonTilesLook.shownKey` starts on on iPad, off on iPhone.
+- A number with `minimumScaleFactor` also shrinks when its row is too low. `.fixedSize(horizontal: false, vertical:
+  true)` leaves only the width to do that (`ComingSoonRows`).
+- iOS keeps the choice itself. `app.icon.shown` only makes the row on Settings' first page redraw.
+- `AniNextLogo` is the bookshelf mark without a background, used by `scripts/build-launch-artwork.py`. The launch
+  background is #0B0A18 in the PDF, the storyboard and `AniNextBrand`; `check-launch-artwork.py` compares them.
+- `publish-release.yml` now checks the artifact's sha256 (`artifact_sha256` in release.json, printed by the build log's
+  upload step), as the IPA's own sum can't be read from the log.
+
+---
+
 ## Settings at a glance, and a setup guide with one question at a time (0.62.109, build 264)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

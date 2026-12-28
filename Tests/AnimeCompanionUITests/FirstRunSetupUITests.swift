@@ -15,7 +15,10 @@ final class FirstRunSetupUITests: XCTestCase {
         anime.tap(); reading.tap(); capture("Interests", app); next.tap()
 
         title("Bring your lists", app)
-        XCTAssertTrue(app.buttons["setup-anilist-connect"].exists); XCTAssertTrue(app.buttons["setup-mangabaka-connect"].exists)
+        // The preview is signed in, so both say so instead of offering to connect.
+        for name in ["AniList", "MangaBaka"] {
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.exists, name + "\n" + app.debugDescription)
+        }
         capture("Accounts", app); next.tap()
 
         title("Where do videos come from?", app)

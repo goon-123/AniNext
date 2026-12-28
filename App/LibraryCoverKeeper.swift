@@ -71,9 +71,7 @@ struct LibraryCoverKeeper: ViewModifier {
             func next() -> (@Sendable () async -> Void)? {
                 guard let (title, cover, image) = pending.popFirst() else { return nil }
                 let source = title.source
-                return { _ = try? await cover.load(keep: true) {
-                    try await MangaRuntime.$quietSourceLoad.withValue(true) { try await extensions.imageData(source, image: image) }
-                } }
+                return { _ = try? await cover.load(keep: true) { try await extensions.coverData(source, image: image) } }
             }
             for _ in 0..<2 { if let work = next() { group.addTask(operation: work) } }
             while await group.next() != nil {

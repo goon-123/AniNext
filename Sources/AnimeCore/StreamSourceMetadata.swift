@@ -60,10 +60,15 @@ public struct StreamSourceMetadata: Equatable, Sendable {
     public var technicalSummary: String { [quality, codec, size].compactMap { $0 }.joined(separator: " · ") }
     public init(stream: StremioStream) {
         // Inspect every original field, not just the first cleaned/truncated description.
-        let texts = [stream.name, stream.description, stream.title, stream.behaviorHints?.filename].compactMap { $0 }
+        self.init(texts: [stream.name, stream.description, stream.title, stream.behaviorHints?.filename].compactMap { $0 })
+    }
+    public init(texts: [String]) {
         audio = StreamAudioInfo(texts: texts)
         let text = texts.map(PlaybackSourceText.readable).joined(separator: "\n")
         quality = Self.first(#"(?i)(?<!\d)(?:4320p|2160p|1440p|1080[pi]|720p|576p|480p|4k|8k)\b"#, in: text)?.uppercased().replacingOccurrences(of: "P", with: "p").replacingOccurrences(of: "I", with: "i")
+            // Many releases give the picture's size instead: 1920x1080.
+            ?? Self.first(#"(?i)(?<!\d)(?:3840|2560|1920|1280)\s?[x×]\s?(?:2160|1440|1080|720)(?!\d)"#, in: text)
+                .map { String($0.reversed().prefix { $0.isNumber }.reversed()) + "p" }
         size = Self.first(#"(?i)\b\d+(?:[.,]\d+)?\s*(?:[KMGT]i?B)\b"#, in: text)
         let rawCodec = Self.first(#"(?i)\b(?:hevc|avc|[xh][ ._-]?26[45]|av1)\b"#, in: text)?.lowercased()
         codec = rawCodec.map { $0.contains("265") || $0 == "hevc" ? "HEVC" : ($0.contains("264") || $0 == "avc" ? "H.264" : "AV1") }

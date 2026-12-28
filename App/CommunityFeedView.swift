@@ -609,12 +609,11 @@ struct HomeCommunityWidget: View {
     @State private var loadedKey = ""
     private var filter: CommunityFilter { CommunityFilter(rawValue: savedFilter)?.feedFilter ?? .season }
     private var source: CommunityDestination { CommunityDestination(preference: savedSource) }
-    private var progress: [Int: Int] { Dictionary(store.entries.map { ($0.mediaId, $0.progressValue) }, uniquingKeysWith: max) }
-    private var libraryIDs: [Int] {
-        var seen = Set<Int>()
-        return store.visibleEntries.sorted { ($0.updatedAt ?? 0) > ($1.updatedAt ?? 0) }.compactMap(\.media)
-            .map(\.id).filter { seen.insert($0).inserted }
+    @State private var watched = LastAnswer<Int, [Int: Int]>()
+    private var progress: [Int: Int] {
+        watched.value(for: store.entriesVersion) { Dictionary(store.entries.map { ($0.mediaId, $0.progressValue) }, uniquingKeysWith: max) }
     }
+    private var libraryIDs: [Int] { store.showsOnce.compactMap { $0.media?.id } }
     private var requestKey: String { "\(source)-\(filter)-\(SeasonSelection.current().label)-\(store.includeAdult)-\(store.viewer?.id ?? 0)-\(filter == .myShows ? libraryIDs : [])" }
     private var previews: [CommunityThread] {
         guard loadedKey == requestKey else { return [] }

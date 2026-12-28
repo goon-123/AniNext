@@ -23,14 +23,34 @@ struct HomeNewsSection: View {
     @State private var loading = true
     @State private var error: String?
     @State private var requestID = UUID()
-    private var reader: NewsReaderState { decode(readerJSON) ?? NewsReaderState() }
-    private var preferences: NewsPreferences { decode(preferencesJSON) ?? NewsPreferences() }
-    private var stories: [NewsArticle] {
-        Array(NewsFeed.articles(snapshot?.articles ?? [], query: NewsFeedQuery(), preferences: preferences,
-            reader: reader, history: decode(historyJSON) ?? NewsReadingHistory(), library: []).prefix(limit))
+    @State private var worked = LastAnswer<Key, Page>()
+    /// What the widget shows, read from the saved news once for each change of it.
+    private struct Page {
+        let reader: NewsReaderState, preferences: NewsPreferences
+        let stories: [NewsArticle]
+        let savedCount: Int
+        private let saved: Set<String>, read: Set<String>
+        init(reader: NewsReaderState, preferences: NewsPreferences, stories: [NewsArticle], savedCount: Int) {
+            self.reader = reader; self.preferences = preferences; self.stories = stories; self.savedCount = savedCount
+            saved = Set(stories.filter { reader.isSaved($0) }.map(\.id)); read = Set(stories.filter { reader.isRead($0) }.map(\.id))
+        }
+        func isSaved(_ article: NewsArticle) -> Bool { saved.contains(article.id) }
+        func isRead(_ article: NewsArticle) -> Bool { read.contains(article.id) }
+    }
+    private struct Key: Equatable { let reader: String, history: String, preferences: String, news: Date?, limit: Int }
+    private var page: Page {
+        worked.value(for: Key(reader: readerJSON, history: historyJSON, preferences: preferencesJSON, news: snapshot?.updatedAt, limit: limit)) {
+            let reader: NewsReaderState = decode(readerJSON) ?? NewsReaderState(), history: NewsReadingHistory = decode(historyJSON) ?? NewsReadingHistory()
+            let preferences: NewsPreferences = decode(preferencesJSON) ?? NewsPreferences()
+            var kept = NewsFeedQuery(); kept.collection = .saved
+            let stories = NewsFeed.articles(snapshot?.articles ?? [], query: NewsFeedQuery(), preferences: preferences, reader: reader, history: history, library: [])
+            return Page(reader: reader, preferences: preferences, stories: Array(stories.prefix(limit)),
+                        savedCount: NewsFeed.articles([], query: kept, preferences: preferences, reader: reader, history: history, library: []).count)
+        }
     }
 
     var body: some View {
+        let page = self.page, stories = page.stories
         VStack(alignment: .leading, spacing: 14) {
             HomeWidgetHeader(title: "Headlines") {
                 // A tap opens News; holding it offers its collections.
@@ -43,23 +63,23 @@ struct HomeNewsSection: View {
                     .accessibilityLabel("All news").accessibilityIdentifier("home-news-collections")
             }
             if !stories.isEmpty {
-                if style == .list || textSize.isAccessibilitySize { rows(stories) }
+                if style == .list || textSize.isAccessibilitySize { rows(stories, page) }
                 else if style == .featured {
                     VStack(alignment: .leading, spacing: 8) {
-                        if let first = stories.first { button(first) { HomeNewsBanner(article: first, isSaved: reader.isSaved(first), layout: .banner) } }
-                        if stories.count > 1 { rows(Array(stories.dropFirst())) }
+                        if let first = stories.first { button(first, page) { HomeNewsBanner(article: first, isSaved: page.isSaved(first), layout: .banner) } }
+                        if stories.count > 1 { rows(Array(stories.dropFirst()), page) }
                     }
                 } else {
                     HomeShelf {
                         ForEach(stories) { article in
-                            button(article) { HomeNewsBanner(article: article, isSaved: reader.isSaved(article), layout: layout).frame(width: cardWidth) }
+                            button(article, page) { HomeNewsBanner(article: article, isSaved: page.isSaved(article), layout: layout).frame(width: cardWidth) }
                         }
                     }
                 }
                 if snapshot?.isStale == true || error != nil {
                     Text("Showing saved headlines. Pull down to refresh.").font(.footnote).foregroundStyle(.secondary)
                 }
-                savedStories
+                savedStories(page.savedCount)
             } else if loading {
                 HomeRowPlaceholder(height: layout == .compact ? 84 : visuals.newsBannerHeight)
             } else {
@@ -68,7 +88,7 @@ struct HomeNewsSection: View {
                         Image(systemName: "newspaper").font(.title3).foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(error == nil ? "Your anime briefing" : "Headlines are taking a break").font(.callout.weight(.semibold))
-                            Text(preferences.enabledSources.isEmpty ? "Choose publishers and interests in News." : "Open News for stories, saved articles and your interests.")
+                            Text(page.preferences.enabledSources.isEmpty ? "Choose publishers and interests in News." : "Open News for stories, saved articles and your interests.")
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
@@ -87,8 +107,7 @@ struct HomeNewsSection: View {
             .sheet(item: $selected) { ArticleBrowser(url: $0.url).ignoresSafeArea() }
     }
     /// Under the last headline, with a hairline above it like the rows have.
-    @ViewBuilder private var savedStories: some View {
-        let count = savedCount
+    @ViewBuilder private func savedStories(_ count: Int) -> some View {
         if count > 0 {
             VStack(alignment: .leading, spacing: 0) {
                 if style != .carousel { HomeLine() }
@@ -99,27 +118,23 @@ struct HomeNewsSection: View {
             }.padding(.top, -6)
         }
     }
-    private var savedCount: Int {
-        var query = NewsFeedQuery(); query.collection = .saved
-        return NewsFeed.articles([], query: query, preferences: preferences, reader: reader, history: decode(historyJSON) ?? NewsReadingHistory(), library: []).count
-    }
     private var cardWidth: CGFloat {
         let preferred = layout == .compact ? visuals.value(264, 340) : (layout == .poster ? visuals.value(216, 280) : visuals.value(320, 460))
         return min(preferred, visuals.pageWidth * 0.94)
     }
-    private func rows(_ stories: [NewsArticle]) -> some View {
-        HomeRows(items: stories) { article in button(article) { HomeNewsRow(article: article, isSaved: reader.isSaved(article), isRead: reader.isRead(article)) } }
+    private func rows(_ stories: [NewsArticle], _ page: Page) -> some View {
+        HomeRows(items: stories) { article in button(article, page) { HomeNewsRow(article: article, isSaved: page.isSaved(article), isRead: page.isRead(article)) } }
     }
-    private func button<Label: View>(_ article: NewsArticle, @ViewBuilder label: () -> Label) -> some View {
+    private func button<Label: View>(_ article: NewsArticle, _ page: Page, @ViewBuilder label: () -> Label) -> some View {
         Button { open(article) } label: { label() }.buttonStyle(.plain).accessibilityIdentifier("home-news-story-" + article.id)
             .contextMenu {
-                Button(reader.isSaved(article) ? "Remove saved story" : "Save story", systemImage: "bookmark") { toggleSaved(article) }
+                Button(page.isSaved(article) ? "Remove saved story" : "Save story", systemImage: "bookmark") { toggleSaved(article) }
                 Button("More headlines", systemImage: "newspaper") { navigation.openNews() }
             }
-            .accessibilityAction(named: reader.isSaved(article) ? "Remove saved story" : "Save story") { toggleSaved(article) }
+            .accessibilityAction(named: page.isSaved(article) ? "Remove saved story" : "Save story") { toggleSaved(article) }
     }
     @MainActor private func load(refresh: Bool = false) async {
-        let attempt = UUID(); requestID = attempt; loading = true; error = nil
+        let attempt = UUID(); requestID = attempt; loading = snapshot == nil; error = nil
         defer { if requestID == attempt { loading = false } }
         if let cached = await store.news.cachedSnapshot(), requestID == attempt, !Task.isCancelled { snapshot = cached }
         do {
@@ -132,11 +147,11 @@ struct HomeNewsSection: View {
         guard article.source.accepts(article.url) else { return }
         var history: NewsReadingHistory = decode(historyJSON) ?? NewsReadingHistory()
         history.record(article); historyJSON = encode(history)
-        var state = reader; state.migrate(history); state.markRead(article); readerJSON = encode(state)
+        var state = page.reader; state.migrate(history); state.markRead(article); readerJSON = encode(state)
         selected = article
     }
     private func toggleSaved(_ article: NewsArticle) {
-        var state = reader; state.toggleSaved(article); readerJSON = encode(state)
+        var state = page.reader; state.toggleSaved(article); readerJSON = encode(state)
     }
     private func decode<T: Decodable>(_ value: String) -> T? { try? JSONDecoder().decode(T.self, from: Data(value.utf8)) }
     private func encode<T: Encodable>(_ value: T) -> String { (try? JSONEncoder().encode(value)).flatMap { String(data: $0, encoding: .utf8) } ?? "" }
