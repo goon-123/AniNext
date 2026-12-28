@@ -1,16 +1,23 @@
 import SwiftUI
+import UIKit
 import ImageIO
 import AnimeCore
 
 struct MangaBitmap: @unchecked Sendable {
+    /// A cover, or frame 0 of an animated picture. A reader page is shown in
+    /// parts, and this is only the first.
     let image: CGImage
-    let tiles: [CGImage]
+    /// A reader page's parts from top to bottom, ready for the screen. A cover has none.
+    let tiles: [UIImage]
+    /// The whole picture's size.
+    let width: Int
+    let height: Int
     /// Set for GIF, animated WebP, APNG and HEIC sequences; `image` is frame 0.
     var animation: MangaAnimation? = nil
     /// A long page goes on screen in parts this high, one at a time.
     static let tileHeight = 1024
-    var ratio: Double { Double(image.height) / Double(image.width) }
-    var cost: Int { image.bytesPerRow * image.height + (animation?.memoryCost ?? 0) }
+    var ratio: Double { Double(height) / Double(width) }
+    var cost: Int { width * height * 4 + (animation?.memoryCost ?? 0) }
 }
 
 struct MangaImageKey: Hashable, Sendable {
@@ -144,23 +151,32 @@ actor MangaImagePipeline {
         ]
         guard var image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnail as CFDictionary) else { throw ArtworkError.invalidData }
         // WebP pages especially come in another byte order. Converted while they
-        // scroll in, a long one holds up several frames.
-        image = ScreenBitmap.ready(image)
+        // scroll in, a long one holds up several frames. The parts of a page are
+        // converted one by one below.
+        if cover || CGImageSourceGetCount(source) > 1 { image = ScreenBitmap.ready(image) }
+        // Later frames decode on demand at the same size as frame 0.
+        let animation = MangaAnimation(source: source, maxPixelSize: maxPixelSize, first: image)
+        let size = (width: image.width, height: image.height)
+        if cover { return MangaBitmap(image: image, tiles: [], width: size.width, height: size.height, animation: animation) }
         try Task.checkCancellation()
         // Prepare long-strip slices while decoding. Scrolling should only
         // attach the already decoded tiles that are near the viewport.
-        var tiles: [CGImage] = []
+        var tiles: [UIImage] = []
         for y in stride(from: 0, to: image.height, by: MangaBitmap.tileHeight) {
             try Task.checkCancellation()
             let height = min(MangaBitmap.tileHeight, image.height - y)
             guard let tile = image.cropping(to: CGRect(x: 0, y: CGFloat(y), width: CGFloat(image.width), height: CGFloat(height))) else {
                 throw ArtworkError.invalidData
             }
-            tiles.append(tile)
+            guard animation == nil else { tiles.append(UIImage(cgImage: tile)); continue }
+            // Cut from the whole page, a part would be copied by the main thread
+            // in the frame it goes on screen. Its own copy, already in the form
+            // the screen takes over, is made here instead.
+            let part = UIImage(cgImage: ScreenBitmap.ready(tile))
+            tiles.append(part.preparingForDisplay() ?? part)
         }
-        // Later frames decode on demand at the same size as frame 0.
-        let animation = MangaAnimation(source: source, maxPixelSize: maxPixelSize, first: image)
-        return MangaBitmap(image: image, tiles: tiles, animation: animation)
+        return MangaBitmap(image: animation == nil ? tiles.first?.cgImage ?? image : image, tiles: tiles,
+                           width: size.width, height: size.height, animation: animation)
     }
     /// Downloaded bytes still in memory, so a cover just shown can be kept on the device.
     func cachedBytes(for key: MangaImageKey) -> Data? { bytes.value(for: key) }
@@ -175,6 +191,8 @@ actor MangaImagePipeline {
     var key: MangaImageKey?
     var width = 0
     var bitmap: MangaBitmap?
+    /// The last drawing had no picture to show.
+    var drewEmpty = false
     func hold(_ bitmap: MangaBitmap, key: MangaImageKey, width: Int) { self.bitmap = bitmap; self.key = key; self.width = width }
 }
 
@@ -218,6 +236,7 @@ struct MangaCover: View {
     var body: some View {
         let _ = arrivals
         let key = self.key, bitmap = bitmap(for: key)
+        let _ = (held.drewEmpty = bitmap == nil)
         Color.clear.overlay {
             Group {
                 if let bitmap, let animation = bitmap.animation {
@@ -234,6 +253,9 @@ struct MangaCover: View {
                 guard held.key != requested || held.width != wanted else { return }
                 let request = requested.page, source = title.source, store = extensions, keep = keepsArtwork
                 let cover = SourceCoverStore(source: source.id, title: title.manga.url, address: request.imageURL)
+                #if DEBUG
+                await MangaReaderPreview.finishBetween { await MangaCover.prepare(title, key: requested, width: wanted, extensions: store) }
+                #endif
                 if let remembered = MangaImagePipeline.covers.remembered(requested, width: wanted) {
                     held.hold(remembered, key: requested, width: wanted)
                     if keep { await cover.keep(MangaImagePipeline.covers.cachedBytes(for: requested)) }

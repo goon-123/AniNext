@@ -94,6 +94,12 @@ struct WebtoonCanvas: UIViewRepresentable {
         private var displayLink: CADisplayLink?
         private var motion = WebtoonScrollMotion()
         private var pace = WebtoonScrollPace()
+        /// A double tap's zoom that is on its way. New sizes of pages wait until it ends.
+        private var zoomRun: UUID?
+        private var layoutAfterZoom = false
+        /// Puts the parts of pages that are about to scroll in on the page, one each frame.
+        private var tileLink: CADisplayLink?
+        private var tileWindow = (kept: CGRect.null, screen: CGRect.null)
         private let touches = ReaderTouchObserver(target: nil, action: nil)
         private var cover = (checked: 0.0, shown: false)
         private var holdSpeed: WebtoonHoldSpeed?
@@ -153,6 +159,7 @@ struct WebtoonCanvas: UIViewRepresentable {
                 continuation.reset(chapter: value.activeChapterURL)
                 awaitingCompletion.removeAll(); requestedTail = nil
                 layoutScheduled = false; windowDirty = true; windowRange = nil
+                zoomRun = nil; layoutAfterZoom = false
                 pending = !reset ? previousAnchor.map { ($0.page, Double($0.fraction)) } : nil
                 if pending == nil {
                     pending = (min(max(0, value.initial?.pageIndex ?? 0), max(0, pages.count - 1)), value.initial?.fraction ?? 0)
@@ -226,7 +233,7 @@ struct WebtoonCanvas: UIViewRepresentable {
         /// page, the controls or a menu are open, or the page moves by itself.
         private var suspended: Bool {
             guard let scroll else { return true }
-            if scroll.isDragging || scroll.isDecelerating || scroll.isZooming || scroll.isZoomBouncing { return true }
+            if scroll.isDragging || scroll.isDecelerating || isZooming { return true }
             return !holding && (parent.autoScrollWaits || touches.isDown || covered)
         }
         /// Whether a menu or another popup is over the page. SwiftUI doesn't say
@@ -247,6 +254,7 @@ struct WebtoonCanvas: UIViewRepresentable {
             while let current = responder, !(current is UIViewController) { responder = current.next }
             return (responder as? UIViewController)?.view
         }
+        private var isZooming: Bool { zoomRun != nil || scroll?.isZooming == true || scroll?.isZoomBouncing == true }
         private var scrollSpeed: Double { holding ? holdSpeed?.speed ?? parent.preferences.holdScrollSpeed : parent.preferences.autoScrollSpeed }
         private func touchesChanged() {
             rest()
@@ -303,7 +311,7 @@ struct WebtoonCanvas: UIViewRepresentable {
         private func layout(preserving anchor: Anchor?) {
             guard let scroll, scroll.bounds.width > 0, !layingOut else { return }
             layingOut = true
-            layoutScheduled = false
+            layoutScheduled = false; layoutAfterZoom = false
             let resized = lastWidth == 0 || abs(lastWidth - scroll.bounds.width) >= 1
             let oldOffset = scroll.contentOffset
             let oldAnchorY = anchor.map { $0.offset(tops: offsets, heights: heights) }
@@ -362,6 +370,8 @@ struct WebtoonCanvas: UIViewRepresentable {
             applyPending(); window(); report(force: true)
         }
         private func scheduleLayout() {
+            // In the middle of a zoom it would pull the page to another place.
+            guard !isZooming else { layoutAfterZoom = true; return }
             guard !layoutScheduled else { return }
             layoutScheduled = true
             let token = generation
@@ -385,20 +395,24 @@ struct WebtoonCanvas: UIViewRepresentable {
         }
         private func window() {
             guard let scroll, !layingOut, !pages.isEmpty, offsets.count == pages.count + 1, scroll.bounds.height > 0 else { return }
-            let scale = max(1, scroll.zoomScale)
-            let top = max(0, scroll.contentOffset.y / scale), viewport = scroll.bounds.height / scale
+            let scale = max(1, scroll.zoomScale), viewport = scroll.bounds.height
+            let shown = max(0, scroll.contentOffset.y / scale)
+            // As much is kept ready zoomed in as at the normal size, so zooming
+            // out has everything it shows and adds nothing on the way.
+            let top = CGFloat(WebtoonZoom.restingTop(top: Double(shown), viewport: Double(viewport), scale: Double(scale), height: Double(content.bounds.height)))
             let first = index(at: max(0, top - viewport * 0.6))
             let last = index(at: min(offsets.last!, top + viewport * 1.6))
             let range = first...last
-            let visible = CGRect(x: 0, y: max(0, top - viewport * 0.4), width: content.bounds.width, height: viewport * 1.8)
-            let current = index(at: top)
+            tileWindow = (CGRect(x: 0, y: max(0, top - viewport * 0.4), width: content.bounds.width, height: viewport * 1.8),
+                          CGRect(x: 0, y: shown, width: content.bounds.width, height: viewport / scale))
+            let current = index(at: shown)
             let priority = pending?.0 ?? current
             let focusChanged = prefetchFocus != priority
             if let previous = prefetchFocus, focusChanged { direction = priority > previous ? 1 : -1 }
             prefetchFocus = priority
             // Per-frame scrolling only updates the small visible tile window.
             if !windowDirty && !focusChanged && windowRange == range {
-                updateTiles(in: visible)
+                updateTiles()
                 return
             }
             windowDirty = false; windowRange = range
@@ -454,7 +468,7 @@ struct WebtoonCanvas: UIViewRepresentable {
                     load(index, prefetch: index != priority)
                 }
             }
-            updateTiles(in: visible)
+            updateTiles()
             // Warming describes the current neighborhood only. The pipeline
             // may evict pages from earlier in the session at any time.
             warmed = warmed.filter { warmRange.contains($0) }
@@ -523,11 +537,22 @@ struct WebtoonCanvas: UIViewRepresentable {
         private func stopOpening() {
             openingTask?.cancel(); openingTask = nil; openingBitmap = nil; openingPage = nil; openingIndex = nil
         }
-        private func updateTiles(in visible: CGRect) {
+        /// What is on screen shows at once. The parts around it, `spare` at a
+        /// time: a page that just loaded can have five, a few megabytes each.
+        private func updateTiles(spare: Int = 0) {
+            var spare = spare, left = false
             for cell in cells.values {
-                cell.updateVisibleTiles(in: visible.offsetBy(dx: -cell.frame.minX, dy: -cell.frame.minY))
+                let x = -cell.frame.minX, y = -cell.frame.minY
+                if cell.updateVisibleTiles(in: tileWindow.kept.offsetBy(dx: x, dy: y), screen: tileWindow.screen.offsetBy(dx: x, dy: y), spare: &spare) { left = true }
             }
+            guard left else { tileLink?.isPaused = true; return }
+            if tileLink == nil {
+                let link = CADisplayLink(target: self, selector: #selector(addTiles))
+                link.add(to: .main, forMode: .common); tileLink = link
+            }
+            tileLink?.isPaused = false
         }
+        @objc private func addTiles() { UIView.performWithoutAnimation { updateTiles(spare: 1) } }
         private func imageWidth(_ scroll: UIScrollView) -> Int {
             Int(columnWidth(scroll) * min(3, scroll.window?.screen.scale ?? UIScreen.main.scale))
         }
@@ -684,9 +709,48 @@ struct WebtoonCanvas: UIViewRepresentable {
         func scrollViewDidScroll(_ scrollView: UIScrollView) {
             guard !layingOut else { return }
             if scrollView.isDragging || scrollView.isDecelerating { readMovement(in: scrollView) }
+            if layoutAfterZoom, !isZooming { zoomEnded() }
             window(); report()
         }
-        func scrollViewDidZoom(_ scrollView: UIScrollView) { guard !layingOut else { return }; window(); report(force: true) }
+        func scrollViewDidZoom(_ scrollView: UIScrollView) {
+            guard !layingOut else { return }
+            UIView.performWithoutAnimation { window() }
+            report()
+        }
+        func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) {
+            // Once the scroll view has settled.
+            DispatchQueue.main.async { [weak self] in self?.zoomEnded() }
+        }
+        /// Pages that loaded meanwhile get their real size now.
+        private func zoomEnded() {
+            if layoutAfterZoom, !isZooming { layoutAfterZoom = false; scheduleLayout() }
+            report(force: true)
+        }
+        /// A double tap's zoom. Animated here and not by the scroll view, which
+        /// doesn't say reliably when it is done: until then the page isn't
+        /// measured again and auto-scroll, which would pull it away, waits.
+        private func zoom(_ change: @escaping () -> Void) {
+            let run = UUID()
+            zoomRun = run
+            continuation.clearReadingIntent(); endHold(); rest()
+            #if DEBUG
+            let before = WebtoonPageView.partsAdded
+            #endif
+            UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) {
+                self.layingOut = true
+                change()
+                self.layingOut = false
+                UIView.performWithoutAnimation { self.window() }
+            } completion: { [weak self] _ in
+                guard let self, self.zoomRun == run else { return }
+                self.zoomRun = nil
+                #if DEBUG
+                // Read by the UI test: what a zoom adds shows up in the middle of it.
+                self.scroll?.accessibilityLabel = "Zoomed, \(WebtoonPageView.partsAdded - before) parts added"
+                #endif
+                self.zoomEnded()
+            }
+        }
         private func cancelPendingJump() {
             guard pending != nil else { return }
             pending = nil
@@ -764,11 +828,19 @@ struct WebtoonCanvas: UIViewRepresentable {
         }
         @objc private func doubleTapped(_ recognizer: UITapGestureRecognizer) {
             guard let scroll else { return }
-            if scroll.zoomScale > 1 { scroll.setZoomScale(1, animated: true) }
-            else {
+            if scroll.zoomScale > 1 {
+                let scale = Double(scroll.zoomScale)
+                let top = WebtoonZoom.restingTop(top: Double(scroll.contentOffset.y) / scale, viewport: Double(scroll.bounds.height),
+                                                 scale: scale, height: Double(content.bounds.height))
+                zoom {
+                    scroll.setZoomScale(1, animated: false)
+                    scroll.contentOffset = CGPoint(x: 0, y: top)
+                }
+            } else {
                 let point = recognizer.location(in: content), scale: CGFloat = 2
-                scroll.zoom(to: CGRect(x: point.x - scroll.bounds.width / scale / 2, y: point.y - scroll.bounds.height / scale / 2,
-                    width: scroll.bounds.width / scale, height: scroll.bounds.height / scale), animated: true)
+                let part = CGRect(x: point.x - scroll.bounds.width / scale / 2, y: point.y - scroll.bounds.height / scale / 2,
+                                  width: scroll.bounds.width / scale, height: scroll.bounds.height / scale)
+                zoom { scroll.zoom(to: part, animated: false) }
             }
         }
         @objc private func tick(_ link: CADisplayLink) {
@@ -807,6 +879,7 @@ struct WebtoonCanvas: UIViewRepresentable {
         private func stopLoads() { stopOpening(); tasks.values.forEach { $0.1.cancel() }; tasks.removeAll() }
         func stop() {
             generation = UUID(); layoutScheduled = false; windowRange = nil
+            zoomRun = nil; tileLink?.invalidate(); tileLink = nil
             endHold(); stopMotion(); stopLoads()
             cells.values.forEach { $0.removeFromSuperview() }; cells.removeAll()
             chapterBreaks.values.forEach { $0.removeFromSuperview() }; chapterBreaks.removeAll()
@@ -830,8 +903,8 @@ final class WebtoonScrollView: UIScrollView {
 private final class WebtoonPageView: UIView {
     private let number: Int
     private let spinner = UIActivityIndicatorView(style: .medium)
-    private let message = UILabel()
-    private let button = UIButton(type: .system)
+    /// Only made for a page that didn't load.
+    private var failure: (message: UILabel, button: UIButton)?
     private var bitmap: MangaBitmap?
     /// Animated pages play in one view while any part is on screen.
     private var animated: MangaAnimationView?
@@ -839,7 +912,11 @@ private final class WebtoonPageView: UIView {
     private var reusableTiles: [UIImageView] = []
     private var tileRange: ClosedRange<Int>?
     private var tileWidth: CGFloat = 0
+    #if DEBUG
+    static var partsAdded = 0
+    #endif
     private var visibleRect = CGRect.null
+    private var screenRect = CGRect.null
     var retry: (() -> Void)?
     private(set) var hasImage = false
     init(number: Int) {
@@ -847,34 +924,48 @@ private final class WebtoonPageView: UIView {
         clipsToBounds = true
         accessibilityIdentifier = "webtoon-page-\(number - 1)"
         spinner.color = .lightGray; addSubview(spinner)
-        message.text = "This page could not load."; message.textColor = .lightGray; message.textAlignment = .center; message.font = .systemFont(ofSize: 14)
-        addSubview(message)
-        button.setTitle("Retry page \(number)", for: .normal); button.tintColor = UIColor(red: 0.69, green: 0.77, blue: 1, alpha: 1)
-        button.accessibilityIdentifier = "webtoon-retry-\(number - 1)"
-        button.addTarget(self, action: #selector(retryTapped), for: .touchUpInside); addSubview(button)
         loading()
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
-    func loading() { message.isHidden = true; button.isHidden = true; spinner.startAnimating(); setNeedsLayout() }
-    func failed() { spinner.stopAnimating(); message.isHidden = false; button.isHidden = false; setNeedsLayout() }
+    func loading() { removeFailure(); spinner.startAnimating(); setNeedsLayout() }
+    func failed() {
+        spinner.stopAnimating(); setNeedsLayout()
+        guard failure == nil else { return }
+        let message = UILabel(), button = UIButton(type: .system)
+        message.text = "This page could not load."; message.textColor = .lightGray; message.textAlignment = .center; message.font = .systemFont(ofSize: 14)
+        button.setTitle("Retry page \(number)", for: .normal); button.tintColor = UIColor(red: 0.69, green: 0.77, blue: 1, alpha: 1)
+        button.accessibilityIdentifier = "webtoon-retry-\(number - 1)"
+        button.addTarget(self, action: #selector(retryTapped), for: .touchUpInside)
+        addSubview(message); addSubview(button)
+        failure = (message, button)
+    }
+    private func removeFailure() {
+        failure?.message.removeFromSuperview(); failure?.button.removeFromSuperview(); failure = nil
+    }
     func show(_ bitmap: MangaBitmap) {
         recycleTiles(except: nil)
         removeAnimation()
         self.bitmap = bitmap; tileRange = nil
-        spinner.stopAnimating(); message.isHidden = true; button.isHidden = true
+        spinner.stopAnimating(); removeFailure()
         hasImage = true
-        updateVisibleTiles(in: visibleRect)
+        showTiles()
         setNeedsLayout()
     }
-    func updateVisibleTiles(in rect: CGRect) {
-        visibleRect = rect
-        guard let bitmap, bounds.width > 0, !bitmap.tiles.isEmpty else { return }
+    private func showTiles() {
+        var spare = 0
+        _ = updateVisibleTiles(in: visibleRect, screen: screenRect, spare: &spare)
+    }
+    /// Shows the page's parts within `rect`: those on `screen` at once, and
+    /// `spare` of the others. True while some are left to add.
+    func updateVisibleTiles(in rect: CGRect, screen: CGRect, spare: inout Int) -> Bool {
+        visibleRect = rect; screenRect = screen
+        guard let bitmap, bounds.width > 0, !bitmap.tiles.isEmpty else { return false }
         let visible = bounds.intersection(rect)
         guard !visible.isNull, !visible.isEmpty else {
             if !tiles.isEmpty { recycleTiles(except: nil) }
             tileRange = nil
             removeAnimation()
-            return
+            return false
         }
         if let animation = bitmap.animation, MangaAnimation.enabled {
             if !tiles.isEmpty { recycleTiles(except: nil) }
@@ -890,31 +981,41 @@ private final class WebtoonPageView: UIView {
                 view.show(bitmap.image, animation: animation)
             }
             view.frame = bounds
-            return
+            return false
         }
         removeAnimation()
-        let scale = bounds.width / CGFloat(bitmap.image.width)
+        let scale = bounds.width / CGFloat(bitmap.width)
         let tileHeight = CGFloat(MangaBitmap.tileHeight) * scale
         let first = max(0, min(bitmap.tiles.count - 1, Int(floor(visible.minY / tileHeight))))
         let last = max(first, min(bitmap.tiles.count - 1, Int(floor(visible.maxY / tileHeight))))
         let range = first...last
-        guard tileRange != range || tileWidth != bounds.width else { return }
+        guard tileRange != range || tileWidth != bounds.width || tiles.count < range.count else { return false }
+        if tileRange != range { recycleTiles(except: range) }
         tileRange = range; tileWidth = bounds.width
-        recycleTiles(except: range)
+        var left = false
         for index in range {
-            let view: UIImageView
-            if let existing = tiles[index] { view = existing }
-            else {
-                view = reusableTiles.popLast() ?? UIImageView()
-                view.image = UIImage(cgImage: bitmap.tiles[index])
-                view.contentMode = .scaleToFill; view.isAccessibilityElement = true
-                view.accessibilityLabel = "Page \(number)"
-                view.accessibilityIdentifier = index == 0 ? "webtoon-page-image-\(number - 1)" : nil
-                addSubview(view); tiles[index] = view
+            let top = index * MangaBitmap.tileHeight
+            let frame = CGRect(x: 0, y: CGFloat(top) * scale, width: bounds.width, height: CGFloat(min(MangaBitmap.tileHeight, bitmap.height - top)) * scale)
+            if let shown = tiles[index] {
+                if shown.frame != frame { shown.frame = frame }
+                continue
             }
-            view.frame = CGRect(x: 0, y: CGFloat(index * MangaBitmap.tileHeight) * scale,
-                                width: bounds.width, height: CGFloat(bitmap.tiles[index].height) * scale)
+            if !frame.intersects(screen) {
+                guard spare > 0 else { left = true; continue }
+                spare -= 1
+            }
+            let view = reusableTiles.popLast() ?? UIImageView()
+            view.image = bitmap.tiles[index]
+            view.contentMode = .scaleToFill; view.isAccessibilityElement = true
+            view.accessibilityLabel = "Page \(number)"
+            view.accessibilityIdentifier = index == 0 ? "webtoon-page-image-\(number - 1)" : nil
+            view.frame = frame
+            addSubview(view); tiles[index] = view
+            #if DEBUG
+            Self.partsAdded += 1
+            #endif
         }
+        return left
     }
     private func removeAnimation() {
         animated?.stop(); animated?.removeFromSuperview(); animated = nil
@@ -928,11 +1029,11 @@ private final class WebtoonPageView: UIView {
     }
     override func layoutSubviews() {
         super.layoutSubviews()
-        updateVisibleTiles(in: visibleRect)
+        showTiles()
         let center = min(max(90, bounds.height / 2), 300)
         spinner.center = CGPoint(x: bounds.midX, y: center)
-        message.frame = CGRect(x: 12, y: center - 25, width: max(0, bounds.width - 24), height: 25)
-        button.frame = CGRect(x: 20, y: center + 8, width: max(0, bounds.width - 40), height: 44)
+        failure?.message.frame = CGRect(x: 12, y: center - 25, width: max(0, bounds.width - 24), height: 25)
+        failure?.button.frame = CGRect(x: 20, y: center + 8, width: max(0, bounds.width - 40), height: 44)
     }
     @objc private func retryTapped() { retry?() }
 }

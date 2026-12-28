@@ -173,6 +173,38 @@ final class WebtoonReaderUITests: XCTestCase {
         XCTAssertTrue(app.buttons["manga-read"].waitForExistence(timeout: 10))
         XCTAssertTrue(canvas.waitForNonExistence(timeout: 5))
     }
+    /// Everything zooming out shows is already there: parts of pages that were
+    /// added on the way made it stutter.
+    @MainActor
+    func testZoomingOutAddsNothingAndReturnsToTheSamePlace() {
+        let app = launch()
+        openFirstTitle(app)
+        app.buttons["manga-read"].tap()
+        XCTAssertTrue(app.images["webtoon-page-image-0"].waitForExistence(timeout: 20))
+        goToPage(4, app)
+        let page = app.images["webtoon-page-image-3"], canvas = app.scrollViews["webtoon-canvas"]
+        XCTAssertTrue(page.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.images["webtoon-page-image-4"].waitForExistence(timeout: 15))
+        func doubleTap(_ x: Double, _ y: Double) { canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).doubleTap() }
+        func settles(width: CGFloat) -> Bool {
+            let limit = Date().addingTimeInterval(6)
+            while Date() < limit { if abs(page.frame.width - width) < 2 { return true } }
+            return false
+        }
+        let before = page.frame
+        for round in 1...3 {
+            doubleTap(0.5, 0.45)
+            XCTAssertTrue(settles(width: before.width * 2), "Zoomed in, round \(round): \(page.frame)")
+            capture("Zoomed-In-\(round)", app)
+            doubleTap(0.5, 0.5)
+            XCTAssertTrue(settles(width: before.width), "Zoomed out, round \(round): \(page.frame)")
+            let ended = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Zoomed, 0 parts added'"), object: canvas)
+            XCTAssertEqual(XCTWaiter.wait(for: [ended], timeout: 5), .completed, canvas.label)
+            print("Zoom out \(round): \(canvas.label), page at \(page.frame.minY), was \(before.minY)")
+            XCTAssertEqual(page.frame.minX, before.minX, accuracy: 1)
+        }
+        capture("Zoomed-Out", app)
+    }
     /// A touch, a drag and a sheet interrupt auto-scroll without turning it off.
     @MainActor
     func testAutoScrollWaitsForTouchesAndSheetsThenContinues() {

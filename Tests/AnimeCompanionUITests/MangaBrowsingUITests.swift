@@ -51,6 +51,25 @@ final class MangaBrowsingUITests: XCTestCase {
         capture("Covers-Without-Scrolling", app)
         XCTAssertEqual(drawn, visible.count)
     }
+    /// Some covers in the middle of a list used to stay empty: they got ready just
+    /// after their place was drawn, and it wasn't drawn again.
+    @MainActor
+    func testACoverThatGetsReadyJustAfterItsPlaceWasDrawnStillShows() throws {
+        let app = launch(["--ui-manga-pagination", "--ui-covers-ready-between"])
+        openSource(app)
+        let opened = Date()
+        let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+        let visible = (0..<4).map { app.buttons["manga-title-\($0)"] }.filter { $0.exists && $0.frame.minY + $0.frame.width * 1.2 < bottom }
+        XCTAssertGreaterThanOrEqual(visible.count, 2, app.debugDescription)
+        var drawn = 0
+        while drawn < visible.count, Date().timeIntervalSince(opened) < 20 {
+            let picture = app.screenshot().image
+            drawn = visible.filter { isDrawn($0, in: picture) }.count
+        }
+        print("Covers ready in between: \(drawn) of \(visible.count) after \(String(format: "%.1f", Date().timeIntervalSince(opened))) s")
+        capture("Covers-Ready-In-Between", app)
+        XCTAssertEqual(drawn, visible.count)
+    }
     /// A source opens with the titles of the last visit, also when its website can't be reached.
     @MainActor
     func testASourceOpensWithItsLastTitlesWhileItsWebsiteIsAsked() {

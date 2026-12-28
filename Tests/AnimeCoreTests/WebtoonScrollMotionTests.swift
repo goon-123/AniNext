@@ -2,6 +2,29 @@ import XCTest
 @testable import AnimeCore
 
 final class WebtoonScrollMotionTests: XCTestCase {
+    func testZoomingOutKeepsTheMiddleAndStaysInsideTheChapter() {
+        // In the middle of a chapter, what was in the middle stays there.
+        XCTAssertEqual(WebtoonZoom.restingTop(top: 5000, viewport: 900, scale: 2, height: 20_000), 4775)
+        XCTAssertEqual(WebtoonZoom.restingTop(top: 5000, viewport: 900, scale: 3, height: 20_000), 4700)
+        // At either end there is nothing further to show.
+        XCTAssertEqual(WebtoonZoom.restingTop(top: 0, viewport: 900, scale: 2, height: 20_000), 0)
+        XCTAssertEqual(WebtoonZoom.restingTop(top: 19_550, viewport: 900, scale: 2, height: 20_000), 19_100)
+        // At the normal size nothing changes.
+        XCTAssertEqual(WebtoonZoom.restingTop(top: 1234, viewport: 900, scale: 1, height: 20_000), 1234)
+        XCTAssertEqual(WebtoonZoom.restingTop(top: 0, viewport: 900, scale: 2, height: 500), 0)
+    }
+    func testWhatIsKeptWhileZoomedCoversThePageBeforeDuringAndAfterZoomingOut() {
+        let viewport = 900.0, height = 12_000.0
+        for scale in stride(from: 1.0, through: 3.0, by: 0.25) {
+            for top in stride(from: 0.0, through: height - viewport / scale, by: 37) {
+                let resting = WebtoonZoom.restingTop(top: top, viewport: viewport, scale: scale, height: height)
+                XCTAssertGreaterThanOrEqual(resting, 0); XCTAssertLessThanOrEqual(resting + viewport, height)
+                // The zoomed part lies inside what the normal size shows.
+                XCTAssertLessThanOrEqual(resting, top + 0.001)
+                XCTAssertGreaterThanOrEqual(resting + viewport, top + viewport / scale - 0.001)
+            }
+        }
+    }
     func testSlowMotionKeepsItsSpeedAcrossRefreshRatesAndPixelRounding() {
         for refreshRate in [20, 30, 60, 120] {
             for displayScale in [2.0, 3.0] {

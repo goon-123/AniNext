@@ -169,7 +169,7 @@ enum MangaReaderPreview {
             let batch = page == 3 ? 2 : page
             let entries = titles.enumerated().map { index, manga in
                 SourceManga(url: "/catalog/\(batch)/\(index)", title: manga.title + " · \(batch)",
-                            thumbnailURL: slowCovers ? "https://webtoon-preview.invalid/cover/\(launch)-\(batch)/\(index)" : manga.thumbnailURL)
+                            thumbnailURL: slowCovers || coversGetReadyBetween ? "https://webtoon-preview.invalid/cover/\(launch)-\(batch)/\(index)" : manga.thumbnailURL)
             }
             return SourceMangaPage(mangas: entries, hasNext: args.contains("--ui-manga-pagination-error") ? page < 2 : page < 4)
         }
@@ -224,6 +224,13 @@ enum MangaReaderPreview {
         guard slowCovers else { return }
         try await Task.sleep(for: .milliseconds(300))
         if stumbled.insert(image.imageURL).inserted { throw URLError(.networkConnectionLost) }
+    }
+    /// `--ui-covers-ready-between`: every cover gets ready right after its place
+    /// was drawn empty and before it asks for it, as covers made ready ahead of a
+    /// fast scroll sometimes do.
+    private static var coversGetReadyBetween: Bool { ProcessInfo.processInfo.arguments.contains("--ui-covers-ready-between") }
+    static func finishBetween(_ work: () async -> Void) async {
+        if coversGetReadyBetween { await work() }
     }
     private static var failed = Set<String>()
     static func image(_ image: SourceMangaImage) throws -> Data {

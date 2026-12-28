@@ -16,6 +16,8 @@ enum WebtoonNextChapterLoad: Equatable {
     }
 }
 
+@MainActor @Observable private final class WebtoonReaderPlace { var page = 0 }
+
 @MainActor
 final class WebtoonReaderModel: ObservableObject {
     typealias PageLoader = @MainActor (MangaExtensionStore, MangaSourceReference, SourceMangaChapter) async throws -> [SourceMangaImage]
@@ -35,7 +37,10 @@ final class WebtoonReaderModel: ObservableObject {
     }
     @Published var controls = true
     @Published var autoScroll = false
-    @Published var currentPage = 0
+    /// Followed only by what shows it: with the controls away, another page
+    /// doesn't draw the whole reader again while it scrolls.
+    private let place = WebtoonReaderPlace()
+    var currentPage: Int { get { place.page } set { place.page = newValue } }
     @Published var jump: WebtoonJump?
     private(set) var initial: MangaReadingPosition?
     private(set) var layoutID = UUID()
