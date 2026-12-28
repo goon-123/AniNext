@@ -12,7 +12,7 @@ struct HomeLibraryWidget: View {
     let section: HomeSection
     let limit: Int
     @State private var pickedID: Int?
-    private var entries: [LibraryEntry] { anime.isSignedIn ? HomeLibraryContent.unique(anime.visibleEntries) : [] }
+    private var entries: [LibraryEntry] { anime.isSignedIn ? anime.showsOnce : [] }
     private var planned: [LibraryEntry] { HomeLibraryContent.planned(entries) }
     private var candidates: [Anime] { HomeLibraryContent.shuffleCandidates(entries) }
     private var visibleBooks: [MangaBakaLibraryEntry] {

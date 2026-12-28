@@ -17,8 +17,8 @@ struct HomeWidgetFrame<Content: View>: View {
     init(slot: HomeSlot, saved: Binding<String>, edit: @escaping () -> Void, configure: @escaping () -> Void, @ViewBuilder content: () -> Content) {
         self.slot = slot; _saved = saved; self.edit = edit; self.configure = configure; self.content = content()
     }
-    private var preferences: HomePreferences { HomePreferences(saved: saved) }
-    private var feeds: DiscoveryFeeds { DiscoveryFeeds(saved: savedFeeds) }
+    private var preferences: HomePreferences { SavedLayouts.home(saved) }
+    private var feeds: DiscoveryFeeds { SavedLayouts.feeds(savedFeeds) }
     private var feed: DiscoveryFeed? { slot.feedID.flatMap { feeds[$0] } }
     private var feedIDs: Set<UUID> { Set(feeds.items.map(\.id)) }
     private var hideTitle: String { slot.feedID == nil ? "Remove widget" : "Unpin from Home" }

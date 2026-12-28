@@ -17,7 +17,7 @@ struct HomeTodayWidget: View {
     @State private var appliedRefreshID = 0
     @State private var today = LastAnswer<HomeReleasesKey, [ReleaseEvent]>()
     private var week: ScheduleWeek { ScheduleWeek(containing: now, firstWeekday: 1) }
-    private var tracked: [LibraryEntry] { anime.isSignedIn ? HomeLibraryContent.unique(anime.visibleEntries) : [] }
+    private var tracked: [LibraryEntry] { anime.isSignedIn ? anime.showsOnce : [] }
     private var events: [ReleaseEvent] {
         today.value(for: HomeReleasesKey(now: now, store: anime, dubs: dubs, schedule: schedule.snapshot(in: week.window))) { workedOutEvents() }
     }

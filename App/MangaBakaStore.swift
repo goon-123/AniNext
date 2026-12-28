@@ -51,8 +51,10 @@ final class MangaBakaStore: ObservableObject {
     @Published private(set) var revision = UUID()
     @Published private(set) var recommendationState = MangaBakaRecommendationsState()
     @Published private(set) var recommendationCacheNotice: String?
-    @Published private(set) var library: [MangaBakaLibraryEntry] = []
-    @Published private(set) var entries: [Int: MangaBakaLibraryEntry] = [:]
+    @Published private(set) var library: [MangaBakaLibraryEntry] = [] { didSet { listsVersion += 1 } }
+    @Published private(set) var entries: [Int: MangaBakaLibraryEntry] = [:] { didSet { listsVersion += 1 } }
+    /// Goes up with every change of `library` and `entries`.
+    private(set) var listsVersion = 0
     @Published private(set) var loadingLibrary = false
     @Published private(set) var hasMoreLibrary = false
     @Published private(set) var libraryTotal: Int?
@@ -783,7 +785,8 @@ final class MangaBakaStore: ObservableObject {
 @MainActor
 final class MangaBakaCatalogDetails: ObservableObject {
     static let shared = MangaBakaCatalogDetails()
-    @Published private(set) var records: [Int: MangaBakaSeries] = [:]
+    @Published private(set) var records: [Int: MangaBakaSeries] = [:] { didSet { version += 1 } }
+    private(set) var version = 0
     func complete(_ series: MangaBakaSeries) -> MangaBakaSeries { records[series.id] ?? series }
     /// One change for the whole batch.
     func add(_ values: [MangaBakaSeries]) {

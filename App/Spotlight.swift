@@ -549,11 +549,10 @@ struct SpotlightHero<Open: View, Info: View>: View {
     /// Into the page's color, dark enough behind the text for any picture.
     private func fade(over textHeight: CGFloat) -> some View {
         let text = max(0, height - below - textHeight)
-        func at(_ y: CGFloat, _ amount: Double) -> Gradient.Stop { .init(color: .black.opacity(amount), location: min(1, max(0, y / max(1, height)))) }
-        return fill.mask {
-            LinearGradient(stops: [at(text - 150, 0), at(text - 60, 0.26), at(text - 4, 0.60), at(text + 60, 0.80), at(height - below - 30, 0.95), at(height - 6, 1)],
-                           startPoint: .top, endPoint: .bottom)
-        }
+        func at(_ y: CGFloat, _ amount: Double) -> Gradient.Stop { .init(color: fill.opacity(amount), location: min(1, max(0, y / max(1, height)))) }
+        // The color itself fades. As a mask, it was put together again for every frame of a scroll.
+        return LinearGradient(stops: [at(text - 150, 0), at(text - 60, 0.26), at(text - 4, 0.60), at(text + 60, 0.80), at(height - below - 30, 0.95), at(height - 6, 1)],
+                              startPoint: .top, endPoint: .bottom)
     }
     private func warmNeighbors() async {
         guard let index = titles.firstIndex(where: { $0.id == current?.id }) else { return }

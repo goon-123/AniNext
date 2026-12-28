@@ -477,9 +477,10 @@ jobs:
           python3 scripts/check-safari-bundle.py build/Build/Products/Release-iphoneos/AnimeCompanion.app
           python3 scripts/check-release-privacy.py build/Build/Products/Release-iphoneos/AnimeCompanion.app
           # Settings offers these; one that's missing here can't be picked.
-          for icon in IconTurningPage IconTwoPages IconBooks IconVolumes; do
+          for icon in $(sed -n 's/.*ALTERNATE_APPICON_NAMES: //p' project.yml); do
             /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:$icon:CFBundleIconName" build/Build/Products/Release-iphoneos/AnimeCompanion.app/Info.plist
           done
+          du -h build/Build/Products/Release-iphoneos/AnimeCompanion.app/Assets.car
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/AnimeCompanion.app Payload/
           ditto -c -k --sequesterRsrc --keepParent Payload AniNext-unsigned.ipa

@@ -59,6 +59,20 @@ enum HomeReadingItem: Identifiable {
     }
 }
 
+/// Everything the list of series to go back to depends on.
+struct HomeReadingKey: Equatable {
+    private let versions: [Int]
+    private let waits: [Bool]
+    private let account: String?
+    private let content: MangaBakaContentFilter
+    @MainActor init(reading: MangaReadingStore, books: MangaBakaStore, links: MangaSourceLinkStore, extensions: MangaExtensionStore,
+                    anime: AppStore, records: LinkedSeriesRecords, limit: Int) {
+        versions = [reading.version, books.listsVersion, links.version, extensions.version, records.version, MangaBakaCatalogDetails.shared.version, limit]
+        waits = [links.loading, books.restoring, records.ready, extensions.loading, books.connected]
+        account = books.profile?.id; content = anime.mangaBakaContent
+    }
+}
+
 /// Continue reading: opens the chapter and page each series was left on, or the
 /// MangaBaka page of a linked one, which has its chapters and place.
 struct HomeReadingWidget: View {
@@ -78,9 +92,12 @@ struct HomeReadingWidget: View {
     @ObservedObject private var records = LinkedSeriesRecords.shared
     let limit: Int
     @State private var fresh: [String: Int] = [:]
+    @State private var worked = LastAnswer<HomeReadingKey, [HomeReadingItem]>()
 
     private var items: [HomeReadingItem] {
-        HomeReadingItem.items(reading: reading, books: books, links: sourceLinks, extensions: extensions, anime: anime, records: records, limit: limit)
+        worked.value(for: HomeReadingKey(reading: reading, books: books, links: sourceLinks, extensions: extensions, anime: anime, records: records, limit: limit)) {
+            HomeReadingItem.items(reading: reading, books: books, links: sourceLinks, extensions: extensions, anime: anime, records: records, limit: limit)
+        }
     }
     var body: some View {
         let items = self.items

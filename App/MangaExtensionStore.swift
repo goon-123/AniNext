@@ -4,7 +4,9 @@ import AnimeCore
 
 @MainActor
 final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
-    @Published private(set) var state = MangaExtensionState()
+    @Published private(set) var state = MangaExtensionState() { didSet { version += 1 } }
+    /// Goes up with every change of `state`.
+    private(set) var version = 0
     @Published private(set) var catalog: MangaExtensionCatalog?
     @Published private(set) var lastRefresh: Date?
     @Published private(set) var refreshing = false

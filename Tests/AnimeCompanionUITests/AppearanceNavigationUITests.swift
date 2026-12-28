@@ -82,26 +82,34 @@ final class AppearanceNavigationUITests: XCTestCase {
             let row = app.buttons["settings-app-icon"]
             app.revealInContent(row); row.tap()
         } else { openAppearance(app) }
-        for icon in ["IconTurningPage", "IconTwoPages", "IconBooks", "IconVolumes", "AppIcon"] {
-            let button = app.buttons["app-icon-" + icon]
-            app.revealInContent(button)
-            XCTAssertFalse(button.isSelected, icon)
-            button.tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        // A design's own look, two colors, and back to the first icon.
+        for (design, color) in [("TurningPage", "Original"), ("Books", "Red"), ("Volumes", "Yellow"), ("Bookshelf", "Original")] {
+            let name = design + "-" + color, shape = app.buttons["app-icon-design-" + design], tint = app.buttons["app-icon-color-" + color], use = app.buttons["app-icon-use"]
+            app.revealInContent(tint); app.revealInContent(shape)
+            shape.tap(); if !tint.isSelected { tint.tap() }
+            XCTAssertTrue(shape.isSelected && tint.isSelected, name)
+            XCTAssertTrue(use.waitForExistence(timeout: 30), name)
+            use.tap()
             // iOS says that the icon changed, over the app or on top of everything.
-            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
             let shown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in app.alerts.firstMatch.exists || springboard.alerts.firstMatch.exists }, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 15), .completed, "iOS confirms the change to \(icon)")
+            XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 30), .completed, "iOS confirms the change to \(name)")
             (app.alerts.firstMatch.exists ? app : springboard).alerts.firstMatch.buttons.firstMatch.tap()
-            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: button)
             // One look at the page can take seven seconds on a busy Mac.
-            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 30), .completed, icon)
-            if icon == "IconVolumes" || icon == "AppIcon" {
-                capture("app-icon-picker-" + icon)
-                XCUIDevice.shared.press(.home)
-                _ = springboard.icons.firstMatch.waitForExistence(timeout: 5)
-                capture("app-icon-home-screen-" + icon)
-                app.activate()
+            XCTAssertTrue(app.descendants(matching: .any)["app-icon-in-use"].waitForExistence(timeout: 30), name)
+            capture("app-icon-picker-" + name)
+            guard color != "Original" || design == "Bookshelf" else { continue }
+            XCUIDevice.shared.press(.home)
+            _ = springboard.icons.firstMatch.waitForExistence(timeout: 5)
+            capture("app-icon-home-screen-" + name)
+            // A chosen color stays on a dark home screen.
+            if color == "Red" {
+                XCUIDevice.shared.appearance = .dark
+                _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Dark")], timeout: 4)
+                capture("app-icon-home-screen-dark-" + name)
+                XCUIDevice.shared.appearance = .light
             }
+            app.activate()
         }
     }
 

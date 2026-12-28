@@ -328,31 +328,27 @@ struct ExploreRows<Controls: View, Content: View>: View {
         preferences.arranged(feeds: known(feeds))
     }
     var body: some View {
-        let feeds = DiscoveryFeeds(saved: savedFeeds), preferences = self.preferences
+        let feeds = SavedLayouts.feeds(savedFeeds), preferences = self.preferences
         let blocks = self.blocks(preferences, feeds)
         let leads = blocks.first?.rows == [.widget(.seasonCountdown)] && preferences.widgetOptions.layout(for: .seasonCountdown) == .compact
         let spacing: CGFloat = surface.hasPicture || surface.isPhone ? Spotlight.gap : 26
-        Group {
-            // iPhone's reading page is a few rows, so they all stay laid out. A lazy stack kept
-            // adding and dropping the genres at the edge of the screen on iPad, and the app froze.
-            if surface == .phoneReading { VStack(alignment: .leading, spacing: spacing) { rows(blocks, leads: leads, feeds: feeds, preferences: preferences) } }
-            else { LazyVStack(alignment: .leading, spacing: spacing) { rows(blocks, leads: leads, feeds: feeds, preferences: preferences) } }
+        // Every row stays laid out. A lazy stack built each one while the page was scrolled,
+        // and on iPad kept adding and dropping the one at the edge of the screen until the app froze.
+        SteadyRows(items: leads ? Array(blocks.dropFirst()) : blocks, spacing: spacing) {
+            if surface.hasPicture {
+                VStack(alignment: .leading, spacing: 22) {
+                    if leads, let block = blocks.first { row(block, feeds: feeds, preferences: preferences, blocks: blocks) }
+                    controls()
+                }
+            }
+        } row: { block in row(block, feeds: feeds, preferences: preferences, blocks: blocks) } foot: {
+            if preferences.visible.isEmpty {
+                ContentUnavailableView("Nothing on this page", systemImage: "rectangle.stack",
+                    description: Text("Open Explore options and turn on what you want to see."))
+                    .accessibilityIdentifier("explore-empty-layout")
+            }
         }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .discoveryFeedEditor($editor)
-    }
-    @ViewBuilder private func rows(_ blocks: [ExploreBlock], leads: Bool, feeds: DiscoveryFeeds, preferences: ExplorePreferences) -> some View {
-        if surface.hasPicture {
-            VStack(alignment: .leading, spacing: 22) {
-                if leads, let block = blocks.first { row(block, feeds: feeds, preferences: preferences, blocks: blocks) }
-                controls()
-            }
-        }
-        ForEach(leads ? Array(blocks.dropFirst()) : blocks) { block in row(block, feeds: feeds, preferences: preferences, blocks: blocks) }
-        if preferences.visible.isEmpty {
-            ContentUnavailableView("Nothing on this page", systemImage: "rectangle.stack",
-                description: Text("Open Explore options and turn on what you want to see."))
-                .accessibilityIdentifier("explore-empty-layout")
-        }
     }
     private func row(_ block: ExploreBlock, feeds: DiscoveryFeeds, preferences: ExplorePreferences, blocks: [ExploreBlock]) -> some View {
         let feedID = block.rows.first?.feedID

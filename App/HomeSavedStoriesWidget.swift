@@ -17,6 +17,7 @@ struct HomeSavedStoriesWidget: View {
             reader: reader, history: decode(historyJSON) ?? NewsReadingHistory(), library: []).prefix(limit))
     }
     var body: some View {
+        let articles = self.articles, reader = self.reader
         VStack(alignment: .leading, spacing: 14) {
             HomeWidgetHeader(title: "Saved stories") {
                 HomeMoreButton(label: "Saved stories, see all") { navigation.openNews(.saved) }
@@ -27,14 +28,14 @@ struct HomeSavedStoriesWidget: View {
                 if style == .carousel {
                     HomeShelf {
                         ForEach(articles) { article in
-                            button(article).padding(14).frame(width: min(280, visuals.pageWidth * 0.8), height: 96, alignment: .leading).panelBackground(18)
+                            button(article, reader).padding(14).frame(width: min(280, visuals.pageWidth * 0.8), height: 96, alignment: .leading).panelBackground(18)
                         }
                     }
-                } else { HomeRows(items: articles) { button($0) } }
+                } else { HomeRows(items: articles) { button($0, reader) } }
             }
         }.sheet(item: $selected) { ArticleBrowser(url: $0.url).ignoresSafeArea() }
     }
-    private func button(_ article: NewsArticle) -> some View {
+    private func button(_ article: NewsArticle, _ reader: NewsReaderState) -> some View {
         Button { open(article) } label: {
             HStack(spacing: 12) {
                 Image(systemName: reader.isRead(article) ? "bookmark" : "bookmark.fill").font(.body).foregroundStyle(Theme.accent)

@@ -1,3 +1,17 @@
+## Home and Explore scroll without building rows, and icons in six colors (0.62.114, build 269)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `SteadyRows` (`LastAnswer.swift`) replaces the `LazyVStack` of Home (`HomeView.page`) and of every `ExploreRows`: two rows
+  come with the page, the rest one every 70 ms. A lazy stack built each widget while the page was scrolled.
+- `SavedLayouts` keeps decoded `HomePreferences` and `DiscoveryFeeds` by their text. `HomeNewsSection.Page`,
+  `HomeReadingKey`, `AppStore.showsOnce` and `HomeCommunityWidget.watched` do the same for lists. A store that such a key
+  depends on counts its changes in `version` or `listsVersion`: a new input of the list needs its own entry in the key.
+- Icons: `AppIconChoice` is a design and a tint. `node Tools/AppIcons/make.cjs` draws the colored ones, their previews and
+  the list in `project.yml`. Their dark version is the same picture, so the color stays; the originals keep a dark one.
+
+---
+
 ## Choices in Explore options and Edit Home open in place (0.62.113, build 268)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

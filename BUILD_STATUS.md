@@ -1,9 +1,35 @@
+## Home and Explore scroll without building rows, and icons in six colors (0.62.114, build 269)
+
+Everything in build 268, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: running after the IPA.
+
+- **Home and both Explore pages** keep all their rows ready. Until now each row was built at the moment it scrolled into
+  view, which is what stuttered.
+- **Headlines on Home** went through the saved news and reading history about ten times whenever they appeared. Now once
+  for each change. The reading, library and community widgets also keep what they worked out.
+- **The picture on top** fades with a plain color fade instead of a mask made again for every frame.
+- **App icon:** each of the five designs also comes in cream, red, yellow, green, blue and black. A color stays on a dark
+  home screen; Original turns dark like before. Pick a design and a color, then tap Use this icon. When iOS is busy, AniNext
+  tries again by itself.
+
+### Checklist
+1. Open AniNext, wait two seconds, and scroll Home down and up. Smoother than 268?
+2. The same on Explore, Anime and Manga & Novels.
+3. Home still shows everything you had on it, in your order, with Edit Home at the bottom.
+4. Headlines on Home: open one, save one. It's marked right away.
+5. Settings, App icon: pick a design and a color, tap Use this icon. The home screen changes. Try three or four.
+6. The same with a dark home screen: the color stays.
+
+---
+
 ## Choices in Explore options and Edit Home open in place (0.62.113, build 268)
 
 Everything in build 267, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52192103007/artifacts/18010419063 (expires 2027-01-27)
-UI tests: running (52192105816).
+UI tests: passed on iPhone (iOS 26) and iPad (52192105816).
 
 - **Season tiles and Page style in Explore options, and the choices in Edit Home,** unfold right below their row instead of
   opening a menu. In the iOS 26 tests no menu stayed open there.

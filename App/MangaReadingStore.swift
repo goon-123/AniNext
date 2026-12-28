@@ -3,7 +3,9 @@ import AnimeCore
 
 @MainActor
 final class MangaReadingStore: ObservableObject {
-    @Published private(set) var state = MangaReadingState() { didSet { recordPlaces = nil; groupPlaces = nil } }
+    @Published private(set) var state = MangaReadingState() { didSet { recordPlaces = nil; groupPlaces = nil; version += 1 } }
+    /// Goes up with every change of `state`.
+    private(set) var version = 0
     /// Where each title is in the state, and the series it is linked in. Covers
     /// ask for theirs while the page scrolls, and a title's id is put together
     /// from its parts every time it is read.

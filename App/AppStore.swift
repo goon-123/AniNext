@@ -37,6 +37,7 @@ final class AppStore: ObservableObject {
     private var entryPlaces: [Int: Int]?
     /// Goes up with every change of `entries`, to tell a change without comparing them all.
     private(set) var entriesVersion = 0
+    private var onceEach: (version: Int, adult: Bool, entries: [LibraryEntry])?
     @Published var isSignedIn = false
     @Published private(set) var restoring = true
     @Published var connecting = false
@@ -167,6 +168,14 @@ final class AppStore: ObservableObject {
     func isVisible(_ anime: Anime) -> Bool { includeAdult || anime.isAdult != true }
     var visibleEntries: [LibraryEntry] { entries.filter { $0.media.map(isVisible) ?? true } }
     var watching: [LibraryEntry] { visibleEntries.filter { $0.status == .watching || $0.status == .rewatching } }
+    /// Every show in the library once, last changed first. Several widgets on Home count and
+    /// list from it, so it's put in order once for each change.
+    var showsOnce: [LibraryEntry] {
+        if let onceEach, onceEach.version == entriesVersion, onceEach.adult == includeAdult { return onceEach.entries }
+        let found = HomeLibraryContent.unique(visibleEntries)
+        onceEach = (entriesVersion, includeAdult, found)
+        return found
+    }
     func entry(for mediaId: Int) -> LibraryEntry? {
         let places = entryPlaces ?? Dictionary(entries.enumerated().map { ($1.mediaId, $0) }, uniquingKeysWith: { first, _ in first })
         entryPlaces = places
