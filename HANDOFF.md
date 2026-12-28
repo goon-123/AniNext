@@ -1,3 +1,24 @@
+## Faster pages on Comix, and lists that scroll without lag (0.62.119, build 274)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `SourcePictureAddress` reads an address with a `#alt=host,host` note (Comix). Any other fragment is the source's own business and still
+  goes through it. `SourcePictureRequests.pagePlan` says direct, through the source, or a trial: `PageTrials` lets two of a chapter's
+  first pages go through the source while the others wait for what they show.
+- `SourcePictureLoader`: `anyHost` tries the other hosts, `RequestPace` keeps to the two pages a second such sources allow themselves.
+  A passing server error no longer sends the rest of the chapter back through the source.
+- Runtime: `HttpSource.imageRequest` includes the source's headers by default, and `source_image` adds them only for covers (`"cover"` in
+  the command). An extension that removes the Referer for its pages keeps it removed (`comix_pages_go_out_without_the_referer_it_removes`).
+- `MangaSourceConnection` keeps one `URLSession` per source (eight at most) and hands each callback to the call it belongs to.
+  `releaseKeptSources()` closes them.
+- `MangaBitmap.tileHeight` is 1,024. Reader pages go through `ScreenBitmap.ready` like covers do.
+- `CoversAhead` (App/CoversAhead.swift) is held by `CoverWall` and `SeriesGrid`; pass `ahead:` to say what a title's cover is.
+- Every page that shows titles with `LibraryEntryActions` needs `.modifier(LibraryEntryPage())` for their sheets. `LibraryPage` has it.
+- `SourceTitles` is `Equatable` by its `Key`: whatever a title on a source's page shows has to be in there.
+- `CoverTileLines` works out the height of the words under a cover instead of laying out a hidden set.
+
+---
+
 ## News of new versions, and Discord (0.62.118, build 273)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

@@ -8,13 +8,15 @@ protocol MangaCatalogLoading {
 
 @MainActor
 final class MangaBrowseModel: ObservableObject {
-    @Published private(set) var pagination = MangaCatalogPagination()
+    @Published private(set) var pagination = MangaCatalogPagination() { didSet { version += 1 } }
     @Published private(set) var loading = false
     @Published private(set) var error: String?
     /// The last failure was a captcha or bot check that the website wants solved.
     @Published private(set) var needsVerification = false
     /// The titles from last time, while the website is asked for this time's.
-    @Published private(set) var remembered: [SourceManga] = []
+    @Published private(set) var remembered: [SourceManga] = [] { didSet { version += 1 } }
+    /// Goes up whenever `shown` may be another list.
+    private(set) var version = 0
     var mangas: [SourceManga] { pagination.mangas }
     /// The titles the last page brought.
     var latest: ArraySlice<SourceManga> { pagination.mangas[before...] }
@@ -352,8 +354,7 @@ struct MangaSourceBrowseView: View {
         }
     }
     private var newestShelf: some View {
-        let linked = account.connected ? links.linkedTitles(for: account.profile?.id) : []
-        return VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Latest updates").wideText(22).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
@@ -361,12 +362,8 @@ struct MangaSourceBrowseView: View {
                     .accessibilityLabel("See all latest updates").accessibilityIdentifier("manga-source-latest-all")
             }
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 12) {
-                    ForEach(newest.shown.prefix(20).enumerated().map { IndexedManga(index: $0.offset, manga: $0.element) }) { item in
-                        titleLink(item, linked: linked, name: "manga-latest-") { title, saved, linked in MangaTitleCard(title: title, saved: saved, linked: linked) }
-                            .frame(width: 120)
-                    }
-                }.environment(\.libraryCardWidth, 120)
+                SourceTitles(source: source, linkingTo: linkingTo, model: newest, key: marks.key(for: newest), row: true, grid: true, rowCover: 0, marks: marks,
+                             extensions: extensions, quickAdd: $quickAdd, quickMessage: $quickMessage).equatable()
             }.contentMargins(.horizontal, Spotlight.margin, for: .scrollContent).padding(.horizontal, -Spotlight.margin)
         }.accessibilityElement(children: .contain).accessibilityIdentifier("manga-source-latest-row")
     }
@@ -422,19 +419,11 @@ struct MangaSourceBrowseView: View {
             mode = submitted.isEmpty ? "popular" : "search"
         }.font(.subheadline).accessibilityIdentifier("manga-source-clear-filters")
     }
-    @ViewBuilder private var titles: some View {
-        let items = model.shown.enumerated().map { IndexedManga(index: $0.offset, manga: $0.element) }
-        let linked = account.connected ? links.linkedTitles(for: account.profile?.id) : []
-        if layout.isGrid {
-            SeriesGrid(items, collection: .sources, identifier: "manga-source-grid") { item in titleLink(item, linked: linked) { title, saved, linked in
-                MangaTitleCard(title: title, saved: saved, linked: linked)
-            } }
-        } else {
-            SeriesList(items: items, identifier: "manga-source-list") { item in titleLink(item, linked: linked) { title, saved, linked in
-                MangaTitleRow(title: title, saved: saved, linked: linked, posterWidth: rowCover)
-            } }
-        }
+    private var titles: some View {
+        SourceTitles(source: source, linkingTo: linkingTo, model: model, key: marks.key(for: model), grid: layout.isGrid, rowCover: rowCover, marks: marks,
+                     extensions: extensions, quickAdd: $quickAdd, quickMessage: $quickMessage).equatable()
     }
+    private var marks: SourceTitleMarks { SourceTitleMarks(reading: reading, links: links, account: account) }
     /// The page that is on, and the row of latest updates with it.
     private func reload() async {
         await model.load(source, extensions: extensions, mode: mode, query: submitted, filters: filters, reset: true)
@@ -482,24 +471,6 @@ struct MangaSourceBrowseView: View {
         submitted = query.trimmingCharacters(in: .whitespacesAndNewlines)
         mode = submitted.isEmpty && filters.isEmpty ? "popular" : "search"
     }
-    private struct IndexedManga: Identifiable {
-        let index: Int
-        let manga: SourceManga
-        var id: String { manga.id }
-    }
-    private func titleLink<Card: View>(_ item: IndexedManga, linked: Set<String>, name: String = "manga-title-", @ViewBuilder card: (MangaTitleReference, Bool, Bool) -> Card) -> some View {
-        let title = MangaTitleReference(source: source, manga: item.manga)
-        // A series is linked through any of its sources, as on its page.
-        let isLinked = !linked.isEmpty && (linked.contains(title.id) || reading.linkedSources(of: title.id).contains { linked.contains($0.id) })
-        let content = card(title, reading.record(title.id)?.saved == true, isLinked)
-        return NavigationLink(value: MangaTitleRoute(title: title, linkingTo: linkingTo)) { content }
-            .buttonStyle(.plain)
-            .contextMenu {
-                // While looking for a source to link, a title is only opened.
-                if linkingTo == nil { QuickAddMenu(title: title, request: $quickAdd) { quickMessage = $0 } }
-            }
-            .accessibilityIdentifier(name + "\(item.index)")
-    }
     private var rowCover: CGFloat { posters.seriesRowWidth(in: catalogWidth - 32, accessible: textSize.isAccessibilitySize) }
     /// The task belongs to a stable footer, not to the button that disappears
     /// when loading becomes true (which used to cancel every next-page request).
@@ -544,5 +515,79 @@ struct MangaSourceBrowseView: View {
     }
     private func more(automatic: Bool = false) async {
         await model.load(source, extensions: extensions, mode: mode, query: submitted, filters: filters, reset: false, automatic: automatic)
+    }
+}
+
+/// Which titles are saved, and which belong to a MangaBaka series.
+@MainActor private struct SourceTitleMarks {
+    let reading: MangaReadingStore
+    let links: MangaSourceLinkStore
+    let account: MangaBakaStore
+    /// Everything that is drawn of a model's titles depends on.
+    struct Key: Equatable {
+        let titles: Int, reading: Int, links: Int
+        let account: String?
+    }
+    func key(for model: MangaBrowseModel) -> Key {
+        Key(titles: model.version, reading: reading.version, links: links.version, account: account.connected ? account.profile?.id : nil)
+    }
+}
+
+/// A source's titles. The page around them is drawn again when its search
+/// folds, a check starts or more titles are asked for; they aren't.
+private struct SourceTitles: View, Equatable {
+    let source: MangaSourceReference
+    let linkingTo: MangaSourceLinkTarget?
+    let model: MangaBrowseModel
+    let key: SourceTitleMarks.Key
+    /// The latest updates, in a row over the popular titles.
+    var row = false
+    let grid: Bool
+    let rowCover: CGFloat
+    let marks: SourceTitleMarks
+    let extensions: MangaExtensionStore
+    @Binding var quickAdd: QuickAddRequest?
+    @Binding var quickMessage: String?
+    static func == (left: Self, right: Self) -> Bool {
+        left.key == right.key && left.grid == right.grid && left.rowCover == right.rowCover && left.source == right.source && left.linkingTo == right.linkingTo
+    }
+
+    private struct Item: Identifiable {
+        let index: Int
+        let title: MangaTitleReference
+        var id: String { title.manga.id }
+    }
+    var body: some View {
+        let shown = row ? Array(model.shown.prefix(20)) : model.shown
+        let items = shown.enumerated().map { Item(index: $0.offset, title: MangaTitleReference(source: source, manga: $0.element)) }
+        let linked = key.account == nil ? [] : marks.links.linkedTitles(for: key.account)
+        if row {
+            LazyHStack(alignment: .top, spacing: 12) {
+                ForEach(items) { item in
+                    link(item, linked: linked, name: "manga-latest-") { saved, linked in MangaTitleCard(title: item.title, saved: saved, linked: linked) }.frame(width: 120)
+                }
+            }.environment(\.libraryCardWidth, 120)
+        } else if grid {
+            SeriesGrid(items, collection: .sources, identifier: "manga-source-grid", ahead: CoversToCome(extensions: extensions) { .source($0.title) }) { item in
+                link(item, linked: linked) { saved, linked in MangaTitleCard(title: item.title, saved: saved, linked: linked) }
+            }
+        } else {
+            SeriesList(items: items, identifier: "manga-source-list") { item in
+                link(item, linked: linked) { saved, linked in MangaTitleRow(title: item.title, saved: saved, linked: linked, posterWidth: rowCover) }
+            }
+        }
+    }
+    private func link<Card: View>(_ item: Item, linked: Set<String>, name: String = "manga-title-", @ViewBuilder card: (Bool, Bool) -> Card) -> some View {
+        let title = item.title
+        // A series is linked through any of its sources, as on its page.
+        let isLinked = !linked.isEmpty && (linked.contains(title.id) || marks.reading.linkedSources(of: title.id).contains { linked.contains($0.id) })
+        let content = card(marks.reading.record(title.id)?.saved == true, isLinked)
+        return NavigationLink(value: MangaTitleRoute(title: title, linkingTo: linkingTo)) { content }
+            .buttonStyle(.plain)
+            .contextMenu {
+                // While looking for a source to link, a title is only opened.
+                if linkingTo == nil { QuickAddMenu(title: title, request: $quickAdd) { quickMessage = $0 } }
+            }
+            .accessibilityIdentifier(name + "\(item.index)")
     }
 }

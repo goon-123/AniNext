@@ -128,11 +128,11 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
                 .overlay(alignment: .bottomTrailing) { dubMark.padding(6) }
             if details.shows(.progress) { thinBar.padding(.top, 7) }
             if details.shows(.title) || details.shows(.status) || !(text.note ?? "").isEmpty || keepsMarksLine {
-                ZStack(alignment: .topLeading) {
-                    // As tall as two lines of title, so a row of covers stands level.
-                    lines(title: "A\nA", line: Text("A"), marks: keepsMarksLine ? Text("A") : nil, note: text.note == nil ? nil : "A").hidden()
-                    lines(title: text.title, line: plainLine, marks: keepsMarksLine ? marksLine : nil, note: text.note)
-                }.padding(.top, 6)
+                // As tall as two lines of title, so a row of covers stands level.
+                lines(title: text.title, line: plainLine, marks: keepsMarksLine ? marksLine : nil, note: text.note)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: place.width, height: CoverTileLines.height(scale: scale, title: details.shows(.title), marks: keepsMarksLine, note: text.note != nil), alignment: .topLeading)
+                    .padding(.top, 6)
             }
         }
         .frame(width: place.width, alignment: .leading).contentShape(Rectangle())
@@ -265,6 +265,27 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
     }
 }
 
+/// How much room the words under a cover take: two lines of title, what comes
+/// next, and the marks and the note where there are any. Every tile used to lay
+/// out a second, hidden set of words to find out.
+@MainActor private enum CoverTileLines {
+    private static var known: [CGFloat: (title: CGFloat, line: CGFloat, note: CGFloat)] = [:]
+    static func height(scale: CGFloat, title: Bool, marks: Bool, note: Bool) -> CGFloat {
+        let one: (title: CGFloat, line: CGFloat, note: CGFloat)
+        if let value = known[scale] { one = value } else {
+            func line(_ size: CGFloat, _ weight: UIFont.Weight = .regular) -> CGFloat { UIFont.systemFont(ofSize: size * scale, weight: weight).lineHeight }
+            one = (line(14, .semibold), line(13), line(12.5))
+            if known.count > 8 { known = [:] }
+            known[scale] = one
+        }
+        var height = one.line
+        if title { height += one.title * 2 + 1 }
+        if marks { height += one.line + 1 }
+        if note { height += one.note + 1 }
+        return height.rounded(.up)
+    }
+}
+
 extension CoverWallTile where Corner == EmptyView {
     init(text: CoverTileText, place: CoverWallPlace, details: CoverDetails, @ViewBuilder cover: () -> Cover) {
         self.init(text: text, place: place, details: details, cover: cover, corner: { EmptyView() })
@@ -354,16 +375,20 @@ struct CoverWall<Item: Identifiable, Tile: View, Extra: View>: View {
     private let extraIndex: Int?
     private let identifier: String
     private var density: SeriesGridDensity
+    private let ahead: CoversToCome<Item>?
     private let tile: (Item, CoverWallPlace) -> Tile
     private let extra: (CoverWallPlace) -> Extra
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.libraryStyle) private var style
+    @Environment(\.displayScale) private var displayScale
     @State private var pinch: CGFloat = 1
+    @State private var coversAhead = CoversAhead()
 
     init(_ items: [Item], collection: SeriesCollection, width: CGFloat, leads: Bool = true, underHeader: Bool = true, identifier: String,
-         extraIndex: Int?, @ViewBuilder tile: @escaping (Item, CoverWallPlace) -> Tile, @ViewBuilder extra: @escaping (CoverWallPlace) -> Extra) {
+         extraIndex: Int?, ahead: CoversToCome<Item>? = nil, @ViewBuilder tile: @escaping (Item, CoverWallPlace) -> Tile,
+         @ViewBuilder extra: @escaping (CoverWallPlace) -> Extra) {
         self.items = items; self.width = width; self.leads = leads; self.underHeader = underHeader; self.identifier = identifier
-        self.extraIndex = extraIndex; self.tile = tile; self.extra = extra
+        self.extraIndex = extraIndex; self.ahead = ahead; self.tile = tile; self.extra = extra
         density = SeriesGridDensity(collection)
     }
 
@@ -375,12 +400,17 @@ struct CoverWall<Item: Identifiable, Tile: View, Extra: View>: View {
         let tileWidth = max(1, ((width - Spotlight.margin * 2 - gap * CGFloat(columns - 1)) / CGFloat(columns)).rounded(.down))
         let place = CoverWallPlace(width: tileWidth, height: (tileWidth * 1.45).rounded(), look: .grid)
         return LazyVGrid(columns: Array(repeating: GridItem(.fixed(tileWidth), spacing: gap, alignment: .top), count: columns), alignment: .leading, spacing: 20) {
-            ForEach(items) { tile($0, place) }
+            ForEach(items) { item in tile(item, place).onAppear { reached(item, place: place, columns: columns) } }
             if extraIndex != nil { extra(place).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)) }
         }
         .padding(.horizontal, Spotlight.margin).padding(.top, 14)
         .modifier(CoverPinch(columns: columns, width: width, density: density, pinch: $pinch))
         .accessibilityElement(children: .contain).accessibilityIdentifier(identifier)
+        .onDisappear { coversAhead.stop() }
+    }
+    private func reached(_ item: Item, place: CoverWallPlace, columns: Int) {
+        guard let ahead else { return }
+        coversAhead.reached(item.id, in: items, count: columns * 4, size: CGSize(width: place.width, height: place.height), scale: displayScale, ahead)
     }
     private var wall: some View {
         let layout = CoverWallLayout(width: Double(width), columns: density.wallColumns(width: width), leads: leads)
@@ -413,9 +443,12 @@ struct CoverWall<Item: Identifiable, Tile: View, Extra: View>: View {
                           alignment: .leading, spacing: gap) {
                     ForEach(Array(rest.prefix(cut).enumerated()), id: \.element.id) { index, item in
                         tile(item, place(layout, isTop: underHeader && !lead && index < layout.columns))
+                            .onAppear { reached(item, place: place(layout, isTop: false), columns: layout.columns) }
                     }
                     if extraIndex != nil { extra(place(layout, isTop: underHeader && !lead && cut < layout.columns)) }
-                    ForEach(rest.dropFirst(cut)) { tile($0, place(layout, isTop: false)) }
+                    ForEach(rest.dropFirst(cut)) { item in
+                        tile(item, place(layout, isTop: false)).onAppear { reached(item, place: place(layout, isTop: false), columns: layout.columns) }
+                    }
                 }
             }
         }
@@ -456,9 +489,9 @@ private struct CoverPinch: ViewModifier {
 
 extension CoverWall where Extra == EmptyView {
     init(_ items: [Item], collection: SeriesCollection, width: CGFloat, leads: Bool = true, underHeader: Bool = true, identifier: String,
-         @ViewBuilder tile: @escaping (Item, CoverWallPlace) -> Tile) {
+         ahead: CoversToCome<Item>? = nil, @ViewBuilder tile: @escaping (Item, CoverWallPlace) -> Tile) {
         self.init(items, collection: collection, width: width, leads: leads, underHeader: underHeader, identifier: identifier, extraIndex: nil,
-                  tile: tile, extra: { _ in EmptyView() })
+                  ahead: ahead, tile: tile, extra: { _ in EmptyView() })
     }
 }
 

@@ -76,6 +76,8 @@ struct CombinedLibraryView: View {
     }
 
     @ViewBuilder private func content(_ values: [CombinedLibraryItem], lists: LibraryLists, firstLoad: Bool, viewport: SpotlightViewport) -> some View {
+        // Worked out once, not by every title that scrolls in.
+        let details = CoverDetails(.libraryAll, saved: savedDetails), linked = links.linkedSeries(for: reading)
         if error {
             LibraryColumn {
                 if anime.isSignedIn, let message = anime.libraryError { NoticeView(message: message) { Task { await anime.reloadLibrary() } } }
@@ -91,11 +93,13 @@ struct CombinedLibraryView: View {
                 guard let status = CombinedLibraryStatus(rawValue: id) else { return [] }
                 return status == .all ? values : groups[status] ?? []
             }
-            LibraryShelves(shelves: shelves, section: .all, everything: page.combined == .all ? nil : lists.choices.first { $0.id == "all" }) { item, place in tile(item, place: place) }
+            LibraryShelves(shelves: shelves, section: .all, everything: page.combined == .all ? nil : lists.choices.first { $0.id == "all" }) { item, place in tile(item, place: place, details: details, linked: linked) }
             if !connected { connect.padding(.horizontal, Spotlight.margin).padding(.top, 22) }
         } else if layout.isGrid {
             CoverWall(values, collection: .libraryAll, width: viewport.width, underHeader: !error, identifier: "combined-library-grid",
-                      extraIndex: connected ? nil : values.count) { item, place in tile(item, place: place) } extra: { place in
+                      extraIndex: connected ? nil : values.count, ahead: CoversToCome { .address($0.coverURL) }) { item, place in
+                tile(item, place: place, details: details, linked: linked)
+            } extra: { place in
                 Button { page.request = .settings } label: {
                     CoverWallNotice(title: connectTitle, action: "Connect", symbol: "person.crop.circle.badge.plus", tint: Theme.accent, place: place)
                 }.buttonStyle(.plain).accessibilityIdentifier("combined-connect")
@@ -140,8 +144,7 @@ struct CombinedLibraryView: View {
     // MARK: Titles
 
     /// Each title looks the way it does in its own part of the library.
-    @ViewBuilder private func tile(_ item: CombinedLibraryItem, place: CoverWallPlace) -> some View {
-        let details = CoverDetails(.libraryAll, saved: savedDetails)
+    @ViewBuilder private func tile(_ item: CombinedLibraryItem, place: CoverWallPlace, details: CoverDetails, linked: Set<Int>) -> some View {
         switch item {
         case .anime(let entry):
             if let media = entry.media {
@@ -149,7 +152,7 @@ struct CombinedLibraryView: View {
             }
         case .reading(let entry):
             if let series = entry.series {
-                LibraryReadingCover(entry: entry, series: series, place: place, details: details, saysKind: true, identifier: "combined-entry-" + item.id)
+                LibraryReadingCover(account: reading, linked: linked.contains(series.id), entry: entry, series: series, place: place, details: details, saysKind: true, identifier: "combined-entry-" + item.id)
             }
         }
     }
@@ -218,5 +221,14 @@ struct CombinedLibraryView: View {
         }
         guard !Task.isCancelled, reading.connected, connection == reading.connectionID else { return }
         await reading.loadCompleteLibrary(state: nil, refresh: refresh)
+    }
+}
+
+private extension CombinedLibraryItem {
+    var coverURL: URL? {
+        switch self {
+        case .anime(let entry): return entry.media?.coverURL
+        case .reading(let entry): return entry.series?.coverURL
+        }
     }
 }

@@ -89,7 +89,7 @@ struct LibraryPage<Content: View, Bar: View>: View {
             case .shelves: shelves
             case .list: onePage
             }
-        }.environment(\.libraryMarks, LibraryMarksLook(saved: marks))
+        }.environment(\.libraryMarks, LibraryMarksLook(saved: marks)).modifier(LibraryEntryPage())
     }
 
     // MARK: iPhone

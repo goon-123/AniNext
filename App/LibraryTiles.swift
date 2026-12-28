@@ -31,8 +31,10 @@ struct LibraryAnimeCover: View {
 
 /// A manga or novel from MangaBaka: new chapters, or the place reached.
 struct LibraryReadingCover: View {
-    @EnvironmentObject private var account: MangaBakaStore
-    @EnvironmentObject private var links: MangaSourceLinkStore
+    /// Handed over, not watched: it changes for reasons that aren't about this title.
+    let account: MangaBakaStore
+    /// Joined with a source it is read from.
+    let linked: Bool
     @StateObject private var catalog = MangaBakaCardDetails()
     let entry: MangaBakaLibraryEntry
     let series: MangaBakaSeries
@@ -55,10 +57,9 @@ struct LibraryReadingCover: View {
         let format = series.formatLabel, special = format == "Manga" ? nil : format
         return CoverTileText(title: series.displayTitle, caption: .reading(entry, series: full), kind: saysKind ? format : special,
                              status: showsStatus ? CoverTileStatus(TrackingStatusTone(reading: entry.state), title: MangaBakaReadingStatus(rawValue: entry.state)?.label ?? entry.state.capitalized, reading: true) : nil,
-                             badges: !saysKind && details.shows(.kind) && !place.isLead ? [special].compactMap { $0 } : [], linked: isLinked,
+                             badges: !saysKind && details.shows(.kind) && !place.isLead ? [special].compactMap { $0 } : [], linked: linked,
                              score: full.rating.map { $0 / 10 })
     }
-    private var isLinked: Bool { account.sourceLinkTarget(for: series).flatMap { links.link(for: $0) } != nil }
 }
 
 /// A series saved on this device: what is unread, or the last chapter read.

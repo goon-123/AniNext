@@ -76,51 +76,95 @@ struct LibraryNextEpisodeLabel: View {
     }
 }
 
+/// What touching and holding an anime in My Library does. The page has one of
+/// these, with the sheets it opens: a set on every title was made again for each
+/// one that scrolled in, and every change to the library redrew them all.
+@MainActor final class LibraryEntryEditor: ObservableObject {
+    struct Request: Identifiable {
+        enum Page { case tracking, watching }
+        let page: Page
+        let anime: Anime
+        var id: String { "\(page)-\(anime.id)" }
+    }
+    @Published var request: Request?
+    @Published var error: String?
+    fileprivate weak var store: AppStore?
+
+    func updating(_ anime: Anime) -> Bool { store.map { $0.loadingLibrary || $0.savingMedia.contains(anime.id) } ?? true }
+    func canMarkNext(_ entry: LibraryEntry, _ anime: Anime) -> Bool {
+        !updating(anime) && store?.savedAt != nil && !(anime.episodes.map { $0 > 0 && entry.progressValue >= $0 } ?? false)
+    }
+    func watch(_ anime: Anime) { request = Request(page: .watching, anime: anime) }
+    func edit(_ anime: Anime) { if !updating(anime) { request = Request(page: .tracking, anime: anime) } }
+    func markNext(_ entry: LibraryEntry, _ anime: Anime) {
+        guard let store, canMarkNext(entry, anime) else { return }
+        Task { do { try await store.markNextWatched(anime: anime) } catch { self.error = error.localizedDescription } }
+    }
+    func move(_ entry: LibraryEntry, _ anime: Anime, to status: LibraryStatus) {
+        guard let store else { return }
+        Task { do { try await store.save(anime: anime, progress: entry.progressValue, status: status) } catch { self.error = error.localizedDescription } }
+    }
+}
+
+private struct LibraryEntryEditorKey: EnvironmentKey { static let defaultValue: LibraryEntryEditor? = nil }
+extension EnvironmentValues {
+    /// Not watched: a title only hands its own action over.
+    var libraryEntryEditor: LibraryEntryEditor? { get { self[LibraryEntryEditorKey.self] } set { self[LibraryEntryEditorKey.self] = newValue } }
+}
+
+/// On every page that shows titles with `LibraryEntryActions`.
+struct LibraryEntryPage: ViewModifier {
+    @EnvironmentObject private var store: AppStore
+    @StateObject private var editor = LibraryEntryEditor()
+    func body(content: Content) -> some View {
+        content.environment(\.libraryEntryEditor, editor)
+            .onAppear { editor.store = store }
+            .sheet(item: $editor.request) { request in
+                switch request.page {
+                case .tracking: TrackingEditorView(anime: request.anime, entry: store.entry(for: request.anime.id))
+                case .watching: WatchAnimeView(anime: request.anime)
+                }
+            }
+            .alert("Couldn’t update your library", isPresented: Binding(get: { editor.error != nil }, set: { if !$0 { editor.error = nil } })) {
+                Button("OK") { editor.error = nil }
+            } message: { Text(editor.error ?? "") }
+    }
+}
+
 /// Keep artwork unobstructed. The same actions remain available on a long press
 /// and through named VoiceOver actions; opening a card never changes progress.
 struct LibraryEntryActions: ViewModifier {
-    @EnvironmentObject private var store: AppStore
+    @Environment(\.libraryEntryEditor) private var editor
     let entry: LibraryEntry
     let anime: Anime
-    @State private var editing = false
-    @State private var watching = false
-    @State private var error: String?
-    private var updating: Bool { store.loadingLibrary || store.savingMedia.contains(anime.id) }
-    private var canMarkNext: Bool {
-        !updating && store.savedAt != nil && !(anime.episodes.map { $0 > 0 && entry.progressValue >= $0 } ?? false)
-    }
     func body(content: Content) -> some View {
-        content.contextMenu {
-            Button("Watch episode \(PlaybackEpisodeSelection.initial(anime: anime, entry: entry, resumeEpisode: nil))", systemImage: "play.fill") { watching = true }
-                .disabled(anime.status == "NOT_YET_RELEASED")
-                .accessibilityLabel("Watch episode \(PlaybackEpisodeSelection.initial(anime: anime, entry: entry, resumeEpisode: nil)) of \(anime.displayTitle) in your video player")
-                .accessibilityIdentifier("library-watch-\(anime.id)")
-            Button("Mark next episode watched", systemImage: "plus") { markNext() }
-                .disabled(!canMarkNext)
-                .accessibilityLabel("Mark next episode of \(anime.displayTitle) watched").accessibilityIdentifier("library-next-\(anime.id)")
-            Button("Edit tracking, rating and notes", systemImage: "pencil") { editing = true }.disabled(updating)
-                .accessibilityIdentifier("library-edit-\(anime.id)")
-            Menu("Move to list") {
-                ForEach(LibraryStatus.allCases) { status in Button(status.label) { update(progress: entry.progressValue, status: status) } }
-            }.disabled(updating)
-        }
+        content.contextMenu { if let editor { LibraryEntryMenu(editor: editor, entry: entry, anime: anime) } }
             .accessibilityHint("Touch and hold for playback and tracking actions")
-            .accessibilityAction(named: Text("Edit tracking")) { if !updating { editing = true } }
-            .accessibilityAction(named: Text("Mark next episode watched")) { markNext() }
-            .sheet(isPresented: $editing) {
-                TrackingEditorView(anime: anime, entry: store.entry(for: anime.id))
-            }
-            .sheet(isPresented: $watching) { WatchAnimeView(anime: anime) }
-            .alert("Couldn’t update your library", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-                Button("OK") { error = nil }
-            } message: { Text(error ?? "") }
+            .accessibilityAction(named: Text("Edit tracking")) { editor?.edit(anime) }
+            .accessibilityAction(named: Text("Mark next episode watched")) { editor?.markNext(entry, anime) }
     }
-    private func markNext() {
-        guard canMarkNext else { return }
-        Task { do { try await store.markNextWatched(anime: anime) } catch { self.error = error.localizedDescription } }
-    }
-    private func update(progress: Int, status: LibraryStatus) {
-        Task { do { try await store.save(anime: anime, progress: progress, status: status) } catch { self.error = error.localizedDescription } }
+}
+
+/// Watches the library itself, so it is right when it opens.
+private struct LibraryEntryMenu: View {
+    @EnvironmentObject private var store: AppStore
+    let editor: LibraryEntryEditor
+    let entry: LibraryEntry
+    let anime: Anime
+    var body: some View {
+        let episode = PlaybackEpisodeSelection.initial(anime: anime, entry: entry, resumeEpisode: nil)
+        Button("Watch episode \(episode)", systemImage: "play.fill") { editor.watch(anime) }
+            .disabled(anime.status == "NOT_YET_RELEASED")
+            .accessibilityLabel("Watch episode \(episode) of \(anime.displayTitle) in your video player")
+            .accessibilityIdentifier("library-watch-\(anime.id)")
+        Button("Mark next episode watched", systemImage: "plus") { editor.markNext(entry, anime) }
+            .disabled(!editor.canMarkNext(entry, anime))
+            .accessibilityLabel("Mark next episode of \(anime.displayTitle) watched").accessibilityIdentifier("library-next-\(anime.id)")
+        Button("Edit tracking, rating and notes", systemImage: "pencil") { editor.edit(anime) }.disabled(editor.updating(anime))
+            .accessibilityIdentifier("library-edit-\(anime.id)")
+        Menu("Move to list") {
+            ForEach(LibraryStatus.allCases) { status in Button(status.label) { editor.move(entry, anime, to: status) } }
+        }.disabled(editor.updating(anime))
     }
 }
 

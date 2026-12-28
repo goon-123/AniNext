@@ -7,6 +7,8 @@ struct MangaBitmap: @unchecked Sendable {
     let tiles: [CGImage]
     /// Set for GIF, animated WebP, APNG and HEIC sequences; `image` is frame 0.
     var animation: MangaAnimation? = nil
+    /// A long page goes on screen in parts this high, one at a time.
+    static let tileHeight = 1024
     var ratio: Double { Double(image.height) / Double(image.width) }
     var cost: Int { image.bytesPerRow * image.height + (animation?.memoryCost ?? 0) }
 }
@@ -27,7 +29,7 @@ actor MangaImagePipeline {
         let key: MangaImageKey
         let width: Int
     }
-    private static let widths = [256, 512, 800, 1200, 1600]
+    private static let widths = [256, 384, 512, 640, 800, 1200, 1600]
     /// Covers only: decoded covers a view reads on its first frame, so a saved
     /// series that scrolls back shows its cover at once. Reader pages are large
     /// and stay in the bounded cache below.
@@ -40,8 +42,8 @@ actor MangaImagePipeline {
     private var recentlyDisplayed: [Variant] = []
     init(coverArtwork: Bool = false) {
         lifetime = coverArtwork ? 1800 : 300
-        bytes = .init(maximumCount: coverArtwork ? 256 : 64, maximumCost: coverArtwork ? 24_000_000 : 32_000_000)
-        images = .init(maximumCount: coverArtwork ? 160 : 32, maximumCost: coverArtwork ? 32_000_000 : 64_000_000)
+        bytes = .init(maximumCount: coverArtwork ? 256 : 64, maximumCost: coverArtwork ? 24_000_000 : 96_000_000)
+        images = .init(maximumCount: coverArtwork ? 160 : 32, maximumCost: coverArtwork ? 32_000_000 : 96_000_000)
         memory = coverArtwork ? DecodedImageMemory(countLimit: 500, maximumCost: 200_000_000, share: 24) : nil
     }
 
@@ -141,14 +143,16 @@ actor MangaImagePipeline {
             kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
         ]
         guard var image = CGImageSourceCreateThumbnailAtIndex(source, 0, thumbnail as CFDictionary) else { throw ArtworkError.invalidData }
-        if cover { image = ScreenBitmap.ready(image) }
+        // WebP pages especially come in another byte order. Converted while they
+        // scroll in, a long one holds up several frames.
+        image = ScreenBitmap.ready(image)
         try Task.checkCancellation()
         // Prepare long-strip slices while decoding. Scrolling should only
         // attach the already decoded tiles that are near the viewport.
         var tiles: [CGImage] = []
-        for y in stride(from: 0, to: image.height, by: 2048) {
+        for y in stride(from: 0, to: image.height, by: MangaBitmap.tileHeight) {
             try Task.checkCancellation()
-            let height = min(2048, image.height - y)
+            let height = min(MangaBitmap.tileHeight, image.height - y)
             guard let tile = image.cropping(to: CGRect(x: 0, y: CGFloat(y), width: CGFloat(image.width), height: CGFloat(height))) else {
                 throw ArtworkError.invalidData
             }
@@ -202,12 +206,10 @@ struct MangaCover: View {
     }
     /// The loaded cover, or one already decoded in memory, so a cover that
     /// scrolls back into view, or shows at another size, appears on its first frame.
-    private var bitmap: MangaBitmap? {
-        let key = self.key
+    private func bitmap(for key: MangaImageKey) -> MangaBitmap? {
         if held.key == key, let bitmap = held.bitmap { return bitmap }
         return MangaImagePipeline.covers.rememberedAnySize(key, width: pixelWidth)
     }
-    @AppStorage(MangaAnimation.enabledKey) private var animatedImages = true
     private var image: SourceMangaImage { SourceMangaImage(index: 0, imageURL: title.coverAddress) }
     private var key: MangaImageKey { MangaImageKey(source: title.source.id, version: extensions.coverVersion(title.source), page: image) }
     /// A cover that couldn't load is asked for again once the website is
@@ -215,11 +217,11 @@ struct MangaCover: View {
     private struct Wanted: Hashable { let key: MangaImageKey; let revision: String }
     var body: some View {
         let _ = arrivals
-        let bitmap = self.bitmap
+        let key = self.key, bitmap = bitmap(for: key)
         Color.clear.overlay {
             Group {
-                if let bitmap, let animation = bitmap.animation, animatedImages {
-                    MangaAnimatedImage(still: bitmap.image, animation: animation)
+                if let bitmap, let animation = bitmap.animation {
+                    MovingMangaCover(still: bitmap.image, animation: animation, scale: pixelScale)
                 } else if let bitmap { Image(decorative: bitmap.image, scale: pixelScale).resizable().scaledToFill() }
                 else {
                     LinearGradient(colors: [Color(red: 0.19, green: 0.23, blue: 0.37), .black], startPoint: .topLeading, endPoint: .bottomTrailing)
@@ -230,7 +232,7 @@ struct MangaCover: View {
             .task(id: Wanted(key: key, revision: extensions.searchRevision(title.source))) {
                 let requested = key, wanted = pixelWidth
                 guard held.key != requested || held.width != wanted else { return }
-                let request = image, source = title.source, store = extensions, keep = keepsArtwork
+                let request = requested.page, source = title.source, store = extensions, keep = keepsArtwork
                 let cover = SourceCoverStore(source: source.id, title: title.manga.url, address: request.imageURL)
                 if let remembered = MangaImagePipeline.covers.remembered(requested, width: wanted) {
                     held.hold(remembered, key: requested, width: wanted)
@@ -261,7 +263,37 @@ struct MangaCover: View {
     }
 }
 
+/// A cover that moves, unless moving pictures are turned off in Settings.
+private struct MovingMangaCover: View {
+    let still: CGImage
+    let animation: MangaAnimation
+    let scale: CGFloat
+    @AppStorage(MangaAnimation.enabledKey) private var moves = true
+    var body: some View {
+        if moves { MangaAnimatedImage(still: still, animation: animation) }
+        else { Image(decorative: still, scale: scale).resizable().scaledToFill() }
+    }
+}
+
 extension MangaCover {
+    /// Nil when the title has no cover.
+    @MainActor static func key(for title: MangaTitleReference, extensions: MangaExtensionStore) -> MangaImageKey? {
+        let address = title.coverAddress
+        guard !address.isEmpty else { return nil }
+        return MangaImageKey(source: title.source.id, version: extensions.coverVersion(title.source), page: SourceMangaImage(index: 0, imageURL: address))
+    }
+    /// Decodes a cover before it is shown, when it is on the device or its
+    /// website sends it directly. The others wait for their turn.
+    @MainActor static func prepare(_ title: MangaTitleReference, key: MangaImageKey, width: Int, extensions: MangaExtensionStore) async {
+        let source = title.source, image = key.page
+        let cover = SourceCoverStore(source: source.id, title: title.manga.url, address: image.imageURL)
+        if !extensions.loadsCoversDirectly(source, address: image.imageURL) {
+            guard await cover.isOnDevice(browsing: .browsing) else { return }
+        }
+        _ = try? await MangaImagePipeline.covers.image(key: key, width: width) {
+            try await cover.load(keep: false, browsing: .browsing) { try await extensions.coverData(source, image: image) }
+        }
+    }
     /// A title's cover at a small size, from memory, the device or its source,
     /// joining a download the page already started.
     @MainActor static func bitmap(for title: MangaTitleReference, extensions: MangaExtensionStore, width: Int = 256) async -> MangaBitmap? {
@@ -368,6 +400,12 @@ struct SourceCoverStore: Sendable {
     /// True when the current address is kept on the device.
     func isKept(archive: CoverArchive = .shared) async -> Bool {
         await archive.record(for: titleKey)?.origin == address
+    }
+    /// True when showing this cover needs no website.
+    func isOnDevice(archive: CoverArchive = .shared, browsing: CoverArchive) async -> Bool {
+        if await isKept(archive: archive) { return true }
+        if await archive.contains(addressKey) { return true }
+        return await browsing.contains(addressKey)
     }
     /// Where the cover kept for this title came from, or nil when none is kept.
     /// Changes when a new cover replaces it, without reading the picture.

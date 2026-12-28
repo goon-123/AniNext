@@ -72,6 +72,7 @@ struct MangaBakaLibraryView: View {
     }
 
     @ViewBuilder private func content(_ entries: [MangaBakaLibraryEntry], lists: LibraryLists, firstLoad: Bool, viewport: SpotlightViewport) -> some View {
+        let details = CoverDetails(.libraryReading, saved: savedDetails), linked = links.linkedSeries(for: account)
         if let error = account.libraryError {
             LibraryColumn { NoticeView(message: error) { Task { await account.loadCompleteLibrary(state: nil, refresh: true) } } }.padding(.vertical, 14)
         }
@@ -81,9 +82,10 @@ struct MangaBakaLibraryView: View {
         else if showsShelves {
             let groups = Dictionary(grouping: entries, by: \.state)
             LibraryShelves(shelves: lists.shelves(first: page.reading) { $0 == "all" ? entries : groups[$0] ?? [] }, section: .written,
-                           everything: page.reading == "all" ? nil : lists.choices.last) { entry, place in cover(entry, place: place) }
+                           everything: page.reading == "all" ? nil : lists.choices.last) { entry, place in cover(entry, place: place, details: details, linked: linked) }
         } else if layout.isGrid {
-            CoverWall(entries, collection: .libraryReading, width: viewport.width, underHeader: account.libraryError == nil, identifier: "mangabaka-library-grid") { entry, place in cover(entry, place: place) }
+            CoverWall(entries, collection: .libraryReading, width: viewport.width, underHeader: account.libraryError == nil, identifier: "mangabaka-library-grid",
+                      ahead: CoversToCome { .address($0.series?.coverURL) }) { entry, place in cover(entry, place: place, details: details, linked: linked) }
         } else {
             LibraryColumn {
                 SeriesList(items: entries, identifier: "mangabaka-library-list") { entry in
@@ -110,9 +112,9 @@ struct MangaBakaLibraryView: View {
             }
         }
     }
-    @ViewBuilder private func cover(_ entry: MangaBakaLibraryEntry, place: CoverWallPlace) -> some View {
+    @ViewBuilder private func cover(_ entry: MangaBakaLibraryEntry, place: CoverWallPlace, details: CoverDetails, linked: Set<Int>) -> some View {
         if let series = entry.series {
-            LibraryReadingCover(entry: entry, series: series, place: place, details: CoverDetails(.libraryReading, saved: savedDetails),
+            LibraryReadingCover(account: account, linked: linked.contains(series.id), entry: entry, series: series, place: place, details: details,
                                 identifier: "reading-library-title-\(series.id)")
         }
     }

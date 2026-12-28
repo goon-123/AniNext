@@ -75,6 +75,7 @@ struct LibraryView: View {
     }
 
     @ViewBuilder private func content(_ entries: [LibraryEntry], lists: LibraryLists, viewport: SpotlightViewport) -> some View {
+        let details = CoverDetails(.libraryAnime, saved: savedDetails)
         if let error = store.libraryError {
             LibraryColumn { NoticeView(message: error) { Task { await store.reloadLibrary() } } }.padding(.vertical, 14)
         }
@@ -85,9 +86,10 @@ struct LibraryView: View {
             if showsShelves {
                 let groups = Dictionary(grouping: entries) { $0.status?.rawValue ?? "" }
                 LibraryShelves(shelves: lists.shelves(first: page.anime?.rawValue ?? "all") { $0 == "all" ? entries : groups[$0] ?? [] }, section: .anime,
-                               everything: page.anime == nil ? nil : lists.choices.last) { entry, place in cover(entry, place: place) }
+                               everything: page.anime == nil ? nil : lists.choices.last) { entry, place in cover(entry, place: place, details: details) }
             } else if layout.isGrid {
-                CoverWall(entries, collection: .libraryAnime, width: viewport.width, underHeader: store.libraryError == nil, identifier: "library-grid") { entry, place in cover(entry, place: place) }
+                CoverWall(entries, collection: .libraryAnime, width: viewport.width, underHeader: store.libraryError == nil, identifier: "library-grid",
+                          ahead: CoversToCome { .address($0.media?.coverURL) }) { entry, place in cover(entry, place: place, details: details) }
             } else { rows(entries, width: min(viewport.width, 1040) - Spotlight.margin * 2) }
             LibraryFootnotes {
                 if let notice = dubs.notice { Text(notice) }
@@ -95,10 +97,9 @@ struct LibraryView: View {
             }
         }
     }
-    @ViewBuilder private func cover(_ entry: LibraryEntry, place: CoverWallPlace) -> some View {
+    @ViewBuilder private func cover(_ entry: LibraryEntry, place: CoverWallPlace, details: CoverDetails) -> some View {
         if let anime = entry.media {
-            LibraryAnimeCover(entry: entry, anime: anime, dub: dubProgress[anime.id], airing: airing(for: entry, source: .broadcast), now: now, place: place,
-                              details: CoverDetails(.libraryAnime, saved: savedDetails))
+            LibraryAnimeCover(entry: entry, anime: anime, dub: dubProgress[anime.id], airing: airing(for: entry, source: .broadcast), now: now, place: place, details: details)
         }
     }
     private func rows(_ entries: [LibraryEntry], width: CGFloat) -> some View {

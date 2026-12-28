@@ -177,13 +177,18 @@ struct SeriesGrid<Items: RandomAccessCollection, Cell: View>: View where Items.E
     private let collection: SeriesCollection
     private var density: SeriesGridDensity
     private let identifier: String
+    private let ahead: CoversToCome<Items.Element>?
     private let cell: (Items.Element) -> Cell
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
     @State private var width: CGFloat = 0
     @State private var pinch: CGFloat = 1
+    @State private var coversAhead = CoversAhead()
 
-    init(_ items: Items, collection: SeriesCollection, identifier: String, @ViewBuilder cell: @escaping (Items.Element) -> Cell) {
+    init(_ items: Items, collection: SeriesCollection, identifier: String, ahead: CoversToCome<Items.Element>? = nil,
+         @ViewBuilder cell: @escaping (Items.Element) -> Cell) {
         self.items = items
+        self.ahead = ahead
         self.collection = collection
         density = SeriesGridDensity(collection)
         self.identifier = identifier
@@ -195,8 +200,14 @@ struct SeriesGrid<Items: RandomAccessCollection, Cell: View>: View where Items.E
         let cardWidth = CGFloat(SeriesGridLayout.cardWidth(width: Double(width), columns: count))
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SeriesCardStyle.columnSpacing, alignment: .top), count: count),
                   alignment: .leading, spacing: SeriesCardStyle.rowSpacing) {
-            ForEach(items) { item in cell(item) }
+            ForEach(items) { item in
+                cell(item).onAppear {
+                    guard let ahead, width > 0 else { return }
+                    coversAhead.reached(item.id, in: items, count: count * 4, size: CGSize(width: cardWidth, height: cardWidth * 1.45), scale: displayScale, ahead)
+                }
+            }
         }
+        .onDisappear { coversAhead.stop() }
         .environment(\.libraryCardWidth, width > 0 ? cardWidth : nil)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { value in
             width = max(0, value)

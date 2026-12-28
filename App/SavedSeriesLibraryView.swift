@@ -348,7 +348,8 @@ struct SavedSeriesLibraryView: View {
     private func wall(_ shown: [MangaLibraryEntry], library: SavedLibrary, width: CGFloat, underHeader: Bool) -> some View {
         let missing = missing(library), details = CoverDetails(.saved, saved: savedDetails)
         return CoverWall(shown.enumerated().map { IndexedEntry(index: $0.offset, entry: $0.element) }, collection: .saved, width: width, leads: false,
-                         underHeader: underHeader, identifier: "saved-series-grid", extraIndex: missing == nil ? nil : 5) { item, place in
+                         underHeader: underHeader, identifier: "saved-series-grid", extraIndex: missing == nil ? nil : 5,
+                         ahead: CoversToCome(extensions: extensions) { .source($0.entry.primary.title) }) { item, place in
             cell(item.entry, library: library) {
                 SavedSeriesTile(record: item.entry.primary, tracking: library.tracking(item.entry), sources: item.entry.sources.count, place: place, details: details,
                                 selecting: selecting, selected: selection.contains(item.entry.id))

@@ -64,7 +64,7 @@ enum MangaRuntime {
         .appendingPathComponent("SourceRequests.json"))
     /// Drops every loaded source; the next call for each starts it again.
     /// Returns at once. For memory warnings and resets.
-    static func releaseKeptSources() { ac_manga_release_sessions() }
+    static func releaseKeptSources() { ac_manga_release_sessions(); MangaSourceConnection.closeAll() }
     static func releaseKeptSource(_ id: String) { id.withCString { ac_manga_release_source($0) } }
     static func inspect(_ apk: Data, modern: Bool) async throws -> MangaExtensionInspection {
         try await run(apk, command: ["op": "inspect", "modern": modern], networking: false)
@@ -115,7 +115,7 @@ enum MangaRuntime {
                       kind: SourcePictureRequests.Kind = .page) async throws -> Data {
         let witness = MangaPictureWitness()
         let response: MangaImageEnvelope = try await run(apk, command: ["op": "image", "source": source.index, "modern": modern,
-            "image": ["index": image.index, "url": image.url, "imageURL": image.imageURL]], networking: true, sourceID: source.id, settings: settings,
+            "image": ["index": image.index, "url": image.url, "imageURL": image.imageURL, "cover": kind == .cover]], networking: true, sourceID: source.id, settings: settings,
             witness: witness)
         guard let data = Data(base64Encoded: response.bodyBase64), !data.isEmpty, data.count <= 16_000_000 else { throw ArtworkError.invalidData }
         witness.settle(handedOver: data, asked: image.imageURL, kind: kind)
@@ -205,10 +205,14 @@ final class MangaPictureWitness: @unchecked Sendable {
     func settle(handedOver data: Data, asked: String, kind: SourcePictureRequests.Kind, in requests: SourcePictureRequests = MangaRuntime.pictureRequests) {
         lock.lock(); let last = last; lock.unlock()
         guard let last else { return }
-        if last.data != data { requests.onlySource(source, url: last.url, kind: kind) }
+        let picture = SourcePictureAddress(asked), host = last.url.host?.lowercased()
+        // One of the picture's other hosts sent it: what that shows is about the picture's own address.
+        let moved = picture.map { $0.url.host?.lowercased() != host && $0.others.contains { $0.host?.lowercased() == host } } == true
+        let url = moved ? picture?.url ?? last.url : last.url
+        if last.data != data { requests.onlySource(source, url: url, kind: kind) }
         // A source that asks another address than it was given knows something the app doesn't.
-        else if URL(string: asked)?.host?.lowercased() == last.url.host?.lowercased() {
-            requests.note(source: source, url: last.url, headers: last.headers, kind: kind)
+        else if moved || URL(string: asked)?.host?.lowercased() == host {
+            requests.note(source: source, url: url, headers: last.headers, kind: kind)
         }
     }
 }
@@ -228,7 +232,82 @@ private final class MangaCheckTimer: @unchecked Sendable {
     func changed(_ visible: Bool) { owner?.checkVisible(visible) }
 }
 
-private final class MangaRuntimeHTTP: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+/// Keeps a source's connections to its website open between its calls. Each call
+/// used to open new ones, which takes a few round trips before anything loads.
+private final class MangaSourceConnection: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    private final class Pool: @unchecked Sendable {
+        let lock = NSLock()
+        var kept: [String: (connection: MangaSourceConnection, used: Date)] = [:]
+    }
+    private static let pool = Pool()
+    static func of(_ source: String) -> MangaSourceConnection {
+        pool.lock.lock(); defer { pool.lock.unlock() }
+        if let known = pool.kept[source]?.connection { pool.kept[source]?.used = Date(); return known }
+        let connection = MangaSourceConnection()
+        pool.kept[source] = (connection, Date())
+        if pool.kept.count > 8, let oldest = pool.kept.min(by: { $0.value.used < $1.value.used })?.key {
+            pool.kept.removeValue(forKey: oldest)?.connection.close()
+        }
+        return connection
+    }
+    static func closeAll() {
+        pool.lock.lock(); let all = pool.kept.values.map(\.connection); pool.kept = [:]; pool.lock.unlock()
+        all.forEach { $0.close() }
+    }
+
+    private let lock = NSLock()
+    private var calls: [Int: MangaRuntimeHTTP] = [:]
+    private var owned: URLSession?
+    private var closed = false
+    private func session() -> URLSession? {
+        if closed { return nil }
+        if let owned { return owned }
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCredentialStorage = nil; config.urlCache = nil
+        config.httpShouldSetCookies = false; config.httpCookieStorage = nil
+        // As Mihon's client: 30 s without data, two minutes for one request
+        // (a 32 MB creator list needs more than 25 s on a slow connection).
+        config.timeoutIntervalForRequest = 30; config.timeoutIntervalForResource = 120
+        config.httpMaximumConnectionsPerHost = 2
+        let value = URLSession(configuration: config, delegate: self, delegateQueue: nil)
+        AppNetworkSessions.shared.register(value)
+        owned = value; return value
+    }
+    /// Nil once it was closed: the caller takes a new one.
+    func task(_ request: URLRequest, for call: MangaRuntimeHTTP) -> URLSessionDataTask? {
+        lock.lock(); defer { lock.unlock() }
+        guard let task = session()?.dataTask(with: request) else { return nil }
+        calls[task.taskIdentifier] = call
+        return task
+    }
+    /// What is under way still ends.
+    private func close() {
+        lock.lock(); closed = true; let value = owned; owned = nil; lock.unlock()
+        value?.finishTasksAndInvalidate()
+    }
+    private func call(_ task: URLSessionTask) -> MangaRuntimeHTTP? { lock.lock(); defer { lock.unlock() }; return calls[task.taskIdentifier] }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        guard let call = call(task) else { completionHandler(nil); return }
+        call.urlSession(session, task: task, willPerformHTTPRedirection: response, newRequest: request, completionHandler: completionHandler)
+    }
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        guard let call = call(dataTask) else { completionHandler(.cancel); return }
+        call.urlSession(session, dataTask: dataTask, didReceive: response, completionHandler: completionHandler)
+    }
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        call(dataTask)?.urlSession(session, dataTask: dataTask, didReceive: data)
+    }
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        lock.lock(); let call = calls.removeValue(forKey: task.taskIdentifier); lock.unlock()
+        call?.urlSession(session, task: task, didCompleteWithError: error)
+    }
+}
+
+/// One call of a source, and the requests it makes.
+private final class MangaRuntimeHTTP: @unchecked Sendable {
     private let lifetime = AppDataSession()
     private struct Request: Decodable { let url: String; let method: String; let headers: [[String]]; let body: String?; let bodyBase64: String?
         /// Answer with the website's redirect instead of following it.
@@ -266,7 +345,6 @@ private final class MangaRuntimeHTTP: NSObject, URLSessionDataDelegate, @uncheck
     /// site's whole creator list in one response; 16 MB stopped them, and
     /// the runtime now decodes and sorts a 31 MB list in about 1 GB.
     static let responseLimit = 32_000_000
-    private var ownedSession: URLSession?
     private var requests: [Int: MangaNetworkRequest] = [:]
     init(networking: Bool, sourceKey: String, showsChecks: Bool = false, bulkSearch: Bool = false, trail: MangaRequestTrail? = nil,
          witness: MangaPictureWitness? = nil) {
@@ -276,7 +354,6 @@ private final class MangaRuntimeHTTP: NSObject, URLSessionDataDelegate, @uncheck
         self.networking = networking; self.sourceKey = sourceKey; self.trail = trail
         let timer = MangaCheckTimer()
         self.browser = MangaRuntimeBrowser(sourceKey: sourceKey, showsChecks: showsChecks, onCheck: { timer.changed($0) })
-        super.init()
         timer.owner = self
     }
     /// Time in the queue isn't the source's.
@@ -299,26 +376,16 @@ private final class MangaRuntimeHTTP: NSObject, URLSessionDataDelegate, @uncheck
         }
     }
     var failure: Error? { lock.lock(); defer { lock.unlock() }; return storedFailure }
-    private var session: URLSession {
-        lock.lock(); defer { lock.unlock() }
-        if let ownedSession { return ownedSession }
-        let config = URLSessionConfiguration.ephemeral
-        config.urlCredentialStorage = nil; config.urlCache = nil
-        config.httpShouldSetCookies = false; config.httpCookieStorage = nil
-        // As Mihon's client: 30 s without data, two minutes for one request
-        // (a 32 MB creator list needs more than 25 s on a slow connection).
-        config.timeoutIntervalForRequest = 30; config.timeoutIntervalForResource = 120
-        config.httpMaximumConnectionsPerHost = 2
-        let value = URLSession(configuration: config, delegate: self, delegateQueue: nil)
-        AppNetworkSessions.shared.register(value)
-        ownedSession = value; return value
+    private func endRequests() {
+        lock.lock(); let tasks = requests.values.compactMap(\.task); lock.unlock()
+        tasks.forEach { $0.cancel() }
     }
-    func finish() { lock.lock(); let value = ownedSession; ownedSession = nil; lock.unlock(); value?.invalidateAndCancel(); browser.finish() }
+    func finish() { endRequests(); browser.finish() }
     /// Returns its place in the queue, to be given up.
     @discardableResult
     func cancel() -> Int? {
-        lock.lock(); stopped = true; let value = ownedSession, place = turn; lock.unlock()
-        value?.invalidateAndCancel(); browser.finish()
+        lock.lock(); stopped = true; let place = turn; lock.unlock()
+        endRequests(); browser.finish()
         return place
     }
     func checkCancellation() throws {
@@ -434,18 +501,7 @@ private final class MangaRuntimeHTTP: NSObject, URLSessionDataDelegate, @uncheck
                 outbound.setValue(pair[1], forHTTPHeaderField: pair[0])
             }
             applyCookies(to: &outbound)
-            let pending = MangaNetworkRequest()
-            pending.stays = request.stay == true
-            let task = session.dataTask(with: outbound)
-            lock.lock(); requests[task.taskIdentifier] = pending; lock.unlock()
-            task.resume()
-            let wait = deadline.timeIntervalSinceNow
-            guard pending.semaphore.wait(timeout: .now() + max(1, min(122, wait))) == .success else {
-                // Waiting stopped at the step's limit, not the website's.
-                task.cancel(); throw wait <= 122 ? deadlineError : URLError(.timedOut)
-            }
-            try checkCancellation()
-            let (data, response) = try pending.result.get()
+            let (data, response) = try answer(outbound, stays: request.stay == true)
             let headers = response.allHeaderFields.compactMap { key, value -> [String]? in
                 guard let key = key as? String else { return nil }; return [key, String(describing: value)]
             }.filter { !["content-encoding", "content-length"].contains($0[0].lowercased()) }
@@ -487,6 +543,33 @@ private final class MangaRuntimeHTTP: NSObject, URLSessionDataDelegate, @uncheck
             return strdup("{\"code\":599,\"headers\":[],\"bodyBase64\":\"\"}")
         }
     }
+    private func answer(_ outbound: URLRequest, stays: Bool) throws -> (Data, HTTPURLResponse) {
+        do { return try send(outbound, stays: stays) }
+        // The website had closed a connection that was kept.
+        catch let error as URLError where error.code == .networkConnectionLost && ["GET", "HEAD"].contains(outbound.httpMethod ?? "GET") {
+            try checkCancellation()
+            return try send(outbound, stays: stays)
+        }
+    }
+    private func send(_ outbound: URLRequest, stays: Bool) throws -> (Data, HTTPURLResponse) {
+        let pending = MangaNetworkRequest()
+        pending.stays = stays
+        var made: URLSessionDataTask?
+        // One that was closed in between is replaced by the pool.
+        for _ in 0..<3 where made == nil { made = MangaSourceConnection.of(sourceKey).task(outbound, for: self) }
+        guard let task = made else { throw URLError(.cannotConnectToHost) }
+        lock.lock(); pending.task = task; requests[task.taskIdentifier] = pending; let late = stopped; lock.unlock()
+        // Cancelled while it was being made.
+        if late { task.cancel() }
+        task.resume()
+        let wait = deadline.timeIntervalSinceNow
+        guard pending.semaphore.wait(timeout: .now() + max(1, min(122, wait))) == .success else {
+            // Waiting stopped at the step's limit, not the website's.
+            task.cancel(); throw wait <= 122 ? deadlineError : URLError(.timedOut)
+        }
+        try checkCancellation()
+        return try pending.result.get()
+    }
     private func applyCookies(to request: inout URLRequest) {
         guard let url = request.url,
               let header = MangaSourceCookieJar.shared.header(source: sourceKey, url: url) else { return }
@@ -508,6 +591,7 @@ private final class MangaRuntimeHTTP: NSObject, URLSessionDataDelegate, @uncheck
 
 /// Mutable buffers are touched only under the owning delegate's lock.
 private final class MangaNetworkRequest {
+    var task: URLSessionTask?
     var data = Data()
     var response: HTTPURLResponse?
     var error: Error?

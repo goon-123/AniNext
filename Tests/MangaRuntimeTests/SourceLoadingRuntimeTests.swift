@@ -69,6 +69,50 @@ final class SourcePictureLoaderTests: XCTestCase {
         XCTAssertEqual(MangaRuntime.challengedPage(source: "checked")?.absoluteString, cover)
         MangaRuntime.clearChallengedPage(source: "checked")
     }
+    /// What the runtime notes when a source hands a page over as it came.
+    private func whole(_ source: String, _ page: Int) -> Data {
+        requests.note(source: source, url: URL(string: "https://a1.owned-pictures.example/ch1/\(page).png")!, headers: [], kind: .page)
+        return Self.picture
+    }
+    func testOnlyAChaptersFirstPagesWaitInLineForTheSource() async throws {
+        let direct = Seen(), through = Seen()
+        OwnedWebsite.answer = { request in direct.add(request); return (200, ["Content-Type": "image/png"], Self.picture) }
+        let loader = loader()
+        try await withThrowingTaskGroup(of: Data.self) { group in
+            for page in 1...6 {
+                let address = "https://a1.owned-pictures.example/ch1/\(page).png"
+                group.addTask {
+                    try await loader.data(source: "opened", address: address, kind: .page) {
+                        through.add(URLRequest(url: URL(string: address)!))
+                        try await Task.sleep(for: .milliseconds(200))
+                        return await self.whole("opened", page)
+                    }
+                }
+            }
+            for try await data in group { XCTAssertEqual(data, Self.picture) }
+        }
+        XCTAssertEqual(through.all.count, 2, "Two show that the chapter's pages come whole")
+        XCTAssertEqual(direct.all.count, 4)
+    }
+    func testAPageItsHostDoesNotHaveComesFromAnotherItsSourceNamed() async throws {
+        _ = whole("hosts", 1); _ = whole("hosts", 2)
+        let seen = Seen()
+        OwnedWebsite.answer = { request in
+            seen.add(request)
+            return request.url?.host == "a1.owned-pictures.example" ? (503, [:], Data("Busy".utf8)) : (200, ["Content-Type": "image/png"], Self.picture)
+        }
+        let loader = loader()
+        for page in 3...4 {
+            let data = try await loader.data(source: "hosts", address: "https://a1.owned-pictures.example/ch1/\(page).png#alt=b2.owned-pictures.example", kind: .page) {
+                XCTFail("The source would load them one after another"); return Data()
+            }
+            XCTAssertEqual(data, Self.picture)
+        }
+        XCTAssertEqual(seen.all.compactMap { $0.url?.absoluteString }, [
+            "https://a1.owned-pictures.example/ch1/3.png", "https://b2.owned-pictures.example/ch1/3.png?r=1",
+            "https://b2.owned-pictures.example/ch1/4.png?r=1"
+        ], "The host that failed isn't asked first again")
+    }
     func testAnUnknownSourceAndANoteForTheSourceGoThroughIt() async throws {
         OwnedWebsite.answer = { _ in XCTFail("Not asked directly"); return (500, [:], Data()) }
         let loader = loader()

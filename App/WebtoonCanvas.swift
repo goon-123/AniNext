@@ -894,7 +894,7 @@ private final class WebtoonPageView: UIView {
         }
         removeAnimation()
         let scale = bounds.width / CGFloat(bitmap.image.width)
-        let tileHeight = 2048 * scale
+        let tileHeight = CGFloat(MangaBitmap.tileHeight) * scale
         let first = max(0, min(bitmap.tiles.count - 1, Int(floor(visible.minY / tileHeight))))
         let last = max(first, min(bitmap.tiles.count - 1, Int(floor(visible.maxY / tileHeight))))
         let range = first...last
@@ -912,7 +912,7 @@ private final class WebtoonPageView: UIView {
                 view.accessibilityIdentifier = index == 0 ? "webtoon-page-image-\(number - 1)" : nil
                 addSubview(view); tiles[index] = view
             }
-            view.frame = CGRect(x: 0, y: CGFloat(index * 2048) * scale,
+            view.frame = CGRect(x: 0, y: CGFloat(index * MangaBitmap.tileHeight) * scale,
                                 width: bounds.width, height: CGFloat(bitmap.tiles[index].height) * scale)
         }
     }

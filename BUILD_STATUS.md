@@ -1,3 +1,30 @@
+## Faster pages on Comix, and lists that scroll without lag (0.62.119, build 274)
+
+Everything in build 273, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: to come.
+
+- **Comix loads several pages at once.** Its addresses name other servers that have the same page. AniNext sent every page like that
+  through the extension, which loads one after another. The first two of a chapter still go that way, and the rest load beside each other.
+- **A page a server doesn't have comes from the next one** the source named, and a server that failed is skipped for two minutes.
+- **Page requests go out as the extension made them.** AniNext put back a header that Comix and others take out on purpose.
+- **Connections stay open between a source's calls.** Each call used to open a new one before anything could load. This is for every source.
+- **Pages are made ready for the screen before they scroll in**, in smaller parts, and more of them are kept for scrolling back.
+- **My Library and a source's lists do less while they scroll.** The covers a few rows further load ahead. Each title used to carry its own
+  set of sheets and watch the whole library, and a source's page drew all its titles again when its search bar folded.
+- What stays: Comix allows two pages a second, and AniNext keeps to that. How fast its servers are isn't in the app's hands either.
+
+### Checklist
+1. Comix: open a chapter and scroll at your usual speed. Pages keep ahead of you, in the right order and without stutter.
+2. Read a chapter in two or three other sources: pages load as before or faster.
+3. Scroll back up in a long chapter: the pages are still there.
+4. My Library: scroll All, Anime, Manga & Novels and Local up and down. No lag, and covers are there when they come in.
+5. My Library: hold an anime. Watch, Mark next episode, Edit and Move to list all work, also in Airing now on Home.
+6. A source: scroll Popular and Latest for a few pages, then hold a title and add it to a category. The saved mark shows at once.
+
+---
+
 ## News of new versions, and Discord (0.62.118, build 273)
 
 Everything in build 272, plus the changes below. Approved for the public release.

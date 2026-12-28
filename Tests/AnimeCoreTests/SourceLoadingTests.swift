@@ -149,6 +149,53 @@ final class SourcePictureRequestsTests: XCTestCase {
         XCTAssertNotNil(requests.headers(source: "a", url: url("https://img.owned.example/cover.jpg")), "Covers there aren't pages")
     }
 
+    func testAPagesOtherHostsAreReadFromItsAddressAndAnyOtherNoteIsTheSources() throws {
+        let page = try XCTUnwrap(SourcePictureAddress("https://a1.owned.example/x/1.webp#alt=a1.second.example,b2.owned.example"))
+        XCTAssertEqual(page.url.absoluteString, "https://a1.owned.example/x/1.webp")
+        XCTAssertEqual(page.others.map(\.absoluteString), ["https://a1.second.example/x/1.webp?r=1", "https://b2.owned.example/x/1.webp?r=2"])
+        XCTAssertEqual(page.candidates(avoiding: ["a1.owned.example"]).map { $0.host ?? "" }, ["a1.second.example", "b2.owned.example", "a1.owned.example"])
+        XCTAssertEqual(SourcePictureAddress("https://owned.example/1.webp?t=5#alt=second.example")?.others.first?.absoluteString, "https://second.example/1.webp?t=5&r=1")
+        XCTAssertEqual(SourcePictureAddress("https://owned.example/1.webp")?.others, [])
+        for note in ["scrambled_7", "alt=", "alt=owned", "alt=a.example/x", "alt=a..example", "alt=a.example,5"] {
+            XCTAssertNil(SourcePictureAddress("https://owned.example/1.webp#" + note), note)
+        }
+    }
+
+    func testAPaceKeepsToSoManyInAWhile() {
+        var pace = RequestPace(permits: 2)
+        XCTAssertNil(pace.wait(now: 10)); XCTAssertNil(pace.wait(now: 10.2))
+        XCTAssertEqual(pace.wait(now: 10.5) ?? 0, 0.5, accuracy: 0.001)
+        XCTAssertNil(pace.wait(now: 11), "The first is a second ago")
+        XCTAssertEqual(pace.wait(now: 11.1) ?? 0, 0.1, accuracy: 0.001)
+    }
+
+    func testOnlyAChaptersFirstPagesWaitForTheSource() {
+        var trials = PageTrials()
+        XCTAssertTrue(trials.begin("ch", seen: 0, urgent: true)); XCTAssertTrue(trials.begin("ch", seen: 0, urgent: true))
+        XCTAssertFalse(trials.begin("ch", seen: 0, urgent: true), "Two show enough")
+        XCTAssertTrue(trials.begin("other", seen: 0, urgent: true))
+        trials.end("ch", urgent: true)
+        XCTAssertFalse(trials.begin("ch", seen: 1, urgent: true), "The second is still loading")
+        trials.end("ch", urgent: true)
+        XCTAssertTrue(trials.begin("ch", seen: 1, urgent: true), "One failed, so another shows it")
+        trials.end("ch", urgent: true)
+        for _ in 0..<5 { XCTAssertTrue(trials.begin("ch", seen: 0, urgent: true), "It never shows: nobody waits for that") }
+        // What someone looks at isn't held up by pages further down.
+        XCTAssertTrue(trials.begin("far", seen: 0, urgent: false)); XCTAssertTrue(trials.begin("far", seen: 0, urgent: false))
+        XCTAssertFalse(trials.begin("far", seen: 0, urgent: false)); XCTAssertTrue(trials.begin("far", seen: 0, urgent: true))
+    }
+
+    func testAChaptersPlanGoesFromTrialToDirect() {
+        let requests = SourcePictureRequests(), third = url("https://img.owned.example/ch1/3.jpg")
+        guard case .trial(let chapter, 0) = requests.pagePlan(source: "a", url: third) else { return XCTFail("Nothing is known yet") }
+        requests.note(source: "a", url: url("https://img.owned.example/ch1/1.jpg"), headers: site, kind: .page)
+        XCTAssertEqual(requests.pagePlan(source: "a", url: third), .trial(chapter: chapter, seen: 1))
+        requests.note(source: "a", url: url("https://img.owned.example/ch1/2.jpg"), headers: site, kind: .page)
+        guard case .direct = requests.pagePlan(source: "a", url: third) else { return XCTFail("Two came whole") }
+        requests.onlySource("a", url: third, kind: .page)
+        XCTAssertEqual(requests.pagePlan(source: "a", url: third), .source)
+    }
+
     func testPlainHeadersAreKeptBetweenLaunches() throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("requests-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: file) }
