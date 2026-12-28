@@ -194,7 +194,7 @@ private struct SeanimeInstallReview: View {
     }
 }
 
-private struct SeanimeConfigurationView: View {
+struct SeanimeConfigurationView: View {
     @EnvironmentObject private var seanime: SeanimeStore
     @Environment(\.dismiss) private var dismiss
     @State var installation: SeanimeInstallation
