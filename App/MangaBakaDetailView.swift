@@ -169,7 +169,9 @@ struct MangaBakaDetailView: View {
     private var detailScroll: some View {
         ScrollView {
             if series.isVisible(contentFilter: preferences.mangaBakaContent) {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                // As on an anime's page: four blocks of very different heights, which a
+                // lazy stack kept measuring again. The chapter list inside stays lazy.
+                VStack(alignment: .leading, spacing: 0) {
                     CinematicMangaHero(series: series) { url in
                         preview = coverGallery.first ?? AnimeImagePreview(url: url, title: series.displayTitle, source: "MangaBaka", thumbnail: series.coverURL)
                     }

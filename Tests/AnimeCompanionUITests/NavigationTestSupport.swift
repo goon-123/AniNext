@@ -496,6 +496,13 @@ extension XCUIApplication {
         }
         XCTFail("No menu item \(label)\n" + debugDescription, file: file, line: line)
     }
+    /// From the very edge and slowly, like a thumb: a fast drag that starts further in isn't an edge swipe.
+    @MainActor func swipeFromTheEdge() {
+        let origin = coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: 1, dy: frame.height * 0.5))
+            .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: frame.width * 0.8, dy: frame.height * 0.5)),
+                   withVelocity: .slow, thenHoldForDuration: 0.1)
+    }
     /// Settings from My Library's controls.
     @MainActor func openLibrarySettings() {
         revealLibraryControl("library-settings").tap()

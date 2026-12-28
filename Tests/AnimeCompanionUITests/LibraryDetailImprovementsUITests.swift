@@ -117,7 +117,7 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
             XCTAssertTrue(app.buttons["detail-options"].waitForExistence(timeout: 15))
             steps(app)
             _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Settle")], timeout: 2)
-            swipeFromTheEdge(app)
+            app.swipeFromTheEdge()
             let back = app.buttons["library-controls"].waitForExistence(timeout: 8)
             print("Swipe \(round) \(back ? "went back" : "MISSED"): \(recorder.exists ? recorder.label : "nothing recorded")")
             if sampled { print("BUSY after round \(round)\n\(sampler.exists ? sampler.label : "nothing sampled")\nEND BUSY") }
@@ -126,14 +126,6 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
         }
         XCTAssertEqual(missed, [], "The left edge swipe goes back every time")
     }
-    /// From the very edge and slowly, like a thumb: a fast drag that starts further in isn't an edge swipe.
-    @MainActor private func swipeFromTheEdge(_ app: XCUIApplication) {
-        let origin = app.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: 1, dy: app.frame.height * 0.5))
-            .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: app.frame.width * 0.8, dy: app.frame.height * 0.5)),
-                   withVelocity: .slow, thenHoldForDuration: 0.1)
-    }
-
     @MainActor func testInlineTrackingTabsToolbarEditingPlaybackAndSwipeBack() {
         let app = launch(extra: ["--ui-swipe-recorder"])
         let entry = app.buttons["library-entry-1"]
@@ -193,7 +185,7 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
             // A slow Mac can miss the first edge touch, so one more is allowed; the log says which one worked.
             let recorder = app.descendants(matching: .any).matching(identifier: "swipe-recorder").firstMatch
             for attempt in 1...2 {
-                swipeFromTheEdge(app)
+                app.swipeFromTheEdge()
                 if app.buttons["library-controls"].waitForExistence(timeout: 10) { print("Swipe back worked on attempt \(attempt): \(recorder.exists ? recorder.label : "nothing recorded")"); break }
                 print("Swipe \(attempt) MISSED: \(recorder.exists ? recorder.label : "nothing recorded")")
                 capture("Detail-After-Swipe-\(attempt)")
