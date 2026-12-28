@@ -29,7 +29,8 @@ UI tests: running after the IPA.
 Everything in build 267, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52192103007/artifacts/18010419063 (expires 2027-01-27)
-UI tests: passed on iPhone (iOS 26) and iPad (52192105816).
+UI tests: every picked test passed on iPhone (iOS 26) and iPad (52192105816). One iPad job is red: the scroll measurement couldn't quit the app
+on its first try and passed on its second.
 
 - **Season tiles and Page style in Explore options, and the choices in Edit Home,** unfold right below their row instead of
   opening a menu. In the iOS 26 tests no menu stayed open there.
