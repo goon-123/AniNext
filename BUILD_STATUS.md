@@ -2,8 +2,8 @@
 
 Everything in build 273, plus the changes below. Not on main until it's approved.
 
-IPA: building
-UI tests: to come.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52260965493/artifacts/18039130757 (expires 2027-01-27)
+UI tests: running on iPhone and iPad.
 
 - **Comix loads several pages at once.** Its addresses name other servers that have the same page. AniNext sent every page like that
   through the extension, which loads one after another. The first two of a chapter still go that way, and the rest load beside each other.
