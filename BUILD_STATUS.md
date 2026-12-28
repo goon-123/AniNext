@@ -2,8 +2,8 @@
 
 Everything in build 268, plus the changes below. Not on main until it's approved.
 
-IPA: building
-UI tests: running after the IPA.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52201181016/artifacts/18013461926 (expires 2027-01-27)
+UI tests: running (52201183876).
 
 - **Home and both Explore pages** keep all their rows ready. Until now each row was built at the moment it scrolled into
   view, which is what stuttered.
