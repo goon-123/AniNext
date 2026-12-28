@@ -15,6 +15,9 @@ final class MangaBakaTrackingUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.appTab("My Library").waitForExistence(timeout: 25))
         app.openMangaCollection("saved")
+        // The library remembers its filter, so an earlier test's can still be on.
+        let filter = app.buttons["saved-filter-clear"]
+        if filter.waitForExistence(timeout: 2) { filter.tap(); _ = filter.waitForNonExistence(timeout: 10) }
         return app
     }
     @MainActor private func card(_ app: XCUIApplication, _ title: String) -> XCUIElement {
