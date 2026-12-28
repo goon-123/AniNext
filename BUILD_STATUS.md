@@ -56,7 +56,7 @@ UI tests: running.
 Everything in build 276, plus the changes below. Not on main until it's approved.
 
 IPA: none, GitHub had no Mac for it. Build 278 has everything in it.
-UI tests: running.
+UI tests: 19 of 19 passed on iPad and 19 of 19 on iPhone (sources and streams). The empty cover test fails without the fix. The reader's are running.
 
 - **Covers in the middle of a source's list no longer stay empty.** Since build 274 covers get ready before they scroll in. One that got
   ready in the short moment after its place was drawn was put away as done, and its place wasn't drawn again. The large picture you get

@@ -213,11 +213,12 @@ struct MangaBakaReadSection: View {
         return HomeShelf(spacing: 6) {
             ForEach(sources) { source in
                 let chosen = place == .source(source.id)
+                let name = names[source.name] == nil ? source.name : source.name + " " + source.language.uppercased()
                 Button { choose(.source(source.id)) } label: {
                     VStack(spacing: 5) {
                         PhoneSourceIcon(source: source, size: 58, cornerRadius: 15).padding(4)
                             .overlay { RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(chosen ? Theme.accent : .clear, lineWidth: 2) }
-                        Text(names[source.name] == nil ? source.name : source.name + " " + source.language.uppercased())
+                        Text(name)
                             .font(.footnote.weight(chosen ? .bold : .medium)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
                     }.frame(width: 80).contentShape(Rectangle())
                 }.buttonStyle(.plain)
@@ -323,8 +324,7 @@ struct MangaBakaReadSection: View {
         let missing = sources.filter { source in finder.answers[source.id] != nil && !found.contains { $0.id == source.id } }
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Text(waiting > 0 ? "Looked in \(sources.count - waiting) of \(sources.count) sources"
-                     : found.isEmpty ? "None of your sources has it" : "Found in \(found.count) of your \(sources.count) sources")
+                Text(summary(found: found.count, waiting: waiting, of: sources.count))
                     .font(.headline).monospacedDigit().frame(maxWidth: .infinity, alignment: .leading)
                 if waiting > 0 { ProgressView().controlSize(.small) }
             }.padding(.top, 14).padding(.bottom, 10).accessibilityElement(children: .combine).accessibilityIdentifier("mangabaka-read-summary")
@@ -343,6 +343,10 @@ struct MangaBakaReadSection: View {
                 if showsMissing { ForEach(missing) { lost($0) } }
             }
         }
+    }
+    private func summary(found: Int, waiting: Int, of count: Int) -> String {
+        if waiting > 0 { return "Looked in \(count - waiting) of \(count) sources" }
+        return found == 0 ? "None of your sources has it" : "Found in \(found) of your \(count) sources"
     }
     private func row(_ source: MangaSourceReference, _ hit: SeriesSourceFinder.Hit, best: Bool) -> some View {
         VStack(spacing: 0) {

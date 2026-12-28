@@ -112,19 +112,23 @@ struct MangaBakaTidyInfo: View {
                     Text(ratings.count == 1 ? "1 site" : "\(ratings.count) sites").font(.subheadline).foregroundStyle(.secondary)
                 }.frame(minHeight: 44)
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 12) {
-                    ForEach(ratings, id: \.provider) { rating in
-                        GridRow {
-                            Text(rating.provider).font(.subheadline).lineLimit(1)
-                            Capsule().fill(Spotlight.panel).frame(height: 8)
-                                .overlay(alignment: .leading) {
-                                    GeometryReader { Capsule().fill(Theme.accent).frame(width: $0.size.width * CGFloat(rating.score) / 100) }
-                                }
-                            Text(rating.score.formatted(.number.precision(.fractionLength(0))) + "%").font(.subheadline.weight(.semibold)).monospacedDigit().gridColumnAlignment(.trailing)
-                        }.accessibilityElement(children: .ignore).accessibilityLabel(rating.provider + ", " + rating.score.formatted(.number.precision(.fractionLength(0...1))) + " percent")
-                    }
+                    ForEach(ratings, id: \.provider) { ratingRow($0) }
                 }.padding(16).background(Theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }.accessibilityElement(children: .contain).accessibilityIdentifier("mangabaka-ratings")
         }
+    }
+    private func ratingRow(_ rating: MangaBakaSourceRating) -> some View {
+        let share = CGFloat(rating.score) / 100
+        let shown = rating.score.formatted(.number.precision(.fractionLength(0))) + "%"
+        let spoken = rating.provider + ", " + rating.score.formatted(.number.precision(.fractionLength(0...1))) + " percent"
+        return GridRow {
+            Text(rating.provider).font(.subheadline).lineLimit(1)
+            Capsule().fill(Spotlight.panel).frame(height: 8)
+                .overlay(alignment: .leading) {
+                    GeometryReader { room in Capsule().fill(Theme.accent).frame(width: room.size.width * share) }
+                }
+            Text(shown).font(.subheadline.weight(.semibold)).monospacedDigit().gridColumnAlignment(.trailing)
+        }.accessibilityElement(children: .ignore).accessibilityLabel(spoken)
     }
     private var sites: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -227,7 +231,7 @@ struct MangaBakaTidySimilar: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 170), spacing: 12, alignment: .top)], alignment: .leading, spacing: 18) {
                     ForEach(found) { item in
                         NavigationLink(value: MangaBakaSeriesRoute(series: item.series)) {
-                            MangaBakaSimilarCell(series: item.series, why: part == .readers ? item.sharedReaders.map { MangaBakaPageText.short($0) + " readers" } : item.sharedTags.map { $0 == 1 ? "1 tag" : "\($0) tags" })
+                            MangaBakaSimilarCell(series: item.series, why: why(item))
                         }.buttonStyle(.plain).accessibilityIdentifier("similar-series-\(item.id)")
                     }
                 }.accessibilityElement(children: .contain).accessibilityIdentifier("series-similar-grid")
@@ -235,6 +239,11 @@ struct MangaBakaTidySimilar: View {
         } else if let error = model.errors[kind] { NoticeView(message: error) { retry += 1 } } else {
             ProgressView().frame(maxWidth: .infinity, minHeight: 160)
         }
+    }
+    private func why(_ item: MangaBakaRelatedSeries) -> String? {
+        if part == .readers { return item.sharedReaders.map { MangaBakaPageText.short($0) + " readers" } }
+        guard let tags = item.sharedTags else { return nil }
+        return tags == 1 ? "1 tag" : "\(tags) tags"
     }
     private func load(_ kind: MangaBakaRelatedKind) async {
         await model.load(kind, series: series, filter: filter, key: key, refresh: retry > 0 || refreshToken > 0, api: account.api)
