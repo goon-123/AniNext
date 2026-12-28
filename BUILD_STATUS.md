@@ -2,8 +2,8 @@
 
 Everything in build 269, plus the changes below. Not on main until it's approved.
 
-IPA: building
-UI tests: to run
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52224672878/artifacts/18023581527 (expires 2027-01-27)
+UI tests: running (52224676338): source pages, extensions, migration and updates on iPhone and iPad.
 
 - **Covers in a source load without scrolling.** AniNext asked for page 2 as soon as page 1 arrived, and all covers waited
   behind it. A cover that failed once was never asked for again until it was scrolled away and back. Both are fixed, and a
