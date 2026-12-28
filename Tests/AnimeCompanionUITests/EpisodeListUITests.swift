@@ -24,7 +24,7 @@ final class EpisodeListUITests: XCTestCase {
         app.buttons["episode-play-1005"].tap()
         let episode = app.buttons["playback-episode"]
         XCTAssertTrue(episode.waitForExistence(timeout: 15), app.debugDescription)
-        XCTAssertTrue(episode.label.contains("1005"), episode.label)
+        XCTAssertTrue(plain(episode.label).contains("1005"), episode.label)
     }
 
     @MainActor func testALongSeriesShowsItsNumbersAndRemembersThem() {
@@ -37,7 +37,7 @@ final class EpisodeListUITests: XCTestCase {
         let title = element("episode-chosen-title", app)
         XCTAssertTrue(title.waitForExistence(timeout: 15), app.debugDescription)
         wait(title, labelContains: "1005. Old Friends, New Swords")
-        XCTAssertEqual(element("episode-numbers-progress", app).label, "1004 of 1122 watched")
+        XCTAssertEqual(plain(element("episode-numbers-progress", app).label), "1004 of 1122 watched")
         XCTAssertTrue(app.buttons["episode-number-1005"].isSelected, "Starts on the next one to watch")
         XCTAssertTrue(app.buttons["episode-part-1001"].isSelected)
         capture("Numbers", app)
@@ -82,7 +82,8 @@ final class EpisodeListUITests: XCTestCase {
         }
         XCTAssertTrue(element("episode-chosen-title", app).waitForExistence(timeout: 15), app.debugDescription)
         choose("Cards", app)
-        XCTAssertTrue(app.buttons["episode-play-1005"].waitForExistence(timeout: 15), app.debugDescription)
+        // A card's buttons all carry the row's name.
+        XCTAssertTrue(app.buttons["Find streams for episode 1005"].waitForExistence(timeout: 15), app.debugDescription)
         XCTAssertFalse(app.buttons["episode-open-1005"].exists, "Cards look as before"); XCTAssertFalse(element("episode-chosen-title", app).exists)
         capture("Cards", app)
         choose("Slim rows", app)
@@ -90,6 +91,9 @@ final class EpisodeListUITests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// "1,004 of 1,122" as "1004 of 1122".
+    private func plain(_ text: String) -> String { text.replacingOccurrences(of: ",", with: "") }
 
     @MainActor private func openEpisodes() -> XCUIApplication {
         continueAfterFailure = false
