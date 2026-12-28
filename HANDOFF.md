@@ -1,3 +1,26 @@
+## Find streams, play first (0.62.116, build 271)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `Sources/AnimeCore/StreamPicks.swift`: `StreamPick` (one add-on stream or torrent release, its name read once for quality and
+  audio), `StreamPickList` (the best one, then groups by quality) and `RememberedStreams` (`playback.rememberedStreams.v1`,
+  the last 300 shows, a device key: in backups, not synced). `RememberedStream.closeness` is the order: language, nearest
+  quality, exact audio, provider, codec. `keeping` holds the best one still while add-ons answer.
+- `WatchAnimeView` keeps loading and playing. The parts are in `App/StreamPickerParts.swift`; `SeanimeSearchView` uses the same
+  rows. `StreamPickBook` works the list out once per change (`revision` of the results, filters, remembered stream).
+- What is played is remembered at once, but the page takes it only when the app becomes active again, so nothing moves while
+  the player opens.
+- The header is pulled up beside the toolbar with a negative padding of the bar's height. `HeaderPlace` shows the title in
+  the bar once its own line has scrolled away. The navigation title stays "Find streams" for VoiceOver and tests.
+- Rows are flat children of one `LazyVStack` with their own corners, so a group of a hundred isn't built at once.
+- `OfflineDownloadRequest` is the download for a button or a menu item.
+- `PlaybackSourceRow` is still the row of the add-on catalogs (`AddonVideoSourcesView`).
+- Test names: `playback-episode` (button, "Episode 9"), `playback-episode-<n>`, `playback-source-<index>` also on the best one's
+  Play button, `playback-source-more-<index>`, `seanime-release-more`, `stream-search-status`. Audio and type are menus now.
+  `--ui-reset-content-preferences` also forgets the remembered streams.
+
+---
+
 ## Sources open, load covers and pass website checks faster (0.62.115, build 270)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

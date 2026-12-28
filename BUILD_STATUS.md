@@ -1,3 +1,41 @@
+## Find streams, play first (0.62.116, build 271)
+
+Everything in build 270, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: to follow, on iPhone and iPad, and the menus on iOS 26.
+
+- **One stream on top, with a big Play button.** It is the closest to what you played last: the same language first, then the
+  nearest quality, then the same add-on. Each show remembers its own. A show without one takes the last one of all, and the
+  first English stream comes first until you have played something.
+- **The Play button says where you stopped** ("Resume at 12:40"). Below it: start from the beginning, and that holds for
+  every stream on the page. Beside it: download for offline.
+- **The rest in short rows, by quality.** What it sounds like, then size, format and add-on on one line. A play sign plays
+  right away. A cloud is a torrent, which opens in place with its TorBox files.
+- **Three dots on every row**, or hold it: play from the beginning, with subtitles, download, information.
+- **One line for the episode.** Arrows go one back or on, a tap on it shows all episodes with the watched ones dimmed.
+  Long shows also take a typed number. Discuss sits beside it.
+- **Two small menus instead of three rows of buttons:** audio, and type with the torrent sort. The magnifying glass filters.
+- **The search says how far it is on one line.** It opens to every add-on and torrent extension. When one doesn't answer, the
+  line moves up with an orange mark, and says what went wrong.
+- Look again, TorBox files, sources and options, the torrent search and help are behind the three dots on top.
+- The torrent search in Settings has the same rows. iPhone and iPad.
+
+### Checklist
+1. Open Find streams on an episode: is the right one on top? Tap Play.
+2. Play another one from the list, come back, then go to the next episode: the same kind (language, quality, add-on) is on top.
+3. Stop halfway and come back: the button says "Resume at …". "Start from the beginning" starts at 0:00.
+4. Tap "Episode …": all episodes show, the watched ones dimmed. Pick one. Try the arrows too.
+5. A long show: type a number and tap Go.
+6. Audio menu, type menu, the magnifying glass, and "Show all sources" when nothing matches.
+7. Three dots on a row, and holding a row: beginning, subtitles, download, information.
+8. Tap a torrent (cloud): it opens in place. Add to TorBox, then play a file.
+9. The line at the end ("Searched 4 places"): tap it to see each add-on.
+10. Scroll the list: smooth, and a scroll that starts on a row plays nothing.
+11. The same page on iPad.
+
+---
+
 ## Sources open, load covers and pass website checks faster (0.62.115, build 270)
 
 Everything in build 269, plus the changes below. Not on main until it's approved.

@@ -40,7 +40,7 @@ public enum DeviceSyncPreferences {
     public static let deviceKeys: Set<String> = [
         DeviceView.storageKey, LibraryLook.storageKey, ReadingPageLook.storageKey, SourcePageLook.storageKey,
         SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey, LibraryMarksLook.storageKey,
-        "navigation.sidebarFolded.v1", "phone.animeBrowse.layout.v1"
+        "navigation.sidebarFolded.v1", "phone.animeBrowse.layout.v1", RememberedStreams.storageKey
     ]
 }
 

@@ -18,6 +18,42 @@ struct OfflineDownloadButton: View {
     }
 }
 
+/// What it takes to keep a video on the device, for a button or a menu item.
+@MainActor struct OfflineDownloadRequest {
+    let title: String
+    let filename: String
+    let provider: String
+    var anime: Anime? = nil
+    var episode: Int? = nil
+    var adult = false
+    let resolve: () throws -> URL
+    /// Nil for a stream that has no video of its own.
+    init?(stream: StremioStream, title: String = "Video", provider: String, anime: Anime?, episode: Int?, adult: Bool) {
+        guard stream.unavailableReason == nil, let url = stream.videoURL else { return nil }
+        self.init(title: title, filename: stream.behaviorHints?.filename ?? url.lastPathComponent, provider: provider,
+                  anime: anime, episode: episode, adult: adult, resolve: { url })
+    }
+    init(title: String, filename: String, provider: String, anime: Anime?, episode: Int?, adult: Bool, resolve: @escaping () throws -> URL) {
+        self.title = title; self.filename = filename; self.provider = provider
+        self.anime = anime; self.episode = episode; self.adult = adult; self.resolve = resolve
+    }
+    /// Starts it and returns what to tell the person.
+    func start() -> String? {
+        do {
+            let downloads = OfflineDownloadStore.shared
+            downloads.enqueue(url: try resolve(), title: title, filename: filename, provider: provider, anime: anime, episode: episode, adult: adult)
+            return downloads.notice
+        } catch { return error.localizedDescription }
+    }
+}
+extension OfflineDownloadStore {
+    /// Already in Downloads, finished or on its way.
+    func holds(_ request: OfflineDownloadRequest) -> Bool {
+        let title = request.anime?.displayTitle ?? request.title, episode = request.anime == nil ? nil : request.episode
+        return items.contains { $0.state != .failed && $0.title == title && $0.episode == episode && $0.filename == request.filename && $0.provider == request.provider }
+    }
+}
+
 struct OfflineFileDownloadButton: View {
     @ObservedObject private var downloads = OfflineDownloadStore.shared
     let title: String
@@ -30,12 +66,8 @@ struct OfflineFileDownloadButton: View {
     @State private var message: String?
     var body: some View {
         Button {
-            do {
-                let url = try resolve()
-                downloads.enqueue(url: url, title: title, filename: filename, provider: provider,
-                    anime: anime, episode: episode, adult: adult)
-                message = downloads.notice
-            } catch { message = error.localizedDescription }
+            message = OfflineDownloadRequest(title: title, filename: filename, provider: provider,
+                anime: anime, episode: episode, adult: adult, resolve: resolve).start()
         } label: { Label("Download for offline", systemImage: "arrow.down.circle") }
             .buttonStyle(SheetTap(.borderless)).font(.subheadline).disabled(downloads.restoring)
             .accessibilityIdentifier("download-for-offline")

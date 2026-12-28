@@ -25,6 +25,11 @@ public struct AddonStreamSnapshot: Sendable {
     public var issues: [AddonStreamIssue] { order.compactMap { failures[$0] } }
     public var pendingCount: Int { order.count - completed.count }
     public var skippedCount: Int { skipped.values.reduce(0, +) }
+    /// How far one add-on is. Nil while it hasn't answered.
+    public func answer(of addonID: UUID) -> Result<Int, PlaybackError>? {
+        if let failure = failures[addonID] { return .failure(failure.error) }
+        return completed.contains(addonID) ? .success(entries[addonID]?.count ?? 0) : nil
+    }
 
     init(installations: [AddonInstallation], previous: [AddonStreamSource]) {
         order = installations.map(\.id)

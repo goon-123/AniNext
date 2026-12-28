@@ -1,6 +1,7 @@
 import SwiftUI
 import AnimeCore
 
+/// Find streams: the episode, the stream to play first, and the rest by quality.
 struct WatchAnimeView: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var playback: PlaybackStore
@@ -11,15 +12,20 @@ struct WatchAnimeView: View {
     let anime: Anime
     var requestedEpisode: Int? = nil
     @State private var episode = 1
-    @State private var episodeText = "1"
+    @State private var choosingEpisode = false
     @State private var sourceResults: AddonStreamSnapshot?
+    /// Counts up with every change of the results.
+    @State private var revision = 0
     @State private var loading = false
     @State private var searched = false
     @State private var error: String?
     @State private var trackingError: String?
     @State private var filter = ""
+    @State private var filtering = false
+    @State private var kind = StreamKindFilter.all
     @State private var playableOnly = true
     @AppStorage("playback.audioFilter") private var audioFilterValue = StreamAudioFilter.all.rawValue
+    @AppStorage("playback.torrentSort") private var sortValue = TorrentSort.seeders.rawValue
     @State private var options = false
     @State private var help = false
     @State private var restart = false
@@ -28,99 +34,54 @@ struct WatchAnimeView: View {
     @State private var initialized = false
     @State private var episodeChangedByUser = false
     @State private var sourceInformation: AddonStreamSource?
-    @State private var sourceKind = "all"
+    @State private var releaseInformation: SeanimeSearchModel.Choice?
     @State private var torBoxFiles = false
-    @FocusState private var episodeFocused: Bool
-    private var limit: Int { anime.format == "MOVIE" ? 1 : min(100_000, max(1, anime.episodes.flatMap { $0 > 0 ? $0 : nil } ?? 100_000)) }
+    @State private var editingTorrentSearch = false
+    /// Nil until someone opens or closes it: it opens by itself when nothing was found.
+    @State private var statusOpen: Bool?
+    @State private var downloadNotice: String?
+    /// What was played last, as it was when this episode opened.
+    @State private var remembered: RememberedStream?
+    @State private var book = StreamPickBook()
+    @State private var place = HeaderPlace()
+    private var isMovie: Bool { anime.format == "MOVIE" }
+    private var limit: Int { isMovie ? 1 : min(100_000, max(1, anime.episodes.flatMap { $0 > 0 ? $0 : nil } ?? 100_000)) }
     private var initializationKey: String {
         "\(anime.id)-\(store.isSignedIn)-\(store.loadingLibrary)-\(store.entry(for: anime.id)?.progressValue ?? -1)-\(store.libraryError ?? "")"
     }
-    private var audioFilter: StreamAudioFilter { StreamAudioFilter(rawValue: audioFilterValue) ?? .all }
-    private var streams: [StremioStream] { sourceResults?.sources.map(\.stream) ?? [] }
-    private var skipped: Int { sourceResults?.skippedCount ?? 0 }
-    private struct SourceChoice: Identifiable {
-        let index: Int
-        let source: AddonStreamSource
-        var id: AddonStreamSource.ID { source.id }
+    private var availability: SeanimeProviderAvailability { SeanimeProviderAvailability(seanime.installations, allowAdult: store.includeAdult) }
+    /// Empty while no torrents are wanted.
+    private var torrentKey: String {
+        initialized && kind != .streaming ? "\(seanime.revision)-\(store.includeAdult)-\(anime.id)-\(episode)" : ""
     }
-    private var choices: [SourceChoice] {
-        guard let sources = sourceResults?.sources else { return [] }
-        return visible.map { SourceChoice(index: $0, source: sources[$0]) }
-    }
-    private var visible: [Int] {
-        StreamSourceSelection.indices(in: streams, audio: audioFilter, playableOnly: playableOnly, search: filter)
-    }
-    private var englishDirect: Int {
-        streams.filter { $0.unavailableReason == nil && StreamSourceMetadata(stream: $0).audio.english }.count
-    }
-    private var englishTorrents: Int { torrents.results.filter { $0.audio.english }.count }
-    private var hasEnglishReports: Bool {
-        if sourceKind == "streaming" { return englishDirect > 0 }
-        if sourceKind == "torrents" { return englishTorrents > 0 }
-        return englishDirect + englishTorrents > 0
-    }
-    private var englishSummary: String? {
-        if playback.ready && sourceKind != "torrents" && !searched { return nil }
-        guard searched || torrents.searched else { return nil }
-        if sourceKind == "torrents" || !playback.ready {
-            return englishTorrents > 0 ? "English audio · \(englishTorrents) TorBox \(englishTorrents == 1 ? "release" : "releases")" : "No English audio listed yet"
-        }
-        if sourceKind == "all" && !torrents.providers.isEmpty {
-            return "English audio · \(englishDirect) direct · \(englishTorrents) TorBox"
-        }
-        return englishDirect > 0 ? "English audio · \(englishDirect) playable \(englishDirect == 1 ? "source" : "sources")" : "No playable English source listed"
+    private var sources: [AddonStreamSource] { sourceResults?.sources ?? [] }
+    private var hasTorrents: Bool { !torrents.providers.isEmpty }
+    private var filters: StreamPickList.Filters {
+        StreamPickList.Filters(kind: kind, audio: StreamAudioFilter(rawValue: audioFilterValue) ?? .all, sort: TorrentSort(rawValue: sortValue) ?? .seeders,
+                               search: filter, playableOnly: playableOnly)
     }
     var body: some View {
         AppNavigationStack {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 14) {
-                    episodeHeader
-                    StreamPickerFilters(kind: $sourceKind, audio: $audioFilterValue, query: $filter,
-                        englishSummary: englishSummary, hasEnglish: hasEnglishReports)
-                    if let message = playback.playerMessage {
-                        StreamPickerCard {
-                            Text(message).font(.subheadline).accessibilityIdentifier("playback-player-message")
-                            if playback.saved(animeID: anime.id, episode: episode)?.finished == true && store.isSignedIn && (store.entry(for: anime.id)?.progressValue ?? 0) < episode {
-                                Button("Mark episode watched on AniList") { markWatched() }.buttonStyle(SheetTap(.borderless))
-                                    .disabled(store.loadingLibrary || store.savingMedia.contains(anime.id))
-                            }
-                            if let trackingError { Text(trackingError).font(.caption).foregroundStyle(.orange).accessibilityIdentifier("playback-tracking-error") }
-                        }
-                    }
-                    if sourceKind != "torrents" { streamingSources }
-                    if initialized && sourceKind != "streaming" {
-                        SeanimeSourcesSections(search: torrents, anime: anime, episode: episode, restart: restart,
-                            resultFilter: filter, showsAudioControls: false)
-                    }
-                }.frame(maxWidth: 780).padding(16).padding(.bottom, 16).frame(maxWidth: .infinity)
-            }.background(Theme.background).accessibilityIdentifier("stream-picker-scroll")
-                .scrollDismissesKeyboard(.interactively)
+            GeometryReader { geometry in
+                ScrollView {
+                    page(width: min(780, geometry.size.width) - 32)
+                        .frame(maxWidth: 780).padding(.horizontal, 16).padding(.bottom, 32).frame(maxWidth: .infinity)
+                        // The title stands beside the bar's buttons, not under them.
+                        .padding(.top, 14 - geometry.safeAreaInsets.top)
+                }.accessibilityIdentifier("stream-picker-scroll").scrollDismissesKeyboard(.interactively)
+            }.coordinateSpace(.named(StreamPageSpace.name)).background(Theme.background)
                 .navigationTitle("Find streams").navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button { loadSources(); torrents.search() } label: { Image(systemName: "arrow.clockwise") }
-                            .disabled(!initialized || loading || playback.openingPlayer).accessibilityLabel("Reload sources")
-                            .accessibilityIdentifier("reload-playback-sources")
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            Button { commitEpisode(); torBoxFiles = true } label: { Label("Browse TorBox files", systemImage: "folder") }
-                                .disabled(!initialized).accessibilityIdentifier("watch-torbox-files")
-                            Button { options = true } label: { Label("Sources & options", systemImage: "slider.horizontal.3") }
-                            Button { help = true } label: { Label("Playback help", systemImage: "questionmark.circle") }
-                        } label: { Image(systemName: "ellipsis.circle") }
-                            .accessibilityLabel("Stream options").accessibilityIdentifier("stream-picker-options")
-                    }
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-                    ToolbarItemGroup(placement: .keyboard) {
-                        if episodeFocused { Spacer(); Button("Apply episode") { commitEpisode() } }
-                    }
-                }
+                .modifier(StreamPickerBar(title: anime.displayTitle, place: place, close: { dismiss() }) { barOptions })
                 .task(id: initializationKey) { initializeEpisode() }
                 .sheet(item: $sourceInformation) { source in SourceInformationView(stream: source.stream, addonName: source.addonName) }
+                .sheet(item: $releaseInformation) { ReleaseInformationView(choice: $0) }
                 .sheet(isPresented: $torBoxFiles) { TorBoxFilesView(anime: anime, episode: episode, restart: restart) }
                 .sheet(isPresented: $options) { AppNavigationStack { StreamPickerOptionsView(playableOnly: $playableOnly) } }
                 .sheet(isPresented: $help) { AppNavigationStack { StreamPickerHelpView().toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { help = false } } } } }
+                .alert("Downloads", isPresented: Binding(get: { downloadNotice != nil }, set: { if !$0 { downloadNotice = nil } })) {
+                    Button("OK", role: .cancel) { downloadNotice = nil }
+                } message: { Text(downloadNotice ?? "") }
+                .onChange(of: torrentKey, initial: true) { _, key in if !key.isEmpty { synchronizeTorrents() } }
                 .onChange(of: playback.enabled) { _, _ in resetSources(); loadSources() }
                 .onChange(of: playback.addonRevision) { _, _ in resetSources(); loadSources() }
                 .onDisappear {
@@ -129,107 +90,215 @@ struct WatchAnimeView: View {
                 }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .background { torrents.pause() }
-                    else if phase == .active { torrents.resumeIfNeeded() }
+                    else if phase == .active {
+                        torrents.resumeIfNeeded()
+                        // Back from the player: what just played stands on top, to go on with.
+                        recall()
+                    }
                 }
         }.disabled(playback.openingPlayer)
     }
-    private var episodeHeader: some View {
-        StreamPickerCard {
-            HStack(alignment: .top, spacing: 12) {
-                AnimeCover(anime: anime, width: 48, cornerRadius: 8, identifierPrefix: "playback")
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(anime.displayTitle).font(.headline).lineLimit(2).accessibilityIdentifier("stream-picker-title")
-                    if let entry = store.entry(for: anime.id) {
-                        let completed = anime.episodes.map { $0 > 0 && entry.progressValue >= $0 } ?? false
-                        Text("AniList · \(entry.progressValue) episodes watched\(completed ? " · Completed" : "")").font(.caption).foregroundStyle(.secondary)
-                            .accessibilityIdentifier("playback-anilist-progress")
-                    } else { Text(anime.format == "MOVIE" ? "Movie · \(playback.player.label)" : "Choose an episode · \(playback.player.label)").font(.caption).foregroundStyle(.secondary) }
-                }.frame(maxWidth: .infinity, alignment: .leading)
+    @ViewBuilder private var barOptions: some View {
+        Button("Look again", systemImage: "arrow.clockwise") { loadSources(); torrents.search() }
+            .disabled(!initialized || loading || playback.openingPlayer).accessibilityIdentifier("reload-playback-sources")
+        Button("Browse TorBox files", systemImage: "folder") { torBoxFiles = true }.disabled(!initialized).accessibilityIdentifier("watch-torbox-files")
+        Button("Sources and options", systemImage: "slider.horizontal.3") { options = true }
+        if hasTorrents { Button("Edit torrent search", systemImage: "pencil") { editingTorrentSearch = true } }
+        Button("Playback help", systemImage: "questionmark.circle") { help = true }
+    }
+
+    // MARK: Page
+
+    private func page(width: CGFloat) -> some View {
+        let direct = playback.ready ? book.direct(revision, sources) : [], releases = book.torrents(torrents)
+        let picks = direct + releases
+        let list = book.list(.init(direct: playback.ready ? revision : -1, torrents: torrents.revision, filters: filters, remembered: remembered, offersBest: true), picks)
+        let addons: [StreamPlace] = playback.ready ? StreamPlace.addons(playback.activeAddons, snapshot: sourceResults, loading: loading, episode: episode) : []
+        let extensions: [StreamPlace] = kind == .streaming ? [] : StreamPlace.torrents(torrents)
+        let places = addons + extensions
+        let searching = !initialized || loading || torrents.loading
+        let failed = !searching && (places.contains(where: \.failed) || error != nil)
+        // Rows only exist on screen, everything else stands still.
+        return VStack(alignment: .leading, spacing: 0) {
+            top(width: width)
+            best(list, picks: picks, searching: searching).padding(.top, 16)
+            if failed { status(places, picks: picks).padding(.top, 10) }
+            if editingTorrentSearch { StreamTorrentSearchField(search: torrents) { editingTorrentSearch = false }.padding(.top, 14) }
+            if !picks.isEmpty {
+                StreamListHeading(title: heading(list, searching: searching), audio: $audioFilterValue, kind: hasTorrents && playback.ready ? $kind : nil,
+                                  sort: hasTorrents ? $sortValue : nil, query: $filter, searching: $filtering).padding(.top, failed ? 10 : 24)
             }
-            if anime.format != "MOVIE" {
-                if initialized { episodeControls } else { ProgressView("Loading AniList progress…").font(.caption) }
+            if !searching && list.isEmpty && (searched || torrents.searched) { empty(nothing: picks.isEmpty).padding(.top, 14) }
+            StreamGroups(groups: list.groups) { pick, first, last in row(pick, first: first, last: last) }
+            if !failed && !places.isEmpty { status(places, picks: picks).padding(.top, 12) }
+        }
+    }
+    @ViewBuilder private func top(width: CGFloat) -> some View {
+        let entry = store.entry(for: anime.id)
+        StreamPickerHeader(anime: anime, detail: detail(entry), spoken: spoken(entry),
+                           detailID: entry == nil ? "playback-player-name" : "playback-anilist-progress", place: place)
+        HStack(spacing: 10) {
+            if isMovie {
+                if initialized { discuss { Label("Discuss this movie", systemImage: "text.bubble").font(.subheadline.weight(.semibold)).padding(.horizontal, 18).frame(minHeight: 48) } }
+            } else if initialized {
+                StreamEpisodeBar(episode: episode, limit: limit, choosing: $choosingEpisode, select: selectEpisode)
+                discuss { Image(systemName: "text.bubble").font(.body.weight(.semibold)).frame(width: 48, height: 48) }
+            } else {
+                ProgressView("Loading AniList progress…").font(.caption).frame(maxWidth: .infinity, minHeight: 48)
             }
-            if initialized {
-                PageLink { SeriesDiscussionsView(anime: anime, requestedEpisode: episode) } label: {
-                    Label("Discuss Episode \(episode)", systemImage: "text.bubble").font(.caption.weight(.semibold)).frame(minHeight: 44)
-                }.accessibilityIdentifier("watch-discuss-episode")
-            }
-            if let notice = store.libraryError { Text("Progress could not refresh. Choose the episode manually if needed. \(notice)").font(.caption).foregroundStyle(.orange) }
-            if let saved = playback.saved(animeID: anime.id, episode: episode) {
-                if saved.finished { Label("Finished on this device", systemImage: "checkmark.circle").font(.caption).foregroundStyle(.mint) }
-                else if saved.position > 0 {
-                    Text("Resume at \(timeLabel(saved.position))").font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("playback-resume-position")
-                    Toggle("Start from beginning", isOn: $restart).font(.caption)
+        }.padding(.top, 16)
+        if choosingEpisode && initialized && !isMovie {
+            StreamEpisodeGrid(episode: episode, count: episodeCount, open: (anime.episodes ?? 0) <= 0, watched: entry?.progressValue ?? 0,
+                              unaired: anime.nextAiringEpisode?.episode, width: width, select: selectEpisode).padding(.top, 10)
+        }
+        if let message = playback.playerMessage {
+            StreamPickerCard {
+                Text(message).font(.subheadline).accessibilityIdentifier("playback-player-message")
+                if playback.saved(animeID: anime.id, episode: episode)?.finished == true && store.isSignedIn && (entry?.progressValue ?? 0) < episode {
+                    Button("Mark episode watched on AniList") { markWatched() }.buttonStyle(SheetTap(.borderless))
+                        .disabled(store.loadingLibrary || store.savingMedia.contains(anime.id))
+                }
+                if let trackingError { Text(trackingError).font(.caption).foregroundStyle(.orange).accessibilityIdentifier("playback-tracking-error") }
+            }.padding(.top, 12)
+        }
+        if let notice = store.libraryError {
+            Text("Progress could not refresh. Choose the episode manually if needed. \(notice)").font(.caption).foregroundStyle(.orange).padding(.horizontal, 4).padding(.top, 10)
+        }
+    }
+    private func discuss<Look: View>(@ViewBuilder _ look: () -> Look) -> some View {
+        PageLink { SeriesDiscussionsView(anime: anime, requestedEpisode: episode) } label: {
+            look().background(Theme.secondarySurface, in: Capsule()).contentShape(Capsule())
+        }.buttonStyle(.plain).accessibilityLabel(isMovie ? "Discuss this movie" : "Discuss episode \(episode)").accessibilityIdentifier("watch-discuss-episode")
+    }
+    /// The one to play first, or what stands in its place.
+    @ViewBuilder private func best(_ list: StreamPickList, picks: [StreamPick], searching: Bool) -> some View {
+        let saved = playback.saved(animeID: anime.id, episode: episode)
+        let resume = saved.flatMap { $0.finished || $0.position <= 0 ? nil : timeLabel($0.position) }
+        if let pick = list.best, sources.indices.contains(pick.index) {
+            let source = sources[pick.index]
+            StreamBestCard(pick: pick, resume: resume, finished: saved?.finished == true, restart: $restart, busy: playback.openingPlayer,
+                play: { play(source, pick) }, information: { sourceInformation = source }) {
+                if let request = download(source) { StreamSaveButton(request: request) { downloadNotice = $0 } }
+            }.contextMenu { directItems(source, pick, resume: resume) }
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                if !playback.ready { addonSetup } else if picks.isEmpty && searching { StreamLookingCard() }
+                if !hasTorrents && !playback.ready && initialized {
+                    StreamTorrentSetup(search: torrents, availability: availability) { synchronizeTorrents(force: true) }
+                }
+                if saved?.finished == true { Label("Finished on this device", systemImage: "checkmark.circle").font(.subheadline).foregroundStyle(Spotlight.finished).padding(.horizontal, 4) }
+                if let resume, !picks.isEmpty {
+                    VStack(spacing: 0) {
+                        Text(restart ? "Plays from the beginning" : "Resume at \(resume)").font(.subheadline.weight(.semibold)).accessibilityIdentifier("playback-resume-position")
+                        StreamRestartButton(resume: resume, restart: $restart)
+                    }.frame(maxWidth: .infinity)
                 }
             }
         }
     }
-    @ViewBuilder private var streamingSources: some View {
-        let visibleSources = choices
-        if !playback.ready {
-            StreamPickerCard {
-                Label("Streaming add-ons", systemImage: "play.rectangle").font(.subheadline.weight(.semibold))
-                Text(playback.installations.isEmpty ? "Add a streaming manifest to include direct video sources." : "No compatible streaming add-ons are enabled.")
-                    .font(.caption).foregroundStyle(.secondary)
-                NavigationLink("Set up add-on & video player") { PlaybackSettingsView() }
-            }
-        } else {
-            StreamPickerHeading(title: "Streaming", count: visibleSources.count, loading: loading, countID: "playback-result-count")
-            if loading && streams.isEmpty {
-                ProgressView("Checking streaming add-ons…").font(.caption).padding(12).accessibilityIdentifier("playback-loading")
-            }
-            if let error {
-                StreamPickerCard {
-                    Text(error).font(.caption).foregroundStyle(.orange)
-                    if !streams.isEmpty { Text("Showing the previously loaded sources for episode \(episode).").font(.caption).foregroundStyle(.secondary) }
-                    Button("Try again") { loadSources() }.buttonStyle(SheetTap(.borderless))
-                }
-            }
-            ForEach(sourceResults?.issues ?? []) { issue in
-                StreamPickerCard {
-                    Text("\(issue.addonName): \(issue.error.localizedDescription)").font(.caption).foregroundStyle(.orange)
-                    if issue.usingSavedSources { Text("Showing the previously loaded sources for episode \(episode) from this add-on.").font(.caption).foregroundStyle(.secondary) }
-                    Button("Retry source") { loadSources() }.buttonStyle(SheetTap(.borderless))
-                }
-            }
-            if searched && streams.isEmpty && !loading {
-                StreamPickerEmptyState(title: "No streaming sources", message: "Try another episode or check your enabled add-ons.", symbol: "play.slash")
-                    .accessibilityIdentifier("playback-empty-results")
-            }
-            if !streams.isEmpty && visibleSources.isEmpty {
-                StreamPickerCard {
-                    Text(audioFilter == .english ? "No sources match English audio. Unlisted sources may still include it." : "No sources match these filters.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Button("Show all sources") { audioFilterValue = StreamAudioFilter.all.rawValue; filter = ""; playableOnly = false }
-                        .buttonStyle(SheetTap(.borderless)).accessibilityIdentifier("playback-reset-source-filters")
-                }
-            }
-            LazyVStack(spacing: 12) {
-                ForEach(visibleSources) { choice in
-                    let stream = choice.source.stream
-                    let sourceEpisode = episode
-                    StreamPickerCard {
-                        PlaybackSourceRow(stream: stream, index: choice.index,
-                            preferred: choice.id == visibleSources.first?.id && stream.unavailableReason == nil,
-                            openingPlayer: playback.openingPlayer, addonName: choice.source.addonName,
-                            play: { play(stream, expectedEpisode: sourceEpisode) }, information: { sourceInformation = choice.source })
-                            .contextMenu {
-                                if stream.unavailableReason == nil {
-                                    Button("Play from beginning", systemImage: "backward.end.fill") { play(stream, expectedEpisode: sourceEpisode, fromBeginning: true) }
-                                    ForEach(Array((stream.subtitles ?? []).filter { $0.videoURL != nil }.enumerated()), id: \.offset) { index, subtitle in
-                                        Button("Play with \(subtitle.lang ?? "track \(index + 1)") subtitles") { play(stream, expectedEpisode: sourceEpisode, subtitle: subtitle.videoURL) }
-                                    }
-                                }
-                            }
-                        OfflineDownloadButton(stream: stream, anime: anime, episode: sourceEpisode,
-                            provider: choice.source.addonName,
-                            adult: playback.installations.first(where: { $0.id == choice.source.id.addonID })?.addon.manifest.behaviorHints?.adult == true)
-                    }
-                }
-            }
-            if skipped > 0 { Text("\(skipped) malformed source entries were skipped.").font(.caption2).foregroundStyle(.secondary) }
+    private var addonSetup: some View {
+        StreamPickerCard {
+            Label("Streaming add-ons", systemImage: "play.rectangle").font(.subheadline.weight(.semibold))
+            Text(playback.installations.isEmpty ? "Add a streaming manifest to include direct video sources." : "No compatible streaming add-ons are enabled.")
+                .font(.caption).foregroundStyle(.secondary)
+            NavigationLink("Set up add-on & video player") { PlaybackSettingsView() }
         }
+    }
+    private func heading(_ list: StreamPickList, searching: Bool) -> String {
+        guard list.best != nil else { return list.others == 0 ? "Nothing found" : "\(list.others) found" }
+        return list.others > 0 ? "\(list.others) more" : (searching ? "Looking for more…" : "Only one found")
+    }
+    private func empty(nothing: Bool) -> some View {
+        StreamPickerCard {
+            Text(nothing ? (isMovie ? "No streams found" : "No streams for this episode") : "Nothing matches").font(.subheadline.weight(.semibold))
+                .accessibilityIdentifier(nothing ? "playback-empty-results" : "playback-no-matches")
+            Text(nothing ? "Try another episode, look again from the three dots, or check your add-ons." : "Unlisted audio may still include your language.").font(.footnote).foregroundStyle(.secondary)
+            if !nothing {
+                Button("Show all sources") { audioFilterValue = StreamAudioFilter.all.rawValue; filter = ""; filtering = false; playableOnly = false; kind = .all }
+                    .buttonStyle(SheetTap(.borderless)).accessibilityIdentifier("playback-reset-source-filters")
+            }
+        }
+    }
+    private func status(_ places: [StreamPlace], picks: [StreamPick]) -> some View {
+        var notes: [String] = []
+        if let error { notes.append(error) }
+        if let skipped = sourceResults?.skippedCount, skipped > 0 { notes.append("\(skipped) malformed source entries were skipped.") }
+        let opensItself = picks.isEmpty && places.contains(where: \.failed)
+        let open = Binding<Bool>(get: { statusOpen ?? opensItself }, set: { statusOpen = $0 })
+        return VStack(alignment: .leading, spacing: 0) {
+            StreamSearchStatus(places: places, torrents: torrents, availability: availability, notes: notes, open: open,
+                               retry: { loadSources() }, editSearch: { editingTorrentSearch = true })
+            if let summary = englishSummary(picks) {
+                Text(summary).font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4).accessibilityIdentifier("playback-english-availability")
+            }
+        }
+    }
+    private func englishSummary(_ picks: [StreamPick]) -> String? {
+        guard searched || torrents.searched else { return nil }
+        let direct = picks.filter { $0.kind == .direct && $0.problem == nil && $0.audio.english }.count
+        let releases = picks.filter { $0.kind == .torrent && $0.audio.english }.count
+        if !playback.ready || kind == .torrents {
+            return releases > 0 ? "English audio · \(releases) TorBox \(releases == 1 ? "release" : "releases")" : "No English audio listed yet"
+        }
+        if hasTorrents && kind == .all { return "English audio · \(direct) direct · \(releases) TorBox" }
+        return direct > 0 ? "English audio · \(direct) playable \(direct == 1 ? "source" : "sources")" : "No playable English source listed"
+    }
+
+    // MARK: Rows
+
+    @ViewBuilder private func row(_ pick: StreamPick, first: Bool, last: Bool) -> some View {
+        if pick.kind == .torrent {
+            if torrents.results.indices.contains(pick.index) {
+                let choice = torrents.results[pick.index]
+                StreamReleaseRow(pick: pick, choice: choice, first: first, last: last, search: torrents, anime: anime, episode: episode, restart: restart,
+                                 played: { remember(pick) }) { releaseInformation = choice }
+            }
+        } else if sources.indices.contains(pick.index) {
+            let source = sources[pick.index]
+            StreamRow(pick: pick, first: first, last: last, busy: playback.openingPlayer, label: pick.spoken,
+                      identifier: "playback-source-\(pick.index)", moreIdentifier: "playback-source-more-\(pick.index)", action: { play(source, pick) }) {
+                directItems(source, pick, resume: nil)
+            } details: { EmptyView() }
+        }
+    }
+    /// The three dots of a stream, and the same when it's held.
+    @ViewBuilder private func directItems(_ source: AddonStreamSource, _ pick: StreamPick, resume: String?) -> some View {
+        if pick.problem == nil {
+            Button("Play from the beginning", systemImage: "backward.end.fill") { play(source, pick, fromBeginning: true) }
+            ForEach(Array((source.stream.subtitles ?? []).filter { $0.videoURL != nil }.enumerated()), id: \.offset) { index, subtitle in
+                Button("Play with \(subtitle.lang ?? "track \(index + 1)") subtitles", systemImage: "captions.bubble") { play(source, pick, subtitle: subtitle.videoURL) }
+            }
+            if let request = download(source) {
+                Button("Download for offline", systemImage: "arrow.down.circle") { downloadNotice = request.start() }
+            }
+        }
+        Button("Information", systemImage: "info.circle") { sourceInformation = source }.accessibilityIdentifier("playback-source-info-\(pick.index)")
+    }
+    private func download(_ source: AddonStreamSource) -> OfflineDownloadRequest? {
+        OfflineDownloadRequest(stream: source.stream, provider: source.addonName, anime: anime, episode: episode,
+            adult: playback.installations.first(where: { $0.id == source.id.addonID })?.addon.manifest.behaviorHints?.adult == true)
+    }
+
+    // MARK: Episode
+
+    /// Under the title: how far the person is, or what the episode opens in.
+    private func detail(_ entry: LibraryEntry?) -> String {
+        guard let entry else { return isMovie ? "Movie · \(playback.player.label)" : "Opens in \(playback.player.label)" }
+        return watched(entry.progressValue)
+    }
+    private func spoken(_ entry: LibraryEntry?) -> String {
+        guard let entry else { return "Opens in \(playback.player.label)" }
+        return "AniList · \(entry.progressValue) episodes watched" + (isComplete(entry.progressValue) ? " · Completed" : "")
+    }
+    private func isComplete(_ progress: Int) -> Bool { anime.episodes.map { $0 > 0 && progress >= $0 } ?? false }
+    private func watched(_ progress: Int) -> String {
+        if isMovie { return progress > 0 ? "Watched" : "Movie · \(playback.player.label)" }
+        guard let total = anime.episodes, total > 0 else { return "\(progress) watched" }
+        return progress >= total ? "All \(total) watched" : "\(progress) of \(total) watched"
+    }
+    private var episodeCount: Int {
+        if let total = anime.episodes, total > 0 { return min(total, limit) }
+        return min(limit, max(12, anime.nextAiringEpisode?.episode ?? 0, (store.entry(for: anime.id)?.progressValue ?? 0) + 1, episode))
     }
     private func initializeEpisode() {
         guard !episodeChangedByUser else { return }
@@ -239,36 +308,26 @@ struct WatchAnimeView: View {
         let next = PlaybackEpisodeSelection.initial(anime: anime, entry: store.entry(for: anime.id),
                                                    resumeEpisode: playback.resumeEpisode(animeID: anime.id), requestedEpisode: requestedEpisode)
         if !initialized || next != episode {
-            resetSources(); episode = next; episodeText = String(next); restart = false
+            resetSources(); episode = next; restart = false
             playback.playerMessage = nil; initialized = true
         }
         if !loading && (!searched || (sourceResults?.pendingCount ?? 0) > 0) { loadSources() }
     }
-    private var episodeControls: some View {
-        HStack {
-            Text("Episode")
-            TextField("Episode number", text: $episodeText).keyboardType(.numberPad).frame(width: 70)
-                .textFieldStyle(.roundedBorder).focused($episodeFocused).accessibilityIdentifier("playback-episode-number")
-                .onSubmit { commitEpisode() }
-            Button("Go") { commitEpisode() }.buttonStyle(SheetTap(.borderless)).disabled(Int(episodeText) == nil)
-                .accessibilityIdentifier("playback-episode-go")
-            Spacer()
-            Stepper("Episode", value: Binding(get: { episode }, set: { selectEpisode($0) }), in: 1...limit).labelsHidden().accessibilityLabel("Choose episode")
-        }
-    }
     private func selectEpisode(_ value: Int) {
-        episodeChangedByUser = true
+        episodeChangedByUser = true; choosingEpisode = false
         let next = min(limit, max(1, value))
-        if next != episode {
-            resetSources(); episode = next; restart = false
-            playback.playerMessage = nil
-            loadSources()
-        }
-        episodeText = String(episode)
+        guard next != episode else { return }
+        resetSources(); episode = next; restart = false
+        playback.playerMessage = nil
+        loadSources()
     }
-    private func commitEpisode() { episodeFocused = false; selectEpisode(Int(episodeText) ?? episode) }
+
+    // MARK: Streams
+
     private func resetSources() {
-        searchTask?.cancel(); lookupID = UUID(); sourceResults = nil; searched = false; loading = false; error = nil; trackingError = nil; filter = ""
+        searchTask?.cancel(); lookupID = UUID(); sourceResults = nil; revision += 1; searched = false; loading = false; error = nil; trackingError = nil
+        filter = ""; filtering = false; statusOpen = nil; editingTorrentSearch = false; book.best = nil
+        recall()
     }
     private func loadSources() {
         guard initialized, playback.ready else { return }
@@ -284,26 +343,39 @@ struct WatchAnimeView: View {
                 _ = try await playback.client.streams(installations: installations, anime: anime, episode: requestedEpisode, previous: previous) { snapshot in
                     await MainActor.run {
                         guard lookupID == attempt, episode == requestedEpisode else { return }
-                        sourceResults = snapshot
+                        sourceResults = snapshot; revision += 1
                         searched = !snapshot.sources.isEmpty || snapshot.pendingCount == 0
                     }
                 }
             } catch is CancellationError {} catch { if lookupID == attempt { self.error = error.localizedDescription } }
         }
     }
-    private func play(_ stream: StremioStream, expectedEpisode: Int, subtitle: URL? = nil, fromBeginning: Bool? = nil) {
-        guard expectedEpisode == episode else { return }
+    private func synchronizeTorrents(force: Bool = false) {
+        torrents.synchronize(store: seanime, anime: anime, allowAdult: store.includeAdult, context: String(episode), force: force)
+    }
+    private func recall() {
+        let saved = RememberedStreams(data: UserDefaults.standard.data(forKey: RememberedStreams.storageKey)).stream(for: anime.id)
+        if saved != remembered { remembered = saved }
+    }
+    /// Kept for the next episode. The page itself stays as it is until the player is left.
+    private func remember(_ pick: StreamPick) {
+        var streams = RememberedStreams(data: UserDefaults.standard.data(forKey: RememberedStreams.storageKey))
+        streams.remember(pick, animeID: anime.id)
+        UserDefaults.standard.set(streams.data, forKey: RememberedStreams.storageKey)
+        if pick.kind == .direct { book.best = pick.id }
+    }
+    private func play(_ source: AddonStreamSource, _ pick: StreamPick, subtitle: URL? = nil, fromBeginning: Bool? = nil) {
         trackingError = nil
+        remember(pick)
         let requestedEpisode = episode, requestedRestart = fromBeginning ?? restart
-        Task { await playback.play(stream: stream, anime: anime, episode: requestedEpisode, subtitle: subtitle, restart: requestedRestart) }
+        Task { await playback.play(stream: source.stream, anime: anime, episode: requestedEpisode, subtitle: subtitle, restart: requestedRestart) }
     }
     private func markWatched() {
         trackingError = nil
         let progress = max(episode, store.entry(for: anime.id)?.progressValue ?? 0)
-        let complete = anime.episodes.map { $0 > 0 && progress >= $0 } ?? false
         Task {
             do {
-                try await store.save(anime: anime, progress: progress, status: complete ? .completed : .watching)
+                try await store.save(anime: anime, progress: progress, status: isComplete(progress) ? .completed : .watching)
                 playback.playerMessage = "Watched progress saved to AniList."
             } catch { self.trackingError = error.localizedDescription }
         }

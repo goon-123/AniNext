@@ -230,233 +230,76 @@ private struct SeanimeConfigurationView: View {
     }
 }
 
+/// Torrent releases for any title, in the same rows as Find streams. Nothing is
+/// kept for a show here, so none of them is offered first.
 struct SeanimeSearchView: View {
     @EnvironmentObject private var seanime: SeanimeStore
     @EnvironmentObject private var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
     @StateObject private var search = SeanimeSearchModel()
-    var anime: Anime? = nil
-    var episode: Int = 1
     var preferredProvider: UUID? = nil
+    @AppStorage("playback.audioFilter") private var audio = StreamAudioFilter.all.rawValue
+    @AppStorage("playback.torrentSort") private var sort = TorrentSort.seeders.rawValue
+    @State private var query = ""
+    @State private var filtering = false
+    @State private var statusOpen: Bool?
+    @State private var information: SeanimeSearchModel.Choice?
+    @State private var book = StreamPickBook()
+    private var availability: SeanimeProviderAvailability { SeanimeProviderAvailability(seanime.installations, allowAdult: store.includeAdult) }
+    private var configurationKey: String { "\(seanime.revision)-\(store.includeAdult)-\(preferredProvider?.uuidString ?? "all")" }
     var body: some View {
+        let picks = book.torrents(search)
+        let filters = StreamPickList.Filters(audio: StreamAudioFilter(rawValue: audio) ?? .all, sort: TorrentSort(rawValue: sort) ?? .seeders, search: query)
+        let list = book.list(.init(direct: 0, torrents: search.revision, filters: filters, remembered: nil, offersBest: false), picks)
+        let places = StreamPlace.torrents(search)
+        let opensItself = search.searched && picks.isEmpty && places.contains(where: \.failed)
+        let open = Binding<Bool>(get: { statusOpen ?? opensItself }, set: { statusOpen = $0 })
         ScrollView {
-            SeanimeSourcesSections(search: search, anime: anime, episode: episode, preferredProvider: preferredProvider)
-                .frame(maxWidth: 780).padding(16).padding(.bottom, 16).frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 0) {
+                if search.providers.isEmpty {
+                    StreamTorrentSetup(search: search, availability: availability) { synchronize(force: true) }
+                } else {
+                    StreamTorrentSearchField(search: search)
+                    StreamSearchStatus(places: places, torrents: search, availability: availability, open: open).padding(.top, 8)
+                    if !picks.isEmpty {
+                        StreamListHeading(title: "\(list.others) \(list.others == 1 ? "release" : "releases")", audio: $audio, sort: $sort, query: $query, searching: $filtering)
+                            .padding(.top, 12)
+                    }
+                    if search.searched && !search.loading && list.isEmpty {
+                        empty(nothing: picks.isEmpty).padding(.top, 14)
+                    }
+                    StreamGroups(groups: list.groups) { pick, first, last in
+                        if search.results.indices.contains(pick.index) {
+                            let choice = search.results[pick.index]
+                            StreamReleaseRow(pick: pick, choice: choice, first: first, last: last, search: search, episode: 1) { information = choice }
+                        }
+                    }
+                }
+            }.frame(maxWidth: 780).padding(16).padding(.bottom, 16).frame(maxWidth: .infinity)
         }.background(Theme.background).accessibilityIdentifier("stream-picker-scroll")
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Find streams").navigationBarTitleDisplayMode(.inline)
+            .onChange(of: configurationKey, initial: true) { _, _ in synchronize() }
             .onChange(of: scenePhase) { _, phase in
-                    if phase == .background { search.pause() }
-                    else if phase == .active { search.resumeIfNeeded() }
-                }
+                if phase == .background { search.pause() }
+                else if phase == .active { search.resumeIfNeeded() }
+            }
             .onDisappear { search.stop() }
+            .sheet(item: $information) { ReleaseInformationView(choice: $0) }
     }
-}
-
-/// Sections share their parent's lifecycle; scrolling a row offscreen must not
-/// cancel another provider or restart the whole search.
-struct SeanimeSourcesSections: View {
-    @EnvironmentObject private var seanime: SeanimeStore
-    @EnvironmentObject private var store: AppStore
-    @ObservedObject var search: SeanimeSearchModel
-    var anime: Anime? = nil
-    var episode: Int = 1
-    var restart = false
-    var resultFilter = ""
-    var showsAudioControls = true
-    var preferredProvider: UUID? = nil
-    private var availability: SeanimeProviderAvailability { SeanimeProviderAvailability(seanime.installations, allowAdult: store.includeAdult) }
-    private var configurationKey: String { "\(seanime.revision)-\(store.includeAdult)-\(anime?.id ?? 0)-\(episode)-\(preferredProvider?.uuidString ?? "all")" }
-    @AppStorage("playback.audioFilter") private var audioValue = StreamAudioFilter.all.rawValue
-    @AppStorage("playback.torrentSort") private var sortValue = TorrentSort.seeders.rawValue
-    @State private var editingSearch = false
-    @State private var releaseInfo: SeanimeSearchModel.Choice?
-    @FocusState private var editing: Bool
-    private var sort: TorrentSort { TorrentSort(rawValue: sortValue) ?? .seeders }
-    private var visible: [SeanimeSearchModel.Choice] {
-        let audio = StreamAudioFilter(rawValue: audioValue) ?? .all
-        let filter = resultFilter.trimmingCharacters(in: .whitespacesAndNewlines)
-        let filtered = search.results.filter { value in
-            return audio.includes(value.audio) && (filter.isEmpty ||
-                (value.torrent.name + " " + value.provider.manifest.name + " " + value.audio.searchableText +
-                 " " + (value.torrent.formattedSize ?? "")).localizedCaseInsensitiveContains(filter))
-        }
-        return sort.sorted(filtered, torrent: { $0.torrent }, audio: { $0.audio })
-    }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                StreamPickerHeading(title: "TorBox releases", count: visible.count, loading: search.loading, countID: "seanime-result-count")
-                if !search.providers.isEmpty { sortMenu }
-            }
-            if search.providers.isEmpty {
-                StreamPickerCard {
-                    if !search.configured || !availability.searchable.isEmpty {
-                        ProgressView("Preparing torrent providers…")
-                        Button("Reload providers") { synchronizeProviders(force: true) }.buttonStyle(SheetTap(.borderless))
-                    } else if !availability.restricted.isEmpty {
-                        Label("Enabled providers are hidden", systemImage: "eye.slash").font(.subheadline.weight(.semibold))
-                        Text("\(availability.restricted.count) enabled provider(s) are marked Adult. Review that provider's content setting in Configure, or enable Show adult anime in Settings.")
-                            .font(.caption).foregroundStyle(.secondary)
-                        ForEach(availability.restricted) { provider in
-                            NavigationLink("Configure " + provider.manifest.name) { SeanimeConfigurationView(installation: provider) }
-                        }
-                    } else {
-                        Text(availability.installed.isEmpty ? "No torrent providers installed" : "All torrent providers are disabled").font(.subheadline.weight(.semibold))
-                    }
-                    if let message = seanime.error { Text(message).font(.caption).foregroundStyle(.orange) }
-                    NavigationLink("Manage Seanime extensions") { SeanimeSettingsView() }
-                }
-            } else {
-                providerStatus
-                if anime == nil {
-                    searchPanel
-                } else {
-                    DisclosureGroup("Edit torrent search", isExpanded: $editingSearch) { searchPanel.padding(.top, 8) }
-                        .font(.subheadline).padding(.horizontal, 4).accessibilityIdentifier("seanime-edit-search")
-                }
-                if showsAudioControls {
-                    Picker("Audio language", selection: $audioValue) {
-                        ForEach(StreamAudioFilter.allCases, id: \.self) { Text($0.label).tag($0.rawValue) }
-                    }.pickerStyle(.segmented).accessibilityIdentifier("seanime-audio-filter")
-                }
-                if search.loading {
-                    HStack {
-                        Text("Searching \(search.remaining) \(search.remaining == 1 ? "provider" : "providers")…").font(.caption).foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Cancel search") { search.stop() }.buttonStyle(SheetTap(.borderless)).font(.caption)
-                    }.padding(.horizontal, 4)
-                }
-                ForEach(Array(search.errors.enumerated()), id: \.offset) { _, message in
-                    StreamPickerCard {
-                        Text(message).font(.caption).foregroundStyle(.orange).accessibilityIdentifier("seanime-search-error")
-                        Button("Retry torrent search") { runSearch() }.buttonStyle(SheetTap(.borderless)).font(.subheadline)
-                    }
-                }
-                if search.searched && !search.loading && visible.isEmpty {
-                    let failed = search.states.values.contains { $0.failed }
-                    StreamPickerEmptyState(title: search.results.isEmpty ? (failed ? "Some providers couldn't search" : "No releases found") : "No matching releases",
-                        message: search.results.isEmpty ? (failed ? "Check each provider's status above. Configure its hosts or preferences, then retry." : "Try another title or torrent provider.") : "Try All audio or clear the release filter. Unlisted audio may still include your language.",
-                        symbol: failed ? "exclamationmark.triangle" : "magnifyingglass")
-                    if !search.results.isEmpty, audioValue != StreamAudioFilter.all.rawValue {
-                        Button("Show all audio") { audioValue = StreamAudioFilter.all.rawValue }.buttonStyle(SheetTap(.borderless)).font(.subheadline)
-                    }
-                }
-                LazyVStack(spacing: 12) {
-                    ForEach(visible) { choice in
-                        releaseCard(choice)
-                    }
-                }
-            }
-        }.onChange(of: configurationKey, initial: true) { _, _ in synchronizeProviders() }
-            .sheet(item: $releaseInfo) { choice in
-            AppNavigationStack {
-                Form {
-                    Section(choice.provider.manifest.name) {
-                        PlaybackAudioBadge(audio: choice.audio)
-                        Text(choice.torrent.name).textSelection(.enabled)
-                        Text("\(choice.torrent.formattedSize ?? "Size unlisted") · \(choice.torrent.seederSummary)").font(.caption).foregroundStyle(.secondary)
-                    }
-                    Section { Text("Release titles and audio hints are supplied by this provider. Verify the episode and file before playing.").font(.caption).foregroundStyle(.secondary) }
-                }.navigationTitle("Release information").navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { releaseInfo = nil } } }
-            }
-        }
-    }
-    private func synchronizeProviders(force: Bool = false) {
-        search.synchronize(store: seanime, anime: anime, allowAdult: store.includeAdult, context: String(episode), preferredProvider: preferredProvider, force: force)
-    }
-    private var providerStatus: some View {
+    private func empty(nothing: Bool) -> some View {
         StreamPickerCard {
-            Text("\(availability.enabled.count) enabled · \(availability.searchable.count) available for search")
-                .font(.caption).foregroundStyle(.secondary)
-            if !availability.restricted.isEmpty {
-                Text("\(availability.restricted.count) provider(s) hidden by the adult-content setting").font(.caption).foregroundStyle(.secondary)
-                NavigationLink("Review provider settings") { SeanimeSettingsView() }
-            }
-            if search.providers.count > 1 {
-                Picker("Providers", selection: Binding(get: { search.providerID }, set: { search.selectProvider($0) })) {
-                    Text("All enabled providers").tag(Optional<UUID>.none)
-                    ForEach(search.providers) { Text($0.manifest.name).tag(Optional($0.id)) }
-                }.accessibilityIdentifier("seanime-provider-picker")
-            }
-            ForEach(search.providers.filter { search.providerID == nil || search.providerID == $0.id }) { provider in
-                let state = search.states[provider.id]
-                HStack(spacing: 10) {
-                    if state == .searching { ProgressView().controlSize(.small) }
-                    else { Image(systemName: state?.symbol ?? "shippingbox").foregroundStyle(state?.failed == true ? .orange : Theme.accent) }
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(provider.manifest.name).font(.subheadline.weight(.medium))
-                        Text(state?.label ?? (provider.needsConfiguration ? "Setup needed" : "Ready to search"))
-                            .font(.caption).foregroundStyle(.secondary)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                    if state?.failed == true || provider.needsConfiguration {
-                        NavigationLink { SeanimeConfigurationView(installation: provider) } label: {
-                            Image(systemName: "slider.horizontal.3").frame(width: 44, height: 44)
-                        }.accessibilityLabel("Configure \(provider.manifest.name)")
-                    }
-                }.accessibilityElement(children: .contain).accessibilityIdentifier("seanime-provider-status")
+            Text(nothing ? "No releases found" : "Nothing matches").font(.subheadline.weight(.semibold))
+            Text(nothing ? "Try another title or torrent provider." : "Unlisted audio may still include your language.").font(.footnote).foregroundStyle(.secondary)
+            if !nothing {
+                Button("Show all releases") { audio = StreamAudioFilter.all.rawValue; query = ""; filtering = false }
+                    .buttonStyle(SheetTap(.borderless)).accessibilityIdentifier("playback-reset-source-filters")
             }
         }
     }
-    private var sortMenu: some View {
-        Menu {
-            Picker("Sort torrents", selection: Binding(get: { sort.rawValue }, set: { sortValue = $0 })) {
-                ForEach(TorrentSort.allCases) { Text($0.label).tag($0.rawValue) }
-            }
-            Section {
-                Text("English audio first")
-                Text("Your sort is saved as the default")
-            }
-        } label: {
-            Label("Sort", systemImage: "arrow.up.arrow.down").font(.subheadline).frame(minHeight: 44)
-        }
-        .accessibilityLabel("Sort torrents")
-        .accessibilityValue("\(sort.label). English audio first. Saved default.")
-        .accessibilityIdentifier("seanime-torrent-sort")
+    private func synchronize(force: Bool = false) {
+        search.synchronize(store: seanime, anime: nil, allowAdult: store.includeAdult, context: "1", preferredProvider: preferredProvider, force: force)
     }
-    private var searchPanel: some View {
-        StreamPickerCard {
-            HStack(spacing: 10) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
-                TextField("Anime or release title", text: $search.query).focused($editing).submitLabel(.search).onSubmit { runSearch() }
-                    .textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityIdentifier("seanime-query")
-                Button { runSearch() } label: { Image(systemName: "arrow.right.circle.fill").font(.title2) }
-                    .disabled(search.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || search.loading)
-                    .accessibilityLabel("Search torrent releases").accessibilityIdentifier("seanime-run-search")
-            }
-
-        }
-    }
-    private func releaseCard(_ choice: SeanimeSearchModel.Choice) -> some View {
-        let selected = search.selected == choice.id
-        return StreamPickerCard {
-            HStack(alignment: .top, spacing: 4) {
-                Button { search.selected = selected ? nil : choice.id } label: {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text(choice.provider.manifest.name).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                            Spacer(minLength: 8)
-                            Image(systemName: selected ? "chevron.up" : "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        }
-                        Text(choice.torrent.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(selected ? 3 : 2)
-                        PlaybackAudioBadge(audio: choice.audio, compact: true)
-                        Text("\(choice.torrent.formattedSize ?? "Size unlisted") · \(choice.torrent.seederSummary)").font(.caption).foregroundStyle(.secondary)
-                    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-                }.buttonStyle(SheetTap(.plain)).accessibilityIdentifier("seanime-torrent-result")
-                    .accessibilityLabel("\(choice.provider.manifest.name) · \(choice.audio.label) · \(choice.torrent.name) · \(choice.torrent.formattedSize ?? "Size unlisted") · \(choice.torrent.seederSummary) · \(selected ? "Hide files" : "Show TorBox files")")
-                Button { releaseInfo = choice } label: { Image(systemName: "info.circle").frame(width: 44, height: 44) }
-                    .buttonStyle(SheetTap(.borderless)).accessibilityLabel("Release information")
-                    .accessibilityIdentifier("seanime-release-info")
-            }
-            if selected {
-                Divider()
-                TorBoxPlaybackControls(providerID: choice.provider.id, torrent: choice.torrent, anime: anime, episode: episode, restart: restart)
-                    .id("\(choice.id)-\(episode)")
-            }
-        }
-    }
-    private func runSearch() { editing = false; editingSearch = false; search.search() }
 }
 
 private struct SeanimeLicensesView: View {

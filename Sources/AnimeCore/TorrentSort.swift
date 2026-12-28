@@ -16,19 +16,23 @@ public enum TorrentSort: String, CaseIterable, Identifiable, Sendable {
     /// English audio stays first for every order. Ties retain incoming order.
     public func sorted<Value>(_ values: [Value], torrent: (Value) -> SeanimeTorrent,
                               audio: (Value) -> StreamAudioInfo) -> [Value] {
+        sorted(values, name: { torrent($0).name }, seeders: { torrent($0).seeders }, audio: audio)
+    }
+    func sorted<Value>(_ values: [Value], name: (Value) -> String, seeders: (Value) -> Int?,
+                       audio: (Value) -> StreamAudioInfo) -> [Value] {
         let ranked = values.enumerated().map {
-            (offset: $0.offset, value: $0.element, torrent: torrent($0.element), english: audio($0.element).english)
+            (offset: $0.offset, value: $0.element, name: name($0.element), seeders: seeders($0.element), english: audio($0.element).english)
         }
         return ranked.sorted { lhs, rhs in
             if lhs.english != rhs.english { return lhs.english }
             switch self {
             case .seeders:
                 // Missing/invalid counts follow even a known zero-seeder result.
-                let left = max(lhs.torrent.seeders ?? -1, -1)
-                let right = max(rhs.torrent.seeders ?? -1, -1)
+                let left = max(lhs.seeders ?? -1, -1)
+                let right = max(rhs.seeders ?? -1, -1)
                 if left != right { return left > right }
             case .name:
-                let order = lhs.torrent.name.localizedStandardCompare(rhs.torrent.name)
+                let order = lhs.name.localizedStandardCompare(rhs.name)
                 if order != .orderedSame { return order == .orderedAscending }
             case .provider: break
             }
