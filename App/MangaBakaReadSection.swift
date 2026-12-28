@@ -1,11 +1,16 @@
-import Combine
 import SwiftUI
 import AnimeCore
 
-/// Looks for one series in the installed sources: with its usual name first, and
-/// with its other names only in the sources that didn't know that one.
+/// Looks for one series in the installed sources: with its usual name first, and with
+/// its other names right after in a source that didn't know that one, so that each
+/// source has its answer as soon as it can. It belongs to the series page, so another
+/// tab doesn't stop it and nothing found is lost.
 @MainActor
 final class SeriesSourceFinder: ObservableObject {
+    /// The page keeps its finder here: watching it would draw the whole page
+    /// again for every source that answers.
+    @MainActor final class Holder { lazy var finder = SeriesSourceFinder() }
+    enum Place: Equatable { case nowhere, source(String), everywhere }
     struct Hit {
         var title: MangaTitleReference
         var match: SeriesMatch
@@ -15,6 +20,7 @@ final class SeriesSourceFinder: ObservableObject {
         var chapters: [SourceMangaChapter]?
         /// Its chapters were asked for, whatever came of it.
         var opened = false
+        var sure: Bool { match.confidence > .possible && !match.reasons.contains(where: \.isCaution) }
         var facts: String? {
             guard let chapters else { return nil }
             guard !chapters.isEmpty else { return "No chapters yet" }
@@ -25,19 +31,62 @@ final class SeriesSourceFinder: ObservableObject {
         }
     }
     enum Answer { case found(Hit), missing(othersFound: Bool), blocked, failed(String) }
+    /// Where the person asked it to look.
+    @Published private(set) var place = Place.nowhere
+    /// Counts "Try again".
+    @Published private(set) var attempt = 0
     @Published private(set) var answers: [String: Answer] = [:]
-    private var asking = Set<String>()
+    /// Still without an answer in this search.
+    @Published private(set) var asking = Set<String>()
+    /// The ones being asked at this moment. The rest wait their turn.
+    @Published private(set) var looking = Set<String>()
+    /// What a source came up with when none of it looks like this series.
+    private(set) var similar: [String: [MangaTitleReference]] = [:]
+    /// Sources that have it, in the order they answered, so that a new row never
+    /// goes above one that is already there.
+    private var arrived: [String] = []
+    private var opening = Set<String>()
     /// The source's version and session each answer came from.
     private var revisions: [String: String] = [:]
     private var original: SeriesFingerprint?
     private var maybe: [String: Hit] = [:]
-    private var others = Set<String>(), judged = Set<String>()
     private var references: [String: MangaSourceReference] = [:]
     private var run = UUID()
-    private let search = InstalledMangaSearchModel()
-    private var arrivals: AnyCancellable?
 
+    func choose(_ value: Place) { attempt = 0; place = value }
+    func tryAgain() { attempt += 1 }
+    static func sources(_ extensions: MangaExtensionStore, _ reading: MangaReadingStore, _ preferences: AppStore) -> [MangaSourceReference] {
+        reading.state.byUse(extensions.listedSources(mature: preferences.mangaBakaContent.allowsMatureSources))
+    }
+    func asked(_ sources: [MangaSourceReference]) -> [MangaSourceReference] {
+        switch place {
+        case .nowhere: return []
+        case .source(let id): return sources.filter { $0.id == id }
+        case .everywhere: return sources
+        }
+    }
     func hit(_ source: MangaSourceReference) -> Hit? { if case .found(let hit) = answers[source.id] { return hit }; return nil }
+    /// The sources that have it. The best match comes first once all have answered,
+    /// so that rows don't change places under a finger before.
+    func found(_ sources: [MangaSourceReference]) -> [MangaSourceReference] {
+        let asked = Dictionary(self.asked(sources).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let list = arrived.compactMap { asked[$0] }.filter { hit($0) != nil }
+        guard waiting(sources) == 0, let best = best(sources) else { return list }
+        return [best] + list.filter { $0.id != best.id }
+    }
+    /// Without an answer yet, also when leaving the page stopped the search.
+    func waiting(_ sources: [MangaSourceReference]) -> Int { asked(sources).filter { answers[$0.id] == nil }.count }
+    func best(_ sources: [MangaSourceReference]) -> MangaSourceReference? {
+        asked(sources).filter { hit($0) != nil }.enumerated().max {
+            let a = hit($0.element)?.score ?? 0, b = hit($1.element)?.score ?? 0
+            return a == b ? $0.offset > $1.offset : a < b
+        }?.element
+    }
+    func isBlocked(_ source: MangaSourceReference) -> Bool { if case .blocked = answers[source.id] { return true }; return false }
+    /// Its titles, where a source had some but not this one.
+    func similarTitles(_ source: MangaSourceReference) -> [MangaTitleReference] {
+        if case .missing(othersFound: true) = answers[source.id] { return similar[source.id] ?? [] }; return []
+    }
 
     func look(for series: MangaBakaSeries, in sources: [MangaSourceReference], extensions: MangaExtensionStore, again: Bool = false) async {
         let token = UUID(); run = token
@@ -45,52 +94,82 @@ final class SeriesSourceFinder: ObservableObject {
         for source in sources {
             references[source.id] = source
             let failed: Bool = { if case .failed = answers[source.id] { return again }; return false }()
-            if revisions[source.id] != extensions.searchRevision(source) || failed { answers[source.id] = nil }
+            if revisions[source.id] != extensions.searchRevision(source) || failed { answers[source.id] = nil; similar[source.id] = nil }
         }
-        var left = sources.filter { answers[$0.id] == nil }
-        asking = Set(left.map(\.id))
+        let left = sources.filter { answers[$0.id] == nil }, names = series.sourceSearches
+        asking = Set(left.map(\.id)); looking = []
         guard !left.isEmpty else { return }
-        for source in left { maybe[source.id] = nil; others.remove(source.id); revisions[source.id] = extensions.searchRevision(source) }
-        // What an earlier look left there would count as this one's answers.
-        search.cancel()
-        arrivals = search.$results.sink { [weak self] results in self?.judge(results) }
-        let names = series.sourceSearches
-        for (index, name) in names.enumerated() {
-            judged = []
-            await search.search(name, sources: left, extensions: extensions)
-            guard run == token, !Task.isCancelled else { return }
-            let last = index == names.count - 1
-            left = left.filter { source in
-                guard asking.contains(source.id) else { return false }
-                if search.verificationRequired.contains(source.id) { settle(source.id, .blocked); return false }
-                guard last else { return true }
-                if let hit = maybe[source.id] { settle(source.id, .found(hit)) }
-                else if let error = search.errors[source.id], !others.contains(source.id) { settle(source.id, .failed(error)) }
-                else { settle(source.id, .missing(othersFound: others.contains(source.id))) }
-                return false
+        for source in left { maybe[source.id] = nil; revisions[source.id] = extensions.searchRevision(source) }
+        arrived.removeAll { asking.contains($0) }
+        await MangaBulkSearch.run(query: names.first ?? series.displayTitle, sources: left, search: { [weak self] source, name in
+            guard let self else { throw CancellationError() }
+            return try await self.ask(source, names: names.isEmpty ? [name] : names, extensions: extensions)
+        }) { event in
+            guard self.run == token else { return }
+            switch event {
+            case .started(let source): looking.insert(source.id)
+            case .results(let source, _):
+                settle(source.id, maybe[source.id].map(Answer.found) ?? .missing(othersFound: similar[source.id]?.isEmpty == false))
+            case .verificationRequired(let source): settle(source.id, .blocked)
+            case .failed(let source, let error): settle(source.id, .failed(error))
             }
-            if left.isEmpty { break }
         }
-        asking = []
+        if run == token { asking = []; looking = [] }
+    }
+    /// One source, name after name, until something there is surely this series.
+    private func ask(_ source: MangaSourceReference, names: [String], extensions: MangaExtensionStore) async throws -> SourceMangaPage {
+        var answer: SourceMangaPage?, failure: Error?
+        for name in names {
+            do {
+                let page = try await InstalledMangaSearchModel.page(name, from: source, extensions: extensions)
+                try Task.checkCancellation()
+                if answer == nil || !page.mangas.isEmpty { answer = page }
+                if judge(page, from: source) { return page }
+            } catch {
+                // A website that doesn't answer won't for another name either.
+                if Task.isCancelled || error is URLError || MangaExtensionError.needsWebsiteVerification(error) { throw error }
+                failure = error
+            }
+        }
+        guard let answer else { throw failure ?? MangaExtensionError.sourceUnavailable }
+        return answer
     }
     /// The page was left: what was found stays, the rest is asked again on return.
-    func stop() { run = UUID(); search.stop(); asking = [] }
+    func stop() { run = UUID(); asking = []; looking = [] }
 
-    private func settle(_ id: String, _ answer: Answer) { answers[id] = answer; asking.remove(id) }
-    private func judge(_ results: [String: SourceMangaPage]) {
-        guard let original else { return }
-        for (id, page) in results where asking.contains(id) && !judged.contains(id) {
-            guard let source = references[id] else { continue }
-            judged.insert(id)
-            if !page.mangas.isEmpty { others.insert(id) }
-            guard let best = MangaMigration.rank(page.mangas.prefix(24).map { MangaTitleReference(source: source, manga: $0) }, for: original).first else { continue }
-            let hit = Hit(title: best.title, match: best.match, score: best.match.score)
-            if best.match.confidence > .possible { settle(id, .found(hit)) }
-            else if (maybe[id]?.match.score ?? 0) < best.match.score { maybe[id] = hit }
+    private func settle(_ id: String, _ answer: Answer) {
+        if case .found = answer { arrived.removeAll { $0 == id }; arrived.append(id) }
+        answers[id] = answer; asking.remove(id); looking.remove(id)
+    }
+    /// Keeps the title most like this series. True once there is no doubt.
+    private func judge(_ page: SourceMangaPage, from source: MangaSourceReference) -> Bool {
+        guard let original, !page.mangas.isEmpty else { return false }
+        let titles = page.mangas.prefix(24).map { MangaTitleReference(source: source, manga: $0) }
+        if similar[source.id] == nil { similar[source.id] = Array(titles.prefix(12)) }
+        guard let best = MangaMigration.rank(titles, for: original).first else { return false }
+        if (maybe[source.id]?.match.score ?? 0) < best.match.score { maybe[source.id] = Hit(title: best.title, match: best.match, score: best.match.score) }
+        return best.match.confidence > .possible
+    }
+    /// A source has it and its chapters weren't counted yet.
+    var hasUnopened: Bool { answers.values.contains { if case .found(let hit) = $0 { return !hit.opened }; return false } }
+    /// Counts the chapters of everything found, also of what arrives meanwhile, two at a time.
+    func openFound(extensions: MangaExtensionStore) async {
+        async let one: Void = openNext(extensions: extensions)
+        async let other: Void = openNext(extensions: extensions)
+        _ = await (one, other)
+    }
+    private func openNext(extensions: MangaExtensionStore) async {
+        while !Task.isCancelled, let id = arrived.first(where: { id in
+            guard !opening.contains(id), case .found(let hit) = answers[id] else { return false }
+            return !hit.opened
+        }), let source = references[id] {
+            opening.insert(id)
+            await open(source, extensions: extensions)
+            opening.remove(id)
         }
     }
     /// Its chapters, which also say more about whether it's the same series.
-    func open(_ source: MangaSourceReference, extensions: MangaExtensionStore) async {
+    private func open(_ source: MangaSourceReference, extensions: MangaExtensionStore) async {
         guard var hit = self.hit(source), !hit.opened else { return }
         let book = try? await MigrationBookCache.shared.load(hit.title, extensions: extensions)
         guard !Task.isCancelled, self.hit(source)?.title.id == hit.title.id else { return }
@@ -104,6 +183,36 @@ final class SeriesSourceFinder: ObservableObject {
     }
 }
 
+/// Runs the search for as long as the series page is on screen, whichever tab is open. Draws nothing.
+struct SeriesSourceSearch: View {
+    @EnvironmentObject private var extensions: MangaExtensionStore
+    @EnvironmentObject private var reading: MangaReadingStore
+    @EnvironmentObject private var preferences: AppStore
+    @ObservedObject var finder: SeriesSourceFinder
+    let series: MangaBakaSeries
+    private struct Key: Equatable { let place: SeriesSourceFinder.Place, versions: [String], attempt: Int }
+    var body: some View {
+        let sources = finder.place == .nowhere ? [] : finder.asked(SeriesSourceFinder.sources(extensions, reading, preferences))
+        let blocked = finder.waiting(sources) == 0 ? sources.filter(finder.isBlocked) : []
+        Color.clear.accessibilityHidden(true)
+            .task(id: Key(place: finder.place, versions: sources.map { $0.id + ":" + extensions.searchRevision($0) }, attempt: finder.attempt)) {
+                guard !sources.isEmpty else { return }
+                await finder.look(for: series, in: sources, extensions: extensions, again: finder.attempt > 0)
+            }
+            .task(id: finder.hasUnopened) { if finder.hasUnopened { await finder.openFound(extensions: extensions) } }
+            .onChange(of: blocked.map(\.id)) { _, _ in MangaAutoVerifier.shared.start(blocked, extensions: extensions) }
+            .onDisappear { finder.stop() }
+    }
+}
+
+/// Beside "Read" while another tab is open: the search goes on.
+struct SeriesSourceSearchMark: View {
+    @ObservedObject var finder: SeriesSourceFinder
+    var body: some View {
+        if !finder.asking.isEmpty { ProgressView().controlSize(.mini).accessibilityLabel("Still looking in your sources") }
+    }
+}
+
 /// Read, while the series has no source: the person's own sources, the most used
 /// first. Tapping one looks for this series in it.
 struct MangaBakaReadSection: View {
@@ -113,19 +222,21 @@ struct MangaBakaReadSection: View {
     @EnvironmentObject private var account: MangaBakaStore
     @EnvironmentObject private var preferences: AppStore
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @StateObject private var finder = SeriesSourceFinder()
     @ObservedObject private var verifier = MangaAutoVerifier.shared
+    @ObservedObject var finder: SeriesSourceFinder
     let series: MangaBakaSeries
     /// Reads it from this source from now on.
     let read: (MangaTitleReference, [SourceMangaChapter]) async -> Void
 
-    private enum Place: Equatable { case nowhere, source(String), everywhere }
-    private struct Key: Equatable { let place: Place, versions: [String], attempt: Int }
-    @State private var place = Place.nowhere
-    @State private var attempt = 0
     @State private var showsMissing = false
+    /// The source whose other titles are shown.
+    @State private var showsSimilar: String?
     @State private var verifying: MangaSourceReference?
     @State private var starting: String?
+
+    init(finder: SeriesSourceFinder, series: MangaBakaSeries, read: @escaping (MangaTitleReference, [SourceMangaChapter]) async -> Void) {
+        self.finder = finder; self.series = series; self.read = read
+    }
 
     var body: some View {
         let sources = self.sources
@@ -150,59 +261,16 @@ struct MangaBakaReadSection: View {
             async let linked: Void = links.load()
             _ = await (installed, saved, linked)
         }
-        .task(id: key(sources)) {
-            let asked = self.asked(sources)
-            guard !asked.isEmpty else { return }
-            await finder.look(for: series, in: asked, extensions: extensions, again: attempt > 0)
-        }
-        .task(id: found(sources).map(\.id)) {
-            for source in found(sources) { guard !Task.isCancelled else { return }; await finder.open(source, extensions: extensions) }
-        }
-        .onChange(of: blocked(sources).map(\.id)) { _, _ in verifier.start(blocked(sources), extensions: extensions) }
-        .onDisappear { finder.stop() }
         .sheet(item: $verifying) { source in
             // Saving the session changes the source's version, which looks in it again.
             MangaSourceSessionView(source: source, verifying: true, onContinue: {})
         }
     }
 
-    // MARK: What is asked
-
-    private var sources: [MangaSourceReference] {
-        reading.state.byUse(extensions.listedSources(mature: preferences.mangaBakaContent.allowsMatureSources))
-    }
-    private func asked(_ sources: [MangaSourceReference]) -> [MangaSourceReference] {
-        switch place {
-        case .nowhere: return []
-        case .source(let id): return sources.filter { $0.id == id }
-        case .everywhere: return sources
-        }
-    }
-    private func key(_ sources: [MangaSourceReference]) -> Key {
-        Key(place: place, versions: asked(sources).map { $0.id + ":" + extensions.searchRevision($0) }, attempt: attempt)
-    }
-    /// The sources that have it. The best match comes first once all have answered,
-    /// so that rows don't change places under a finger before.
-    private func found(_ sources: [MangaSourceReference]) -> [MangaSourceReference] {
-        let list = asked(sources).filter { finder.hit($0) != nil }
-        guard waiting(sources) == 0, let best = best(list) else { return list }
-        return [best] + list.filter { $0.id != best.id }
-    }
-    /// Without an answer yet, also when leaving the page stopped the search.
-    private func waiting(_ sources: [MangaSourceReference]) -> Int { asked(sources).filter { finder.answers[$0.id] == nil }.count }
-    private func best(_ list: [MangaSourceReference]) -> MangaSourceReference? {
-        list.enumerated().max {
-            let a = finder.hit($0.element)?.score ?? 0, b = finder.hit($1.element)?.score ?? 0
-            return a == b ? $0.offset > $1.offset : a < b
-        }?.element
-    }
-    private func blocked(_ sources: [MangaSourceReference]) -> [MangaSourceReference] {
-        guard waiting(sources) == 0 else { return [] }
-        return asked(sources).filter { if case .blocked = finder.answers[$0.id] { return true }; return false }
-    }
-    private func choose(_ value: Place) {
-        attempt = 0; showsMissing = false
-        withAnimation(AppMotion.page(reduceMotion)) { place = value }
+    private var sources: [MangaSourceReference] { SeriesSourceFinder.sources(extensions, reading, preferences) }
+    private func choose(_ value: SeriesSourceFinder.Place) {
+        showsMissing = false; showsSimilar = nil
+        withAnimation(AppMotion.page(reduceMotion)) { finder.choose(value) }
     }
 
     // MARK: Pieces
@@ -212,7 +280,7 @@ struct MangaBakaReadSection: View {
         let names = Dictionary(grouping: sources, by: \.name).filter { $0.value.count > 1 }
         return HomeShelf(spacing: 6) {
             ForEach(sources) { source in
-                let chosen = place == .source(source.id)
+                let chosen = finder.place == .source(source.id)
                 let name = names[source.name] == nil ? source.name : source.name + " " + source.language.uppercased()
                 Button { choose(.source(source.id)) } label: {
                     VStack(spacing: 5) {
@@ -229,14 +297,14 @@ struct MangaBakaReadSection: View {
         }.environment(\.homeShelfInset, 20)
     }
     @ViewBuilder private func card(_ sources: [MangaSourceReference]) -> some View {
-        switch place {
+        switch finder.place {
         case .nowhere:
             HStack(spacing: 14) {
                 Text("Not sure who has it?").font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                 everywhere(sources, tint: Theme.accent)
             }.frame(minHeight: 76)
         case .source:
-            if let source = asked(sources).first { one(source, sources).padding(.vertical, 16) }
+            if let source = finder.asked(sources).first { one(source, sources).padding(.vertical, 16) }
         case .everywhere: all(sources)
         }
     }
@@ -273,6 +341,7 @@ struct MangaBakaReadSection: View {
         case .missing(let others):
             VStack(alignment: .leading, spacing: 12) {
                 answer(source, others ? "\(source.name) has similar names, but none looks like this series" : "\(source.name) doesn't have it")
+                if others { shelf(finder.similarTitles(source)) }
                 HStack(spacing: 8) {
                     NavigationLink(value: browse(source)) { pill("Search it yourself") }.buttonStyle(.plain).accessibilityIdentifier("mangabaka-read-browse")
                     if sources.count > 1 { everywhere(sources, tint: Theme.accent, wide: true) }
@@ -288,7 +357,7 @@ struct MangaBakaReadSection: View {
                 answer(source, "\(source.name) couldn't be searched")
                 Text(error).font(.footnote).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
-                    Button { attempt += 1 } label: { pill("Try again") }.buttonStyle(.plain)
+                    Button { finder.tryAgain() } label: { pill("Try again") }.buttonStyle(.plain)
                     if sources.count > 1 { everywhere(sources, tint: Theme.accent, wide: true) }
                 }
             }
@@ -315,21 +384,36 @@ struct MangaBakaReadSection: View {
         else if !hit.opened { Text("Counting its chapters…").font(.footnote).foregroundStyle(.secondary) }
     }
     private func reason(_ hit: SeriesSourceFinder.Hit) -> some View {
-        let sure = hit.match.confidence > .possible && !hit.match.reasons.contains(where: \.isCaution)
-        return Label(MangaBakaPageText.why(hit.match), systemImage: sure ? "checkmark" : "questionmark").font(.footnote.weight(.semibold))
-            .foregroundStyle(sure ? LinkStyle.tint : .orange).fixedSize(horizontal: false, vertical: true)
+        Label(MangaBakaPageText.why(hit.match), systemImage: hit.sure ? "checkmark" : "questionmark").font(.footnote.weight(.semibold))
+            .foregroundStyle(hit.sure ? LinkStyle.tint : .orange).fixedSize(horizontal: false, vertical: true)
     }
+    /// Every source while it is being asked: the ones that have it on top, then the ones
+    /// with other titles, the ones at work, and folded away the ones without it.
     @ViewBuilder private func all(_ sources: [MangaSourceReference]) -> some View {
-        let found = self.found(sources), waiting = self.waiting(sources), best = waiting == 0 ? self.best(found) : nil
-        let missing = sources.filter { source in finder.answers[source.id] != nil && !found.contains { $0.id == source.id } }
+        let found = finder.found(sources), waiting = finder.waiting(sources), best = waiting == 0 ? finder.best(sources) : nil
+        let others = sources.filter { finder.answers[$0.id] != nil && finder.hit($0) == nil }
+        let similar = others.filter { !finder.similarTitles($0).isEmpty }, blocked = others.filter(finder.isBlocked)
+        let shown = Set((similar + blocked).map(\.id)), missing = others.filter { !shown.contains($0.id) }
+        let looking = sources.filter { finder.looking.contains($0.id) }
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
-                Text(summary(found: found.count, waiting: waiting, of: sources.count))
-                    .font(.headline).monospacedDigit().frame(maxWidth: .infinity, alignment: .leading)
-                if waiting > 0 { ProgressView().controlSize(.small) }
-            }.padding(.top, 14).padding(.bottom, 10).accessibilityElement(children: .combine).accessibilityIdentifier("mangabaka-read-summary")
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    Text(summary(found: found.count, waiting: waiting, of: sources.count))
+                        .font(.headline).monospacedDigit().contentTransition(.numericText()).frame(maxWidth: .infinity, alignment: .leading)
+                    if waiting > 0 { Text(found.count == 1 ? "1 has it" : "\(found.count) have it").font(.subheadline).foregroundStyle(.secondary).monospacedDigit() }
+                }
+                if waiting > 0 { ProgressView(value: Double(sources.count - waiting), total: Double(max(1, sources.count))).tint(Theme.accent) }
+            }.padding(.top, 16).padding(.bottom, 12).accessibilityElement(children: .combine).accessibilityIdentifier("mangabaka-read-summary")
             ForEach(found) { source in
                 if let hit = finder.hit(source) { row(source, hit, best: found.count > 1 && best?.id == source.id) }
+            }
+            ForEach(similar) { alike($0) }
+            ForEach(blocked) { stopped($0) }
+            ForEach(looking) { atWork($0) }
+            if waiting > looking.count {
+                HomeLine()
+                Text(looking.isEmpty ? "Getting ready…" : waiting - looking.count == 1 ? "1 more after these" : "\(waiting - looking.count) more after these")
+                    .font(.subheadline).foregroundStyle(.secondary).monospacedDigit().frame(minHeight: 46)
             }
             if !missing.isEmpty {
                 HomeLine()
@@ -337,12 +421,69 @@ struct MangaBakaReadSection: View {
                     HStack {
                         Text(missing.count == 1 ? "Not found in 1 source" : "Not found in \(missing.count) sources").font(.subheadline).foregroundStyle(.secondary)
                         Spacer()
-                        Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).rotationEffect(.degrees(showsMissing ? 180 : 0))
+                        chevron(open: showsMissing)
                     }.frame(minHeight: 50).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityValue(showsMissing ? "Expanded" : "Collapsed").accessibilityIdentifier("mangabaka-read-missing")
                 if showsMissing { ForEach(missing) { lost($0) } }
             }
-        }
+        }.animation(AppMotion.page(reduceMotion), value: finder.answers.count).animation(AppMotion.page(reduceMotion), value: finder.looking)
+    }
+    private func chevron(open: Bool) -> some View {
+        Image(systemName: "chevron.down").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).rotationEffect(.degrees(open ? 180 : 0)).accessibilityHidden(true)
+    }
+    private func atWork(_ source: MangaSourceReference) -> some View {
+        VStack(spacing: 0) {
+            HomeLine()
+            HStack(spacing: 13) {
+                PhoneSourceIcon(source: source, size: 30, cornerRadius: 8).frame(width: 46)
+                Text(source.name).font(.subheadline.weight(.medium)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                Text("Looking…").font(.footnote).foregroundStyle(.secondary)
+                ProgressView().controlSize(.small)
+            }.frame(minHeight: 50).accessibilityElement(children: .combine).accessibilityIdentifier("mangabaka-read-at-work-" + source.sourceID)
+        }.transition(.opacity)
+    }
+    /// It answered, only with other titles: they are one tap away, as one of them can be this series after all.
+    private func alike(_ source: MangaSourceReference) -> some View {
+        let titles = finder.similarTitles(source), open = showsSimilar == source.id
+        return VStack(alignment: .leading, spacing: 0) {
+            HomeLine()
+            Button { withAnimation(AppMotion.page(reduceMotion)) { showsSimilar = open ? nil : source.id } } label: {
+                HStack(spacing: 13) {
+                    PhoneSourceIcon(source: source, size: 30, cornerRadius: 8).frame(width: 46)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(source.name).font(.subheadline.weight(.medium)).lineLimit(1)
+                        Text(titles.count == 1 ? "Only another title" : "Only \(titles.count) other titles").font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    chevron(open: open)
+                }.frame(minHeight: 56).contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityValue(open ? "Expanded" : "Collapsed").accessibilityIdentifier("mangabaka-read-similar-" + source.sourceID)
+            if open { shelf(titles).padding(.top, 4).padding(.bottom, 14) }
+        }.transition(.opacity)
+    }
+    private func shelf(_ titles: [MangaTitleReference]) -> some View {
+        HomeShelf(spacing: 10) {
+            ForEach(titles) { title in
+                NavigationLink(value: MangaTitleRoute(title: title, linkingTo: account.sourceLinkTarget(for: series))) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        MangaCover(title: title, width: 78).frame(width: 78, height: 114).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        Text(title.manga.title).font(.caption).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                    }.frame(width: 78, alignment: .leading).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityLabel(title.manga.title + ", " + title.source.name)
+            }
+        }.environment(\.homeShelfInset, 16)
+    }
+    private func stopped(_ source: MangaSourceReference) -> some View {
+        VStack(spacing: 0) {
+            HomeLine()
+            HStack(spacing: 13) {
+                PhoneSourceIcon(source: source, size: 30, cornerRadius: 8).frame(width: 46)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(source.name).font(.subheadline.weight(.medium)).lineLimit(1)
+                    Text("Wants a security check first").font(.footnote).foregroundStyle(.secondary)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                verification(source, short: true)
+            }.frame(minHeight: 56)
+        }.transition(.opacity)
     }
     private func summary(found: Int, waiting: Int, of count: Int) -> String {
         if waiting > 0 { return "Looked in \(count - waiting) of \(count) sources" }
@@ -354,15 +495,20 @@ struct MangaBakaReadSection: View {
             HStack(spacing: 13) {
                 NavigationLink(value: MangaTitleRoute(title: hit.title, linkingTo: account.sourceLinkTarget(for: series))) {
                     HStack(spacing: 13) {
-                        PhoneSourceIcon(source: source, size: 44)
+                        MangaCover(title: hit.title, width: 46).frame(width: 46, height: 68).clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .overlay(alignment: .bottomTrailing) {
+                                PhoneSourceIcon(source: source, size: 22, cornerRadius: 6)
+                                    .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Theme.surface, lineWidth: 1.5) }.offset(x: 6, y: 5)
+                            }.padding(.trailing, 3)
                         VStack(alignment: .leading, spacing: 2) {
                             // The mark goes under a name that would be cut off next to it.
                             ViewThatFits(in: .horizontal) {
                                 HStack(spacing: 8) { sourceName(source); if best { bestMark } }
                                 VStack(alignment: .leading, spacing: 3) { sourceName(source); if best { bestMark } }
                             }
+                            // What it is called there says more than that the names match.
+                            if hit.sure { Text(hit.title.manga.title).font(.footnote).lineLimit(1) } else { reason(hit) }
                             facts(hit)
-                            if !best { reason(hit) }
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityHint("Opens this title in \(source.name)").accessibilityIdentifier("mangabaka-read-row-" + source.sourceID)
@@ -372,7 +518,7 @@ struct MangaBakaReadSection: View {
                         .frame(minHeight: 44).contentShape(Rectangle())
                 }.buttonStyle(.plain).disabled(starting != nil).accessibilityLabel("Read from " + source.name).accessibilityIdentifier("mangabaka-read-from-" + source.sourceID)
             }.padding(.vertical, 12)
-        }
+        }.transition(.opacity)
     }
     private func sourceName(_ source: MangaSourceReference) -> some View { Text(source.name).font(.headline).lineLimit(1) }
     private var bestMark: some View {
@@ -384,7 +530,6 @@ struct MangaBakaReadSection: View {
             PhoneSourceIcon(source: source, size: 30, cornerRadius: 8)
             Text(source.name).font(.subheadline).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             switch finder.answers[source.id] {
-            case .blocked: verification(source)
             case .failed: Text("Couldn't be searched").font(.footnote).foregroundStyle(.orange)
             default:
                 NavigationLink(value: browse(source)) { Text("Search it").font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44).contentShape(Rectangle()) }
@@ -392,9 +537,9 @@ struct MangaBakaReadSection: View {
             }
         }.frame(minHeight: 48)
     }
-    @ViewBuilder private func verification(_ source: MangaSourceReference) -> some View {
+    @ViewBuilder private func verification(_ source: MangaSourceReference, short: Bool = false) -> some View {
         if verifier.isChecking(source) {
-            HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Verifying \(source.name)…").font(.footnote).foregroundStyle(.secondary) }
+            HStack(spacing: 8) { ProgressView().controlSize(.small); Text(short ? "Verifying…" : "Verifying \(source.name)…").font(.footnote).foregroundStyle(.secondary) }
                 .accessibilityElement(children: .combine)
         } else if let digest = extensions.installed(source.extensionID)?.descriptor.sha256,
                   MangaRuntime.challengedPage(source: MangaRuntime.sessionKey(apkSHA256: digest, sourceID: source.sourceID)) != nil {

@@ -1,3 +1,22 @@
+## Search every source live, Explore opens with its stacks (0.62.125, build 280)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaBakaPageStyle` and the page up to build 278 are removed. `mangabaka.page.v1` is a retired key.
+- `MangaBakaDetailView` holds a `SeriesSourceFinder.Holder`, not the finder itself, so an answer never draws the whole page again.
+  `SeriesSourceSearch`, a view without a picture behind the page, runs the search for as long as the page is on screen, whichever tab is open.
+- `SeriesSourceFinder.ask` tries a source with one name after the other within its turn (`MangaBulkSearch`, four sources at once).
+  `arrived` keeps the order of the rows while the search runs.
+- `MangaBakaClient` keeps the answers that `cachedBrowse` and `cachedStacks` were asked for in `opening-pages.json` for 45 days (40 answers,
+  5 MB). Everything else stays in `catalog.json` for a day (60 answers, 6 MB). Neither takes the other's room. `saved(_:)` leaves the date out
+  of New Releases' key. Searches wait only for searches (2.1 s apart).
+- `PhoneKindCovers` also saves pictures of safe titles without the ratings in their key, for the time after a change of ratings.
+- `MangaSiteCheckSheet.present(quiet:)` is for the extensions' shared Turnstile page (`interaction-only`, `turnstileBridge`), which is empty
+  until a tap is wanted. It stays on screen as before and AniNext does nothing in it. The content rules are compiled once a launch.
+- `--ui-slow-source-search` makes Harbor Mirror answer after 20 seconds, `--ui-site-check-preview` opens an owned check.
+
+---
+
 ## A tidier MangaBaka series page (0.62.124, build 279)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

@@ -1,18 +1,6 @@
 import Foundation
 
-/// How a MangaBaka series page lays out Read, More Info and Similar.
-public enum MangaBakaPageStyle: String, CaseIterable, Sendable {
-    /// Rows and chips, a grid of similar series, and your sources to look in.
-    case tidy
-    /// The page up to build 278.
-    case classic
-    public static let storageKey = "mangabaka.page.v1"
-    /// iPad's pages keep the earlier look until something else is chosen.
-    public init(saved: String?, wide: Bool) { self = saved.flatMap(Self.init(rawValue:)) ?? (wide ? .classic : .tidy) }
-    public var title: String { self == .tidy ? "Tidy" : "Earlier page" }
-}
-
-/// The parts of More Info on the tidy page, from the sections picked in Customize sections.
+/// The parts of More Info, from the sections picked in Customize sections.
 public enum MangaBakaInfoBlock: String, Identifiable, Sendable {
     case information, tags, ratings, covers, anime, links
     public var id: String { rawValue }

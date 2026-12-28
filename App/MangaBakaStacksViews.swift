@@ -646,45 +646,27 @@ struct MangaBakaSeriesStacks: View {
     @EnvironmentObject private var account: MangaBakaStore
     @EnvironmentObject private var preferences: AppStore
     let series: MangaBakaSeries
-    /// Every stack at once, on a page part of its own.
-    let grid: Bool
     private var saved = SavedMangaBakaStacks()
     @State private var stacks: [MangaBakaStack] = []
     @State private var asked = false
-    init(series: MangaBakaSeries, grid: Bool = false) { self.series = series; self.grid = grid }
+    init(series: MangaBakaSeries) { self.series = series }
     var body: some View {
         let savedIDs = saved.ids
         VStack(alignment: .leading, spacing: 0) {
-            if grid {
-                if stacks.isEmpty {
-                    if asked { Text("No stack on MangaBaka has this series yet.").font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 12) }
-                    else { ProgressView().frame(maxWidth: .infinity, minHeight: 160) }
-                } else {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12, alignment: .top)], spacing: 14) {
-                        ForEach(stacks) { stack in
-                            NavigationLink(value: MangaBakaStackRoute(stack: stack)) { MangaBakaStackCard(stack: stack, saved: savedIDs.contains(stack.id)) }
-                                .buttonStyle(.plain).accessibilityIdentifier("series-stack-\(stack.id)")
-                        }
-                    }.accessibilityElement(children: .contain).accessibilityIdentifier("series-stacks")
-                }
-            } else if !stacks.isEmpty {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("In stacks").font(.title2.bold())
-                    Text("Lists on MangaBaka that include this series").font(.caption).foregroundStyle(.secondary)
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(alignment: .top, spacing: 14) {
-                            ForEach(stacks) { stack in
-                                NavigationLink(value: MangaBakaStackRoute(stack: stack)) {
-                                    MangaBakaStackCard(stack: stack, saved: savedIDs.contains(stack.id), width: 196)
-                                }.buttonStyle(.plain).accessibilityIdentifier("series-stack-\(stack.id)")
-                            }
-                        }
+            if stacks.isEmpty {
+                if asked { Text("No stack on MangaBaka has this series yet.").font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 12) }
+                else { ProgressView().frame(maxWidth: .infinity, minHeight: 160) }
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12, alignment: .top)], spacing: 14) {
+                    ForEach(stacks) { stack in
+                        NavigationLink(value: MangaBakaStackRoute(stack: stack)) { MangaBakaStackCard(stack: stack, saved: savedIDs.contains(stack.id)) }
+                            .buttonStyle(.plain).accessibilityIdentifier("series-stack-\(stack.id)")
                     }
                 }.accessibilityElement(children: .contain).accessibilityIdentifier("series-stacks")
             }
         }
         .task(id: "\(series.id)-\(preferences.mangaBakaContent)") {
-            // Quietly left out when MangaBaka can't be reached: this row is extra.
+            // Says that there is none when MangaBaka can't be reached: this part is extra.
             let found = (try? await account.api.stacks(.featured, limit: 12, contentFilter: preferences.mangaBakaContent, containing: series.id).items) ?? []
             guard !Task.isCancelled else { return }
             stacks = found; asked = true

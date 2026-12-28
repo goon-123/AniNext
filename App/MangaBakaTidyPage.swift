@@ -47,10 +47,10 @@ struct MangaBakaTidyInfo: View {
     @ViewBuilder private func block(_ block: MangaBakaInfoBlock) -> some View {
         switch block {
         case .information: information
-        case .tags: MangaBakaSeriesTags(series: series, tidy: true)
+        case .tags: MangaBakaSeriesTags(series: series)
         case .ratings: ratings
         case .covers: MangaBakaCoverGallery(series: series, refreshToken: refreshToken, look: .row).accessibilityElement(children: .contain).accessibilityIdentifier("series-artwork")
-        case .anime: MangaBakaAnimeSection(series: series, refreshToken: refreshToken, tidy: true)
+        case .anime: MangaBakaAnimeSection(series: series, refreshToken: refreshToken)
         case .links: sites
         }
     }
@@ -218,7 +218,7 @@ struct MangaBakaTidySimilar: View {
             Picker("Similar series", selection: $part) {
                 ForEach(Part.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented).controlSize(.large).accessibilityIdentifier("series-similar-picker")
-            if part == .stacks { MangaBakaSeriesStacks(series: series, grid: true) } else { grid(without: Set(related.map(\.id))) }
+            if part == .stacks { MangaBakaSeriesStacks(series: series) } else { grid(without: Set(related.map(\.id))) }
         }
         .task(id: key) { await load(.relationships) }
         .task(id: key + part.rawValue) { if part != .stacks { await load(kind) } }

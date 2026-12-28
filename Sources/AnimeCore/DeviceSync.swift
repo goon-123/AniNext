@@ -32,7 +32,8 @@ public enum DeviceSyncPreferences {
 
     /// Saved by earlier builds and read by nothing now. Removed when the app opens.
     public static let retiredKeys = ["library.columns", "discovery.columns", "explore.poster.grid", "library.poster.grid", "library.poster.shelf",
-                                     "library.poster.featured", "manga.showMatureSources", "manga.search.sources.v1", "metadata.source", "schedule.page"]
+                                     "library.poster.featured", "manga.showMatureSources", "manga.search.sources.v1", "metadata.source", "schedule.page",
+                                     "mangabaka.page.v1"]
 
     /// Choices each device makes for itself. Sync leaves them alone, because an
     /// iPhone and an iPad would undo each other. A backup keeps them, and gives
@@ -40,8 +41,7 @@ public enum DeviceSyncPreferences {
     public static let deviceKeys: Set<String> = [
         DeviceView.storageKey, LibraryLook.storageKey, ReadingPageLook.storageKey, SourcePageLook.storageKey,
         SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey, LibraryMarksLook.storageKey,
-        "navigation.sidebarFolded.v1", "phone.animeBrowse.layout.v1", RememberedStreams.storageKey, EpisodeLayoutPreferences.styleKey,
-        MangaBakaPageStyle.storageKey
+        "navigation.sidebarFolded.v1", "phone.animeBrowse.layout.v1", RememberedStreams.storageKey, EpisodeLayoutPreferences.styleKey
     ]
 }
 

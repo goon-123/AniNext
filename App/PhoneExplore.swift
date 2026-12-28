@@ -203,15 +203,29 @@ struct PhoneKindTile: View {
     func start(key: String) {
         guard self.key != key else { return }
         self.key = key
-        saved = UserDefaults.standard.data(forKey: storageKey).flatMap { try? JSONDecoder().decode([String: Saved].self, from: $0) } ?? [:]
-        covers = saved.mapValues { .picture($0.url) }
+        saved = Self.read(storageKey)
+        // After the content ratings changed: pictures anyone can see, until this page has its own.
+        covers = Self.read(calmKey).merging(saved) { $1 }.mapValues { .picture($0.url) }
+    }
+    private var calmKey: String { "explore.tilePictures." + page + ".calm" }
+    private static func read(_ key: String) -> [String: Saved] {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode([String: Saved].self, from: $0) } ?? [:]
+    }
+    private static func isCalm(_ cover: HomeArtwork) -> Bool {
+        switch cover {
+        case .anime(let anime): return anime.isAdult == false
+        case .series(let series): return series.contentRating == MangaBakaContentRating.safe.rawValue
+        case .source, .picture: return false
+        }
     }
     /// `known` wins; `find` is only asked for a tile that would stay empty, or
-    /// whose picture is old.
-    func fill(_ ids: [String], key: String, known: [String: HomeArtwork], find: @escaping @MainActor (String) async -> HomeArtwork?) async {
+    /// whose picture is old, and not at all while the page still waits for titles
+    /// (`complete`).
+    func fill(_ ids: [String], key: String, known: [String: HomeArtwork], complete: Bool = true, find: @escaping @MainActor (String) async -> HomeArtwork?) async {
         start(key: key)
         let old = ids.filter { id in saved[id].map { Date().timeIntervalSince($0.date) > Self.age } ?? true }
         set(known.filter { old.contains($0.key) })
+        guard complete else { return }
         for id in old where known[id] == nil {
             let cover = await find(id)
             guard !Task.isCancelled, self.key == key else { return }
@@ -225,6 +239,8 @@ struct PhoneKindTile: View {
         if !empty.isEmpty { covers.merge(empty) { shown, _ in shown } }
         for (id, cover) in found { if let url = cover.coverURL { saved[id] = Saved(url: url, date: Date()) } }
         if let data = try? JSONEncoder().encode(saved) { UserDefaults.standard.set(data, forKey: storageKey) }
+        let calm = found.filter { Self.isCalm($0.value) }.compactMapValues { $0.coverURL.map { Saved(url: $0, date: Date()) } }
+        if !calm.isEmpty, let data = try? JSONEncoder().encode(Self.read(calmKey).merging(calm) { $1 }) { UserDefaults.standard.set(data, forKey: calmKey) }
     }
 }
 

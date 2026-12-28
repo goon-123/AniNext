@@ -147,6 +147,14 @@ enum MangaReaderPreview {
         try await Task.sleep(for: .milliseconds(150))
         return filterSheet
     }
+    /// `--ui-slow-source-search`: Harbor Mirror takes twenty seconds, and has only
+    /// other titles for the series that is in no source.
+    static func slowSearch(sourceID: String, query: String) async throws -> SourceMangaPage? {
+        guard ProcessInfo.processInfo.arguments.contains("--ui-slow-source-search"), sourceID == mirrorSource.id else { return nil }
+        try await Task.sleep(for: .seconds(20))
+        guard query.contains("Paper Moon") else { return nil }
+        return SourceMangaPage(mangas: titles.suffix(3), hasNext: false)
+    }
     static func browse(query: String, page: Int, filters: [MangaSourceFilter]) async throws -> SourceMangaPage {
         guard !filters.isEmpty else { return try await browse(query: query, page: page) }
         // "Completed" keeps the even titles; sorting by title, ascending, reverses them.

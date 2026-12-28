@@ -1,11 +1,10 @@
 import SwiftUI
 import AnimeCore
 
+/// Genres and tags as one flow of chips, the genres first.
 struct MangaBakaSeriesTags: View {
     @EnvironmentObject private var account: MangaBakaStore
     let series: MangaBakaSeries
-    /// Genres and tags as one flow of chips, the genres first.
-    var tidy = false
     @State private var expanded = false
     @State private var spoilers = true
     @State private var implied = true
@@ -21,11 +20,10 @@ struct MangaBakaSeriesTags: View {
             return left == right ? $0.path < $1.path : left < right
         }
     }
-    private var previewCount: Int { tidy ? 6 : 8 }
+    private let previewCount = 6
     private var visibleTags: [MangaBakaTag] { expanded ? tags : Array(tags.prefix(previewCount)) }
-    private var groups: [String: [MangaBakaTag]] { Dictionary(grouping: visibleTags, by: \.category) }
     var body: some View {
-        Group { if tidy { chips } else { classic } }
+        chips
             .task { await account.loadTaxonomy() }
             .alert("Tag details", isPresented: Binding(get: { information != nil }, set: { if !$0 { information = nil } })) {
                 Button("Done", role: .cancel) { information = nil }
@@ -86,71 +84,6 @@ struct MangaBakaSeriesTags: View {
     private func about(_ tag: MangaBakaTag) -> String {
         tag.path + (tag.weightLabel.map { "\n" + $0.capitalized + " in this series" } ?? "") + (tag.description.isEmpty ? "" : "\n\n" + tag.description)
     }
-    private var classic: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            if !series.genres.isEmpty {
-                Text("Genres").font(.title2.bold())
-                MangaBakaFlowLayout {
-                    ForEach(series.genres, id: \.self) { genre in
-                        let value = self.genre(genre)
-                        NavigationLink(value: MangaBakaBrowseRoute(query: .init(genres: [value]))) {
-                            tagText(value.label, color: .mint)
-                        }.buttonStyle(.plain)
-                    }
-                }
-            }
-            HStack {
-                Text("Tags").font(.title2.bold())
-                Spacer()
-                Menu { displayOptions } label: { Label("Display", systemImage: "line.3.horizontal.decrease") }.font(.subheadline)
-            }
-            if !expanded {
-                MangaBakaFlowLayout(spacing: 7) {
-                    ForEach(visibleTags, id: \.self) { tag in tagLink(tag) }
-                }
-            } else {
-                ForEach(groups.keys.sorted(), id: \.self) { category in
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(category.uppercased()).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                        MangaBakaFlowLayout(spacing: 7) {
-                            ForEach(groups[category] ?? [], id: \.self) { tag in tagLink(tag) }
-                        }
-                    }
-                }
-            }
-            if tags.isEmpty { Text("No tags are available with these display options.").font(.subheadline).foregroundStyle(.secondary) }
-            if tags.count > previewCount {
-                Button(expanded ? "Show fewer tags" : "Show all \(tags.count) tags") { expanded.toggle() }
-                    .font(.subheadline.bold()).frame(minHeight: 44)
-                    .accessibilityIdentifier("mangabaka-tags-expand")
-                    .accessibilityValue(expanded ? "Expanded" : "Collapsed")
-            }
-            PageLink { MangaBakaTaxonomyView() } label: { Label("Explore every genre & tag", systemImage: "tag") }
-                .font(.subheadline)
-        }
-    }
-    @ViewBuilder private func tagLink(_ tag: MangaBakaTag) -> some View {
-        if tag.id != nil {
-            NavigationLink(value: MangaBakaBrowseRoute(query: .init(tags: [tag]))) { tagContent(tag) }
-                .buttonStyle(.plain).contextMenu {
-                    Button("About this tag") { information = tag.path + (tag.description.isEmpty ? "" : "\n\n" + tag.description) }
-                }
-        } else { tagContent(tag) }
-    }
-    private func tagContent(_ tag: MangaBakaTag) -> some View {
-        HStack(spacing: 5) {
-            Text(tag.label).lineLimit(2)
-            if let weight = tag.weightLabel { Text(weight.capitalized).font(.caption2.weight(.semibold)).foregroundStyle(.secondary) }
-            if tag.isSpoiler { Image(systemName: "eye.slash").foregroundStyle(.orange) }
-            if tag.isImplied { Image(systemName: "sparkles").foregroundStyle(.cyan) }
-        }.font(.caption.weight(.medium)).padding(.horizontal, 10).padding(.vertical, 8)
-            .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.1)))
-    }
-    private func tagText(_ title: String, color: Color) -> some View {
-        Text(title).font(.caption.weight(.semibold)).foregroundStyle(color).padding(.horizontal, 12).padding(.vertical, 8)
-            .background(color.opacity(0.1), in: Capsule())
-    }
 }
 
 struct MangaBakaCoverGallery: View {
@@ -158,9 +91,9 @@ struct MangaBakaCoverGallery: View {
     @EnvironmentObject private var preferences: AppStore
     let series: MangaBakaSeries
     var refreshToken = 0
-    /// A titled row, the smaller row of the tidy page, or every cover on a page of its own.
-    enum Look { case classic, row, page }
-    var look = Look.classic
+    /// A row on the series page, or every cover on a page of its own.
+    enum Look { case row, page }
+    let look: Look
     @State private var total: Int?
     @State private var covers: [MangaBakaCoverImage] = []
     @State private var loading = false
@@ -178,7 +111,6 @@ struct MangaBakaCoverGallery: View {
     }
     @ViewBuilder private var heading: some View {
         switch look {
-        case .classic: HStack { Text("Covers").font(.title2.bold()); Spacer(); Text(visible.count.formatted()).font(.caption).foregroundStyle(.secondary) }
         case .row:
             HStack {
                 Text("Covers").font(.title3.bold()).accessibilityAddTraits(.isHeader)
@@ -198,24 +130,13 @@ struct MangaBakaCoverGallery: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12, alignment: .top)], alignment: .leading, spacing: 18) {
                     ForEach(visible) { cover in coverCell(cover, width: nil) }
                 }
-            } else if look == .row, !visible.isEmpty {
+            } else if !visible.isEmpty {
                 HomeShelf(spacing: 10) {
                     ForEach(visible) { cover in coverCell(cover, width: 112) }
                     if hasMore && error == nil {
                         Color.clear.frame(width: 1, height: 168).task(id: page) { await load(next: true) }.accessibilityHidden(true)
                     }
                 }.environment(\.homeShelfInset, 20)
-            } else if !visible.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 14) {
-                        ForEach(visible) { cover in coverButton(cover) }
-                        if hasMore && error == nil {
-                            Color.clear.frame(width: 1, height: 206)
-                                .task(id: page) { await load(next: true) }
-                                .accessibilityHidden(true)
-                        }
-                    }
-                }
             }
             if loading { ProgressView("Loading covers…") }
             if let error { NoticeView(message: error) { retry += 1 } }
@@ -239,18 +160,6 @@ struct MangaBakaCoverGallery: View {
                 }.clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                 Text(cover.caption).font(.footnote).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading)
             }.frame(width: width, alignment: .leading).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel("Enlarge " + cover.caption)
-    }
-    private func coverButton(_ cover: MangaBakaCoverImage) -> some View {
-        Button {
-            if let url = cover.fullURL { preview = AnimeImagePreview(url: url, title: series.displayTitle + " · " + cover.caption, credit: cover.note, source: "MangaBaka", thumbnail: cover.thumbnailURL) }
-        } label: {
-            VStack(alignment: .leading, spacing: 7) {
-                ArtworkImage(url: cover.thumbnailURL, pointSize: 142) { $0.resizable().scaledToFill() } placeholder: { Theme.surface }
-                    .frame(width: 142, height: 206).clipped().clipShape(RoundedRectangle(cornerRadius: 13))
-                Text(cover.caption).font(.caption).lineLimit(2)
-                if let note = cover.note, !note.isEmpty { Text(note).font(.caption2).foregroundStyle(.secondary).lineLimit(2) }
-            }.frame(width: 142, alignment: .leading)
         }.buttonStyle(.plain).accessibilityLabel("Enlarge " + cover.caption)
     }
     private func load(next: Bool = false) async {
@@ -277,57 +186,5 @@ struct MangaBakaCoversPage: View {
         ScrollView { MangaBakaCoverGallery(series: series, look: .page).padding(20).readableContent(width: 1060) }
             .background(Theme.background).navigationTitle("Covers").navigationBarTitleDisplayMode(.inline)
             .companionDockHidden().accessibilityIdentifier("mangabaka-covers-page")
-    }
-}
-
-struct MangaBakaRelatedSection: View {
-    @Environment(\.seriesPosterWidth) private var posterWidth
-    @EnvironmentObject private var account: MangaBakaStore
-    @EnvironmentObject private var preferences: AppStore
-    let series: MangaBakaSeries
-    let kind: MangaBakaRelatedKind
-    var refreshToken = 0
-    @State private var items: [MangaBakaRelatedSeries] = []
-    @State private var loading = false
-    @State private var error: String?
-    @State private var retry = 0
-    @State private var generation = UUID()
-    private var visible: [MangaBakaRelatedSeries] { items.filter { $0.series.isVisible(contentFilter: preferences.mangaBakaContent) } }
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(kind.label).font(.title2.bold())
-            Text(kind.explanation).font(.caption).foregroundStyle(.secondary)
-            if !visible.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 14) {
-                        ForEach(visible) { item in
-                            NavigationLink(value: MangaBakaSeriesRoute(series: item.series)) {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    if let label = context(item) { Text(label).font(.caption2.weight(.semibold)).foregroundStyle(.mint).lineLimit(1) }
-                                    MangaBakaCard(series: item.series, width: posterWidth)
-                                }.frame(width: posterWidth, alignment: .leading)
-                            }.buttonStyle(.plain)
-                        }
-                    }
-                }
-            }
-            if loading { ProgressView("Loading " + kind.label.lowercased() + "…") }
-            if let error { NoticeView(message: error) { retry += 1 } }
-            if !loading && visible.isEmpty && error == nil { Text("MangaBaka has no matching titles for this section yet.").font(.subheadline).foregroundStyle(.secondary) }
-        }.task(id: "\(series.id)-\(preferences.mangaBakaContent)-\(retry)-\(refreshToken)") { await load() }
-    }
-    private func context(_ item: MangaBakaRelatedSeries) -> String? {
-        if kind == .readers, let count = item.sharedReaders { return count.formatted() + " readers" }
-        if kind == .similar, item.matchedRelated { return "Related series" }
-        if kind == .similar, let count = item.sharedTags { return count.formatted() + " shared tags" }
-        return item.relationship?.replacingOccurrences(of: "_", with: " ").capitalized
-    }
-    private func load() async {
-        let request = UUID(); generation = request; loading = true; error = nil
-        defer { if generation == request { loading = false } }
-        do {
-            let result = try await account.api.related(id: series.id, kind: kind, contentFilter: preferences.mangaBakaContent, refresh: retry > 0 || refreshToken > 0)
-            try Task.checkCancellation(); guard request == generation else { return }; items = result
-        } catch is CancellationError {} catch { if generation == request { self.error = error.localizedDescription } }
     }
 }

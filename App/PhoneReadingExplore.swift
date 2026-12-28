@@ -51,7 +51,7 @@ struct PhoneReadingExplore: View {
             if phase == .active { Task { await account.loadRecommendations(contentFilter: filter) } }
         }
         .task { await account.loadTaxonomy() }
-        .task(id: "\(filter)-\(model.items[.popular] != nil || model.errors[.popular] != nil)") { await fillCovers() }
+        .task(id: "\(filter)-\(coverShelves.count)") { await fillCovers() }
         .refreshable {
             widgetRefreshID += 1
             async let catalog: Void = model.load(api: account.api, contentFilter: filter, refresh: true)
@@ -85,13 +85,16 @@ struct PhoneReadingExplore: View {
     private static func calm(_ series: MangaBakaSeries) -> Bool { series.coverURL != nil && series.contentRating == MangaBakaContentRating.safe.rawValue }
     /// The same after every launch, unlike the order of a set.
     private var coverKey: String { filter.ratings.map(\.rawValue).sorted().joined(separator: ",") + (filter.includeUnrated ? ",unrated" : "") }
+    /// The lists the tiles' pictures come from that have answered.
+    private var coverShelves: [MangaBakaShelf] { [.popular, .topRated, .trending].filter { model.items[$0] != nil || model.errors[$0] != nil } }
     private func fillCovers() async {
-        guard model.items[.popular] != nil || model.errors[.popular] != nil else { return }
-        let listed = (values(.popular) + values(.topRated) + values(.trending)).filter(Self.calm)
+        let shelves = coverShelves
+        guard !shelves.isEmpty else { return }
+        let listed = shelves.flatMap(values).filter(Self.calm)
         var known: [String: HomeArtwork] = [:]
         for series in listed where known[series.type] == nil { known[series.type] = .series(series) }
         let api = account.api, filter = self.filter
-        await covers.fill(Self.kinds.map(\.id), key: coverKey, known: known) { id in
+        await covers.fill(Self.kinds.map(\.id), key: coverKey, known: known, complete: shelves.count == 3) { id in
             guard let format = MangaBakaFormat(rawValue: id) else { return nil }
             let found = try? await api.browse(.init(format: format), limit: 12, contentFilter: filter).items.filter { $0.isVisible(contentFilter: filter) && $0.coverURL != nil }
             return (found?.first(where: Self.calm) ?? found?.first).map(HomeArtwork.series)

@@ -306,6 +306,21 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
         window.insertSubview(holder, at: 0)
         self.holder = holder
     }
+    /// Compiled once for each launch: every page of every source uses the same two.
+    private static var compiled: [String: WKContentRuleList] = [:]
+    private static func rules(blockImages: Bool) async throws -> WKContentRuleList {
+        let ruleID = blockImages ? "ac-manga-public-no-images-v2" : "ac-manga-public-v2"
+        if let list = compiled[ruleID] { return list }
+        let encoded = try MangaBrowserPolicy.contentRules(blockImages: blockImages)
+        let list: WKContentRuleList = try await withCheckedThrowingContinuation { continuation in
+            WKContentRuleListStore.default().compileContentRuleList(forIdentifier: ruleID, encodedContentRuleList: encoded) { list, error in
+                if let list { continuation.resume(returning: list) }
+                else { continuation.resume(throwing: error ?? MangaExtensionError.sourceUnavailable) }
+            }
+        }
+        compiled[ruleID] = list
+        return list
+    }
     private func takeEvent() -> [String: Any] {
         guard !events.isEmpty else { return ["type": "idle"] }
         let event = events.removeFirst()
@@ -318,21 +333,12 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
         if !events.isEmpty { return takeEvent() }
         if prepared && navigationReady {
             prepared = false
-            do {
-                let encoded = try MangaBrowserPolicy.contentRules(blockImages: command.blockImages == true)
-                let ruleID = command.blockImages == true ? "ac-manga-public-no-images-v2" : "ac-manga-public-v2"
-                let list: WKContentRuleList = try await withCheckedThrowingContinuation { continuation in
-                    WKContentRuleListStore.default().compileContentRuleList(forIdentifier: ruleID, encodedContentRuleList: encoded) { list, error in
-                        if let list { continuation.resume(returning: list) }
-                        else { continuation.resume(throwing: error ?? MangaExtensionError.sourceUnavailable) }
-                    }
-                }
-                web.configuration.userContentController.add(list)
-            } catch { return ["type": "error"] }
+            do { web.configuration.userContentController.add(try await Self.rules(blockImages: command.blockImages == true)) }
+            catch { return ["type": "error"] }
             let cookies = MangaSourceCookieJar.shared.cookies(source: sourceKey)
-            for cookie in cookies {
+            if !cookies.isEmpty {
                 await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                    web.configuration.websiteDataStore.httpCookieStore.setCookie(cookie) { continuation.resume() }
+                    web.configuration.websiteDataStore.httpCookieStore.setCookies(cookies) { continuation.resume() }
                 }
             }
             guard !closed, currentProfile else { return ["type": "error"] }
@@ -395,9 +401,19 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
     }
     /// Puts this page on screen as a site check (see MangaSiteCheckSheet).
     func presentCheck(onCheck: (@Sendable (Bool) -> Void)?) throws {
-        checkSheet = try MangaSiteCheckSheet.present(web) { [weak self] in self?.personClosedCheck() }
+        checkSheet = try MangaSiteCheckSheet.present(web, quiet: isQuietCheck) { [weak self] in self?.personClosedCheck() }
         self.onCheck = onCheck
         onCheck?(true)
+    }
+    /// The extensions' shared check page, which stays empty until a tap is wanted and says so.
+    private var isQuietCheck: Bool { command.html?.contains("interaction-only") == true && (command.bridges ?? []).contains("turnstileBridge") }
+    /// The page told its source how the check is going. Once it is passed nothing is left to
+    /// see: the sheet goes at once, not when the source has asked its website again.
+    private func followCheck(_ value: String) {
+        guard checkSheet != nil, isQuietCheck else { return }
+        if value == "show" { MangaSiteCheckSheet.wantsTap(true, in: checkSheet) }
+        else if value == "hide" { MangaSiteCheckSheet.wantsTap(false, in: checkSheet) }
+        else if value.hasPrefix("token:") { dismissCheck() }
     }
     /// Cancel: the source hears that the check was closed, then the sheet goes.
     private func personClosedCheck() {
@@ -455,6 +471,7 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
               let value = payload["message"] as? String, value.utf8.count <= 1_000_000,
               let method = payload["method"] as? String, ["post", "postMessage"].contains(method) else { return }
         enqueue(["type": "message", "name": name, "method": method, "message": value])
+        if message.frameInfo.isMainFrame { followCheck(value) }
     }
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         if let url = webView.url, url != home, MangaBrowserPolicy.allowed(url) { onMove?(url) }

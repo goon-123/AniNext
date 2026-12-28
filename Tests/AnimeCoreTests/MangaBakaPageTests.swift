@@ -7,14 +7,6 @@ final class MangaBakaPageTests: XCTestCase {
         value.merge(extra) { $1 }
         return try JSONDecoder().decode(MangaBakaSeries.self, from: JSONSerialization.data(withJSONObject: value))
     }
-    func testAPhoneStartsTidyAndIPadsPagesStayAsTheyWere() {
-        XCTAssertEqual(MangaBakaPageStyle(saved: "", wide: false), .tidy)
-        XCTAssertEqual(MangaBakaPageStyle(saved: nil, wide: true), .classic)
-        XCTAssertEqual(MangaBakaPageStyle(saved: "classic", wide: false), .classic)
-        XCTAssertEqual(MangaBakaPageStyle(saved: "tidy", wide: true), .tidy)
-        XCTAssertTrue(DeviceSyncPreferences.deviceKeys.contains(MangaBakaPageStyle.storageKey))
-        XCTAssertFalse(DeviceSyncPreferences.keys.contains(MangaBakaPageStyle.storageKey))
-    }
     func testMoreInfoFollowsCustomizeSections() {
         var layout = SeriesDetailLayout(page: .manga)
         XCTAssertEqual(MangaBakaInfoBlock.blocks(for: layout.visible), [.information, .tags, .ratings, .anime, .covers, .links])

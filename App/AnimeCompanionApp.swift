@@ -154,6 +154,9 @@ struct AppSessionView: View {
             if !launchFinished { LaunchLoadingView().opacity(launchRevealing ? 0 : 1).zIndex(1) }
         }.background(Theme.background.ignoresSafeArea())
             .environment(\.browseInteractionReady, launchFinished)
+            #if DEBUG
+            .task { await MangaSiteCheckPreview.run() }
+            #endif
     }
     @MainActor private func revealLaunchWhenReady() async {
         guard !launchFinished else { return }

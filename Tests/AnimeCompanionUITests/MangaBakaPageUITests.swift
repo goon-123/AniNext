@@ -1,7 +1,7 @@
 import XCTest
 import UIKit
 
-/// The tidy MangaBaka series page: More Info, Similar, and Read with the
+/// The MangaBaka series page: More Info, Similar, and Read with the
 /// person's own sources. Owned fixtures only (`SeriesPagePreview`): The Glass
 /// Harbor is in both preview sources, Paper Moon Station in neither.
 final class MangaBakaPageUITests: XCTestCase {
@@ -10,7 +10,7 @@ final class MangaBakaPageUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["--ui-reset-content-preferences", "--ui-phase2-preview", "--ui-customization-preview", "--ui-webtoon-preview", "--ui-migration-preview",
-                               "--ui-tracking-preview", "--ui-series-page-preview", "-mangabaka.page.v1", "tidy", "--ui-webtoon-session", UUID().uuidString] + extra
+                               "--ui-tracking-preview", "--ui-series-page-preview", "--ui-webtoon-session", UUID().uuidString] + extra
         app.launch()
         XCTAssertTrue(app.appTab("My Library").waitForExistence(timeout: 25))
         app.openMangaCollection("saved")
@@ -128,7 +128,61 @@ final class MangaBakaPageUITests: XCTestCase {
         capture("Read-Linked", app)
     }
 
-    /// A source without the series says so and offers the others; the earlier page is one choice away.
+    /// Looking everywhere shows each source while it is asked, and goes on while another tab is open.
+    @MainActor func testLookingEverywhereGoesOnInAnotherTab() {
+        let app = launch(["--ui-slow-source-search"]); _ = open("The Glass Harbor", app)
+        removeLink(app)
+        let everywhere = app.buttons["manga-find-source-link"]
+        app.revealInContent(everywhere); everywhere.tap()
+        let first = app.buttons["mangabaka-read-from-preview-en"], second = app.buttons["mangabaka-read-from-preview-mirror"]
+        XCTAssertTrue(first.waitForExistence(timeout: 14), "The quick source is there before the slow one\n" + app.debugDescription)
+        XCTAssertFalse(second.exists)
+        let atWork = app.descendants(matching: .any)["mangabaka-read-at-work-preview-mirror"]
+        XCTAssertTrue(atWork.exists, app.debugDescription)
+        capture("Read-Live", app)
+        let info = app.buttons["mangabaka-tab-More Info"]
+        app.revealInContent(info, upward: false); info.tap()
+        capture("Read-Elsewhere", app)
+        Thread.sleep(forTimeInterval: 21)
+        app.buttons["mangabaka-tab-Read"].tap()
+        XCTAssertTrue(second.waitForExistence(timeout: 6), "It answered while More Info was open\n" + app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Found in 2 of your 2 sources'")).firstMatch.exists, app.debugDescription)
+        capture("Read-Back", app)
+    }
+    /// A source that only has other titles shows them, as one of them can be this series after all.
+    @MainActor func testOtherTitlesASourceCameUpWith() {
+        let app = launch(["--ui-slow-source-search"]); _ = open("Paper Moon Station", app)
+        let everywhere = app.buttons["manga-find-source-link"]
+        app.revealInContent(everywhere); everywhere.tap()
+        let similar = app.buttons["mangabaka-read-similar-preview-mirror"]
+        XCTAssertTrue(similar.waitForExistence(timeout: 110), app.debugDescription)
+        XCTAssertTrue(similar.label.contains("3 other titles"), similar.label)
+        app.revealInContent(similar); similar.tap()
+        let title = app.buttons["Blue Hour, Harbor Mirror"]
+        app.revealInContent(title)
+        capture("Read-Similar", app)
+        title.tap()
+        XCTAssertTrue(app.staticTexts["Blue Hour"].firstMatch.waitForExistence(timeout: 15), app.debugDescription)
+    }
+    /// The window of a source's own check says what is going on, then asks for the tap, then goes.
+    @MainActor func testTheSiteCheckSaysWhatItIsDoing() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-reset-content-preferences", "--ui-phase2-preview", "--ui-webtoon-preview", "--ui-site-check-preview"]
+        app.launch()
+        let notice = app.staticTexts["manga-site-check-notice"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 40), app.debugDescription)
+        XCTAssertEqual(notice.label, "The site is checking your connection")
+        capture("Check-Waiting", app)
+        let box = app.buttons["Owned test box"]
+        XCTAssertTrue(box.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertEqual(notice.label, "Tap the box to go on")
+        capture("Check-Tap", app)
+        box.tap()
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 10), "It closes by itself\n" + app.debugDescription)
+    }
+
+    /// A source without the series says so and offers the others.
     @MainActor func testASourceWithoutTheSeriesSaysSo() {
         let app = launch(); _ = open("Lanterns After Rain", app)
         removeLink(app)
@@ -143,15 +197,5 @@ final class MangaBakaPageUITests: XCTestCase {
         app.buttons["mangabaka-read-missing"].tap()
         XCTAssertTrue(app.staticTexts["Harbor Mirror"].firstMatch.waitForExistence(timeout: 5))
         capture("Read-None", app)
-    }
-
-    /// The page up to build 278 stays a choice.
-    @MainActor func testTheEarlierPageStays() {
-        let app = launch(["-mangabaka.page.v1", "classic"]); _ = open("The Glass Harbor", app)
-        let info = app.buttons["mangabaka-tab-More Info"]
-        app.revealInContent(info); info.tap()
-        XCTAssertTrue(app.staticTexts["Information"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertFalse(app.buttons["mangabaka-info-publishers"].exists)
-        capture("Earlier-Info", app)
     }
 }

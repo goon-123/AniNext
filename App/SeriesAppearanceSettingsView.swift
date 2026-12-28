@@ -7,7 +7,6 @@ struct SeriesAppearanceSettingsView: View {
     @AppStorage(SeriesArtworkPreferences.bannerKey) private var banner = false
     @AppStorage(SeriesArtworkPreferences.posterKey) private var poster = false
     @AppStorage(EpisodeLayoutPreferences.styleKey) private var episodes = ""
-    @AppStorage(MangaBakaPageStyle.storageKey) private var mangaPage = ""
     private var episodeStyle: Binding<AnimeEpisodeLayout> {
         Binding(get: { EpisodeLayoutPreferences.style(saved: episodes, wide: PhoneDesign.wide) }, set: { episodes = $0.rawValue })
     }
@@ -19,13 +18,6 @@ struct SeriesAppearanceSettingsView: View {
                 }.accessibilityIdentifier("series-style-picker")
             } header: { Text("Anime page") } footer: {
                 Text("Cinematic is the default. Classic AniList restores the previous header and Info-first layout. Switching layouts keeps your section settings and library progress.")
-            }
-            Section {
-                Picker("Page style", selection: Binding(get: { MangaBakaPageStyle(saved: mangaPage, wide: PhoneDesign.wide) }, set: { mangaPage = $0.rawValue })) {
-                    ForEach(MangaBakaPageStyle.allCases, id: \.self) { Text($0.title).tag($0) }
-                }.accessibilityIdentifier("series-mangabaka-picker")
-            } header: { Text("MangaBaka series page") } footer: {
-                Text("Tidy looks for a series in your own sources, keeps details in rows and similar series in one grid. Also in the page's … menu.")
             }
             Section {
                 Picker("Episodes", selection: episodeStyle) {

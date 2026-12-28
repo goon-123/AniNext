@@ -1,9 +1,42 @@
+## Search every source live, Explore opens with its stacks (0.62.125, build 280)
+
+Everything in build 279, plus the changes below. Not on main until it's approved.
+
+IPA: building.
+UI tests: running.
+
+- **The earlier MangaBaka series page is gone.** Only the tidy page stays, on iPhone and iPad. iPad had opened with the earlier one until now.
+- **Look in all shows every source as it answers:** the ones that have the series appear with their cover, what it is called there and how
+  many chapters it has. Below them are the sources being asked right now and how many come after. A source that only has other titles shows
+  them on a tap. The best match moves to the top once every source has answered.
+- **Each source finishes by itself.** Until now a source that didn't know the first name waited for all others before it was asked with the
+  next one.
+- **The search goes on in More Info and Similar.** A small circle beside Read says that it is still looking. It stops when you leave the
+  series, and goes on where it was when you come back.
+- **Explore's stacks and lists open with what they last had.** They were thrown away after a day, or sooner after a lot of browsing. They
+  now stay for 45 days, and no longer wait behind searches. The pictures on the six tiles are filled sooner and stay after the
+  content ratings change.
+- **A source's own site check no longer opens as a white page.** A half-height window says that the site is checking your connection, asks
+  for the tap only if one is wanted, and closes the moment the check is passed. How long the check takes is up to the website.
+- **"Best match" no longer cuts off a source's name, and the episode search field stays above the keyboard.**
+
+### Checklist
+1. A series without a source, Read, Look in all: sources appear one by one. Go to More Info while it runs, wait, come back: it went on.
+2. Tap a source that has only other titles: its titles open under it.
+3. Leave the series while it searches and come back: found sources are still there and the rest follows.
+4. Explore, Manga & Novels: open it once and let everything load. Close the app fully and open it again: stacks, lists and tiles are there
+   at once. The same tomorrow.
+5. A source with its own site check: no white page, and the window closes by itself.
+6. An anime with many episodes, search field above them: it stays visible while typing.
+
+---
+
 ## A tidier MangaBaka series page (0.62.124, build 279)
 
 Everything in build 278, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52375714948/artifacts/18088492367 (expires 2027-01-27)
-UI tests: running.
+UI tests: 36 of 37 passed; the last one was in the way of an earlier test's filter and passed when run again.
 
 - **More Info is open and in rows:** story, art, dates, publishers and other titles in one card. Publishers and other titles open their
   full list, and a tap on a title copies it. Genres and tags are one group of chips, ratings are bars, covers a row with all of them one
@@ -30,7 +63,7 @@ UI tests: running.
 Everything in build 277, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52358368619/artifacts/18079856646 (expires 2027-01-27)
-UI tests: running.
+UI tests: passed on iPhone and iPad, after two corrections to the tests themselves.
 
 - **An anime's episodes are slim rows on iPhone:** about seven on a screen instead of three or four. Tap the picture to play. Tap the
   words for the summary, with Play and Mark watched under it. The next one to watch has a light tint, watched ones a green check.

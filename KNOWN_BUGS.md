@@ -25,6 +25,21 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 
 ## Fixed
 
+### Build 280 (0.62.125) — awaiting phone confirmation
+
+### Explore's stacks and tile pictures aren't kept
+
+- Reported: 28 December 2026, on iPhone with build 279, with a picture of empty stacks and six tiles without pictures.
+- Cause: saved answers were dropped after a day or when others needed the room, and stacks waited in line behind every search.
+
+### A source search stops when another tab of the series page is opened
+
+- Reported: 28 December 2026, on iPhone with build 279.
+
+### The site check window is white for a long time
+
+- Reported: 28 December 2026, on iPhone with build 279. Most of the wait is the website's own check. The window now says so.
+
 ### Build 277 (0.62.122) — awaiting phone confirmation
 
 ### Some covers in a source's list stay empty

@@ -92,7 +92,7 @@ final class AppStore: ObservableObject {
            !ProcessInfo.processInfo.arguments.contains("--ui-keep-ipad-layout") {
             UserDefaults.standard.set(TabletLayout.fullWidth.rawValue, forKey: TabletLayout.preferenceKey)
             for key in [DeviceView.storageKey, LibraryLook.storageKey, ReadingPageLook.storageKey, SourcePageLook.storageKey,
-                        SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey, LibraryMarksLook.storageKey, EpisodeLayoutPreferences.styleKey, MangaBakaPageStyle.storageKey] { UserDefaults.standard.removeObject(forKey: key) }
+                        SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey, LibraryMarksLook.storageKey, EpisodeLayoutPreferences.styleKey] { UserDefaults.standard.removeObject(forKey: key) }
         }
         if ProcessInfo.processInfo.arguments.contains("--ui-ipad-split-preview") {
             UserDefaults.standard.set(TabletLayout.sideBySide.rawValue, forKey: TabletLayout.preferenceKey)

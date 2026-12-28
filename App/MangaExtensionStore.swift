@@ -314,6 +314,7 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         #if DEBUG
         if MangaReaderPreview.owns(extensionID) {
             try MangaReaderPreview.requireCheck(sourceID: sourceID)
+            if mode == "search", let found = try await MangaReaderPreview.slowSearch(sourceID: sourceID, query: query) { return found }
             return try await MangaReaderPreview.browse(query: query, page: page, filters: filters)
         }
         #endif
