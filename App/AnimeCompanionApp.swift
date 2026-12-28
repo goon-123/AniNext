@@ -6,7 +6,7 @@ import AnimeCore
 struct AnimeCompanionApp: App {
     @UIApplicationDelegateAdaptor(OfflineDownloadAppDelegate.self) private var downloadDelegate
     // Before any page reads the choices it changes.
-    init() { DesignUpdate.apply(.standard) }
+    init() { DesignUpdate.apply(.standard); MangaSessionKeeper.start() }
     var body: some Scene {
         WindowGroup { AppSessionHost() }
             .backgroundTask(.appRefresh(NewsAlertCenter.task)) { await NewsAlertCenter.shared.checkInBackground() }
@@ -113,6 +113,7 @@ struct AppSessionView: View {
                     OfflineDownloadStore.shared.setActive(phase == .active)
                     deviceSync.setActive(phase == .active)
                     if phase == .background {
+                        MangaSessionKeeper.shared.flush()
                         NewsAlertCenter.shared.schedule()
                         Task { await deviceSync.pause() }
                         Task { await mangaBaka.api.persistCache() }

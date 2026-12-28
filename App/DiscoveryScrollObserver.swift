@@ -85,7 +85,10 @@ struct AutomaticPageFooter<Cursor: Equatable>: View {
     let cursor: Cursor
     let ready: Bool
     let load: @MainActor () async -> Void
-    @State private var nearEnd = false
+    /// The page whose end was near when the list was last measured. A list that
+    /// just grew is measured again before the next page is asked for: an empty
+    /// one is always at its end, and used to ask for two pages at once.
+    @State private var nearEnd: Cursor?
     @State private var requested: Cursor?
     @State private var task: Task<Void, Never>?
 
@@ -93,11 +96,12 @@ struct AutomaticPageFooter<Cursor: Equatable>: View {
         Color.clear.frame(height: 1)
             .accessibilityHidden(true)
             .background {
-                DiscoveryScrollObserver { nearEnd, _ in
-                    if self.nearEnd != nearEnd { self.nearEnd = nearEnd }
+                DiscoveryScrollObserver { near, _ in
+                    let measured: Cursor? = near ? cursor : nil
+                    if nearEnd != measured { nearEnd = measured }
                 }
             }
-            .onChange(of: nearEnd && ready ? cursor : nil, initial: true) { _, next in
+            .onChange(of: ready && nearEnd == cursor ? cursor : nil, initial: true) { _, next in
                 guard let next, requested != next else { return }
                 requested = next
                 task?.cancel()
@@ -107,7 +111,7 @@ struct AutomaticPageFooter<Cursor: Equatable>: View {
                 task?.cancel()
                 task = nil
                 requested = nil
-                nearEnd = false
+                nearEnd = nil
             }
     }
 }

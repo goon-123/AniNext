@@ -107,6 +107,46 @@ final class MangaBrowseModelTests: XCTestCase {
         XCTAssertEqual(sheet.path.count, 1, "A stack without a path of its own still opens pages")
         XCTAssertEqual(navigation.library.path.count, 4)
     }
+    func testADroppedConnectionIsAskedAgainOnce() async {
+        let client = OwnedCatalog([.failure(URLError(.networkConnectionLost)), .success(page("a", next: false))]), model = MangaBrowseModel()
+        await load(model, client, reset: true)
+        XCTAssertEqual(client.calls.map(\.page), [1, 1])
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.mangas.map(\.url), ["a"])
+    }
+    func testTheTitlesOfTheLastVisitShowUntilTheNewOnesAreHereAndWhenTheyCannotCome() async {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("shelf-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = MangaBrowseModel(shelf: SourcePageShelf(directory: folder))
+        await load(first, OwnedCatalog([.success(page("a", next: true))]), reset: true)
+        XCTAssertEqual(first.shown.map(\.url), ["a"])
+
+        let second = MangaBrowseModel(shelf: SourcePageShelf(directory: folder))
+        let client = OwnedCatalog([.failure(URLError(.timedOut)), .success(page("b", next: false))])
+        await load(second, client, reset: true)
+        for _ in 0..<100 where second.shown.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertNotNil(second.error)
+        XCTAssertEqual(second.shown.map(\.url), ["a"])
+        XCTAssertTrue(second.mangas.isEmpty, "They don't count as loaded")
+        await load(second, client, reset: true)
+        XCTAssertNil(second.error)
+        XCTAssertEqual(second.shown.map(\.url), ["b"])
+        XCTAssertEqual(second.latest.map(\.url), ["b"])
+        // A refresh keeps them on screen.
+        let started = expectation(description: "Refresh started")
+        client.holdNext = true; client.started = started
+        let refresh = Task { await load(second, client, reset: true) }
+        await fulfillment(of: [started], timeout: 10)
+        XCTAssertEqual(second.shown.map(\.url), ["b"])
+        client.finish(page("c", next: false))
+        await refresh.value
+        XCTAssertEqual(second.shown.map(\.url), ["c"])
+        // A search starts empty: it isn't what was looked at last time.
+        let search = Task { await load(second, OwnedCatalog([.success(page("d", next: false))]), reset: true, query: "owned") }
+        await search.value
+        XCTAssertEqual(second.shown.map(\.url), ["d"])
+        XCTAssertTrue(second.remembered.isEmpty)
+    }
     func testFilteredSearchesCarryTheirChoicesAndPopularNeverDoes() async {
         let client = OwnedCatalog([.success(page("a", next: false)), .success(page("b", next: false)), .success(page("c", next: false))])
         let model = MangaBrowseModel()

@@ -342,7 +342,7 @@ private struct SourceCoverPicture<Content: View>: View {
     private var scale: CGFloat { displayScale.isFinite && displayScale > 0 ? displayScale : 2 }
     private var pixelWidth: Int { Int(min(1600, max(256, (width.isFinite ? width : 400) * scale))) }
     private var image: SourceMangaImage { SourceMangaImage(index: 0, imageURL: title.coverAddress) }
-    private var key: MangaImageKey { MangaImageKey(source: title.source.id, version: extensions.searchRevision(title.source), page: image) }
+    private var key: MangaImageKey { MangaImageKey(source: title.source.id, version: extensions.coverVersion(title.source), page: image) }
     private var id: LoadID { LoadID(key: key, width: pixelWidth, retry: retryToken) }
 
     var body: some View {
@@ -363,9 +363,7 @@ private struct SourceCoverPicture<Content: View>: View {
             let cover = SourceCoverStore(source: source.id, title: title.manga.url, address: request.imageURL)
             do {
                 let bitmap = try await MangaImagePipeline.covers.image(key: requested.key, width: requested.width) {
-                    try await cover.load(keep: false) {
-                        try await MangaRuntime.$quietSourceLoad.withValue(true) { try await store.imageData(source, image: request) }
-                    }
+                    try await cover.load(keep: false) { try await store.coverData(source, image: request) }
                 }
                 guard !Task.isCancelled else { return }
                 loaded = (requested, bitmap); failed = nil

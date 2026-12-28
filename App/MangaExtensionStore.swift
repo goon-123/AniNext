@@ -26,6 +26,8 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
     private let settingsVault = MangaSourceSettingsVault()
     private var settingsCache: [String: MangaSourceSettings] = [:]
     private var writingSettings = false
+    /// Checksums of the installed files already checked since the app started.
+    private var verified = Set<String>()
     /// Packages sync couldn't download, and when to try them again.
     private var syncRetries: [String: (version: Int64, after: Date)] = [:]
     private var loaded = false
@@ -143,7 +145,15 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         let installation = try InstalledMangaExtension(descriptor: descriptor, inspection: inspection, enabled: previous?.enabled ?? true,
                                                        languages: previous.map(\.languages) ?? languages)
         state = try await storage.commit(installation, apk: apk)
-        for source in previous?.sources ?? [] { MangaRuntime.releaseKeptSource(source.id) }
+        for source in previous?.sources ?? [] {
+            MangaRuntime.releaseKeptSource(source.id)
+            // The website doesn't have to be verified again for an update.
+            if let old = previous?.descriptor.sha256, let new = descriptor.sha256 {
+                let from = MangaRuntime.sessionKey(apkSHA256: old, sourceID: source.id), to = MangaRuntime.sessionKey(apkSHA256: new, sourceID: source.id)
+                MangaSourceCookieJar.shared.move(from: from, to: to)
+                MangaSessionKeeper.shared.move(from: from, to: to)
+            }
+        }
     }
     /// `only` limits the run to those extensions (the page's selection).
     func updateAll(includeAdult: Bool, only: Set<String>? = nil) async {
@@ -213,6 +223,8 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
                 for source in previous.sources {
                     let key = MangaRuntime.sessionKey(apkSHA256: digest, sourceID: source.id)
                     MangaSourceCookieJar.shared.clear(source: key)
+                    MangaSessionKeeper.shared.forget(source: key)
+                    MangaRuntime.pictureRequests.forget(source: key)
                     MangaWebsiteProfiles.stores[key] = nil
                 }
             }
@@ -307,7 +319,7 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         #endif
         let (entry, apk) = try await storage.package(extensionID)
         guard let source = entry.sources.first(where: { $0.id == sourceID }) else { throw MangaExtensionError.sourceUnavailable }
-        try verify(apk, descriptor: entry.descriptor)
+        try await verifyOnce(apk, descriptor: entry.descriptor)
         let reference = MangaSourceReference(installation: entry, source: source)
         let settings = try await sourceConfiguration(reference)
         return try await MangaRuntime.browse(apk, source: source, modern: entry.descriptor.modernAPI, mode: mode, query: query, page: page,
@@ -343,14 +355,42 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         let settings = try await sourceConfiguration(source)
         return try await MangaRuntime.pages(apk, source: runtimeSource, modern: entry.descriptor.modernAPI, chapter: chapter, settings: settings)
     }
-    func imageData(_ source: MangaSourceReference, image: SourceMangaImage) async throws -> Data {
+    /// A chapter's page, or a cover (`coverData`).
+    func imageData(_ source: MangaSourceReference, image: SourceMangaImage, kind: SourcePictureRequests.Kind = .page) async throws -> Data {
         #if DEBUG
-        if MangaReaderPreview.owns(source.extensionID) { return try MangaReaderPreview.image(image) }
+        if MangaReaderPreview.owns(source.extensionID) {
+            if kind == .cover { try await MangaReaderPreview.slowCover(image) }
+            return try MangaReaderPreview.image(image)
+        }
         #endif
+        // A check of the source is about the source, not about its website.
+        guard MangaRuntime.trail == nil, MangaRuntime.attended, let entry = installed(source.extensionID), entry.enabled,
+              let digest = entry.descriptor.sha256 else { return try await sourceImage(source, image: image, kind: kind) }
+        return try await SourcePictureLoader.shared.data(source: MangaRuntime.sessionKey(apkSHA256: digest, sourceID: source.sourceID),
+                                                         address: image.imageURL, kind: kind) {
+            try await self.sourceImage(source, image: image, kind: kind)
+        }
+    }
+    /// Loaded by the source itself.
+    private func sourceImage(_ source: MangaSourceReference, image: SourceMangaImage, kind: SourcePictureRequests.Kind) async throws -> Data {
         let (entry, runtimeSource, apk) = try await context(source)
         let settings = try await sourceConfiguration(source)
-        return try await MangaRuntime.image(apk, source: runtimeSource, modern: entry.descriptor.modernAPI, image: image, settings: settings)
+        return try await MangaRuntime.image(apk, source: runtimeSource, modern: entry.descriptor.modernAPI, image: image, settings: settings, kind: kind)
     }
+    /// A title's cover, loaded beside the others where the website allows it.
+    func coverData(_ source: MangaSourceReference, image: SourceMangaImage) async throws -> Data {
+        try await MangaRuntime.$quietSourceLoad.withValue(true) { try await imageData(source, image: image, kind: .cover) }
+    }
+    /// Covers of this source load directly, so more of them can be loaded ahead.
+    func loadsCoversDirectly(_ source: MangaSourceReference, address: String) -> Bool {
+        #if DEBUG
+        if MangaReaderPreview.owns(source.extensionID) { return true }
+        #endif
+        guard let digest = installed(source.extensionID)?.descriptor.sha256, let url = URL(string: address) else { return false }
+        return MangaRuntime.pictureRequests.headers(source: MangaRuntime.sessionKey(apkSHA256: digest, sourceID: source.sourceID), url: url) != nil
+    }
+    /// The same for every session with a source's website: a cover doesn't change with it.
+    func coverVersion(_ source: MangaSourceReference) -> String { installed(source.extensionID)?.descriptor.sha256 ?? "unavailable" }
     /// Changes only when a package, saved setting or website session changes.
     /// Reading settings for the first time must not restart a running search.
     func searchRevision(_ source: MangaSourceReference) -> String {
@@ -422,10 +462,18 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
     private func context(_ source: MangaSourceReference) async throws -> (InstalledMangaExtension, MangaRuntimeSource, Data) {
         let (entry, apk) = try await storage.package(source.extensionID)
         guard let runtimeSource = entry.sources.first(where: { $0.id == source.sourceID }) else { throw MangaExtensionError.sourceUnavailable }
-        try verify(apk, descriptor: entry.descriptor)
+        try await verifyOnce(apk, descriptor: entry.descriptor)
         return (entry, runtimeSource, apk)
     }
-    private func verify(_ data: Data, descriptor: MangaExtensionDescriptor) throws {
+    /// An installed file is checked the first time it is used after the app
+    /// started, and not again for every cover and page.
+    private func verifyOnce(_ data: Data, descriptor: MangaExtensionDescriptor) async throws {
+        guard let digest = descriptor.sha256 else { throw MangaExtensionError.checksumUnavailable }
+        guard !verified.contains(digest) else { return }
+        try await Task.detached(priority: .userInitiated) { [self] in try verify(data, descriptor: descriptor) }.value
+        verified.insert(digest)
+    }
+    nonisolated private func verify(_ data: Data, descriptor: MangaExtensionDescriptor) throws {
         guard let expected = descriptor.sha256 else { throw MangaExtensionError.checksumUnavailable }
         let actual = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         guard actual == expected else { throw MangaExtensionError.checksumMismatch }

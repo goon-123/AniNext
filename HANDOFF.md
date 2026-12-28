@@ -1,3 +1,28 @@
+## Sources open, load covers and pass website checks faster (0.62.115, build 270)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `SourceWorkQueue` (Core) replaces the runtime's `OperationQueue` and its barriers. One job per source; `waiting` (someone
+  looks at an empty page) has three places of its own, so searches and background work can't hold it up.
+- `SourcePictureLoader` downloads covers directly with the headers and cookies the extension's last requests used
+  (`SourcePictureRequests`), and falls back to the extension. A host whose picture only comes through the extension is
+  remembered. Chapter pages go direct only after their folder has twice shown that the extension hands them over
+  unchanged (`MangaPictureWitness`), so descrambled pages stay with the extension. An address with a `#` always does.
+- `AutomaticPageFooter.nearEnd` holds the page it was measured for. Before, the empty page of a new catalog counted as
+  "near the end", and page 2 was asked for before page 1's covers.
+- `SourcePageShelf` keeps the first page of each catalog and each opened series in Caches. `MangaBrowseModel.shown` is what the
+  page draws; `mangas` stays only what this visit loaded.
+- `MangaSessionKeeper` keeps website cookies with an end date, and the page of the last passed check, in the Keychain of this
+  device. Its lock comes last: never create an `AppDataSession` while holding the cookie jar's lock.
+- `MangaAutoVerifier`: `ahead` starts the check of a page that was checked before, beside the first request. The waits are in
+  `MangaWebsiteChecks`. Nothing answers a check; one that wants a person still goes to Verify.
+- Package checksums: once per launch and off the main thread (`verifyOnce`). `coverVersion` no longer changes with the session,
+  so a passed check doesn't reload covers that show.
+- Tests: `SourceLoadingTests` (Core), `SourceLoadingRuntimeTests`, `MangaBrowsingUITests` with `--ui-slow-covers` and
+  `--ui-source-shelf`.
+
+---
+
 ## Home and Explore scroll without building rows, and icons in six colors (0.62.114, build 269)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

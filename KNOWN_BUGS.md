@@ -25,6 +25,21 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 
 ## Fixed
 
+### Build 270 (0.62.115) — awaiting phone confirmation
+
+### Covers in a source only load after scrolling
+
+- Reported: 28 December 2026, on iPhone, with a picture of a source page full of placeholders.
+- Cause: page 2 was asked for as soon as page 1 arrived, and covers of one source came one at a time behind it. A cover that
+  failed was not asked for again.
+- Fix: see build 270 in `HANDOFF.md`.
+
+### Verifying a source's website takes long
+
+- Reported: 28 December 2026, on iPhone.
+- Cause: a passed check was forgotten when AniNext closed or the source updated, and the page was only looked at every 0.7 s.
+- Fix: `MangaSessionKeeper` and the shorter waits in `MangaWebsiteChecks`.
+
 ### Build 264 (0.62.109) — awaiting phone confirmation
 
 ### The last chapter of a series hides behind the Continue Reading bar

@@ -91,7 +91,7 @@ struct MangaSourceSessionView: View {
                         .background(Theme.accent.opacity(0.12))
                         .accessibilityIdentifier("manga-source-verification-notice")
                 } else {
-                    Text("If this website asks you to sign in or verify, complete it here. Then tap Use session to retry the source. This private session stays on your iPhone until the app closes.")
+                    Text("If this website asks you to sign in or verify, complete it here. Then tap Use session to retry the source. This private session stays on this device, for this source only, until you clear it.")
                         .font(.footnote).foregroundStyle(.secondary).padding()
                 }
                 if let key, let home {
@@ -133,8 +133,9 @@ struct MangaSourceSessionView: View {
     }
     /// Some sites guard only search or chapter pages; open the page that was
     /// actually challenged when it belongs to this source's website.
-    static func startPage(key: String, home: URL) -> URL {
-        guard let page = MangaRuntime.challengedPage(source: key), let host = page.host?.lowercased(),
+    static func startPage(key: String, home: URL) -> URL { startPage(MangaRuntime.challengedPage(source: key), home: home) }
+    static func startPage(_ page: URL?, home: URL) -> URL {
+        guard let page, let host = page.host?.lowercased(),
               let homeHost = home.host?.lowercased(), MangaWebsiteBrowser.allowed(page) else { return home }
         let site = homeHost.hasPrefix("www.") ? String(homeHost.dropFirst(4)) : homeHost
         return host == site || host.hasSuffix("." + site) ? page : home
@@ -242,11 +243,11 @@ struct MangaWebsiteBrowser: UIViewRepresentable {
             self.agent = agent; self.state = state; self.passed = passed
         }
         /// Glances at the page a few times a second. A check counts as done
-        /// when one was seen and the website then shows twice in a row.
+        /// when one was seen and the website then shows for about a second.
         func watch(_ web: WKWebView) {
             watching = Task { @MainActor [weak self, weak web] in
                 while !Task.isCancelled {
-                    try? await Task.sleep(for: .milliseconds(700))
+                    try? await Task.sleep(for: .milliseconds(300))
                     guard let web, !Task.isCancelled else { return }
                     let value: String? = await withCheckedContinuation { continuation in
                         web.evaluateJavaScript(MangaWebsiteBrowser.glance) { result, _ in
@@ -271,7 +272,7 @@ struct MangaWebsiteBrowser: UIViewRepresentable {
             case .clear:
                 guard sawCheck else { return }
                 clearInARow += 1
-                if clearInARow >= 2 && !passed.wrappedValue { passed.wrappedValue = true }
+                if clearInARow >= 3 && !passed.wrappedValue { passed.wrappedValue = true }
             case .loading: break
             }
         }

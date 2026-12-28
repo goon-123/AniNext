@@ -64,6 +64,7 @@ final class AppResetCoordinator: ObservableObject {
                 }
             }
             MangaSourceCookieJar.shared.clearAll()
+            MangaRuntime.pictureRequests.forgetAll()
             EpisodeReminders.shared.removeAll()
             NewsListening.shared.stop(); NewsAlertCenter.shared.turnOff()
             HTTPCookieStorage.shared.removeCookies(since: .distantPast)

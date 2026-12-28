@@ -159,6 +159,7 @@ enum MangaReaderPreview {
     }
     static func browse(query: String, page: Int) async throws -> SourceMangaPage {
         let args = ProcessInfo.processInfo.arguments
+        if args.contains("--ui-catalog-offline") { throw URLError(.notConnectedToInternet) }
         if args.contains("--ui-manga-pagination"), query.isEmpty {
             // Slow enough to catch a footer cancelling its own next-page task.
             try await Task.sleep(for: .milliseconds(450))
@@ -167,7 +168,8 @@ enum MangaReaderPreview {
             }
             let batch = page == 3 ? 2 : page
             let entries = titles.enumerated().map { index, manga in
-                SourceManga(url: "/catalog/\(batch)/\(index)", title: manga.title + " · \(batch)", thumbnailURL: manga.thumbnailURL)
+                SourceManga(url: "/catalog/\(batch)/\(index)", title: manga.title + " · \(batch)",
+                            thumbnailURL: slowCovers ? "https://webtoon-preview.invalid/cover/\(launch)-\(batch)/\(index)" : manga.thumbnailURL)
             }
             return SourceMangaPage(mangas: entries, hasNext: args.contains("--ui-manga-pagination-error") ? page < 2 : page < 4)
         }
@@ -207,6 +209,17 @@ enum MangaReaderPreview {
         }
         return (0..<(LibraryCustomizationPreview.active ? 3 : 8)).map { SourceMangaImage(index: 30 - $0, url: chapter.url,
             imageURL: "https://webtoon-preview.invalid\(chapter.url)/page/\($0)") }
+    }
+    /// `--ui-slow-covers`: the first page's covers take a moment and each fails
+    /// once, as on a busy connection. Their addresses are new at every launch,
+    /// so none is on the device yet.
+    private static var slowCovers: Bool { ProcessInfo.processInfo.arguments.contains("--ui-slow-covers") }
+    private static let launch = String(UInt32.random(in: 1..<UInt32.max), radix: 36)
+    private static var stumbled = Set<String>()
+    static func slowCover(_ image: SourceMangaImage) async throws {
+        guard slowCovers else { return }
+        try await Task.sleep(for: .milliseconds(300))
+        if stumbled.insert(image.imageURL).inserted { throw URLError(.networkConnectionLost) }
     }
     private static var failed = Set<String>()
     static func image(_ image: SourceMangaImage) throws -> Data {

@@ -114,7 +114,7 @@ extension CoverFingerprints {
     static func ofShownCover(_ title: MangaTitleReference, extensions: MangaExtensionStore) async -> UInt64? {
         let address = title.coverAddress
         guard !address.isEmpty else { return nil }
-        let key = MangaImageKey(source: title.source.id, version: extensions.searchRevision(title.source),
+        let key = MangaImageKey(source: title.source.id, version: extensions.coverVersion(title.source),
                                 page: SourceMangaImage(index: 0, imageURL: address))
         var data = await MangaImagePipeline.covers.cachedBytes(for: key)
         if data == nil { data = await SourceCoverStore(source: title.source.id, title: title.manga.url, address: address).keptData() }

@@ -1,10 +1,45 @@
+## Sources open, load covers and pass website checks faster (0.62.115, build 270)
+
+Everything in build 269, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: to run
+
+- **Covers in a source load without scrolling.** AniNext asked for page 2 as soon as page 1 arrived, and all covers waited
+  behind it. A cover that failed once was never asked for again until it was scrolled away and back. Both are fixed, and a
+  failed cover is tried three more times by itself.
+- **Several covers at once.** They came one after another through the source. Now up to six load side by side, straight from
+  the website, with the source's own settings. A website that wants its source to load them still gets that.
+- **A source opens with the titles of your last visit** while it asks for new ones, also without internet. A series
+  opens with its chapters the same way.
+- **What you open goes first.** Opening a page no longer waits for searches or update checks of other sources.
+- **Less work for each cover.** Every cover checked the whole source file again, on the part of the app that draws the screen.
+- **Website checks:** start sooner, are noticed as done sooner, and stay valid after closing AniNext or updating the source,
+  for as long as the website allows. Covers that already show stay while a check runs. A check that wants you still goes to
+  the Verify button.
+- **A dropped connection** is tried once more before a page shows an error.
+
+### Checklist
+1. Open a source and don't touch the screen: all covers you can see appear.
+2. Scroll down fast: the next covers come in steadily, the next page too.
+3. Leave the source and open it again: titles and covers are there at once.
+4. Close AniNext completely and open the same source: the same, and new titles replace the old ones by themselves.
+5. Open the source that showed "Verifying": how long does it take now? Close AniNext, open the source again: it shouldn't
+   verify again (unless the website's own time ran out).
+6. Open a series you opened before: its chapters are there at once. Continue Reading opens right away.
+7. Read a chapter in two or three sources: pages look right, none scrambled or missing.
+8. Airplane mode: a source you visited still shows its last titles, with Try again.
+
+---
+
 ## Home and Explore scroll without building rows, and icons in six colors (0.62.114, build 269)
 
 Everything in build 268, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52201181016/artifacts/18013461926 (expires 2027-01-27)
-UI tests: passed on iPhone (52201183876). On iPad the icon and shortcut tests passed; three others stopped on a slow Mac and
-are running again with quicker test helpers.
+UI tests: every picked test passed on iPhone (52201183876) and iPad (52201183876, 52211001305, 52217902634).
+Frame times on the simulator (52217902634, two rounds each): with ready rows the longest frame while scrolling Home was 24 to 30 ms on
+iPhone, against 1,358 and 1,621 ms before.
 
 - **Home and both Explore pages** keep all their rows ready. Until now each row was built at the moment it scrolled into
   view, which is what stuttered.
