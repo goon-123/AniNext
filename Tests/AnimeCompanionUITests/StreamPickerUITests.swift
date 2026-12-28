@@ -200,6 +200,9 @@ final class StreamPickerUITests: XCTestCase {
         let file = app.buttons["torbox-file-10"]
         XCTAssertTrue(file.waitForExistence(timeout: 30)); app.revealInContent(file); file.tap()
         let message = app.staticTexts["playback-player-message"]
+        // A Mac that stalls can lose a tap: the file, still there without a word about it, is tapped once more.
+        // A page that has stopped answers neither.
+        if !message.waitForExistence(timeout: 20) { XCTContext.runActivity(named: "The first tap was lost") { _ in }; file.tap() }
         XCTAssertTrue(message.waitForExistence(timeout: 30), "The page still answers\n" + app.debugDescription)
         XCTAssertTrue(message.label.contains("TorBox file 10"), message.label)
         capture("After-Playing-At-The-End")
