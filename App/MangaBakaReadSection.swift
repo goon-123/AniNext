@@ -356,10 +356,10 @@ struct MangaBakaReadSection: View {
                     HStack(spacing: 13) {
                         PhoneSourceIcon(source: source, size: 44)
                         VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 8) {
-                                Text(source.name).font(.headline).lineLimit(1)
-                                if best { Text("Best match").font(.caption.weight(.semibold)).foregroundStyle(LinkStyle.tint).lineLimit(1).fixedSize()
-                                    .padding(.horizontal, 8).padding(.vertical, 3).background(LinkStyle.tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 7)) }
+                            // The mark goes under a name that would be cut off next to it.
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 8) { sourceName(source); if best { bestMark } }
+                                VStack(alignment: .leading, spacing: 3) { sourceName(source); if best { bestMark } }
                             }
                             facts(hit)
                             if !best { reason(hit) }
@@ -373,6 +373,11 @@ struct MangaBakaReadSection: View {
                 }.buttonStyle(.plain).disabled(starting != nil).accessibilityLabel("Read from " + source.name).accessibilityIdentifier("mangabaka-read-from-" + source.sourceID)
             }.padding(.vertical, 12)
         }
+    }
+    private func sourceName(_ source: MangaSourceReference) -> some View { Text(source.name).font(.headline).lineLimit(1) }
+    private var bestMark: some View {
+        Text("Best match").font(.caption.weight(.semibold)).foregroundStyle(LinkStyle.tint).lineLimit(1).fixedSize()
+            .padding(.horizontal, 8).padding(.vertical, 3).background(LinkStyle.tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 7))
     }
     @ViewBuilder private func lost(_ source: MangaSourceReference) -> some View {
         HStack(spacing: 12) {
