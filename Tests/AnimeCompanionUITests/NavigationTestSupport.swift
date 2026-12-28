@@ -732,7 +732,7 @@ extension XCUIApplication {
             let frame = element.exists ? element.frame : .zero
             // A row under a bar can't be tapped, and asking whether it can is an error too.
             let middle = CGPoint(x: frame.midX, y: frame.midY)
-            let covered = bars.contains { $0.contains(middle) } && !navigationBars.descendants(matching: .any)[element.identifier].exists
+            let covered = frame.height > 0 && bars.contains { $0.contains(middle) } && !navigationBars.descendants(matching: .any)[element.identifier].exists
             // Asking whether something past the edge can be tapped is an error.
             if frame.midX > bounds.minX, frame.midX < bounds.maxX, frame.midY > bounds.minY + 12,
                frame.midY < bounds.maxY - 35, !covered, element.isHittable { return }
