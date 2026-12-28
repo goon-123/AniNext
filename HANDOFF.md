@@ -1,3 +1,20 @@
+## A tidier MangaBaka series page (0.62.124, build 279)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaBakaPageStyle` (Core, `mangabaka.page.v1`, a device key): Tidy, or the page up to build 278. Without a choice iPad's pages
+  (`PhoneDesign.wide`) keep the earlier one. `MangaBakaDetailView` picks the views of a tab by it. Both use the same data and sections.
+- `MangaBakaInfoBlock.blocks(for:)` turns the sections and order from Customize sections into the blocks of the tidy More Info.
+- `App/MangaBakaTidyPage.swift` has More Info and Similar. Tags, covers and the anime are the existing views with a tidy look
+  (`tidy`, `MangaBakaCoverGallery.Look`), so loading stays in one place.
+- `App/MangaBakaReadSection.swift` has Read. `SeriesSourceFinder` asks with the usual name, and with other names only the sources that
+  didn't know that one. It keeps an answer until the source's version or session changes (`searchRevision`). Rows are ordered by the
+  search's score once every source has answered, not by what their chapters say later.
+- The page keeps `saveRequest` itself: the Read section is gone as soon as the source is linked.
+- `--ui-series-page-preview` gives series 73 everything the page can show (`SeriesPagePreview`).
+
+---
+
 ## Slim episode rows, and numbers for long anime (0.62.123, build 278)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

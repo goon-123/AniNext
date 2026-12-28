@@ -1,3 +1,30 @@
+## A tidier MangaBaka series page (0.62.124, build 279)
+
+Everything in build 278, plus the changes below. Not on main until it's approved.
+
+IPA: building.
+UI tests: running.
+
+- **More Info is open and in rows:** story, art, dates, publishers and other titles in one card. Publishers and other titles open their
+  full list, and a tap on a title copies it. Genres and tags are one group of chips, ratings are bars, covers a row with all of them one
+  tap away, and the anime a card with the chapters it starts and ends at. Links to other sites are named buttons.
+- **Similar is one grid with a switch:** Same tags, Readers like, In stacks. Sequels and spin-offs stand on top as cards.
+- **Read asks where you want to read:** your own sources, the most used first. Tap one and AniNext looks for the series in it, shows how
+  many chapters it has and why it thinks it's the same one, and Read here brings its chapters. Look in all asks every source at once.
+- **The top no longer says the same thing twice:** format, year and status stand beside the cover only.
+- **The earlier page stays a choice:** Page style in the page's … menu, or Settings, Series appearance. iPad's pages keep the earlier
+  page until you choose Tidy there. Customize sections works for both.
+
+### Checklist
+1. Open a MangaBaka series, More Info: tap Publishers and Other titles, open all tags, all covers and the anime.
+2. Similar: go through the three choices and open a series. Come back: the same choice is still there.
+3. A series without a source, Read: tap a source, then Read here. Its chapters show up on the page.
+4. The same with Look in all: the sources that have it, with their number of chapters.
+5. The … menu, Page style: Earlier page and back to Tidy.
+6. The … menu, Customize sections: hide one, move one. More Info follows.
+
+---
+
 ## Slim episode rows, and numbers for long anime (0.62.123, build 278)
 
 Everything in build 277, plus the changes below. Not on main until it's approved.
@@ -28,7 +55,7 @@ UI tests: running.
 
 Everything in build 276, plus the changes below. Not on main until it's approved.
 
-IPA: building.
+IPA: none, GitHub had no Mac for it. Build 278 has everything in it.
 UI tests: running.
 
 - **Covers in the middle of a source's list no longer stay empty.** Since build 274 covers get ready before they scroll in. One that got

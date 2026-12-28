@@ -56,6 +56,10 @@ struct MangaBakaDetailView: View {
     @State private var web: SeriesWebPage?
     @State private var migrating = false
     @AppStorage("series.layout.manga.v1") private var sectionOrder = ""
+    @AppStorage(MangaBakaPageStyle.storageKey) private var savedStyle = ""
+    private var pageStyle: MangaBakaPageStyle { MangaBakaPageStyle(saved: savedStyle, wide: PhoneDesign.wide) }
+    /// Asked after a source was picked on this page, when it looks like a saved series.
+    @State private var saveRequest: SeriesSaveRequest?
     @State var series: MangaBakaSeries
     private var linkedSource: MangaSourceLink? {
         guard series.type != "novel", let target = account.sourceLinkTarget(for: series) else { return nil }
@@ -189,10 +193,11 @@ struct MangaBakaDetailView: View {
             } else { ContentUnavailableView("Hidden by content settings", systemImage: "eye.slash").padding(.top, 120) }
         }.ignoresSafeArea(.container, edges: .top).contentMargins(.top, 0, for: .scrollContent)
             .accessibilityIdentifier("mangabaka-detail-scroll")
+            .seriesSaveSheet($saveRequest)
     }
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 16) {
-            MangaBakaBadges(series: series)
+            MangaBakaBadges(series: series, basics: pageStyle == .classic)
             if layout.visible.contains(.synopsis) { story }
         }
     }
@@ -242,15 +247,21 @@ struct MangaBakaDetailView: View {
         case .read: readingSource
         case .info:
             if visibleSections.isEmpty { Text("Sections are hidden. Use Customize sections to show more.").font(.subheadline).foregroundStyle(.secondary) }
-            ForEach(visibleSections) { section in detailSection(section).id(section.rawValue) }
+            if pageStyle == .tidy { MangaBakaTidyInfo(series: series, blocks: MangaBakaInfoBlock.blocks(for: visibleSections), refreshToken: refreshToken) }
+            else { ForEach(visibleSections) { section in detailSection(section).id(section.rawValue) } }
         case .similar:
-            detailSection(.related)
-            MangaBakaSeriesStacks(series: series)
+            if pageStyle == .tidy { MangaBakaTidySimilar(series: series, refreshToken: refreshToken) } else {
+                detailSection(.related)
+                MangaBakaSeriesStacks(series: series)
+            }
         }
     }
     private var optionsMenu: some View {
         Menu {
             Button("Customize sections", systemImage: "slider.horizontal.3") { arranging = true }
+            Picker(selection: Binding(get: { pageStyle }, set: { savedStyle = $0.rawValue })) {
+                ForEach(MangaBakaPageStyle.allCases, id: \.self) { Text($0.title).tag($0) }
+            } label: { Label("Page style", systemImage: "rectangle.grid.1x2") }.pickerStyle(.menu).accessibilityIdentifier("mangabaka-page-style")
             Button("Edit reading status", systemImage: "square.and.pencil", action: editEntry)
                 .disabled(account.connecting || !account.saving.isEmpty)
             Button("MangaBaka account", systemImage: "person.crop.circle") { signingIn = true }
@@ -290,6 +301,14 @@ struct MangaBakaDetailView: View {
             }
         } label: { Image(systemName: "ellipsis").frame(width: 32, height: 32) }
             .accessibilityLabel("Series options")
+    }
+    /// Links a source found on this page, whose chapters then take its place.
+    /// Without a MangaBaka account the title opens on its own page.
+    private func read(_ title: MangaTitleReference, chapters: [SourceMangaChapter]) async {
+        guard let target = account.sourceLinkTarget(for: series) else { navigator?.open(MangaTitleRoute(title: title)); return }
+        guard await sourceLinks.setSource(title, for: target) else { return }
+        saveRequest = await reading.finishLink(.init(target: target, saves: true, joins: nil), title: title, chapters: chapters, extensions: extensions,
+                                               showMature: preferences.mangaBakaContent.allowsMatureSources)
     }
     private func editEntry() { if account.connected { editing = true } else { signingIn = true } }
     @ViewBuilder private func detailSection(_ section: SeriesDetailSection) -> some View {
@@ -384,7 +403,8 @@ struct MangaBakaDetailView: View {
                 MangaTitleDetailView(title: shownTitle, linkingTo: linkedSource.library, refreshID: refreshToken,
                                      embedded: .init(model: books.model(shownTitle)) { switched = $0 })
                     .id(shownTitle.id)
-            } else { MangaBakaSourceLinkSection(series: series) }
+            } else if pageStyle == .tidy { MangaBakaReadSection(series: series) { title, chapters in await read(title, chapters: chapters) } }
+            else { MangaBakaSourceLinkSection(series: series) }
         }
     }
     @ViewBuilder private var animeCoverage: some View {

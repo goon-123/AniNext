@@ -46,6 +46,9 @@ final class MangaBakaStacksUITests: XCTestCase {
         let similar = app.buttons["mangabaka-tab-Similar"]
         if similar.waitForExistence(timeout: 5) {
             scroll(app.scrollViews["mangabaka-detail-scroll"], to: similar, app); similar.tap()
+            // iPhone's page has the stacks behind a switch, iPad's under the lists.
+            let stacks = app.segmentedControls["series-similar-picker"].buttons["In stacks"]
+            if stacks.waitForExistence(timeout: 5) { stacks.tap() }
             let shelf = app.descendants(matching: .any)["series-stacks"]
             XCTAssertTrue(shelf.waitForExistence(timeout: 15), "A series page lists the stacks it's in\n" + app.debugDescription)
             XCTAssertTrue(app.buttons["series-stack-901"].exists)

@@ -22,13 +22,13 @@ enum LibraryCustomizationPreview {
                     "authors": ["Mara Quill"], "year": 2024, "content_rating": "safe", "rating": 81, "total_chapters": 4,
                     "description": "An independently written story fixture.", "genres": [], "tags": [], "publishers": []]
         }
-        return ["id": id, "title": id == 73
+        return SeriesPagePreview.series(id, ["id": id, "title": id == 73
             ? "The Archivist Who Woke Up in Another World Finds a New Beginning With the Courageous Companions of the Glass Harbor"
             : id == 74 ? "A Lantern Across the Sea" : "Echoes of the Glass Harbor",
          "native_title": "Owned original-language title", "type": id == 74 ? "novel" : "manga",
          "status": "releasing", "content_rating": "safe", "rating": 82.5, "total_chapters": 40,
          "cover": ["x350": "https://cdn.mangabaka.dev/owned-preview/poster/\(id).png"],
-         "description": "An independently written story fixture for layout tests.", "genres": [], "tags": [], "publishers": []]
+         "description": "An independently written story fixture for layout tests.", "genres": [], "tags": [], "publishers": []])
     }
     /// Owned stack fixtures for the Stacks screens: lists, a stack page, a series' stacks.
     static func stacks(_ url: URL) throws -> (Data, HTTPURLResponse)? {
@@ -108,6 +108,7 @@ struct LibraryCustomizationTransport: HTTPTransport {
         guard let url = request.url, url.host == "api.mangabaka.org", request.httpMethod == nil || request.httpMethod == "GET" else { throw ServiceError.invalidResponse }
         if PerformancePreview.pagedStacks, url.path == "/v2/stacks/search" { try await Task.sleep(for: .milliseconds(600)) }
         if let stacks = try LibraryCustomizationPreview.stacks(url) { return stacks }
+        if let page = try SeriesPagePreview.answer(url) { return page }
         if PerformancePreview.taxonomy, url.path == "/v1/genres" || url.path == "/v1/tags" {
             let values = url.path == "/v1/genres" ? PerformancePreview.genres : PerformancePreview.tags
             return (try JSONSerialization.data(withJSONObject: ["data": values]), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
@@ -145,7 +146,7 @@ struct LibraryCustomizationTransport: HTTPTransport {
             let found = text.contains("map of tomorrow") && !text.contains("raw") ? [75, 77] : text.contains("glass harbor") ? [73, 75] : []
             payload = ["data": found.map(LibraryCustomizationPreview.series)]
         }
-        else if let id = Int(url.lastPathComponent), [73, 74, 75].contains(id) || (MangaTrackingPreview.active && id == MangaTrackingPreview.notInList) || (MangaReaderPreview.detailsActive && id == 77) {
+        else if let id = Int(url.lastPathComponent), [73, 74, 75].contains(id) || (MangaTrackingPreview.active && id == MangaTrackingPreview.notInList) || (MangaReaderPreview.detailsActive && id == 77) || (SeriesPagePreview.active && SeriesPagePreview.owns(id)) {
             payload = ["data": LibraryCustomizationPreview.series(id)]
         }
         else { payload = ["data": []] }

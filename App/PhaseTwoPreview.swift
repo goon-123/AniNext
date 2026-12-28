@@ -87,6 +87,7 @@ struct PhaseTwoPreviewTransport: HTTPTransport {
             }
             payload = ["Media": details]
         }
+        else if query.contains("query WrittenAdaptations"), let adaptation = SeriesPagePreview.adaptation { payload = adaptation }
         else if query.contains("query Explore") { payload = ["seasonal": result, "trending": result, "upcoming": result] }
         else { payload = ["Page": result] }
         guard let url = request.url, let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else { throw ServiceError.invalidResponse }
