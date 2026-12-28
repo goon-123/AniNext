@@ -2,8 +2,8 @@
 
 Everything in build 267, plus the changes below. Not on main until it's approved.
 
-IPA: building
-UI tests: running after the IPA.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52192103007/artifacts/18010419063 (expires 2027-01-27)
+UI tests: running (52192105816).
 
 - **Season tiles and Page style in Explore options, and the choices in Edit Home,** unfold right below their row instead of
   opening a menu. In the iOS 26 tests no menu stayed open there.
