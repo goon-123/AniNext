@@ -2,8 +2,8 @@
 
 Everything in build 270, plus the changes below. Not on main until it's approved.
 
-IPA: building
-UI tests: to follow, on iPhone and iPad, and the menus on iOS 26.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52234951921/artifacts/18027415476 (expires 2027-01-27)
+UI tests: running on iPhone and iPad (52234955212). To follow: the menus on iOS 26.
 
 - **One stream on top, with a big Play button.** It is the closest to what you played last: the same language first, then the
   nearest quality, then the same add-on. Each show remembers its own. A show without one takes the last one of all, and the
