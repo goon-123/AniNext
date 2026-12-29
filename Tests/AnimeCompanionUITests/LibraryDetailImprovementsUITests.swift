@@ -144,9 +144,13 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
         let field = app.textFields["anime-episode-search"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         if app.keyboards.firstMatch.waitForExistence(timeout: 5) {
-            // The page moves up after the keyboard has come in.
+            // The page moves up after the keyboard has come in. iOS 26.0's simulator can give
+            // the keyboard's window at a third of its size: as wide as the screen is the true one.
             let clear = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                !app.keyboards.firstMatch.exists || field.frame.maxY <= app.keyboards.firstMatch.frame.minY
+                let keyboard = app.keyboards.firstMatch
+                guard keyboard.exists else { return true }
+                let frame = keyboard.frame, scale = frame.width > 0 ? max(1, app.frame.width / frame.width) : 1
+                return field.frame.maxY <= frame.minY * scale
             }, object: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [clear], timeout: 15), .completed, "The keyboard leaves the search in view\n" + app.debugDescription)
         }
