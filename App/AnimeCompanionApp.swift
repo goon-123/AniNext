@@ -540,6 +540,7 @@ struct AppTabs: View {
                 UserDefaults.standard.removeObject(forKey: TrackingAccount.storageKey)
                 for page in SeriesDetailPage.allCases { UserDefaults.standard.removeObject(forKey: page.storageKey) }
                 for surface in ExploreSurface.allCases { UserDefaults.standard.removeObject(forKey: surface.storageKey) }
+                if PerformancePreview.seedFeeds { for feed in DiscoveryFeedActions.feeds.items { DiscoveryFeedPins.setExplore(feed.id, true) } }
                 if ProcessInfo.processInfo.arguments.contains("--ui-countdown-first") {
                     for surface in [ExploreSurface.anime, .phoneAnime] {
                         var value = ExplorePreferences(surface: surface)

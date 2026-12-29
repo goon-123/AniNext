@@ -133,17 +133,19 @@ final class PhoneReadingExploreUITests: XCTestCase {
     }
     /// A feed's page slides in finished: nothing on it moves or changes size
     /// afterwards. The pictures show it in slow motion, for a person to look at.
-    @MainActor func testAFeedOpensInOnePiece() throws {
-        let app = try launch(["--ui-seed-feeds", "--ui-large-feeds", "--ui-slow-motion"])
+    @MainActor func testAFeedOpensInOnePiece() throws { try filmFeed("Two") }
+    @MainActor func testAFeedOpensInOnePieceWithThreeAcross() throws { try filmFeed("Three", ["-collections.feeds.columns.compact", "3"]) }
+    @MainActor private func filmFeed(_ name: String, _ extra: [String] = []) throws {
+        let app = try launch(["--ui-seed-feeds", "--ui-large-feeds", "--ui-slow-motion"] + extra)
         let all = openFeedRow(app)
-        capture("Feed-Row", app)
+        capture("Feed-Row-" + name, app)
         all.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         for index in 10..<30 {
             let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-            picture.name = "Phone-Feed-Opens-\(index)"; picture.lifetime = .keepAlways; add(picture)
+            picture.name = "Phone-Feed-\(name)-\(index)"; picture.lifetime = .keepAlways; add(picture)
         }
         XCTAssertTrue(app.descendants(matching: .any)["discovery-feed-title"].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
-        sleep(3); capture("Feed-Opened", app)
+        sleep(3); capture("Feed-Opened-" + name, app)
     }
     /// The same at normal speed: what kept the app from drawing, if anything did.
     @MainActor func testAFeedOpensWithoutStalling() throws {
