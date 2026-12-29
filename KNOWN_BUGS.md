@@ -42,7 +42,9 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 ### A feed's page flashes the first time it is opened after installing
 
 - Reported: 29 December 2026, on iPhone with build 286.
-- Cause found in the code: covers, details and the reading list arrived one after another. Each redrew the page; covers changed their address and started again
+- Cause, seen on film: the page sometimes threw away the series Explore had already loaded, because equal content settings were written in two
+  different orders and then counted as another feed. It opened empty and filled in at once.
+- Also found in the code: covers, details and the reading list arrived one after another. Each redrew the page; covers changed their address and started again
   from a green picture, and controls and lines were added above the series, which moved them.
 
 ### Build 286 (0.62.131) — awaiting phone confirmation

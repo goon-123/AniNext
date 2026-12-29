@@ -14,6 +14,8 @@ UI tests: running
 - **A feed scrolls on for as long as MangaBaka has series.** The next ones are asked for a screen and a half before the end. "Rising in libraries"
   and "Hidden gems" are lists of 20 series at most at MangaBaka: after them a feed goes on with "Trending this week" or "Highest rated", under
   a heading of its own. At the very end it says that this was everything. On Explore, "Keep going" stands after a feed's last cover.
+- **A feed's page opens with the series Explore already has.** The same content settings were sometimes written in another order, and then the
+  page took its own series for another feed's: it opened empty and loaded everything again. Filmed in build 286 on iOS 26; it came and went.
 - **A feed's first opening is calm.** The page has its final shape from the first moment, and series fill in the places that are there. A cover no
   longer goes away when the series' details arrive, and no longer starts as a green picture with a book. Explore gets the top of the page ready
   before you open it. Series of your library no longer drop out of the page one by one while your list is still coming in.
@@ -35,7 +37,8 @@ Everything in build 285, plus the changes below. Not on main until it's approved
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52609106071/artifacts/18186106812 (expires 2027-01-28)
 UI tests: My sources passes on iOS 18.5 (52609110370) and 26.0 (52611046592). A feed opens without a jump with two and with three covers per
-row, filmed on iOS 18.5 with everything already loaded (52618048977). Four taps and the same films on iOS 26.0: 52621660581.
+row, filmed on iOS 18.5 with everything already loaded (52618048977). On iOS 26.0 (52621660581) the four
+taps pass; the film with three covers shows the page opening empty and filling in at once, which build 287 fixes.
 
 - **My sources on iPhone:** the empty space above the tabs is gone; the page's name stands beside the back button.
 - **"Only sources tested with AniNext"** has a row of its own, so the list's rounded corners no longer cut into the switch. The search field keeps

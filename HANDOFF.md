@@ -14,6 +14,8 @@ IPA link, CI and phone checks: see BUILD_STATUS.md.
   `MangaRequestTrail`, including requests that are still unanswered.
 - `DiscoveryFeedPaging` and `MangaBakaQuery.onward` (Core): `/v2/series/discover/*` answers one selection without pages. After five pages that
   bring nothing to show, the feed page stops asking until "Look further" is tapped.
+- `MangaBakaContentFilter.saved` is part of a feed's signature, of task ids and of cache keys. `JSONEncoder` writes keys in any order unless told
+  otherwise, so equal settings gave two texts and a feed's state was thrown away at random. Sort the keys of anything that is compared as text.
 - `DiscoveryFeedShown` judges each series once and returns the records as they came: pass those to cards, which complete themselves.
   `MangaBakaCover` keeps the first address of a series, because the full record can name the same cover differently.
 - `DiscoveryFeedLibraryHold`: the library a page leaves out stands still while MangaBaka's list is loading. `DiscoveryFeedLibrary` includes the
