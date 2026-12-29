@@ -31,7 +31,7 @@ UI tests: running
 
 Everything in build 282, plus the changes below. Not on main until it's approved.
 
-IPA: not built yet
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52588038756/artifacts/18175958058 (expires 2027-01-28)
 UI tests: running
 
 - **Sync no longer interrupts scrolling and reading.** AniNext went through the whole library and every read chapter every 30 seconds, and after
