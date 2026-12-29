@@ -25,6 +25,13 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 
 ## Fixed
 
+### Build 282 (0.62.127) — awaiting phone confirmation
+
+### Next season countdown is on but not on the page
+
+- Reported: 29 December 2026, on iPhone with build 281, on Explore's Anime page.
+- Cause: a countdown right under the picture was put in a place that only iPad's page draws.
+
 ### Build 280 (0.62.125) — awaiting phone confirmation
 
 ### Explore's stacks and tile pictures aren't kept

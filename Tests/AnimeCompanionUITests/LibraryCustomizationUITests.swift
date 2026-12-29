@@ -41,16 +41,16 @@ final class LibraryCustomizationUITests: XCTestCase {
         }
         else { item.tap() }
     }
-    @MainActor func testCombinedGridCoverLayoutAndSourceSearchWithMangaTabHidden() {
+    @MainActor func testGridCoverLayoutAndSourceSearchWithMangaTabHidden() {
         let app = launch()
         XCTAssertFalse(app.tabBars.buttons["Manga"].exists)
         app.appTab("My Library").tap()
-        app.assertLibrarySection("All")
-        XCTAssertTrue(app.buttons["combined-library-status-active"].waitForExistence(timeout: 15))
-        capture("Combined-Library-Grid", app)
-        let search = app.openLibrarySearch("combined-library-search")
+        app.openLibrarySection("Manga & Novels")
+        XCTAssertTrue(app.buttons["mangabaka-library-status-reading"].waitForExistence(timeout: 15))
+        capture("Reading-Library-First", app)
+        let search = app.openLibrarySearch("mangabaka-library-search")
         search.tap(); search.typeText("Archivist\n")
-        let entry = app.buttons["combined-entry-mangabaka:73"]
+        let entry = app.buttons["reading-library-title-73"]
         tapWhenVisible(entry, in: app)
         let cover = app.buttons["mangabaka-series-cover"], title = app.staticTexts["mangabaka-series-title"]
         XCTAssertTrue(cover.waitForExistence(timeout: 15)); XCTAssertTrue(title.waitForExistence(timeout: 15))

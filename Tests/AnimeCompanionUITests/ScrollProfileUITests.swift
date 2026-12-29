@@ -61,17 +61,16 @@ final class ScrollProfileUITests: XCTestCase {
         let app = launch(["-library.look.v1", "shelves"])
         app.appTab("My Library").tap()
         XCTAssertTrue(app.librarySection.waitForExistence(timeout: 30), app.debugDescription)
-        profile(app, "Library-All")
         app.openLibrarySection("Anime"); profile(app, "Library-Anime")
         // The page behind "See all" is the iPhone's.
         guard XCUIApplication.isPhone else { return }
-        app.openLibraryList("library-status-all"); profile(app, "Library-Anime-Everything")
+        app.openLibraryList("library-status-CURRENT"); profile(app, "Library-Anime-Watching")
     }
     @MainActor func testLibraryWall() {
         let app = launch(["-library.look.v1", "wall"])
         app.appTab("My Library").tap()
         XCTAssertTrue(app.buttons["library-controls"].waitForExistence(timeout: 30), app.debugDescription)
-        profile(app, "Wall-All")
+        profile(app, "Wall-Anime")
         app.buttons["library-section"].firstMatch.tap()
         let local = app.buttons["library-section-saved"].firstMatch
         XCTAssertTrue(local.waitForExistence(timeout: 15), app.debugDescription); local.tap()

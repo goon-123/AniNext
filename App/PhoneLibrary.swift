@@ -94,11 +94,11 @@ struct PhoneLibraryHeader: View {
     }
 }
 
-/// The search field and the four parts of the library, above its shelves.
+/// The search field and the three parts of the library, above its shelves.
 struct PhoneLibraryTop: View {
     @ObservedObject var page: LibraryPageState
     let lists: LibraryLists
-    @AppStorage(LibrarySection.storageKey) private var mode = LibrarySection.all.rawValue
+    @AppStorage(LibrarySection.storageKey) private var mode = LibrarySection.anime.rawValue
     @FocusState private var focused: Bool
     var body: some View {
         VStack(spacing: 12) {
@@ -119,8 +119,8 @@ struct PhoneLibraryTop: View {
                     }
                 }.animation(.easeOut(duration: 0.18), value: focused)
             }
-            Picker("Library section", selection: $mode) {
-                ForEach(LibrarySection.allCases) { Text($0 == .written ? "Reading" : $0.title).tag($0.rawValue) }
+            Picker("Library section", selection: Binding(get: { LibrarySection(saved: mode) }, set: { mode = $0.rawValue })) {
+                ForEach(LibrarySection.allCases) { Text($0 == .written ? "Reading" : $0.title).tag($0) }
             }.pickerStyle(.segmented).controlSize(.large).accessibilityIdentifier("library-section")
         }.padding(.horizontal, Spotlight.margin).padding(.top, 4)
     }
@@ -140,8 +140,6 @@ struct LibraryShelf<Item: Identifiable>: Identifiable {
 struct LibraryShelves<Item: Identifiable, Tile: View>: View {
     let shelves: [LibraryShelf<Item>]
     let section: LibrarySection
-    /// The page with every list together, after the last shelf.
-    var everything: LibraryBarChoice? = nil
     /// One title and the size its cover gets.
     @ViewBuilder let tile: (Item, CoverWallPlace) -> Tile
     /// More are behind "See all".
@@ -165,25 +163,14 @@ struct LibraryShelves<Item: Identifiable, Tile: View>: View {
                     }.contentMargins(.horizontal, Spotlight.margin, for: .scrollContent).scrollTargetBehavior(.viewAligned)
                 }.accessibilityElement(children: .contain).accessibilityIdentifier("library-shelf-" + shelf.id)
             }
-            if let everything {
-                PageLink { PhoneLibraryList(section: section, list: everything.id) } label: {
-                    HStack(spacing: 8) {
-                        Text(everything.title)
-                        Spacer(minLength: 8)
-                        if let count = everything.count { Text(count, format: .number).foregroundStyle(.secondary) }
-                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
-                    }.padding(.horizontal, 16).frame(minHeight: 52).background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityLabel(everything.title).accessibilityValue(everything.count.map { "\($0)" } ?? "").accessibilityIdentifier(everything.identifier)
-                    .padding(.horizontal, Spotlight.margin)
-            }
         }.padding(.top, 14).accessibilityElement(children: .contain).accessibilityIdentifier("library-shelves")
     }
 }
 
 extension LibraryLists {
     /// The lists that hold something, the one the library opens on first.
-    func shelves<Item: Identifiable>(first: String, except everything: String = "all", items: (String) -> [Item]) -> [LibraryShelf<Item>] {
-        let ordered = choices.filter { $0.id == first } + choices.filter { $0.id != first && $0.id != everything }
+    func shelves<Item: Identifiable>(first: String, items: (String) -> [Item]) -> [LibraryShelf<Item>] {
+        let ordered = choices.filter { $0.id == first } + choices.filter { $0.id != first }
         return ordered.compactMap { choice in
             let values = items(choice.id)
             return values.isEmpty ? nil : LibraryShelf(id: choice.id, title: choice.title, items: values, identifier: choice.identifier)

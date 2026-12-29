@@ -25,18 +25,17 @@ import AnimeCore
         guard let file = Self.file else { return }
         var report = [String]()
         await rest(15)
-        let short = ["Home", "Explore-Anime", "Explore-Manga", "Library"], long = ["Shelves-All", "Shelves-Local", "Anime", "Reading", "All", "Local", "Source"]
+        let short = ["Home", "Explore-Anime", "Explore-Manga", "Library"], long = ["Shelves-Anime", "Shelves-Local", "Anime", "Reading", "Local", "Source"]
         if DesignTourPreview.long { for seed in 0..<24 { _ = DesignTourPreview.picture(seed) } }
         for page in DesignTourPreview.long ? long : short {
             switch page {
             case "Home": navigation.selectedTab = .home
             case "Library": navigation.selectedTab = .library
-            case "Shelves-All", "Shelves-Local":
-                UserDefaults.standard.set((page == "Shelves-All" ? LibrarySection.all : .saved).rawValue, forKey: LibrarySection.storageKey)
+            case "Shelves-Anime", "Shelves-Local":
+                UserDefaults.standard.set((page == "Shelves-Anime" ? LibrarySection.anime : .saved).rawValue, forKey: LibrarySection.storageKey)
                 navigation.selectedTab = .library
-            case "Anime": open(navigation) { PhoneLibraryList(section: .anime, list: "all") }
-            case "Reading": open(navigation) { PhoneLibraryList(section: .written, list: "all") }
-            case "All": open(navigation) { PhoneLibraryList(section: .all, list: "all") }
+            case "Anime": open(navigation) { PhoneLibraryList(section: .anime, list: LibraryStatus.watching.rawValue) }
+            case "Reading": open(navigation) { PhoneLibraryList(section: .written, list: MangaBakaReadingStatus.reading.rawValue) }
             case "Local": open(navigation) { PhoneLibraryList(section: .saved, list: "") }
             case "Source": open(navigation) { MangaSourceBrowseView(source: MangaTrackingPreview.title(0).source) }
             default:

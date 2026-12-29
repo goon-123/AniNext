@@ -58,23 +58,23 @@ final class DeviceViewUITests: XCTestCase {
         app.closeLibraryControls()
         XCTAssertTrue(element(app, "library-grid-header").waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(element(app, "library-shelves").exists)
-        settle(); capture("Grid-All")
+        settle(); capture("Grid-First")
         // Another list, from the row under the title.
-        let everything = app.buttons["combined-library-status-all"]
-        for _ in 0..<4 where !everything.exists || !everything.isHittable { element(app, "library-grid-lists").swipeLeft() }
-        XCTAssertTrue(everything.waitForExistence(timeout: 10), app.debugDescription); everything.tap()
-        wait(everything, "selected == true", app)
-        settle(); capture("Grid-Everything")
+        let completed = app.buttons["library-status-COMPLETED"]
+        for _ in 0..<4 where !completed.exists || !completed.isHittable { element(app, "library-grid-lists").swipeLeft() }
+        XCTAssertTrue(completed.waitForExistence(timeout: 10), app.debugDescription); completed.tap()
+        wait(completed, "selected == true", app)
+        settle(); capture("Grid-Completed")
         // Search, and back.
         app.buttons["library-search-open"].tap()
-        let field = app.textFields["combined-library-search"]
+        let field = app.textFields["library-search"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription); field.typeText("zzzz")
-        XCTAssertTrue(app.staticTexts["No matching titles"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["No matching anime"].waitForExistence(timeout: 10), app.debugDescription)
         capture("Grid-Search")
         app.buttons["library-search-cancel"].tap()
         XCTAssertTrue(app.buttons["library-search-open"].waitForExistence(timeout: 10), app.debugDescription)
         // The title changes the part.
-        for part in ["anime", "written", "saved"] {
+        for part in ["written", "saved", "anime"] {
             app.buttons["library-section"].firstMatch.tap()
             let choice = app.buttons["library-section-" + part].firstMatch
             XCTAssertTrue(choice.waitForExistence(timeout: 10), app.debugDescription); choice.tap()
@@ -86,6 +86,56 @@ final class DeviceViewUITests: XCTestCase {
         // Local is empty here, so iPhone has no shelves to look for, only the words over them.
         XCTAssertEqual(app.segmentedControls["library-section"].waitForExistence(timeout: 10), phone, app.debugDescription)
         XCTAssertFalse(element(app, "library-grid-header").exists)
+    }
+
+    /// There is no All page and no list with everything in it, in any layout. A search still looks through every list.
+    @MainActor func testTheLibraryHasNoAllOnShelves() { noAll("shelves") }
+    @MainActor func testTheLibraryHasNoAllOnTheWall() { noAll("wall") }
+    @MainActor func testTheLibraryHasNoAllInTheGrid() { noAll("grid") }
+    @MainActor private func noAll(_ look: String) {
+        // All and its lists were the choices of someone who comes from an earlier build.
+        let app = launch(["-library.look.v1", look, "-display.ipad.layout.v2", "fullWidth", "-library.mediaSection", "all",
+                          "-library.anime.defaultStatus", "all", "-library.reading.defaultStatus", "all"])
+        app.appTab("My Library").tap()
+        XCTAssertTrue(app.buttons["library-entry-201"].firstMatch.waitForExistence(timeout: 20), "It opens on Anime\n" + app.debugDescription)
+        settle(); capture("NoAll-\(look)")
+        if look == "shelves" {
+            XCTAssertEqual(app.segmentedControls["library-section"].buttons.count, 3, app.debugDescription)
+            XCTAssertTrue(app.segmentedControls["library-section"].buttons["Anime"].isSelected)
+        } else {
+            XCTAssertTrue(app.buttons["library-status-CURRENT"].isSelected, app.debugDescription)
+            app.buttons["library-section"].firstMatch.tap()
+            let written = app.buttons["library-section-written"].firstMatch
+            XCTAssertTrue(written.waitForExistence(timeout: 10), app.debugDescription)
+            XCTAssertFalse(app.buttons["library-section-all"].exists)
+            capture("NoAll-\(look)-Sections")
+            app.buttons["library-section-anime"].firstMatch.tap(); wait(written, "exists == false", app)
+        }
+        XCTAssertFalse(app.buttons["library-status-all"].exists)
+        // Finished, while the list being watched is the one that is open.
+        if look != "shelves" { app.buttons["library-search-open"].firstMatch.tap() }
+        let field = app.textFields["library-search"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription); field.tap(); field.typeText("zzzz")
+        XCTAssertTrue(app.staticTexts["No matching anime"].waitForExistence(timeout: 10), app.debugDescription)
+        app.buttons["Clear library search"].firstMatch.tap(); field.tap(); field.typeText(Self.finished)
+        let found = app.buttons["library-entry-212"].firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 10), app.debugDescription)
+        settle(); capture("NoAll-\(look)-Search")
+        app.buttons["library-search-cancel"].tap()
+        XCTAssertTrue(app.buttons["library-entry-201"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+    }
+    /// A finished anime of the preview, number 212.
+    private static let finished = "iron"
+
+    /// First below the picture, where the iPhone's page used to leave it out.
+    @MainActor func testTheSeasonCountdownShowsRightUnderThePicture() {
+        let app = launch(["--ui-countdown-first"])
+        app.appTab("Explore").tap()
+        let countdown = app.buttons["home-season-countdown"].firstMatch
+        XCTAssertTrue(countdown.waitForExistence(timeout: 25), app.debugDescription)
+        for _ in 0..<3 where !countdown.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(countdown.isHittable, app.debugDescription)
+        settle(); capture("Explore-Countdown")
     }
 
     /// Local has the person's own categories and what is in none, in every layout. A search still finds everything.

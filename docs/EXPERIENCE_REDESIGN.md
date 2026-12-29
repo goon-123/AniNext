@@ -51,7 +51,6 @@ The navigation and search choices follow Apple's [sidebar guidance](https://deve
 | Find a hidden section | Home shortcuts / Explore discovery tools / iPad sidebar More |
 | Manage playback and reading integrations | Settings → Sources & playback, or search Settings for the service |
 | Change appearance, Home, Explore or navigation | Settings → Appearance & layout; Home and Explore also retain their local customization buttons |
-| Save a library filter | My Library → All → bookmark → Save current view |
 | Inspect airing/dub details | Anime detail → Airing & English dubs, or the existing Schedule action |
 | Inspect manga publication/artwork/related titles | Open the clearly labeled disclosure on the same series page |
 

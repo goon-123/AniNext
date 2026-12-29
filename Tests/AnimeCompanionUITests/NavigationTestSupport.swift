@@ -60,7 +60,7 @@ extension XCUIApplication {
     @MainActor static var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
     /// The words over iPhone's shelves, or the button that starts iPad's bar.
     @MainActor var librarySection: XCUIElement { Self.isPhone ? segmentedControls["library-section"] : buttons["library-section"] }
-    /// "All", "Anime", "Manga & Novels" or "Local".
+    /// "Anime", "Manga & Novels" or "Local".
     @MainActor func openLibrarySection(_ title: String) {
         let menu = librarySection
         leavePages(until: menu)
@@ -72,7 +72,7 @@ extension XCUIApplication {
             assertLibrarySection(title); return
         }
         if menu.value as? String == title { return }
-        let ids = ["All": "all", "Anime": "anime", "Manga & Novels": "written", "Local": "saved"]
+        let ids = ["Anime": "anime", "Manga & Novels": "written", "Local": "saved"]
         menu.tap()
         let choice = buttons["library-section-" + (ids[title] ?? title)].firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 10), debugDescription); choice.tap()

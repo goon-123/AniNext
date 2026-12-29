@@ -215,7 +215,7 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
     }
     /// Every cover beside each other keeps room for it, so they stand level.
     private var keepsMarksLine: Bool {
-        marks == .words && ([.libraryAll, .libraryAnime].contains(details.collection) || details.shows(.score) || details.shows(.kind))
+        marks == .words && (details.collection == .libraryAnime || details.shows(.score) || details.shows(.kind))
     }
     /// "Airing · Dub", with the score where covers show one.
     private var marksLine: Text? {

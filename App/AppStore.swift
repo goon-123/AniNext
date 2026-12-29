@@ -102,7 +102,6 @@ final class AppStore: ObservableObject {
                 for key in [HomePreferences.storageKey, HomeColumns.storageKey, HomePageColor.storageKey, HomeReadingWidget.sourceKey, HomeCommunityWidget.filterKey] {
                     UserDefaults.standard.removeObject(forKey: key)
                 }
-                UserDefaults.standard.removeObject(forKey: LibraryViewPresets.storageKey)
             }
             UserDefaults.standard.set(TabletLayout.sidebar.rawValue, forKey: TabletLayout.preferenceKey)
             UserDefaults.standard.set(ProcessInfo.processInfo.arguments.contains("--ui-redesign-dark") ? AppAppearance.dark.rawValue : AppAppearance.light.rawValue, forKey: AppAppearance.storageKey)
@@ -136,7 +135,7 @@ final class AppStore: ObservableObject {
             for scope in LibraryScope.allCases {
                 UserDefaults.standard.removeObject(forKey: scope.defaultStatusKey)
             }
-            for key in ["library.reversed", "mangabaka.library.sort", "mangabaka.library.ascending", "combined.library.sort", "combined.library.ascending"] {
+            for key in ["library.reversed", "mangabaka.library.sort", "mangabaka.library.ascending"] {
                 UserDefaults.standard.removeObject(forKey: key)
             }
             airingProgressSource = .broadcast

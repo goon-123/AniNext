@@ -1,10 +1,15 @@
-## Local shows only your own categories (0.62.127, build 282)
+## My Library without All, and the season countdown on iPhone (0.62.127, build 282)
 
 Everything in build 281, plus the changes below. Not on main until it's approved.
 
 IPA: building
 UI tests: running
 
+- **All is gone from My Library.** Its parts are Anime, Manga & Novels and Local, and Anime and Manga & Novels have only their own lists, without
+  Everything. In Shelves, Wall and Grid, on iPhone and iPad. Whoever had All open starts on Anime, and on Watching or Reading.
+- **Searching Anime or Manga & Novels looks through all of its lists,** whichever is open. Tapping a list then narrows it.
+- **Saved views went with All,** where they belonged. The ones already made stay stored on the device, but nothing shows them.
+- **Next season countdown shows on iPhone** when it comes first below the picture. The page left it out exactly there.
 - **All, Reading now, Not started and Finished are gone from Local** in My Library, in Shelves, Wall and Grid. Local has the categories you made.
 - **Series without a category are in Uncategorized,** the last list. It is only there while there are such series.
 - **Search and the filters in Library options look through everything saved,** whichever category is open. Tapping a category then narrows it.
@@ -12,11 +17,14 @@ UI tests: running
 - Six calls that extensions ask for, found by the daily extension check, are in the app now.
 
 ### Checklist
-1. My Library, Local: only your categories, and Uncategorized last when something has none. The same in Shelves, Wall and Grid.
-2. Search in Local for a series from another category: it is found.
-3. Library options, Not linked: it shows every such series. Tap a category: only the ones in it. Choose All series to end it.
-4. Put a series from Uncategorized in a category: it moves there.
-5. Pull down in a category: its series are checked for new chapters.
+1. My Library: only Anime, Reading (Manga & Novels) and Local, and no All or Everything list anywhere. The same in Shelves, Wall and Grid.
+2. Search in Anime for something you finished: it is found while Watching is open. The same in Manga & Novels.
+3. Explore, Anime, with Next season countdown on: it stands where Explore options has it, also right under the picture. A tap opens the next season.
+4. My Library, Local: only your categories, and Uncategorized last when something has none. The same in Shelves, Wall and Grid.
+5. Search in Local for a series from another category: it is found.
+6. Library options, Not linked: it shows every such series. Tap a category: only the ones in it. Choose All series to end it.
+7. Put a series from Uncategorized in a category: it moves there.
+8. Pull down in a category: its series are checked for new chapters.
 
 ---
 

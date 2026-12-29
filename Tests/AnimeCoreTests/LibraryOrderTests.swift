@@ -60,29 +60,12 @@ final class LibraryOrderTests: XCTestCase {
                     if (a == nil) != (b == nil) { return a != nil }
                     if let a, let b, a != b { return ascending ? a < b : a > b }
                     let order = plainTitle(first.series!).localizedStandardCompare(plainTitle(second.series!))
-                    if order == .orderedSame { return "mangabaka:\(first.id)" < "mangabaka:\(second.id)" }
+                    if order == .orderedSame { return "\(first.id)" < "\(second.id)" }
                     return sort == .title && !ascending ? order == .orderedDescending : order == .orderedAscending
                 }
                 XCTAssertEqual(sort.sorted(entries, ascending: ascending).map(\.id), expected.map(\.id), "\(sort) \(ascending)")
             }
         }
-    }
-
-    func testMergingWithoutAnOrderKeepsTheSameTitles() throws {
-        let entries = try reading(120)
-        var records: [[String: Any]] = []
-        for id in 1...40 {
-            let media: [String: Any] = ["id": id, "title": ["english": "Relay \(id % 9)"]]
-            records.append(["id": id, "mediaId": id, "status": "CURRENT", "progress": 2, "media": media])
-        }
-        let anime = try JSONDecoder().decode([LibraryEntry].self, from: JSONSerialization.data(withJSONObject: records))
-        let ordered = CombinedLibraryItem.merge(anime: anime, reading: entries, includeAdult: false)
-        let plain = CombinedLibraryItem.merge(anime: anime, reading: entries, includeAdult: false, ordered: false)
-        XCTAssertEqual(ordered.count, 160)
-        XCTAssertEqual(plain.map(\.id), anime.map { "anilist:\($0.mediaId)" } + entries.map { "mangabaka:\($0.id)" })
-        XCTAssertEqual(ReadingLibrarySort.title.sorted(plain, ascending: true).map(\.id), ordered.map(\.id))
-        let found = CombinedLibraryItem.merge(anime: anime, reading: entries, includeAdult: false, query: " relay 3 ")
-        XCTAssertEqual(Set(found.map(\.title)), ["Relay 3"])
     }
 
     /// Reading a title goes through all of a series' names, so an order reads each title once.

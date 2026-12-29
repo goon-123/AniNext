@@ -479,7 +479,7 @@ struct AppTabs: View {
     @StateObject private var dock = CompanionDockPresentation()
     @State private var loadedLayout = false
     @AppStorage("app.mediaSection") private var mediaSection = "anime"
-    @AppStorage("library.mediaSection") private var librarySection = "all"
+    @AppStorage("library.mediaSection") private var librarySection = LibrarySection.anime.rawValue
     @State private var sidebarSettings = false
     /// Folded, the sidebar keeps its icons, so every area stays one tap away.
     @AppStorage("navigation.sidebarFolded.v1") private var sidebarFolded = false
@@ -499,13 +499,20 @@ struct AppTabs: View {
                 UserDefaults.standard.removeObject(forKey: TrackingAccount.storageKey)
                 for page in SeriesDetailPage.allCases { UserDefaults.standard.removeObject(forKey: page.storageKey) }
                 for surface in ExploreSurface.allCases { UserDefaults.standard.removeObject(forKey: surface.storageKey) }
+                if ProcessInfo.processInfo.arguments.contains("--ui-countdown-first") {
+                    for surface in [ExploreSurface.anime, .phoneAnime] {
+                        var value = ExplorePreferences(surface: surface)
+                        for _ in value.order { value.move(ExploreBlock([.widget(.seasonCountdown)]), by: -1, feeds: []) }
+                        UserDefaults.standard.set(value.saved, forKey: surface.storageKey)
+                    }
+                }
                 UserDefaults.standard.removeObject(forKey: AnimeEpisodeFilter.storageKey)
                 UserDefaults.standard.removeObject(forKey: RecentSearches.storageKey)
                 var preferences = ProcessInfo.processInfo.arguments.contains("--ui-redesign-preview") ? AppTabPreferences() : AppTabPreferences(hidden: hidden)
                 if ProcessInfo.processInfo.arguments.contains("--ui-account-hidden-library") { preferences.setVisible(.library, false) }
                 if DesignTourPreview.active { preferences.setVisible(.downloads, true) }
                 UserDefaults.standard.set(preferences.saved, forKey: AppTabPreferences.storageKey)
-                UserDefaults.standard.set(ProcessInfo.processInfo.arguments.contains("--ui-customization-preview") ? "all" : "anime", forKey: "library.mediaSection")
+                UserDefaults.standard.set("anime", forKey: "library.mediaSection")
                 UserDefaults.standard.set("anime", forKey: "app.mediaSection")
                 // Each test starts from every page's default Grid or List and titles per row.
                 for collection in SeriesCollection.allCases {
@@ -636,7 +643,7 @@ struct AppTabs: View {
     private func paneLayout(_ tab: AppTab) -> TabletLayout {
         switch tab {
         case .explore: return mediaSection != "written" ? navigation.tabletLayout : .fullWidth
-        case .library: return librarySection == "anime" ? navigation.tabletLayout : .fullWidth
+        case .library: return LibrarySection(saved: librarySection) == .anime ? navigation.tabletLayout : .fullWidth
         case .schedule: return navigation.tabletLayout
         default: return .fullWidth
         }

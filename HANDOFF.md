@@ -1,7 +1,15 @@
-## Local shows only your own categories (0.62.127, build 282)
+## My Library without All, and the season countdown on iPhone (0.62.127, build 282)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
 
+- The All part is removed at the person's request, with the list of everything in Anime and Manga & Novels: `CombinedLibraryView`,
+  `LibrarySavedViews`, `CombinedLibrary.swift`, `LibraryViewPresets`, `LibraryScope.combined`, `SeriesCollection.libraryAll`. Don't bring them back.
+- `LibrarySection(saved:)` reads a stored part; "all" from an earlier build or another device is Anime. `LibraryScope.openingStatus` does the
+  same for lists. All's settings are in `retiredKeys`, except `library.savedViews.v1`, which is left alone and no longer synced.
+- `LibraryPageState.looksEverywhere(_:)`: a search shows every list of Anime or Manga & Novels until a list is tapped (`wide`). A list's own
+  page on iPhone searches that list, with "Look in all" when nothing is found.
+- `ExploreRows` moved a one-line countdown that comes first above its `controls`, but drew that place only on pages with `hasPicture`, so the
+  iPhone's anime page lost it. `--ui-countdown-first` puts it there for UI tests.
 - `PhoneLocalList` (Reading now, Not started, Finished) and Local's "All" are removed; the person asked for that. Don't bring them back.
 - `SavedSeriesLibraryView.choices` is the person's categories, then "none" (Uncategorized) while a series is in no category. Without any category
   it is the only list and called Saved series. A stored list that no longer exists opens the first one.

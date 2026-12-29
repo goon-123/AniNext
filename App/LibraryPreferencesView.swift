@@ -23,7 +23,7 @@ struct LibraryPreferencesView: View {
                     else { LibraryDefaultPicker(scope: scope) }
                 }
             } header: { Text("Open each library on") } footer: {
-                Text("You can browse another status at any time. Sort order and direction are saved separately for Anime, MangaBaka and All stories.")
+                Text("You can browse another status at any time. Sort order and direction are saved separately for Anime and MangaBaka.")
             }
             SavedCategoryPreferenceSection()
         }.navigationTitle(SettingsPage.library.title).navigationBarTitleDisplayMode(.inline)

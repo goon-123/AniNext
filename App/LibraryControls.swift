@@ -32,7 +32,7 @@ struct LibraryControls: View {
                     if grid { LibraryGridCoverControl(section: section) }
                     else {
                         LibraryCoverControl(collection: section.collection)
-                        if [.all, .anime].contains(section) { LibraryMarksControl() }
+                        if section == .anime { LibraryMarksControl() }
                     }
                     LibraryMoreControls(section: section, shelves: shelves, page: page)
                 }.id(section).padding(.horizontal, Spotlight.margin).padding(.top, 14).padding(.bottom, 34)
@@ -53,9 +53,8 @@ struct LibraryControls: View {
     }
     @ViewBuilder private var order: some View {
         switch section {
-        case .all: ReadingOrderControl(scope: .combined)
         case .anime: AnimeOrderControl()
-        case .written: ReadingOrderControl(scope: .reading)
+        case .written: ReadingOrderControl()
         case .saved: SavedOrderControl()
         }
     }
@@ -64,7 +63,7 @@ struct LibraryControls: View {
 extension LibrarySection {
     /// Where this part keeps its own layout, covers per row and cover details.
     var collection: SeriesCollection {
-        switch self { case .all: return .libraryAll; case .anime: return .libraryAnime; case .written: return .libraryReading; case .saved: return .saved }
+        switch self { case .anime: return .libraryAnime; case .written: return .libraryReading; case .saved: return .saved }
     }
 }
 
@@ -277,7 +276,7 @@ private struct LibraryColumnsControl: View {
             .accessibilityAddTraits(selected ? .isSelected : []).accessibilityIdentifier("\(prefix)-column-option-\(count)")
     }
     private var prefix: String {
-        switch collection { case .libraryAll: return "combined-library"; case .libraryReading: return "reading-library"; case .saved: return "saved-series"; default: return "library" }
+        switch collection { case .libraryReading: return "reading-library"; case .saved: return "saved-series"; default: return "library" }
     }
     private func change(_ action: () -> Void) { withAnimation(.snappy(duration: reduceMotion ? 0.12 : 0.32), action) }
 }
@@ -309,20 +308,11 @@ private struct AnimeOrderControl: View {
 }
 
 private struct ReadingOrderControl: View {
-    let scope: LibraryScope
-    @AppStorage private var saved: String
-    @AppStorage private var ascending: Bool
-    init(scope: LibraryScope) {
-        self.scope = scope
-        let key = scope == .combined ? "combined.library" : "mangabaka.library"
-        let usual: ReadingLibrarySort = scope == .combined ? .title : .updated
-        _saved = AppStorage(wrappedValue: usual.rawValue, key + ".sort")
-        _ascending = AppStorage(wrappedValue: usual.defaultAscending, key + ".ascending")
-    }
-    private var sort: ReadingLibrarySort { ReadingLibrarySort(rawValue: saved) ?? (scope == .combined ? .title : .updated) }
+    @AppStorage("mangabaka.library.sort") private var saved = ReadingLibrarySort.updated.rawValue
+    @AppStorage("mangabaka.library.ascending") private var ascending = false
+    private var sort: ReadingLibrarySort { ReadingLibrarySort(rawValue: saved) ?? .updated }
     var body: some View {
-        LibraryOrderControl(orders: ReadingLibrarySort.allCases.filter { scope != .combined || $0 != .volumes }.map(\.rawValue),
-                            chosen: sort.rawValue, direction: sort.directionLabel(ascending: ascending)) {
+        LibraryOrderControl(orders: ReadingLibrarySort.allCases.map(\.rawValue), chosen: sort.rawValue, direction: sort.directionLabel(ascending: ascending)) {
             saved = $0; ascending = ReadingLibrarySort(rawValue: $0)?.defaultAscending ?? false
         } turn: { ascending.toggle() }
     }
@@ -454,23 +444,12 @@ private struct LibraryMoreControls: View {
     @EnvironmentObject private var links: MangaSourceLinkStore
     @EnvironmentObject private var extensions: MangaExtensionStore
     @EnvironmentObject private var categories: SavedCategoryStore
-    @AppStorage(LibraryViewPresets.storageKey) private var presets = ""
     @Environment(\.stackNavigator) private var navigator
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Spotlight.line.frame(height: 1).padding(.bottom, 6).accessibilityHidden(true)
             switch section {
-            case .all:
-                Button { navigator?.open { LibrarySavedViewsPage(page: page) } } label: {
-                    ControlsRow(title: "Saved views", value: LibraryViewPresets(saved: presets).items.count.formatted())
-                }.buttonStyle(SheetTapStyle()).accessibilityIdentifier("library-saved-views")
-                LibraryOpensOnRow(scope: .combined, shelves: shelves)
-                ratings
-                readingRows
-                if anime.isSignedIn || books.connected {
-                    row(!books.connected ? "Sync with AniList" : anime.isSignedIn ? "Sync both lists" : "Sync with MangaBaka", .sync).accessibilityIdentifier("library-sync")
-                }
             case .anime:
                 LibraryOpensOnRow(scope: .anime, shelves: shelves)
                 row("TorBox files", .torBox).accessibilityIdentifier("library-torbox-files")
@@ -549,8 +528,7 @@ private struct LibraryOpensOnRow: View {
             .buttonStyle(.plain).accessibilityIdentifier("library-default-" + scope.rawValue)
     }
     private func name(_ status: LibraryScope.Status) -> String {
-        guard status.id == "all" else { return status.label }
-        return shelves ? "Usual order" : "Everything"
+        status.label
     }
     private var chosen: LibraryScope.Status? { scope.statuses.first { $0.id == saved } ?? scope.statuses.first { $0.id == scope.initialStatus } }
 }

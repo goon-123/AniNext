@@ -12,8 +12,6 @@ struct LibraryAnimeCover: View {
     let now: Date
     let place: CoverWallPlace
     let details: CoverDetails
-    /// Shows and books share the wall.
-    var saysKind = false
     @Environment(\.showsListStatus) private var showsStatus
     var body: some View {
         AnimeLink(id: anime.id) {
@@ -22,7 +20,7 @@ struct LibraryAnimeCover: View {
             .modifier(LibraryEntryActions(entry: entry, anime: anime))
     }
     private var text: CoverTileText {
-        CoverTileText(title: anime.displayTitle, caption: .anime(anime, entry: entry, airing: airing, now: now), kind: saysKind ? "Anime" : nil,
+        CoverTileText(title: anime.displayTitle, caption: .anime(anime, entry: entry, airing: airing, now: now),
                       status: showsStatus ? entry.status.map { CoverTileStatus(TrackingStatusTone($0), title: $0.label) } : nil,
                       note: details.shows(.genres) ? (anime.genres ?? []).prefix(2).joined(separator: ", ") : nil,
                       airing: anime.isCurrentlyAiring, dub: (place.look == .card || details.shows(.dub)) && dub?.hasAvailableDub == true, score: anime.averageScore.map { Double($0) / 10 })
@@ -40,8 +38,6 @@ struct LibraryReadingCover: View {
     let series: MangaBakaSeries
     let place: CoverWallPlace
     let details: CoverDetails
-    /// Shows and books share the wall.
-    var saysKind = false
     let identifier: String
     @Environment(\.showsListStatus) private var showsStatus
     var body: some View {
@@ -55,9 +51,9 @@ struct LibraryReadingCover: View {
     private func text(_ full: MangaBakaSeries) -> CoverTileText {
         // "Manga" goes without saying where everything is read.
         let format = series.formatLabel, special = format == "Manga" ? nil : format
-        return CoverTileText(title: series.displayTitle, caption: .reading(entry, series: full), kind: saysKind ? format : special,
+        return CoverTileText(title: series.displayTitle, caption: .reading(entry, series: full), kind: special,
                              status: showsStatus ? CoverTileStatus(TrackingStatusTone(reading: entry.state), title: MangaBakaReadingStatus(rawValue: entry.state)?.label ?? entry.state.capitalized, reading: true) : nil,
-                             badges: !saysKind && details.shows(.kind) && !place.isLead ? [special].compactMap { $0 } : [], linked: linked,
+                             badges: details.shows(.kind) && !place.isLead ? [special].compactMap { $0 } : [], linked: linked,
                              score: full.rating.map { $0 / 10 })
     }
 }
@@ -110,7 +106,7 @@ struct LibraryUndoMessage: View {
     }
 }
 
-/// "Look in Everything", where a search found nothing in one list.
+/// "Look in all your anime", where a search found nothing in one list.
 struct LibraryLookWider: View {
     let title: String
     let action: () -> Void

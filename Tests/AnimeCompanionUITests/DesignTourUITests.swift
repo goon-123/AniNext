@@ -99,7 +99,7 @@ final class DesignTourUITests: XCTestCase {
         let menu = app.librarySection
         XCTAssertTrue(menu.waitForExistence(timeout: 20), app.debugDescription)
         if XCUIApplication.isPhone {
-            app.openLibrarySection(["all": "All", "anime": "Anime", "written": "Manga & Novels", "saved": "Local"][section] ?? "All")
+            app.openLibrarySection(["anime": "Anime", "written": "Manga & Novels", "saved": "Local"][section] ?? "Anime")
             return app
         }
         menu.tap(); wait(1)
@@ -113,12 +113,6 @@ final class DesignTourUITests: XCTestCase {
         XCTAssertTrue(app.buttons["library-controls-done"].waitForExistence(timeout: 10), app.debugDescription)
         scroll(app, title, screens: screens)
         app.buttons["library-controls-done"].tap(); wait(1)
-    }
-    @MainActor func testLibraryAll() {
-        let app = library("all")
-        scroll(app, "Library-All", screens: 2)
-        app.openLibraryList("combined-library-status-all"); wait(1.5); capture("Library-All-Everything")
-        controls(app, "Library-All-Controls")
     }
     @MainActor func testLibraryAnime() {
         let app = library("anime")
@@ -147,7 +141,7 @@ final class DesignTourUITests: XCTestCase {
         wait(1); capture("Library-Local-Selecting")
     }
     @MainActor func testLibraryInLight() {
-        let app = library("all", dark: false)
+        let app = library("anime", dark: false)
         scroll(app, "Library-Light", screens: 1)
         controls(app, "Library-Light-Controls", screens: 1)
         app.openLibrarySection("Local"); wait(2); capture("Library-Light-Local")

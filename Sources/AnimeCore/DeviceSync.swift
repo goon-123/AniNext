@@ -7,11 +7,11 @@ public enum DeviceSyncPreferences {
         "appearance.scheme.v1", "appearance.theme.v1", "home.sections.v1", "home.ipadArtworkSize.v1", "home.columns.v1", "home.headerArtwork.v1", "home.reading.showsSource.v1", "home.community.filter.v1", "navigation.tabs.v1",
         TabletLayout.preferenceKey, "explore.layout.anime.v1", "explore.layout.reading.v1",
         "explore.layout.phoneAnime.v1", "explore.layout.phoneReading.v1",
-        "library.savedViews.v1", "discovery.feeds.v1", "chapters.preferences.v1", "episodes.newestFirst.v1", EpisodeLayoutPreferences.numbersKey, "library.layout", "library.sort", "library.reversed",
-        "library.anime.defaultStatus", "library.reading.defaultStatus", "library.combined.defaultStatus",
+        "discovery.feeds.v1", "chapters.preferences.v1", "episodes.newestFirst.v1", EpisodeLayoutPreferences.numbersKey, "library.layout", "library.sort", "library.reversed",
+        "library.anime.defaultStatus", "library.reading.defaultStatus",
         "library.shared.grid.minimum.v1", "library.airingProgressSource", "library.mediaSection",
         "mangabaka.library.layout", "mangabaka.library.sort", "mangabaka.library.ascending",
-        "mangabaka.browseLayout", "mangabaka.contentFilter.v1", "combined.library.sort", "combined.library.ascending", "manga.search.pinnedOnly.v1",
+        "mangabaka.browseLayout", "mangabaka.contentFilter.v1", "manga.search.pinnedOnly.v1",
         "discovery.layout", "discovery.dub.preferences.v1", "app.mediaSection",
         "content.includeAdult", "tracking.automaticallyComplete", "episodes.defaultFilter.v1",
         "series.appearance.style.v1", "series.more-info.layout.v1", "series.layout.anime.v1",
@@ -33,7 +33,10 @@ public enum DeviceSyncPreferences {
     /// Saved by earlier builds and read by nothing now. Removed when the app opens.
     public static let retiredKeys = ["library.columns", "discovery.columns", "explore.poster.grid", "library.poster.grid", "library.poster.shelf",
                                      "library.poster.featured", "manga.showMatureSources", "manga.search.sources.v1", "metadata.source", "schedule.page",
-                                     "mangabaka.page.v1"]
+                                     "mangabaka.page.v1",
+                                     // My Library's All page, up to build 281. Its saved views stay on the device, in case it comes back.
+                                     "library.combined.defaultStatus", "combined.library.sort", "combined.library.ascending",
+                                     "collections.all.layout.v1", "library.wall.all.details.v1"]
 
     /// Choices each device makes for itself. Sync leaves them alone, because an
     /// iPhone and an iPad would undo each other. A backup keeps them, and gives

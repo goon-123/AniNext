@@ -19,26 +19,26 @@ enum LibraryRequest: Equatable {
     var pending: LibraryRequest?
     @Published var query = ""
     @Published var searching = false
-    @Published var anime = LibraryStatus(rawValue: LibraryScope.anime.openingStatus())
-    /// A MangaBaka state, or "all".
+    @Published var anime = LibraryStatus(rawValue: LibraryScope.anime.openingStatus()) ?? .watching
+    /// A MangaBaka state.
     @Published var reading = LibraryScope.reading.openingStatus()
-    @Published var combined = CombinedLibraryStatus(rawValue: LibraryScope.combined.openingStatus()) ?? .active
     /// Local's list in Grid and on its own page: a category, or empty for the first.
     @Published var saved = ""
+    /// Whether a search looks through every list of Anime or Manga & Novels. Nil until a list is tapped or "Look in all" is.
+    @Published var wide: Bool?
     /// One list opened from its shelf, on iPhone.
     let isList: Bool
-    /// A saved view chosen in the options, which opens as a list once they closed.
-    var opens: (list: String, query: String)?
     init() { isList = false }
     init(section: LibrarySection, list: String, query: String) {
         isList = true; self.query = query
         switch section {
-        case .all: combined = CombinedLibraryStatus(rawValue: list) ?? .all
-        case .anime: anime = LibraryStatus(rawValue: list)
+        case .anime: anime = LibraryStatus(rawValue: list) ?? .watching
         case .written: reading = list
         case .saved: saved = list
         }
     }
+    /// A search goes through all of a part, except on one list's own page.
+    func looksEverywhere(_ style: LibraryStyle) -> Bool { !query.isEmpty && (wide ?? (style != .list)) }
     func endSearch() {
         if !query.isEmpty { query = "" }
         if searching { searching = false }

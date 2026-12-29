@@ -23,8 +23,8 @@ struct LibraryView: View {
     init(page: LibraryPageState) { self.page = page }
 
     @Environment(\.libraryStyle) private var style
-    /// The iPhone's shelves hold every list.
-    private var selected: LibraryStatus? { style == .shelves ? nil : page.anime }
+    /// The list on the page. Nil shows them all: on the iPhone's shelves, and while a search looks through them.
+    private var selected: LibraryStatus? { style == .shelves || page.looksEverywhere(style) ? nil : page.anime }
     /// The Grid layout is always covers; the others can be a list.
     private var showsCovers: Bool { layout.isGrid || style == .grid }
     private var showsShelves: Bool { style == .shelves && page.query.isEmpty }
@@ -62,9 +62,9 @@ struct LibraryView: View {
     var body: some View {
         let titles = titles, entries = titles.shown
         let covers = showsCovers && store.isSignedIn && store.libraryError == nil && (firstLoad || !entries.isEmpty)
-        let lists = LibraryLists(choices: titles.choices, chosen: selected?.rawValue ?? "all",
-                                 choose: { page.anime = LibraryStatus(rawValue: $0) }, searchIdentifier: "library-search")
-        LibraryPage(page: page, collection: .libraryAnime, startsWithCovers: covers, identifier: "library-scroll", list: selected?.rawValue ?? "all", lists: lists,
+        let lists = LibraryLists(choices: titles.choices, chosen: selected?.rawValue ?? "",
+                                 choose: { page.anime = LibraryStatus(rawValue: $0) ?? page.anime; page.wide = false }, searchIdentifier: "library-search", searchPrompt: "Search your anime")
+        LibraryPage(page: page, collection: .libraryAnime, startsWithCovers: covers, identifier: "library-scroll", list: page.anime.rawValue, lists: lists,
                     loading: store.isSignedIn && store.loadingLibrary && !firstLoad, refresh: pull) { viewport in
             if store.isSignedIn { content(titles, lists: lists, viewport: viewport) }
             else { LibraryGuestView(showSettings: Binding(get: { false }, set: { if $0 { page.request = .settings } })).padding(.top, 56) }
@@ -91,7 +91,6 @@ struct LibraryView: View {
     private func choices(_ all: [LibraryEntry]) -> [LibraryBarChoice] {
         let counts = Dictionary(grouping: all, by: \.status).mapValues(\.count)
         return Self.statuses.map { LibraryBarChoice(id: $0.rawValue, title: $0.label, count: counts[$0] ?? 0, identifier: "library-status-" + $0.rawValue) }
-            + [LibraryBarChoice(id: "all", title: "Everything", count: all.count, identifier: "library-status-all")]
     }
 
     @ViewBuilder private func content(_ titles: LibraryTitles<LibraryEntry>, lists: LibraryLists, viewport: SpotlightViewport) -> some View {
@@ -104,8 +103,7 @@ struct LibraryView: View {
         else if entries.isEmpty { if store.libraryError == nil { empty } }
         else {
             if showsShelves {
-                LibraryShelves(shelves: lists.shelves(first: page.anime?.rawValue ?? "all") { $0 == "all" ? entries : titles.groups[$0] ?? [] }, section: .anime,
-                               everything: page.anime == nil ? nil : lists.choices.last) { entry, place in cover(entry, place: place, details: details) }
+                LibraryShelves(shelves: lists.shelves(first: page.anime.rawValue) { titles.groups[$0] ?? [] }, section: .anime) { entry, place in cover(entry, place: place, details: details) }
             } else if showsCovers {
                 CoverWall(entries, collection: .libraryAnime, width: viewport.width, underHeader: store.libraryError == nil, identifier: "library-grid",
                           ahead: CoversToCome { .address($0.media?.coverURL) }) { entry, place in cover(entry, place: place, details: details) }
@@ -141,7 +139,7 @@ struct LibraryView: View {
             }
         } else {
             LibraryEmpty(title: "No matching anime", symbol: "magnifyingglass", detail: "Try another title or list.") {
-                if selected != nil { LibraryLookWider(title: "Look in Everything") { page.anime = nil } }
+                if selected != nil { LibraryLookWider(title: "Look in all your anime") { page.wide = true } }
             }
         }
     }

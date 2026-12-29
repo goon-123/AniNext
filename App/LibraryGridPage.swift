@@ -34,10 +34,10 @@ struct LibraryGridHeader: View {
     let lists: LibraryLists
     let refreshing: Bool
     let selecting: LibrarySelecting?
-    @AppStorage(LibrarySection.storageKey) private var mode = LibrarySection.all.rawValue
+    @AppStorage(LibrarySection.storageKey) private var mode = LibrarySection.anime.rawValue
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
-    private var section: LibrarySection { LibrarySection(rawValue: mode) ?? .all }
+    private var section: LibrarySection { LibrarySection(saved: mode) }
     private var searching: Bool { !lists.choices.isEmpty && (page.searching || !page.query.isEmpty) }
 
     var body: some View {
@@ -234,7 +234,7 @@ struct LibraryGridCoverControl: View {
                 row("Unread count", "Chapters or episodes left", $count, id: "count")
                 row("Titles", "Off shows only the covers", $titles, id: "titles")
                 switch section {
-                case .all, .anime: row("Airing and Dub", "The green dot and the DUB mark", $marks, id: "marks")
+                case .anime: row("Airing and Dub", "The green dot and the DUB mark", $marks, id: "marks")
                 case .written: row("Linked mark", "Series joined with a source", $marks, id: "marks")
                 case .saved: row("Source and list marks", "Linked sources and your MangaBaka list", $marks, id: "marks")
                 }

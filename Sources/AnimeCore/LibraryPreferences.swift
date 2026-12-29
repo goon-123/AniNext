@@ -11,21 +11,20 @@ extension Array {
 }
 
 public enum LibraryScope: String, CaseIterable, Identifiable, Sendable {
-    case anime, reading, combined
+    case anime, reading
     public var id: String { rawValue }
     public var label: String {
-        switch self { case .anime: return "Anime"; case .reading: return "MangaBaka"; case .combined: return "All stories" }
+        switch self { case .anime: return "Anime"; case .reading: return "MangaBaka" }
     }
     public var defaultStatusKey: String { "library.\(rawValue).defaultStatus" }
     public var initialStatus: String {
-        switch self { case .anime: return LibraryStatus.watching.rawValue; case .reading: return "reading"; case .combined: return "active" }
+        switch self { case .anime: return LibraryStatus.watching.rawValue; case .reading: return "reading" }
     }
     public struct Status: Identifiable, Sendable { public let id: String; public let label: String }
     public var statuses: [Status] {
         switch self {
-        case .anime: return [.init(id: "all", label: "All")] + LibraryStatus.allCases.map { .init(id: $0.rawValue, label: $0.label) }
-        case .reading: return [.init(id: "all", label: "All")] + MangaBakaReadingStatus.allCases.map { .init(id: $0.rawValue, label: $0.label) }
-        case .combined: return CombinedLibraryStatus.allCases.map { .init(id: $0.rawValue, label: $0.label) }
+        case .anime: return LibraryStatus.allCases.map { .init(id: $0.rawValue, label: $0.label) }
+        case .reading: return MangaBakaReadingStatus.allCases.map { .init(id: $0.rawValue, label: $0.label) }
         }
     }
     public func openingStatus(in defaults: UserDefaults = .standard) -> String {
@@ -47,8 +46,8 @@ public enum ReadingLibrarySort: String, CaseIterable, Identifiable, Sendable {
         default: return ascending ? "Lowest first" : "Highest first"
         }
     }
-    public func sorted(_ values: [CombinedLibraryItem], ascending: Bool) -> [CombinedLibraryItem] {
-        values.ordered { (id: $0.id, title: $0.title, number: number($0)) } before: { first, second in
+    public func sorted(_ values: [MangaBakaLibraryEntry], ascending: Bool) -> [MangaBakaLibraryEntry] {
+        values.ordered { (id: "\($0.id)", title: $0.series?.displayTitle ?? "Untitled series", number: number($0)) } before: { first, second in
             if self != .title {
                 if (first.number == nil) != (second.number == nil) { return first.number != nil }
                 if let a = first.number, let b = second.number, a != b { return ascending ? a < b : a > b }
@@ -58,35 +57,16 @@ public enum ReadingLibrarySort: String, CaseIterable, Identifiable, Sendable {
             return self == .title && !ascending ? order == .orderedDescending : order == .orderedAscending
         }
     }
-    public func sorted(_ values: [MangaBakaLibraryEntry], ascending: Bool) -> [MangaBakaLibraryEntry] {
-        sorted(values.map(CombinedLibraryItem.reading), ascending: ascending).compactMap {
-            if case .reading(let value) = $0 { return value }; return nil
-        }
-    }
-    private func number(_ item: CombinedLibraryItem) -> Double? {
-        switch item {
-        case .anime(let entry):
-            switch self {
-            case .updated: return entry.updatedAt.map(Double.init)
-            case .score: return entry.score.flatMap { $0 > 0 ? $0 : nil }
-            case .rating: return entry.media?.averageScore.map(Double.init)
-            case .progress: return Double(entry.progressValue)
-            case .volumes: return nil
-            case .year: return entry.media?.seasonYear.map(Double.init)
-            case .completion: return entry.media?.episodes.flatMap { $0 > 0 ? min(1, Double(entry.progressValue) / Double($0)) : nil }
-            case .title: return nil
-            }
-        case .reading(let entry):
-            switch self {
-            case .updated: return entry.updatedAt.flatMap(Self.timestamp)
-            case .score: return entry.rating.flatMap { $0 > 0 ? Double($0) : nil }
-            case .rating: return entry.series?.rating
-            case .progress: return entry.chapter
-            case .volumes: return entry.volume
-            case .year: return entry.series?.year.map(Double.init)
-            case .completion: return entry.series?.totalChapters.flatMap { $0 > 0 ? min(1, max(0, entry.chapter ?? 0) / $0) : nil }
-            case .title: return nil
-            }
+    private func number(_ entry: MangaBakaLibraryEntry) -> Double? {
+        switch self {
+        case .updated: return entry.updatedAt.flatMap(Self.timestamp)
+        case .score: return entry.rating.flatMap { $0 > 0 ? Double($0) : nil }
+        case .rating: return entry.series?.rating
+        case .progress: return entry.chapter
+        case .volumes: return entry.volume
+        case .year: return entry.series?.year.map(Double.init)
+        case .completion: return entry.series?.totalChapters.flatMap { $0 > 0 ? min(1, max(0, entry.chapter ?? 0) / $0) : nil }
+        case .title: return nil
         }
     }
     private static func timestamp(_ value: String) -> Double? {

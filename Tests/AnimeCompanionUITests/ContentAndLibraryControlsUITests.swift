@@ -42,10 +42,6 @@ final class ContentAndLibraryControlsUITests: XCTestCase {
     }
     @MainActor func testActiveDefaultsAndCompletePagingBeforeFinalSort() {
         let app = launch()
-        app.assertFirstLibraryList("combined-library-status-active")
-        // iPhone's first page holds every list, so the finished title is on it too.
-        if XCUIApplication.isPhone { app.openLibraryList("combined-library-status-active") }
-        XCTAssertFalse(app.buttons["combined-entry-mangabaka:806"].exists)
         showReading(app)
         app.assertFirstLibraryList("mangabaka-library-status-reading")
         if XCUIApplication.isPhone { app.openLibraryList("mangabaka-library-status-reading") }
@@ -56,7 +52,6 @@ final class ContentAndLibraryControlsUITests: XCTestCase {
         capture("Reading-Active-Complete-Sort", app)
         app.openLibrarySection("Anime")
         app.assertFirstLibraryList("library-status-CURRENT")
-        app.openLibraryList("library-status-all")
     }
     @MainActor func testIndependentRatingsFilterImmediatelyAndSurviveRelaunch() {
         let app = launch(); showReading(app)
@@ -81,11 +76,11 @@ final class ContentAndLibraryControlsUITests: XCTestCase {
     @MainActor func testIndependentSortsAndDirectionSurviveRelaunch() {
         let app = launch(); showReading(app)
         app.chooseLibraryOrder("Title"); app.chooseLibraryDirection("Z–A")
-        app.openLibrarySection("All")
+        app.openLibrarySection("Anime")
         app.chooseLibraryOrder("Completion")
-        app.openLibraryControls(); capture("Combined-Sort-Options", app); app.closeLibraryControls()
+        app.openLibraryControls(); capture("Anime-Sort-Options", app); app.closeLibraryControls()
         reopen(app)
-        app.openLibrarySection("All")
+        app.openLibrarySection("Anime")
         app.assertLibraryOrder("Completion")
         showReading(app)
         app.assertLibraryOrder("Title", direction: "Z–A")
@@ -100,8 +95,8 @@ final class ContentAndLibraryControlsUITests: XCTestCase {
         XCTAssertTrue(title("Finished Letters", app).waitForExistence(timeout: 10))
         reopen(app); showReading(app)
         app.assertFirstLibraryList("mangabaka-library-status-completed")
-        app.openLibrarySection("All")
-        app.assertFirstLibraryList("combined-library-status-active")
+        app.openLibrarySection("Anime")
+        app.assertFirstLibraryList("library-status-CURRENT")
         capture("Saved-Custom-Library-Default", app)
     }
 }

@@ -51,7 +51,7 @@ final class CoverWallTests: XCTestCase {
         XCTAssertTrue(CoverDetails(.libraryAnime, saved: anime.saved).shown.isEmpty, "All off stays off")
         XCTAssertEqual(CoverDetails(.saved, saved: "title,dub,nonsense").shown, [.title])
         XCTAssertEqual(CoverDetails.title(.status, in: .saved), "Unread")
-        XCTAssertEqual(Set(CoverDetails.syncedKeys).count, 4)
+        XCTAssertEqual(Set(CoverDetails.syncedKeys).count, 3)
         for collection in SeriesCollection.allCases where collection.isLibrary {
             XCTAssertTrue(CoverDetails.usual(collection).isSubset(of: CoverDetails.offered(collection)))
         }
