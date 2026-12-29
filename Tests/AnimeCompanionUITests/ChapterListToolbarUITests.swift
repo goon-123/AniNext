@@ -156,7 +156,7 @@ final class ChapterListToolbarUITests: XCTestCase {
         return app
     }
     @MainActor private func openTitle(_ app: XCUIApplication) {
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); source.tap()
         let title = app.buttons["manga-title-0"]
         XCTAssertTrue(title.waitForExistence(timeout: 20), app.debugDescription); title.tap()

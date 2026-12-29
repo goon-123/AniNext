@@ -179,7 +179,7 @@ final class PageDesignsUITests: XCTestCase {
                          "--ui-webtoon-session", UUID().uuidString])
         XCTAssertTrue(app.waitForExplore(timeout: 20))
         app.openMangaCollection("sources")
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); source.tap()
         XCTAssertTrue(app.buttons["manga-title-0"].waitForExistence(timeout: 20), app.debugDescription)
         return app

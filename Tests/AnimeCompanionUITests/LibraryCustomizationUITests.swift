@@ -127,7 +127,7 @@ final class LibraryCustomizationUITests: XCTestCase {
     }
     @MainActor private func openReader(_ app: XCUIApplication) -> XCUIElement {
         app.openMangaCollection("sources")
-        tapWhenVisible(app.buttons["manga-source-preview-en"], in: app)
+        tapWhenVisible(app.mangaSource("preview-en"), in: app)
         tapWhenVisible(app.buttons["manga-title-0"], in: app)
         tapWhenVisible(app.buttons["manga-read"], in: app)
         XCTAssertTrue(app.images["webtoon-page-image-0"].waitForExistence(timeout: 20))

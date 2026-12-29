@@ -204,6 +204,8 @@ final class MangaSourceBatchCheck: ObservableObject {
         task = Task { await run(sources, using: store, extensionVersion: extensionVersion) }
     }
     func stop() { task?.cancel() }
+    /// Another page may have checked a source meanwhile.
+    func reload() { if !running { records = history.all() } }
 
     func run(_ sources: [MangaSourceReference], using store: any MangaSourceChecking,
              extensionVersion: @MainActor (MangaSourceReference) -> String?, pause: Duration = MangaSourceBatchCheck.pause,

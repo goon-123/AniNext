@@ -305,6 +305,18 @@ extension XCUIApplication {
         let sources = segmentedControls["manga-sources-tab"].buttons["Sources"]
         if collection == "sources", sources.waitForExistence(timeout: 10), !sources.isSelected { sources.tap() }
     }
+    /// The button that opens an installed source. On iPhone it is on the source's card.
+    @MainActor func mangaSource(_ id: String) -> XCUIElement {
+        guard Self.isPhone else { return buttons["manga-source-" + id] }
+        let open = buttons.matching(NSPredicate(format: "identifier IN %@", ["manga-source-" + id, "my-source-list-" + id])).firstMatch
+        if open.exists { return open }
+        let row = buttons["manga-installed-eu.kanade.tachiyomi.extension.en.webtoonpreview"]
+        XCTAssertTrue(row.waitForExistence(timeout: 30), debugDescription)
+        row.tap()
+        // A slow Mac can lose the first tap.
+        if !open.waitForExistence(timeout: 10), row.isHittable { row.tap() }
+        return open
+    }
     @MainActor func openReadingHistory() {
         openMangaCollection("saved")
         revealLibraryControl("saved-series-history").tap()
@@ -603,7 +615,7 @@ extension XCUIApplication {
             let scroll = scrollViews[id]
             if scroll.exists { return scroll }
         }
-        for id in ["library-controls-page", "manga-sources", "manga-manage", "manga-add"] {
+        for id in ["library-controls-page", "my-sources-installed", "my-sources-add", "my-sources-health"] {
             let list = collectionViews[id]
             if list.exists { return list }
         }

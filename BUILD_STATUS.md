@@ -1,3 +1,32 @@
+## My sources with three tabs (0.62.129, build 284)
+
+Everything in build 283, plus the changes below. Not on main until it's approved.
+
+IPA: not built yet
+UI tests: running
+
+- **My sources on iPhone is one page with three tabs:** Installed, Add and Health. They replace Sources, Manage sources, Add sources and the
+  page that checked them. iPad keeps its page.
+- **Installed** lists each source with how it is doing, and one button when it needs something: Verify, Update or Try again. Updates are in one
+  card on top. Pinned sources stay first.
+- **Tap a source for its card:** Open, Check, Settings, Languages, Website, Pin, Turn off and Remove, as large buttons.
+- **Add** begins with your phone's language, adds with one tap and marks what was added.
+- **Health** shows how many work, checks all of them with one button and puts those that need you first, with the reason. The check goes on
+  while you look at the other tabs.
+- **Select** can now also check the chosen sources.
+
+### Checklist
+1. Explore, Manga & Novels, your sources: the page opens on Installed. The three tabs switch at once.
+2. Tap a source: its card opens. Open shows its titles; back returns to My sources.
+3. On a card: Check shows the steps right there. Settings, Languages, Website, Pin and Turn off do what they say. Remove asks first.
+4. Add: find a source by name, add it, and it is on Installed.
+5. Health, Check all: it counts through the sources; switch to Installed and back while it runs. Stop ends it.
+6. A source that needs verification: Verify opens its website, and it is checked again afterwards.
+7. Installed: type part of a source's name; type a title and tap "Search every source".
+8. Hold a source, Select, pick a few: Check, Turn off and Remove work on all of them.
+
+---
+
 ## Smoother scrolling and reading, and sources that never load forever (0.62.128, build 283)
 
 Everything in build 282, plus the changes below. Not on main until it's approved.

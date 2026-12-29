@@ -1,3 +1,17 @@
+## My sources with three tabs (0.62.129, build 284)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MySourcesView(tab:)` in `MySources.swift` is iPhone's page. It replaced `PhoneSourcesView`, `PhoneManageSources` and `PhoneAddSources`, at the
+  person's request ("too many menus"): no three-dot menus here. iPad and the iPad view keep `MangaHubView`.
+- A row is an extension. `SourceHealth.of` sums up its sources' last checks: verification, then failed, then read.
+- `MySourceCard` closes before it opens another page or sheet: `leave { }` runs in the sheet's `onDismiss`.
+- One `MangaSourceBatchCheck` belongs to the page, so a check goes on while tabs change and ends when the page is left.
+- `--ui-more-sources` (with `--ui-webtoon-preview`) fills the page with made-up sources in every state. `app.mangaSource(id)` in the UI tests
+  opens the card on iPhone and returns the button that opens the source.
+
+---
+
 ## Smoother scrolling and reading, and sources that never load forever (0.62.128, build 283)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

@@ -136,7 +136,7 @@ final class SaveSeriesUITests: XCTestCase {
         app.openMangaCollection("sources")
         let tabs = app.segmentedControls["manga-sources-tab"].buttons.firstMatch
         if !XCUIApplication.isPhone, tabs.waitForExistence(timeout: 5), !tabs.isSelected { tabs.tap() }
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); source.tap()
         XCTAssertTrue(app.buttons["manga-title-0"].waitForExistence(timeout: 20), app.debugDescription)
         return app

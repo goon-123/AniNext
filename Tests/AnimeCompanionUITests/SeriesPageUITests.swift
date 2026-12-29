@@ -166,7 +166,7 @@ final class SeriesPageUITests: XCTestCase {
     }
     @MainActor private func openSource(_ app: XCUIApplication) {
         if app.buttons["manga-title-0"].exists { return }
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); source.tap()
         XCTAssertTrue(app.buttons["manga-title-0"].waitForExistence(timeout: 20), app.debugDescription)
     }

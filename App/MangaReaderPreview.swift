@@ -71,13 +71,16 @@ enum MangaReaderPreview {
         let inspection = MangaExtensionInspectionPreview.make(package: package, sources: runtimeSources)
         var value = MangaExtensionState()
         value.repositoryAdded = true
-        value.installations = [try! InstalledMangaExtension(descriptor: descriptor, inspection: inspection)]
+        value.installations = [try! InstalledMangaExtension(descriptor: descriptor, inspection: inspection)] + (moreActive ? MoreSourcesPreview.installed() : [])
         return value
     }
+    /// `--ui-more-sources` fills My sources: made-up sources in every state,
+    /// an update and a few to add. Only the first one can be opened.
+    static var moreActive: Bool { ProcessInfo.processInfo.arguments.contains("--ui-more-sources") }
     static var catalog: MangaExtensionCatalog {
         let entry = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(descriptor))
         return try! JSONDecoder().decode(MangaExtensionCatalog.self, from: JSONSerialization.data(withJSONObject: [
-            "name": "Owned preview", "signingKey": "owned", "extensions": [entry]
+            "name": "Owned preview", "signingKey": "owned", "extensions": [entry] + (moreActive ? MoreSourcesPreview.offered : [])
         ]))
     }
     static let iconPipeline: ArtworkPipeline = {
@@ -289,6 +292,39 @@ private struct MangaPreviewIconTransport: HTTPTransport {
             throw ArtworkError.invalidURL
         }
         return (data, response)
+    }
+}
+
+@MainActor
+private enum MoreSourcesPreview {
+    private static func entry(_ name: String, _ languages: [String], version: Int = 1) -> [String: Any] {
+        let key = name.lowercased().filter(\.isLetter)
+        return ["name": name, "packageName": "eu.kanade.tachiyomi.extension." + key, "apiVersion": "1.6", "versionCode": version, "versionName": "1.6.\(version)",
+                "apkURL": "https://webtoon-preview.invalid/\(key).apk", "contentWarning": 0, "sha256": String(repeating: "a", count: 64),
+                "iconURL": "https://webtoon-preview.invalid/\(key).png",
+                "sources": languages.map { ["id": key + "-" + $0, "name": name, "language": $0, "homeURL": "https://webtoon-preview.invalid"] }]
+    }
+    static var offered: [[String: Any]] {
+        [entry("Lantern Comics", ["en"], version: 2), entry("Night Ferry", ["en"]), entry("Driftwood", ["en", "es", "fr"]), entry("Cuentos del Puerto", ["es"])]
+    }
+    static func installed() -> [InstalledMangaExtension] {
+        let results: [(String, [String], MangaSourceCheckRecord.Result?)] = [
+            ("Lantern Comics", ["en"], .read), ("Harbor Tales", ["en"], .verification), ("Paper Kite", ["en", "es"], .failed), ("Quiet Moon", ["fr"], nil)]
+        return results.map { name, languages, result in
+            let value = try! JSONDecoder().decode(MangaExtensionDescriptor.self, from: JSONSerialization.data(withJSONObject: entry(name, languages)))
+            let sources = value.sources.enumerated().map { index, source in
+                MangaRuntimeSource(index: index, id: source.id, name: source.name, language: source.language, homeURL: "https://webtoon-preview.invalid", supportsLatest: true)
+            }
+            var installed = try! InstalledMangaExtension(descriptor: value, inspection: MangaExtensionInspectionPreview.make(package: value.packageName, sources: sources))
+            if result == nil { installed.enabled = false }
+            for source in installed.references {
+                guard let result else { continue }
+                MangaSourceCheckHistory().save(.init(result: result, stage: result == .read ? nil : MangaSourceCheck.Stage.pages.title,
+                                                     detail: result == .read ? "" : "The website answered 503.", extensionVersion: "1.6.1",
+                                                     checkedAt: Date().addingTimeInterval(-7200), origin: result == .read ? nil : .website), for: source.id)
+            }
+            return installed
+        }
     }
 }
 

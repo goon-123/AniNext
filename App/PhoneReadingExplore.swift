@@ -144,7 +144,7 @@ struct PhoneSourcesShelf: View {
                     ForEach(0..<5, id: \.self) { _ in RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Spotlight.panel).frame(width: 68, height: 68) }
                 }.allowsHitTesting(false).accessibilityElement(children: .ignore).accessibilityLabel("Loading your sources")
             } else {
-                PageLink { PhoneAddSources() } label: {
+                PageLink { MySourcesView(tab: .add) } label: {
                     HStack(spacing: 14) {
                         Image(systemName: "plus").font(.title3.weight(.semibold)).foregroundStyle(Theme.accent).frame(width: 30).accessibilityHidden(true)
                         Text(extensions.unreadableState ? "Your installed sources could not be read." : "Add your first source").font(.headline)

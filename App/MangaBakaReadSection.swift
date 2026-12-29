@@ -562,7 +562,7 @@ struct MangaBakaReadSection: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(extensions.unreadableState ? "Your installed sources could not be read." : "You have no sources yet. Add one to read this series here.")
                 .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            PageLink { PhoneAddSources() } label: { SpotlightChip(title: "Add a source", symbol: "plus") }.buttonStyle(.plain).accessibilityIdentifier("mangabaka-read-add-source")
+            PageLink { MySourcesView(tab: .add) } label: { SpotlightChip(title: "Add a source", symbol: "plus") }.buttonStyle(.plain).accessibilityIdentifier("mangabaka-read-add-source")
         }
     }
     private func browse(_ source: MangaSourceReference) -> MangaSourceBrowseRoute {

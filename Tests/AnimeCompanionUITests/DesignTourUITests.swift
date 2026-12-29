@@ -150,11 +150,10 @@ final class DesignTourUITests: XCTestCase {
         guard XCUIApplication.isPhone else { throw XCTSkip("iPad keeps the pages with tabs") }
         let app = launch()
         app.openMangaCollection("sources")
-        XCTAssertTrue(app.buttons["manga-sources-manage"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.buttons["my-sources-tab-add"].waitForExistence(timeout: 15), app.debugDescription)
         wait(2); capture("Sources")
-        app.buttons["manga-sources-manage"].tap(); scroll(app, "Sources-Manage", screens: 2)
-        app.returnToBrowsing(); wait(1)
-        app.buttons["manga-sources-add"].tap(); wait(2); capture("Sources-Add")
+        app.buttons["my-sources-tab-add"].tap(); wait(2); capture("Sources-Add")
+        app.buttons["my-sources-tab-health"].tap(); wait(2); capture("Sources-Health")
     }
 
     // MARK: Downloads

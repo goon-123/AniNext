@@ -278,7 +278,7 @@ final class WebtoonReaderUITests: XCTestCase {
     @MainActor
     func testSourceSettingsSaveCancelResetAndRelaunch() {
         let app = launch()
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 15)); source.tap()
         openSourceSettings(app)
         app.buttons["source-setting-quality"].tap()
@@ -387,7 +387,7 @@ final class WebtoonReaderUITests: XCTestCase {
     func testSavedSeriesTouchAndHoldShowsItsActionsAndSelects() {
         let app = launch()
         // Saves from the title's header, which doesn't wait for chapters to load.
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); source.tap()
         let title = app.buttons["manga-title-0"]
         XCTAssertTrue(title.waitForExistence(timeout: 20), app.debugDescription); title.tap()
@@ -438,7 +438,7 @@ final class WebtoonReaderUITests: XCTestCase {
         return app
     }
     @MainActor private func openFirstTitle(_ app: XCUIApplication) {
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 15)); source.tap()
         let title = app.buttons["manga-title-0"]
         XCTAssertTrue(title.waitForExistence(timeout: 15))

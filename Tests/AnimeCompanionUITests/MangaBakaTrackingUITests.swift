@@ -138,7 +138,7 @@ final class MangaBakaTrackingUITests: XCTestCase {
         app.openMangaCollection("sources")
         let first = app.buttons["manga-title-0"]
         if !first.waitForExistence(timeout: 3) {
-            let source = app.buttons["manga-source-preview-en"]
+            let source = app.mangaSource("preview-en")
             XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); source.tap()
         }
         XCTAssertTrue(first.waitForExistence(timeout: 20), app.debugDescription)

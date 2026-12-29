@@ -81,7 +81,7 @@ final class MangaBrowsingUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.waitForExplore(timeout: 15))
         app.openMangaCollection("sources")
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 30)); source.tap()
         XCTAssertTrue(app.buttons["manga-title-0"].waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertTrue(app.buttons["manga-catalog-retry"].waitForExistence(timeout: 30))
@@ -166,8 +166,8 @@ final class MangaBrowsingUITests: XCTestCase {
         XCTAssertTrue(app.images[iconID].firstMatch.waitForExistence(timeout: 15))
         capture("Source-Icon", app)
         if XCUIApplication.isPhone {
-            app.buttons["manga-sources-manage"].tap()
-            XCTAssertTrue(app.navigationBars["Manage sources"].waitForExistence(timeout: 10), app.debugDescription)
+            app.buttons["manga-installed-eu.kanade.tachiyomi.extension.en.webtoonpreview"].tap()
+            XCTAssertTrue(app.buttons["my-source-close"].waitForExistence(timeout: 10), app.debugDescription)
         } else {
             app.buttons["local-reading-options"].tap()
             app.buttons["Manage sources"].tap()
@@ -238,9 +238,11 @@ final class MangaBrowsingUITests: XCTestCase {
     @MainActor
     func testCheckSourcesReadsEachListedSourceAndOffersAShareableReport() {
         let app = launch()
-        if XCUIApplication.isPhone { app.buttons["manga-sources-manage"].tap() }
-        let card = app.buttons["manga-check-sources"]
-        XCTAssertTrue(card.waitForExistence(timeout: 10)); app.revealInContent(card); card.tap()
+        if XCUIApplication.isPhone { app.buttons["my-sources-tab-health"].tap() }
+        else {
+            let card = app.buttons["manga-check-sources"]
+            XCTAssertTrue(card.waitForExistence(timeout: 10)); app.revealInContent(card); card.tap()
+        }
         let run = app.buttons["source-check-all-run"]
         XCTAssertTrue(run.waitForExistence(timeout: 10)); run.tap()
         let row = app.descendants(matching: .any)["source-check-all-preview-en"].firstMatch
@@ -250,6 +252,49 @@ final class MangaBrowsingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["source-check-all-share"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["source-check-all-run"].exists, "The run button returns when the check ends")
         capture("Check-Sources", app)
+    }
+    /// iPhone's My sources: three tabs, and everything about one source on its card.
+    @MainActor
+    func testMySourcesTabsAndTheCardOfOneSource() throws {
+        guard XCUIApplication.isPhone else { throw XCTSkip("iPad keeps the page with everything on it") }
+        let app = launch(["--ui-more-sources"])
+        func row(_ name: String) -> XCUIElement { app.buttons["manga-installed-eu.kanade.tachiyomi.extension." + name] }
+        XCTAssertTrue(row("harbortales").waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["manga-update-all"].exists)
+        XCTAssertTrue(app.buttons["my-sources-verify-eu.kanade.tachiyomi.extension.harbortales"].exists)
+        XCTAssertTrue(app.buttons["my-sources-again-eu.kanade.tachiyomi.extension.paperkite"].exists)
+        capture("My-Sources-Installed", app)
+
+        row("paperkite").tap()
+        XCTAssertTrue(app.buttons["my-source-check"].waitForExistence(timeout: 10), app.debugDescription)
+        sleep(1); capture("My-Sources-Card", app)
+        app.buttons["my-source-remove"].tap()
+        XCTAssertTrue(app.buttons["my-source-keep"].waitForExistence(timeout: 5)); app.buttons["my-source-keep"].tap()
+        XCTAssertTrue(app.buttons["my-source-remove"].waitForExistence(timeout: 5))
+        // A page opened from the card comes once the card has closed.
+        app.buttons["my-source-settings"].tap()
+        XCTAssertTrue(app.navigationBars.buttons["My sources"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.buttons["my-source-close"].exists)
+        app.navigationBars.buttons["My sources"].tap()
+
+        XCTAssertTrue(app.buttons["my-sources-tab-add"].waitForExistence(timeout: 10)); app.buttons["my-sources-tab-add"].tap()
+        XCTAssertTrue(app.buttons["manga-install-eu.kanade.tachiyomi.extension.nightferry"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.buttons["manga-install-eu.kanade.tachiyomi.extension.cuentosdelpuerto"].exists, "Only the phone's language to begin with")
+        app.buttons["my-sources-language-any"].tap()
+        XCTAssertTrue(app.buttons["manga-install-eu.kanade.tachiyomi.extension.cuentosdelpuerto"].waitForExistence(timeout: 5))
+        capture("My-Sources-Add", app)
+
+        app.buttons["my-sources-tab-health"].tap()
+        XCTAssertTrue(app.buttons["source-check-all-run"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["source-check-verify-harbortales-en"].exists)
+        XCTAssertTrue(app.buttons["source-check-all-retry"].exists)
+        capture("My-Sources-Health", app)
+
+        app.buttons["my-sources-tab-installed"].tap()
+        XCTAssertTrue(app.buttons["manga-extensions-select"].waitForExistence(timeout: 10)); app.buttons["manga-extensions-select"].tap()
+        row("harbortales").tap()
+        XCTAssertTrue(app.buttons["manga-selection-check"].waitForExistence(timeout: 5)); XCTAssertTrue(row("harbortales").isSelected)
+        capture("My-Sources-Select", app)
     }
     @MainActor private func launch(_ extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
@@ -265,11 +310,12 @@ final class MangaBrowsingUITests: XCTestCase {
             XCTAssertTrue(tabs.waitForExistence(timeout: 15))
             if !tabs.buttons.element(boundBy: 0).isSelected { tabs.buttons.element(boundBy: 0).tap() }
         }
-        XCTAssertTrue(app.buttons["manga-source-preview-en"].waitForExistence(timeout: 15))
+        let first = XCUIApplication.isPhone ? app.buttons["manga-installed-eu.kanade.tachiyomi.extension.en.webtoonpreview"] : app.buttons["manga-source-preview-en"]
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
         return app
     }
     @MainActor private func openSource(_ app: XCUIApplication) {
-        app.buttons["manga-source-preview-en"].tap()
+        app.mangaSource("preview-en").tap()
         XCTAssertTrue(app.buttons["manga-title-0"].waitForExistence(timeout: 15))
     }
     @MainActor private func openMangaShortcut(_ app: XCUIApplication, expected: String) {
