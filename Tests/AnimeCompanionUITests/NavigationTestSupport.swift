@@ -13,7 +13,7 @@ extension XCUIApplication {
     /// Goes back until a tab's first page shows `root`. A slow simulator draws
     /// the tab late, so wait before each step; on the first page itself the
     /// bar's first button is the account button, not a way back.
-    @MainActor private func leavePages(until root: XCUIElement) {
+    @MainActor func leavePages(until root: XCUIElement) {
         for _ in 0..<8 where !root.waitForExistence(timeout: 2) {
             let back = navigationBars.buttons.firstMatch
             guard back.exists, back.isHittable, back.identifier != "account-switcher" else { break }

@@ -83,8 +83,37 @@ final class DeviceViewUITests: XCTestCase {
         }
         // Back to this device's own layout.
         app.openLibraryControls(); app.buttons[phone ? "library-look-shelves" : "library-look-wall"].tap(); app.closeLibraryControls()
-        XCTAssertEqual(element(app, "library-shelves").waitForExistence(timeout: 10), phone, app.debugDescription)
+        // Local is empty here, so iPhone has no shelves to look for, only the words over them.
+        XCTAssertEqual(app.segmentedControls["library-section"].waitForExistence(timeout: 10), phone, app.debugDescription)
         XCTAssertFalse(element(app, "library-grid-header").exists)
+    }
+
+    /// Holding a cover shows its menu every time and never opens the series.
+    @MainActor func testHoldingCoversInTheGrid() { holdCovers("grid") }
+    @MainActor func testHoldingCoversInTheWall() { holdCovers("wall") }
+    @MainActor private func holdCovers(_ look: String) {
+        let app = launch(["--ui-webtoon-preview", "--ui-tracking-preview", "-library.look.v1", look, "-display.ipad.layout.v2", "fullWidth"])
+        app.appTab("My Library").tap()
+        let section = app.buttons["library-section"].firstMatch
+        XCTAssertTrue(section.waitForExistence(timeout: 15), app.debugDescription); section.tap()
+        let local = app.buttons["library-section-saved"].firstMatch
+        XCTAssertTrue(local.waitForExistence(timeout: 10), app.debugDescription); local.tap()
+        XCTAssertTrue(app.buttons["manga-saved-title-0"].waitForExistence(timeout: 20), app.debugDescription)
+        var results: [String] = []
+        for (round, index) in [0, 1, 2, 0, 1].enumerated() {
+            let cover = app.buttons["manga-saved-title-\(index)"]
+            XCTAssertTrue(cover.waitForExistence(timeout: 15), app.debugDescription)
+            settle(); cover.press(forDuration: 1.5)
+            let menu = app.buttons["Select series"].waitForExistence(timeout: 8)
+            results.append(menu ? "menu" : cover.exists ? "nothing" : "opened")
+            capture("Hold-\(look)-\(round + 1)")
+            if menu {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.97)).tap()
+                XCTAssertTrue(app.buttons["Select series"].waitForNonExistence(timeout: 10), app.debugDescription)
+            } else if !cover.exists { app.leavePages(until: section) }
+        }
+        print("HOLDS \(look): \(results.joined(separator: ", "))")
+        XCTAssertEqual(results, Array(repeating: "menu", count: results.count))
     }
 
     /// Local as a grid: the last chapter on top, the switches, a cover's menu and selecting.
