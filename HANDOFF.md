@@ -1,3 +1,20 @@
+## Temple Scan: the source fetches its website's scripts itself (0.62.133, build 288)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `SourcePageAids.script` (Core) runs before a hidden page's own scripts, after the `fetch` wrapper. A failed `<script src>` of the page's own host
+  is fetched with the wrapped `fetch` (so the source's `shouldInterceptRequest` answers it, as on Android) and run from a blob file, in order.
+  Its `src` and `getAttribute('src')` give the original address: webpack and Turbopack identify chunks by it. As inline text Turbopack fails,
+  because `document.currentScript` is already null in the microtask Next.js 16 reads it in.
+- Never for `/cdn-cgi/`, a page that answered 400 or higher, or a page with a captcha: a website's check only ever runs by itself.
+- `makingRoom(in:)` adds `blob:` to the script rules of the page's Content-Security-Policy header. A policy in a `<meta>` tag isn't changed; there
+  the script runs as text.
+- `requestAnimationFrame` falls back to a 250 ms timer.
+- `SourcePageAids.facts` is part of `SourcePageProgress.details`. A failed `<script src>` raises an `error` event that doesn't bubble and has no
+  message, so the page errors collected since build 287 never showed one.
+
+---
+
 ## Temple Scan loads again, feeds without an end, a calm first opening (0.62.132, build 287)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

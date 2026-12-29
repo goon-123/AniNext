@@ -100,6 +100,8 @@ final class BrowserExtensionRuntimeTests: XCTestCase {
         var intercepted = false, received = false
         for _ in 0..<100 {
             let event = await session.next()
+            // Asked first: whether the source keeps other websites' scripts out.
+            if event["ask"] as? Bool == true { continue }
             if event["type"] as? String == "request" {
                 XCTAssertEqual(event["url"] as? String, "https://owned.example/data")
                 let response = MangaBrowserResponse(mimeType: "text/plain", encoding: "utf-8", status: 200, headers: [], bodyBase64: Data("Owned response".utf8).base64EncodedString())
@@ -177,6 +179,55 @@ final class BrowserExtensionRuntimeTests: XCTestCase {
         XCTAssertEqual(Set(messages), ["quiet", "late"])
         await session.close()
         MangaWebsiteProfiles.stores[key] = nil
+    }
+    /// On Android the source itself fetches the website's own scripts. One that
+    /// WebKit isn't given is asked for there, and still knows its own address.
+    @MainActor
+    func testTheWebsitesOwnScriptIsAskedForThroughTheSourceWhenItDoesntLoad() async throws {
+        let key = "owned-refused-" + UUID().uuidString
+        let url = try XCTUnwrap(URL(string: "https://owned.example/comics"))
+        let command = MangaBrowserCommand(op: "load", id: 1, url: url.absoluteString,
+            html: """
+            <html><head><script async src="/app.js" onload="android.post('loaded')" onerror="android.post('failed')"></script>
+            <script async src="/cdn-cgi/check.js" onerror="android.post('check left alone')"></script></head><body><select></select></body></html>
+            """, bridges: ["android"])
+        let session = try MangaBrowserSession(sourceKey: key, command: command, url: url)
+        let code = "Promise.resolve().then(() => android.post(document.currentScript.getAttribute('src') + ' ' + document.currentScript.src));"
+        var asked: [String] = [], messages: [String] = []
+        for _ in 0..<100 where messages.count < 3 {
+            let event = await session.next()
+            if event["type"] as? String == "request", let id = event["requestID"] as? Int, id >= 10 {
+                asked.append(try XCTUnwrap(event["url"] as? String))
+                let response = MangaBrowserResponse(mimeType: "text/javascript", encoding: "utf-8", status: 200, headers: [], bodyBase64: Data(code.utf8).base64EncodedString())
+                try await session.decide(MangaBrowserCommand(op: "decision", id: 1, requestID: id, allow: false, response: response))
+            }
+            if event["type"] as? String == "message", let text = event["message"] as? String { messages.append(text) }
+        }
+        XCTAssertEqual(asked, ["https://owned.example/app.js"])
+        XCTAssertEqual(Set(messages), ["/app.js https://owned.example/app.js", "loaded", "check left alone"])
+        let facts = try await session.web.evaluateJavaScript(SourcePageAids.facts) as? String
+        XCTAssertTrue(facts?.contains("1 refused, 1 of those run by the source; 1 menus (0 ready") == true, facts ?? "none")
+        await session.close()
+        MangaWebsiteProfiles.stores[key] = nil
+    }
+    /// Pages that go on when they are drawn go on behind the app, and also where nothing draws them.
+    @MainActor
+    func testAnUnseenPageGoesOnWithWhatWaitsToBeDrawn() async throws {
+        for behindApp in [true, false] {
+            let key = "owned-unseen-" + UUID().uuidString
+            let url = try XCTUnwrap(URL(string: "https://owned.example/comics"))
+            let command = MangaBrowserCommand(op: "load", id: 1, url: url.absoluteString, html: """
+                <html><script>let left = 8; const step = () => --left ? requestAnimationFrame(step) : android.post('done'); requestAnimationFrame(step);</script></html>
+                """, bridges: ["android"])
+            let session = try MangaBrowserSession(sourceKey: key, command: command, url: url)
+            if behindApp { session.runBehindApp() }
+            var done = false
+            for _ in 0..<150 where !done { done = await session.next()["message"] as? String == "done" }
+            XCTAssertTrue(done, behindApp ? "Behind the app" : "Outside any window")
+            print("UNSEEN PAGE behind the app: \(behindApp):", (try? await session.web.evaluateJavaScript(SourcePageAids.facts)) as? String ?? "no answer")
+            await session.close()
+            MangaWebsiteProfiles.stores[key] = nil
+        }
     }
     /// Temple Scan's website looks where its page's answers came from. One
     /// without an address sent the page to the front page, where its source

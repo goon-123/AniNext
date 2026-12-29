@@ -228,6 +228,8 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
     private(set) var progress: SourcePageProgress?
     /// What went wrong on the page, in its own words.
     private var faults: [String] = []
+    /// What the source's own script last failed with on it.
+    private var stumbled: String?
     /// Scripts of other websites that the source keeps out of its page.
     private var outside: OutsideScripts?
     private var askedOutside = false
@@ -391,10 +393,12 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
         let facts = "[document.getElementsByTagName('*').length, document.images.length, document.readyState === 'loading' ? 1 : 0]"
         guard let numbers = (try? await web.evaluateJavaScript(facts)) as? [Int], numbers.count == 3 else { return }
         if numbers[0] > largest { largest = numbers[0]; moved = true }
+        let aids = (try? await web.evaluateJavaScript(SourcePageAids.facts)) as? String
         let line = numbers[2] == 1 ? "Its page is loading"
             : numbers[1] > 1 ? "Its page is open, with \(numbers[1]) pictures so far" : "Its page is open, without titles so far"
         progress = SourcePageProgress(line: line, details: "Page \(MangaRequestTrail.address(web.url?.absoluteString ?? home.absoluteString)): "
-            + "\(numbers[0]) elements, \(numbers[1]) pictures\(badStatus.map { ", status \($0)" } ?? "")\(notes)")
+            + "\(numbers[0]) elements, \(numbers[1]) pictures\(badStatus.map { ", status \($0)" } ?? "")\(notes)"
+            + (stumbled.map { "; the source's script stopped with: " + $0 } ?? "") + (aids.map { "\nOn it: " + MangaRequestTrail.clip($0, 400) } ?? ""))
     }
     /// What the source kept out of the page, and what went wrong on it.
     private var notes: String {
@@ -486,6 +490,11 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
             if let script = outside?.script {
                 web.configuration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
             }
+            // Not on a website's check, nor on a page that shows a captcha.
+            let aided = command.check != true && (navigationResponse?.status ?? 200) < 400
+            if aided {
+                web.configuration.userContentController.addUserScript(WKUserScript(source: SourcePageAids.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            }
             do { web.configuration.userContentController.add(try await Self.rules(blockImages: command.blockImages == true)) }
             catch { return ["type": "error"] }
             let cookies = MangaSourceCookieJar.shared.cookies(source: sourceKey)
@@ -505,6 +514,7 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
                 if let outside, !outside.isEmpty, let page = String(data: data, encoding: .utf8) { data = Data(outside.quieted(page).utf8) }
                 var headers = Dictionary(response.headers.filter { $0.count == 2 }.map { ($0[0], $0[1]) }, uniquingKeysWith: { _, value in value })
                 headers["Content-Type"] = response.mimeType + "; charset=" + response.encoding
+                if aided, let rules = headers.first(where: { $0.key.lowercased() == "content-security-policy" }) { headers[rules.key] = SourcePageAids.makingRoom(in: rules.value) }
                 guard let supplied = HTTPURLResponse(url: home, statusCode: response.status, httpVersion: "HTTP/1.1", headerFields: headers) else { return ["type": "error"] }
                 web.loadSimulatedRequest(URLRequest(url: home), response: supplied, responseData: data)
             } else if let html = command.html { web.loadSimulatedRequest(URLRequest(url: home), responseHTML: outside?.quieted(html) ?? html) }
@@ -573,7 +583,9 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
             web.configuration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
             return ["value": "null"]
         }
-        let value: Any? = try? await web.evaluateJavaScript(script)
+        var value: Any?
+        do { value = try await web.evaluateJavaScript(script); stumbled = nil }
+        catch { stumbled = ((error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String).map { MangaRequestTrail.clip($0, 200) } }
         guard !closed, currentProfile else { throw CancellationError() }
         let encoded = try JSONSerialization.data(withJSONObject: value ?? NSNull(), options: [.fragmentsAllowed])
         guard encoded.count <= MangaBrowserLimit.page else { throw MangaExtensionError.oversized }

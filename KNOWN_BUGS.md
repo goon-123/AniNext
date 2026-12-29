@@ -25,14 +25,18 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 
 ## Fixed
 
-### Build 287 (0.62.132) — awaiting phone confirmation
+### Build 288 (0.62.133) — awaiting phone confirmation
 
 ### Temple Scan never stops loading
 
-- Reported: 29 December 2026, on iPhone with builds 283, 285 and 286. The extension itself was broken for everyone from 16 to 23 December
-  (keiyoushi/extensions-source issues 22069 and 22125) and was fixed there; this was on AniNext's side.
-- Cause, reproduced on made-up websites: the hidden page repeated a request until it was answered, and AniNext answered the copies one after
-  another; and advertising scripts, which the source keeps out on Android, could take the page over.
+- Reported: 29 December 2026, on iPhone with builds 283, 285, 286 and 287. The extension itself was broken for everyone from 16 to 23 December
+  (keiyoushi/extensions-source issues 22069 and 22125) and was fixed there; no reports since.
+- Seen in the report from build 287: the website answers with its page and 33 pictures, and the page then asks for nothing more.
+- Likely cause, reproduced on made-up websites: the page's own scripts are refused to WebKit. On Android the extension fetches them itself.
+- Also found and fixed in build 287: the hidden page repeated a request until it was answered, and AniNext answered the copies one after another;
+  and advertising scripts, which the source keeps out on Android, could take the page over.
+
+### Build 287 (0.62.132) — confirmed on iPhone, 29 December 2026
 
 ### A feed stops after its first series
 
@@ -47,7 +51,7 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 - Also found in the code: covers, details and the reading list arrived one after another. Each redrew the page; covers changed their address and started again
   from a green picture, and controls and lines were added above the series, which moved them.
 
-### Build 286 (0.62.131) — awaiting phone confirmation
+### Build 286 (0.62.131) — confirmed on iPhone, 29 December 2026
 
 ### My sources: empty space at the top and a cut-off switch
 

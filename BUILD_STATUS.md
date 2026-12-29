@@ -1,9 +1,32 @@
+## Temple Scan: the source fetches its website's scripts itself (0.62.133, build 288)
+
+Everything in build 287, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: none needed; the hidden page is covered by the Swift manga runtime tests.
+
+- **Temple Scan: scripts the iPhone isn't given are fetched through the source.** The report from build 287 shows the website answering in 0.6
+  seconds with 33 pictures, and then nothing more being asked for. That is what a page looks like whose own scripts didn't load: its menus never
+  react. On Android the extension fetches those scripts itself, AniNext left them to WebKit and didn't notice when one was refused. Now it asks
+  for such a script through the source and runs it in its place. On made-up websites that refuse them: never before, about 3 seconds now. Whether
+  this is what happens on the real website can only be seen on the phone. Scripts of a website's check are left alone.
+- **Pages that go on when they are drawn also go on when nothing draws them.**
+- **"Copy report" says what became of the page:** its own scripts, its menus, whether it is drawn, and what the source's script stopped with.
+
+### Checklist
+1. Temple Scan, Popular and Latest: titles load. Open a series and read a chapter.
+2. If it still waits for 20 seconds: Copy report, and send it.
+3. MangaFire and Comix still load, search and open chapters.
+
+---
+
 ## Temple Scan loads again, feeds without an end, a calm first opening (0.62.132, build 287)
 
 Everything in build 286, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52628724522/artifacts/18192817180 (expires 2027-01-28)
-UI tests: running
+UI tests: the feed tests pass on iOS 18.5 (52628728514): a slow first opening keeps its shape, a feed goes on to its last series, a short list
+goes on with a similar one. On the phone: feeds and everything else confirmed; Temple Scan still loads without end.
 
 - **Temple Scan: two faults of AniNext's that kept it loading forever.** Its hidden page asks for the same thing again and again until an answer
   is in; AniNext answered them one at a time, so the line only grew. The same request now shares one answer. And ads on the page could take it
