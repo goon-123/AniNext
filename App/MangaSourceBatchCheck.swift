@@ -318,8 +318,7 @@ struct MangaSourceBatchCheckView: View {
     @State private var verifying: MangaSourceReference?
 
     private var appName: String {
-        let info = Bundle.main.infoDictionary
-        return "AniNext \(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
+        Bundle.main.appAndBuild
     }
 
     var body: some View {

@@ -11,6 +11,8 @@ enum ListCover {
 struct CoversToCome<Element> {
     /// For titles of a source.
     var extensions: MangaExtensionStore? = nil
+    /// The covers ask for a picture as large as they are wide, not as tall.
+    var byWidth = false
     let cover: (Element) -> ListCover?
 }
 
@@ -37,7 +39,7 @@ struct CoversToCome<Element> {
         let order = down ? Array(next) : next.reversed()
         // Those that were waiting have been passed, or are in here again.
         waiting = order.compactMap { offset in
-            covers.cover(items[items.index(items.startIndex, offsetBy: offset)]).flatMap { work(for: $0, size: size, scale: scale, extensions: covers.extensions) }
+            covers.cover(items[items.index(items.startIndex, offsetBy: offset)]).flatMap { work(for: $0, size: size, scale: scale, byWidth: covers.byWidth, extensions: covers.extensions) }
         }
         while working < 3, !waiting.isEmpty { start() }
     }
@@ -50,12 +52,12 @@ struct CoversToCome<Element> {
             working -= 1
         }
     }
-    private func work(for cover: ListCover, size: CGSize, scale: CGFloat, extensions: MangaExtensionStore?) -> (@MainActor () async -> Void)? {
+    private func work(for cover: ListCover, size: CGSize, scale: CGFloat, byWidth: Bool, extensions: MangaExtensionStore?) -> (@MainActor () async -> Void)? {
         let scale = scale.isFinite && scale > 0 ? scale : 2
         switch cover {
         case .address(let url):
             guard let url else { return nil }
-            let pixels = ArtworkSizing.pixelLimit(points: Double(max(size.width, size.height)), scale: Double(scale))
+            let pixels = ArtworkSizing.pixelLimit(points: Double(byWidth ? size.width : max(size.width, size.height)), scale: Double(scale))
             guard ArtworkPipeline.shared.remembered(url, pixels: pixels) == nil else { return nil }
             return { _ = try? await ArtworkPipeline.shared.image(at: url, pixels: pixels) }
         case .source(let title):

@@ -546,7 +546,7 @@ public actor MangaBakaClient {
     }
 }
 
-private extension MangaBakaQuery {
+extension MangaBakaQuery {
     var discoveryPath: String? {
         guard text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               format == nil, status == nil, !hasFacets else { return nil }

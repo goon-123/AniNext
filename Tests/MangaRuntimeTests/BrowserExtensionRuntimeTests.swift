@@ -118,6 +118,66 @@ final class BrowserExtensionRuntimeTests: XCTestCase {
         XCTAssertEqual(ended["type"] as? String, "error")
         MangaWebsiteProfiles.stores[key] = nil
     }
+    /// A page that asks the same again before it has its answer, as Temple
+    /// Scan's does with every press of its menus, is answered once for all.
+    /// What it asks for in advance waits for that.
+    @MainActor
+    func testAPageThatAsksTheSameAgainGetsOneAnswer() async throws {
+        let key = "owned-same-" + UUID().uuidString
+        let url = try XCTUnwrap(URL(string: "https://owned.example/comics"))
+        let command = MangaBrowserCommand(op: "load", id: 1, url: url.absoluteString,
+            html: """
+            <html><script>
+            const text = path => fetch(path).then(r => r.text());
+            fetch('/comic/one', {headers: {'Next-Router-Prefetch': '1'}});
+            Promise.all([...Array(40)].map(() => text('/comics?order=views')).concat(text('/comics?order=latest'))).then(all => android.post(all.join('')));
+            </script></html>
+            """, bridges: ["android"])
+        let session = try MangaBrowserSession(sourceKey: key, command: command, url: url)
+        var asked: [String] = [], received = ""
+        for _ in 0..<100 where asked.count < 3 || received.isEmpty {
+            let event = await session.next()
+            if event["type"] as? String == "request", let id = event["requestID"] as? Int, id >= 10 {
+                asked.append(try XCTUnwrap(event["url"] as? String))
+                let response = MangaBrowserResponse(mimeType: "text/plain", encoding: "utf-8", status: 200, headers: [], bodyBase64: Data("\(asked.count)".utf8).base64EncodedString())
+                try await session.decide(MangaBrowserCommand(op: "decision", id: 1, requestID: id, allow: false, response: response))
+            }
+            if event["type"] as? String == "message" { received = event["message"] as? String ?? "" }
+        }
+        XCTAssertEqual(asked, ["https://owned.example/comics?order=views", "https://owned.example/comics?order=latest", "https://owned.example/comic/one"])
+        XCTAssertEqual(received, String(repeating: "1", count: 40) + "2")
+        await session.close()
+        MangaWebsiteProfiles.stores[key] = nil
+    }
+    /// The source is asked about the scripts of other websites before its page
+    /// opens. Those it refuses count as loaded and do nothing.
+    @MainActor
+    func testScriptsTheSourceRefusesNeverRun() async throws {
+        let key = "owned-outside-" + UUID().uuidString
+        let url = try XCTUnwrap(URL(string: "https://owned.example/comics"))
+        let command = MangaBrowserCommand(op: "load", id: 1, url: url.absoluteString,
+            html: """
+            <html><head><script async src="https://ads.owned.example/tag.js" onload="android.post('quiet')" onerror="android.post('wall')"></script></head><body><script>
+            const late = document.createElement('script');
+            late.onload = () => android.post('late'); late.onerror = () => android.post('late wall');
+            late.src = 'https://later.owned.example/pop.js'; document.head.appendChild(late);
+            </script></body></html>
+            """, bridges: ["android"])
+        let session = try MangaBrowserSession(sourceKey: key, command: command, url: url)
+        var asked: [String] = [], messages: [String] = []
+        for _ in 0..<60 where messages.count < 2 {
+            let event = await session.next()
+            if event["ask"] as? Bool == true, let address = event["url"] as? String {
+                XCTAssertNil(session.web.url, "Asked before the page opens")
+                asked.append(address); session.keepOut(address)
+            }
+            if event["type"] as? String == "message", let text = event["message"] as? String { messages.append(text) }
+        }
+        XCTAssertEqual(asked, ["https://scripts.example.com/a.js", "https://ads.owned.example/tag.js", "https://later.owned.example/pop.js"])
+        XCTAssertEqual(Set(messages), ["quiet", "late"])
+        await session.close()
+        MangaWebsiteProfiles.stores[key] = nil
+    }
     /// Temple Scan's website looks where its page's answers came from. One
     /// without an address sent the page to the front page, where its source
     /// waited for titles that never came.

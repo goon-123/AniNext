@@ -1,3 +1,28 @@
+## Temple Scan loads again, feeds without an end, a calm first opening (0.62.132, build 287)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaBrowserSession`'s `fetch` wrapper lets identical GET requests in flight share one answer, and holds prefetches (`next-router-prefetch`)
+  back until nothing else is asked for. On Next.js 15.5 and 16 a menu whose value follows the address is "pressed" again by the extension's script
+  until the address has changed, and every press sent the request again: 456 in 38 s with 0.35 s per answer, none of them ever current.
+- Extensions answer other websites' scripts with an empty 200 in `shouldInterceptRequest`. WKWebView can't intercept those, so
+  `askAboutScripts()` asks the source before the page opens (observed `ask` events; `browser_compat.rs` sends the op `refused`), and
+  `OutsideScripts` (Core) quiets them in the HTML and as they are added. A website check's own script is only kept out when the source refuses it.
+- A hidden page: new windows to other websites are cancelled, and a move to another host is reported to the source as a main-frame request, so
+  Temple Scan can say that its site moved. A request alone no longer counts as progress in `SourcePageWatch`; growth of the page does.
+- `SourcePageProgress.lines` (by `MangaRuntime.sessionKey`) is what the page waits for; `SourceLoadReport` puts it together with the load's
+  `MangaRequestTrail`, including requests that are still unanswered.
+- `DiscoveryFeedPaging` and `MangaBakaQuery.onward` (Core): `/v2/series/discover/*` answers one selection without pages. After five pages that
+  bring nothing to show, the feed page stops asking until "Look further" is tapped.
+- `DiscoveryFeedShown` judges each series once and returns the records as they came: pass those to cards, which complete themselves.
+  `MangaBakaCover` keeps the first address of a series, because the full record can name the same cover differently.
+- `DiscoveryFeedLibraryHold`: the library a page leaves out stands still while MangaBaka's list is loading. `DiscoveryFeedLibrary` includes the
+  reading list kept on disk.
+- `AutomaticPageFooter(ahead:)` and `CoversToCome(byWidth:)`: `MangaBakaCover` asks for pictures by width, not by height.
+- `--ui-slow-catalog` (with the tour preview) makes lists, details and covers slow and the lists' records short, as on a first opening.
+
+---
+
 ## Neater My sources, feeds that open in one piece, four taps on Home (0.62.131, build 286)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

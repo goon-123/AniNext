@@ -1,9 +1,41 @@
+## Temple Scan loads again, feeds without an end, a calm first opening (0.62.132, build 287)
+
+Everything in build 286, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: running
+
+- **Temple Scan: two faults of AniNext's that kept it loading forever.** Its hidden page asks for the same thing again and again until an answer
+  is in; AniNext answered them one at a time, so the line only grew. The same request now shares one answer. And ads on the page could take it
+  over, because AniNext let other websites' scripts run that the source keeps out on Android. They stay out now, and the hidden page can't be
+  led away. On made-up websites built like it: never before, 2 to 7 seconds now. The real website can only be confirmed on the phone.
+- **A source that keeps you waiting says what it is waiting for,** and after 20 seconds there is "Copy report", also when it failed. The report has
+  the steps and addresses, no account and no cookies.
+- **A feed scrolls on for as long as MangaBaka has series.** The next ones are asked for a screen and a half before the end. "Rising in libraries"
+  and "Hidden gems" are lists of 20 series at most at MangaBaka: after them a feed goes on with "Trending this week" or "Highest rated", under
+  a heading of its own. At the very end it says that this was everything. On Explore, "Keep going" stands after a feed's last cover.
+- **A feed's first opening is calm.** The page has its final shape from the first moment, and series fill in the places that are there. A cover no
+  longer goes away when the series' details arrive, and no longer starts as a green picture with a book. Explore gets the top of the page ready
+  before you open it. Series of your library no longer drop out of the page one by one while your list is still coming in.
+
+### Checklist
+1. Temple Scan, Popular and Latest: titles load. Open a series and read a chapter.
+2. If it still waits: read the line under the seconds, tap Copy report after 20 seconds and send it.
+3. MangaFire and Comix still load, search and open chapters.
+4. Right after installing: Explore, Manga & Novels, a feed, See all. The page doesn't jump; covers fade in where they belong.
+5. Scroll down a feed: it goes on past the first 20 to 30 series, without a stop.
+6. A feed on "Rising in libraries" or "Hidden gems": after its short list another one follows under its own heading.
+7. Four quick taps on Home: "Hidden", four more: "Shown".
+
+---
+
 ## Neater My sources, feeds that open in one piece, four taps on Home (0.62.131, build 286)
 
 Everything in build 285, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52609106071/artifacts/18186106812 (expires 2027-01-28)
-UI tests: running
+UI tests: My sources passes on iOS 18.5 (52609110370) and 26.0 (52611046592). A feed opens without a jump with two and with three covers per
+row, filmed on iOS 18.5 with everything already loaded (52618048977). Four taps and the same films on iOS 26.0: 52621660581.
 
 - **My sources on iPhone:** the empty space above the tabs is gone; the page's name stands beside the back button.
 - **"Only sources tested with AniNext"** has a row of its own, so the list's rounded corners no longer cut into the switch. The search field keeps

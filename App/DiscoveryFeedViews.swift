@@ -50,22 +50,22 @@ struct DiscoveryFeedCollage: View {
     var body: some View {
         let width = height / 1.45
         let shown = Array(series.prefix(limit))
+        // The covers arrive in places that are already there.
+        let count = shown.isEmpty ? limit : shown.count
         ZStack {
-            if shown.isEmpty {
-                ForEach(0..<3, id: \.self) { index in
-                    RoundedRectangle(cornerRadius: 12).fill(accent.opacity(0.18 + Double(index) * 0.08))
-                        .frame(width: width, height: height)
-                        .rotationEffect(.degrees(Double(index - 1) * 9)).offset(x: CGFloat(index - 1) * width * 0.42)
+            ForEach(0..<count, id: \.self) { index in
+                let spread = CGFloat(index) - CGFloat(count - 1) / 2
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12).fill(Theme.surface)
+                    RoundedRectangle(cornerRadius: 12).fill(accent.opacity(0.34 - Double(index) * 0.05))
+                    if index < shown.count { MangaBakaCover(series: shown[index], width: width, cornerRadius: 12) }
                 }
-            }
-            ForEach(Array(shown.enumerated().reversed()), id: \.element.id) { index, item in
-                let spread = CGFloat(index) - CGFloat(shown.count - 1) / 2
-                MangaBakaCover(series: item, width: width, cornerRadius: 12)
+                    .frame(width: width, height: height)
                     .overlay(RoundedRectangle(cornerRadius: 12).stroke(.white.opacity(0.18)))
                     .shadow(color: .black.opacity(0.35), radius: 10, y: 6)
                     .rotationEffect(.degrees(Double(spread) * 8))
                     .offset(x: spread * width * 0.42, y: abs(spread) * 6)
-                    .zIndex(Double(shown.count - index))
+                    .zIndex(Double(count - index))
             }
         }.frame(height: height + 20).accessibilityHidden(true)
     }
@@ -336,7 +336,6 @@ struct DiscoveryFreshBadge: View {
 /// The whole feed, with its saved filters and sort already applied.
 struct DiscoveryFeedView: View {
     @EnvironmentObject private var account: MangaBakaStore
-    @ObservedObject private var details = MangaBakaCatalogDetails.shared
     @EnvironmentObject private var preferences: AppStore
     @EnvironmentObject private var reading: MangaReadingStore
     @EnvironmentObject private var links: MangaSourceLinkStore
@@ -356,12 +355,21 @@ struct DiscoveryFeedView: View {
         _slot = ObservedObject(wrappedValue: DiscoveryFeedLoader.shared.slot(id))
     }
     @State private var editor: DiscoveryFeedEditorRequest?
+    /// The feed's further pages, and the series of the list that follows a short one.
     @State private var more: [MangaBakaSeries] = []
+    @State private var beyond: [MangaBakaSeries] = []
+    @State private var paging = DiscoveryFeedPaging()
+    /// Goes up when the feed starts over, so an answer from before is left out.
+    @State private var round = 0
+    /// Several pages brought nothing to show: go on only when asked.
+    @State private var paused = false
     @State private var shownSignature: String?
-    @State private var page = 1
-    @State private var hasMore = true
     @State private var loadingMore = false
     @State private var moreError: String?
+    /// Goes up when a full record shows or hides a series.
+    @State private var arrivals = 0
+    @State private var shown = DiscoveryFeedShown()
+    @State private var libraryHold = DiscoveryFeedLibraryHold()
     @State private var confirmDelete = false
     private var feed: DiscoveryFeed? { DiscoveryFeeds(saved: savedFeeds)[id] }
 
@@ -372,11 +380,22 @@ struct DiscoveryFeedView: View {
         }.background(Theme.background).navigationBarTitleDisplayMode(.inline)
     }
 
+    private var library: DiscoveryLibrary {
+        libraryHold.value(settled: !account.loadingLibrary && !account.hasMoreLibrary) {
+            DiscoveryFeedLibrary.make(account: account, reading: reading, links: links)
+        }
+    }
+    private func visible(_ series: [MangaBakaSeries], _ feed: DiscoveryFeed) -> [MangaBakaSeries] {
+        shown.visible(series, feed: feed, filter: preferences.mangaBakaContent, library: feed.excludeLibrary ? library : DiscoveryLibrary())
+    }
+
     private func content(_ feed: DiscoveryFeed) -> some View {
         let state = slot.state
-        let library = feed.excludeLibrary ? DiscoveryFeedLibrary.make(account: account, reading: reading, links: links) : DiscoveryLibrary()
-        let items = DiscoveryFeedResults.visible(((state?.items ?? []) + more).map(details.complete), feed: feed,
-                                                 contentFilter: preferences.mangaBakaContent, library: library)
+        let _ = arrivals
+        let items = visible((state?.items ?? []) + more, feed)
+        let own = Set(items.map(\.id))
+        let after = visible(beyond, feed).filter { !own.contains($0.id) }
+        let waiting = items.isEmpty && after.isEmpty && stillLooking(feed, state: state)
         return GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -386,30 +405,30 @@ struct DiscoveryFeedView: View {
                             Task { await reload(feed) }
                         }
                     }
-                    if items.isEmpty, let state, !state.loading, state.updated != nil, state.error == nil {
-                        ContentUnavailableView {
-                            Label("No series yet", systemImage: "sparkle.magnifyingglass")
-                        } description: {
-                            Text(feed.excludeLibrary ? "Everything that matches is already in your library. Turn off “Leave out my library” to see it." : "Nothing matches these filters right now. New series appear here as they're added.")
-                        } actions: { Button("Edit feed") { editor = .edit(feed) }.buttonStyle(.borderedProminent).tint(feed.accent.color) }
-                    }
-                    if !items.isEmpty {
+                    if waiting || !items.isEmpty {
                         SeriesControlsRow(.feeds, identifier: "discovery-feed-layout", columnsIdentifier: "discovery-feed-columns") {
-                            Text("\(items.count.formatted()) series").font(.caption).foregroundStyle(.secondary)
+                            Text(items.isEmpty ? "Loading stories…" : "\(items.count.formatted()) series").font(.caption).foregroundStyle(.secondary)
+                                .accessibilityIdentifier("discovery-feed-count")
                         }
+                        if waiting { DiscoveryFeedSkeleton(list: layout == "list", posterWidth: posterWidth(in: geometry.size.width)) }
+                        else { results(items, feed: feed, state: state, width: geometry.size.width, identifier: "discovery-feed") }
+                    } else if after.isEmpty, !paused, let state, !state.loading, state.updated != nil, state.error == nil, moreError == nil {
+                        nothing(feed)
                     }
-                    results(items, feed: feed, state: state, width: geometry.size.width)
-                    if loadingMore || (items.isEmpty && (state == nil || state?.loading == true)) {
-                        ProgressView("Loading stories…").frame(maxWidth: .infinity).padding()
+                    if !after.isEmpty, let next = feed.query.query.onward {
+                        onward(feed, next: next)
+                        results(after, feed: feed, state: state, width: geometry.size.width, identifier: "discovery-feed-onward")
                     }
-                    if let moreError { NoticeView(message: moreError) { Task { await next(feed) } } }
-                    AutomaticPageFooter(cursor: "\(feed.id)-\(page)", ready: hasMore && !loadingMore && moreError == nil && state?.updated != nil && !(state?.items.isEmpty ?? true)) {
+                    ending(feed, empty: items.isEmpty && after.isEmpty, waiting: waiting)
+                    // Asked for a screen and a half early: the end isn't seen while MangaBaka answers.
+                    AutomaticPageFooter(cursor: "\(round)-\(paging.cursor)", ready: canGoOn(feed, state: state), ahead: max(400, Double(geometry.size.height) * 1.5)) {
                         await next(feed)
                     }
                     MangaBakaAttribution().padding(.top, 8)
                 }.padding(20).frame(maxWidth: 1180).frame(maxWidth: .infinity)
             }.refreshable { await reload(feed) }
         }
+        .onReceive(MangaBakaCatalogDetails.shared.arrived) { ids in if shown.changed(by: ids) { arrivals += 1 } }
         .navigationTitle(feed.name)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -442,7 +461,7 @@ struct DiscoveryFeedView: View {
             let signature = feed.query.signature(contentFilter: preferences.mangaBakaContent, limit: DiscoveryFeedLoader.pageLimit)
             if shownSignature != signature {
                 shownSignature = signature
-                more = []; page = 1; hasMore = true; moreError = nil
+                startOver()
             }
             await loader.load(feed, api: account.api, contentFilter: preferences.mangaBakaContent)
         }
@@ -468,30 +487,63 @@ struct DiscoveryFeedView: View {
             .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(feed.accent.color.opacity(0.22)))
     }
 
+    private func nothing(_ feed: DiscoveryFeed) -> some View {
+        ContentUnavailableView {
+            Label("No series yet", systemImage: "sparkle.magnifyingglass")
+        } description: {
+            Text(feed.excludeLibrary ? "Everything that matches is already in your library. Turn off “Leave out my library” to see it." : "Nothing matches these filters right now. New series appear here as they're added.")
+        } actions: { Button("Edit feed") { editor = .edit(feed) }.buttonStyle(.borderedProminent).tint(feed.accent.color) }
+    }
+    /// Between a short selection and the list that follows it.
+    private func onward(_ feed: DiscoveryFeed, next: MangaBakaQuery) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(next.shelf.label).wideText(20).accessibilityAddTraits(.isHeader).accessibilityIdentifier("discovery-feed-onward-title")
+            Text("MangaBaka's “\(feed.query.query.shelf.label)” is a short list, and that was all of it. This one goes on.")
+                .font(.footnote).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }.padding(.top, 8)
+    }
+    /// What stands at the end: the next page on its way, or why nothing more comes.
+    @ViewBuilder private func ending(_ feed: DiscoveryFeed, empty: Bool, waiting: Bool) -> some View {
+        if loadingMore, !waiting { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 6).accessibilityLabel("Loading more") }
+        if let moreError { NoticeView(message: moreError) { Task { await next(feed) } } }
+        if paused {
+            VStack(spacing: 10) {
+                Text("The next \(DiscoveryFeedPaging.emptyPages) pages brought nothing new to show.")
+                    .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                Button("Look further") { paused = false; Task { await next(feed) } }.buttonStyle(.bordered).accessibilityIdentifier("discovery-feed-further")
+            }.frame(maxWidth: .infinity)
+        } else if paging.ended, !loadingMore, !empty {
+            Text("That's every series MangaBaka has for this feed.").font(.footnote).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity).accessibilityIdentifier("discovery-feed-end")
+        }
+    }
+
     @ViewBuilder private func facts(_ feed: DiscoveryFeed, state: DiscoveryFeedLoader.State?) -> some View {
         DiscoveryFeedChips(feed: feed, limit: 6, wraps: true)
         HStack(spacing: 6) {
             Label(feed.query.sortLabel, systemImage: "arrow.up.arrow.down")
             if feed.excludeLibrary { Label("Not in my library", systemImage: "books.vertical") }
         }.font(.caption).foregroundStyle(.secondary).labelStyle(.titleAndIcon)
-        if let updated = state?.updated {
-            HStack(spacing: 4) {
-                Text("Updated " + updated.formatted(.relative(presentation: .named)))
-                if state?.loading == true { ProgressView().controlSize(.mini) }
-            }.font(.caption2).foregroundStyle(.tertiary)
-        }
+        // Its line is there from the start: the page below would move down when it came.
+        HStack(spacing: 4) {
+            Text(state?.updated.map { "Updated " + $0.formatted(.relative(presentation: .named)) } ?? " ")
+            if state?.loading == true, state?.updated != nil { ProgressView().controlSize(.mini) }
+        }.font(.caption2).foregroundStyle(.tertiary).frame(minHeight: 16)
     }
 
-    @ViewBuilder private func results(_ items: [MangaBakaSeries], feed: DiscoveryFeed, state: DiscoveryFeedLoader.State?, width: CGFloat) -> some View {
+    private func posterWidth(in width: CGFloat) -> CGFloat {
+        posters.seriesRowWidth(in: min(1180, width) - 40, accessible: textSize.isAccessibilitySize)
+    }
+    @ViewBuilder private func results(_ items: [MangaBakaSeries], feed: DiscoveryFeed, state: DiscoveryFeedLoader.State?, width: CGFloat, identifier: String) -> some View {
         if layout == "list" {
-            let cover = posters.seriesRowWidth(in: min(1180, width) - 40, accessible: textSize.isAccessibilitySize)
-            SeriesList(items: items, identifier: "discovery-feed-list") { series in
+            let cover = posterWidth(in: width)
+            SeriesList(items: items, identifier: identifier + "-list") { series in
                 NavigationLink(value: MangaBakaSeriesRoute(series: series)) {
                     MangaBakaListRow(series: series, posterWidth: cover).overlay(alignment: .topTrailing) { newMark(series, feed: feed, state: state) }
                 }.buttonStyle(.plain)
             }
         } else {
-            SeriesGrid(items, collection: .feeds, identifier: "discovery-feed-grid") { series in
+            SeriesGrid(items, collection: .feeds, identifier: identifier + "-grid", ahead: CoversToCome(byWidth: true) { .address($0.coverURL) }) { series in
                 NavigationLink(value: MangaBakaSeriesRoute(series: series)) {
                     MangaBakaGridCard(series: series).overlay(alignment: .topTrailing) { newMark(series, feed: feed, state: state) }
                 }.buttonStyle(.plain)
@@ -506,21 +558,47 @@ struct DiscoveryFeedView: View {
         }
     }
 
+    /// Nothing to show yet, but it is on its way.
+    private func stillLooking(_ feed: DiscoveryFeed, state: DiscoveryFeedLoader.State?) -> Bool {
+        guard let state else { return true }
+        guard state.error == nil, moreError == nil, !paused else { return false }
+        if state.loading || state.updated == nil { return true }
+        return !state.items.isEmpty && paging.next(feed.query.query) != nil
+    }
+    private func startOver() {
+        round += 1; more = []; beyond = []; paging = DiscoveryFeedPaging(); paused = false; moreError = nil
+    }
     private func reload(_ feed: DiscoveryFeed) async {
-        more = []; page = 1; hasMore = true; moreError = nil
+        startOver()
         await loader.load(feed, api: account.api, contentFilter: preferences.mangaBakaContent, refresh: true)
     }
+    private func canGoOn(_ feed: DiscoveryFeed, state: DiscoveryFeedLoader.State?) -> Bool {
+        guard let state, state.updated != nil, !state.items.isEmpty, !loadingMore, !paused, moreError == nil else { return false }
+        return paging.next(feed.query.query) != nil
+    }
+    /// The next page, and the ones after it for as long as they bring nothing to show.
     private func next(_ feed: DiscoveryFeed) async {
-        guard !loadingMore, hasMore else { return }
+        guard !loadingMore else { return }
         loadingMore = true; moreError = nil
         defer { loadingMore = false }
-        do {
-            let response = try await account.api.browse(feed.query.query, page: page + 1, limit: DiscoveryFeedLoader.pageLimit,
-                                                        contentFilter: preferences.mangaBakaContent)
-            var known = Set(((loader.state(feed.id)?.items ?? []) + more).map(\.id))
-            more += response.items.filter { known.insert($0.id).inserted }
-            page += 1; hasMore = response.hasNext && !response.items.isEmpty
-        } catch is CancellationError {} catch { moreError = error.localizedDescription }
+        let started = round
+        for _ in 0..<DiscoveryFeedPaging.emptyPages {
+            guard let step = paging.next(feed.query.query) else { return }
+            do {
+                let response = try await account.api.browse(step.query, page: step.page, limit: DiscoveryFeedLoader.pageLimit,
+                                                            contentFilter: preferences.mangaBakaContent)
+                guard round == started, !Task.isCancelled else { return }
+                var known = Set(((loader.state(feed.id)?.items ?? []) + more + beyond).map(\.id))
+                let added = response.items.filter { known.insert($0.id).inserted }
+                paging.took(step, count: response.items.count, hasNext: response.hasNext)
+                if step.onward { beyond += added } else { more += added }
+                if !visible(added, feed).isEmpty { return }
+            } catch is CancellationError { return } catch let error as URLError where error.code == .cancelled { return } catch {
+                if round == started { moreError = error.localizedDescription }
+                return
+            }
+        }
+        if paging.next(feed.query.query) != nil { paused = true }
     }
 }
 

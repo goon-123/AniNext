@@ -278,10 +278,26 @@ private struct PhoneLargeCovers: View {
     let items: [MangaBakaSeries]
     let loading: Bool
     let empty: String
+    /// The feed whose whole page stands behind the last cover.
+    var feed: DiscoveryFeed? = nil
     var body: some View {
-        if !items.isEmpty { HomeShelf { ForEach(items) { SeriesTile(series: $0, large: width).frame(width: width) } } }
+        if !items.isEmpty {
+            HomeShelf {
+                ForEach(items) { SeriesTile(series: $0, large: width).frame(width: width) }
+                if let feed { all(feed) }
+            }
+        }
         else if loading { SpotlightShelfPlaceholder(width: width) }
         else if !empty.isEmpty { Text(empty).font(.subheadline).foregroundStyle(.secondary) }
+    }
+    private func all(_ feed: DiscoveryFeed) -> some View {
+        NavigationLink(value: DiscoveryFeedRoute(id: feed.id)) {
+            VStack(spacing: 10) {
+                Image(systemName: "arrow.right").font(.title3.weight(.bold)).foregroundStyle(Theme.accent)
+                Text("Keep going").font(.subheadline.weight(.semibold))
+            }.frame(width: width, height: width * 1.45)
+                .background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel("Keep going in " + feed.name).accessibilityIdentifier("explore-feed-end")
     }
 }
 
@@ -324,16 +340,27 @@ private struct PhoneFeedCovers: View {
     @EnvironmentObject private var preferences: AppStore
     @EnvironmentObject private var reading: MangaReadingStore
     @EnvironmentObject private var links: MangaSourceLinkStore
-    @ObservedObject private var details = MangaBakaCatalogDetails.shared
+    @Environment(\.displayScale) private var displayScale
     @ObservedObject private var slot: DiscoveryFeedLoader.Slot
+    @State private var shown = DiscoveryFeedShown()
+    @State private var libraryHold = DiscoveryFeedLibraryHold()
+    /// Goes up when a full record shows or hides a series.
+    @State private var arrivals = 0
+    private var density = SeriesGridDensity(.feeds)
     init(feed: DiscoveryFeed, width: CGFloat) { self.feed = feed; self.width = width; _slot = ObservedObject(wrappedValue: DiscoveryFeedLoader.shared.slot(feed.id)) }
+    private var library: DiscoveryLibrary {
+        guard feed.excludeLibrary else { return DiscoveryLibrary() }
+        return libraryHold.value(settled: !account.loadingLibrary && !account.hasMoreLibrary) {
+            DiscoveryFeedLibrary.make(account: account, reading: reading, links: links)
+        }
+    }
     var body: some View {
         let filter = preferences.mangaBakaContent, state = slot.state
-        let library = feed.excludeLibrary ? DiscoveryFeedLibrary.make(account: account, reading: reading, links: links) : DiscoveryLibrary()
-        let items = DiscoveryFeedResults.visible((state?.items ?? []).map(details.complete), feed: feed, contentFilter: filter, library: library)
+        let _ = arrivals
+        let items = shown.visible(state?.items ?? [], feed: feed, filter: filter, library: library)
         VStack(alignment: .leading, spacing: 12) {
             PhoneLargeCovers(width: width, items: items, loading: state == nil || state?.loading == true || (state?.updated == nil && state?.error == nil),
-                             empty: state?.error == nil ? "No series match this feed yet. It fills in as series are added." : "")
+                             empty: state?.error == nil ? "No series match this feed yet. It fills in as series are added." : "", feed: feed)
             if let error = state?.error {
                 NoticeView(message: error) { Task { await DiscoveryFeedLoader.shared.load(feed, api: account.api, contentFilter: filter, refresh: true) } }
             }
@@ -341,6 +368,24 @@ private struct PhoneFeedCovers: View {
         .task(id: feed.query.signature(contentFilter: filter, limit: DiscoveryFeedLoader.pageLimit)) {
             await DiscoveryFeedLoader.shared.load(feed, api: account.api, contentFilter: filter)
         }
+        .task(id: items.prefix(12).map(\.id)) { await prepare(Array(items.prefix(12))) }
+        .onReceive(MangaBakaCatalogDetails.shared.arrived) { ids in if shown.changed(by: ids) { arrivals += 1 } }
         .accessibilityElement(children: .contain).accessibilityIdentifier("discovery-feed-" + feed.name)
+    }
+    /// The top of the feed's own page, before it is opened: its covers in the
+    /// size they have there, and what the cards say. It came together in front
+    /// of the person the first time.
+    private func prepare(_ items: [MangaBakaSeries]) async {
+        guard !items.isEmpty else { return }
+        try? await Task.sleep(for: .seconds(0.6))
+        guard !Task.isCancelled else { return }
+        account.needDetails(items)
+        let room = SeriesGridWidths.shared.expected(.feeds)
+        let card = SeriesGridLayout.cardWidth(width: Double(room), columns: density.columns(width: room))
+        let pixels = ArtworkSizing.pixelLimit(points: card, scale: Double(displayScale))
+        for url in items.compactMap(\.coverURL) {
+            guard !Task.isCancelled else { return }
+            _ = try? await ArtworkPipeline.shared.image(at: url, pixels: pixels)
+        }
     }
 }

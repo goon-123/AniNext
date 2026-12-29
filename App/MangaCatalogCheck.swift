@@ -62,7 +62,7 @@ struct MangaCatalogCheckHistory {
     /// The first build whose runtime and check behave like this one. Raise
     /// it whenever the runtime or the check changes: failures and
     /// verification requests from before it are checked again.
-    var runtimeSince = 285
+    var runtimeSince = 287
 
     private struct Snapshot: Codable {
         let build: String
@@ -684,8 +684,7 @@ struct MangaCatalogCheckView: View {
     @State private var inspecting: MangaCatalogInspectTarget?
 
     private var appName: String {
-        let info = Bundle.main.infoDictionary
-        return "AniNext \(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
+        Bundle.main.appAndBuild
     }
     private var plan: [(MangaExtensionDescriptor, [MangaSourceDescriptor])] {
         MangaCatalogCheck.plan(extensions.catalog?.extensions ?? [], language: language,

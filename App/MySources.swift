@@ -619,8 +619,7 @@ private struct MySourcesHealth: View {
     @EnvironmentObject private var store: MangaExtensionStore
 
     private var appName: String {
-        let info = Bundle.main.infoDictionary
-        return "AniNext \(info?["CFBundleShortVersionString"] as? String ?? "") (\(info?["CFBundleVersion"] as? String ?? ""))"
+        Bundle.main.appAndBuild
     }
     private func having(_ result: MangaSourceCheckRecord.Result?) -> [MangaSourceReference] { sources.filter { batch.records[$0.id]?.result == result } }
 

@@ -5,11 +5,13 @@ import AnimeCore
 /// Observe the enclosing vertical scroll view, rather than a footer's estimated
 /// SwiftUI frame. Also works on iOS 17 and with large lazy poster grids.
 struct DiscoveryScrollObserver: UIViewRepresentable {
+    /// How far above the end counts as near it, in points.
+    var ahead: Double = 400
     let positionChanged: (Bool, Bool) -> Void
 
-    func makeUIView(context: Context) -> Probe { Probe(positionChanged: positionChanged) }
+    func makeUIView(context: Context) -> Probe { let view = Probe(positionChanged: positionChanged); view.ahead = ahead; return view }
     func updateUIView(_ view: Probe, context: Context) {
-        view.positionChanged = positionChanged
+        view.positionChanged = positionChanged; view.ahead = ahead
         // Completion of a page/filter scan may leave the viewport near the end
         // without changing its offset. Re-evaluate after SwiftUI lays out content.
         view.scheduleReport()
@@ -18,6 +20,7 @@ struct DiscoveryScrollObserver: UIViewRepresentable {
 
     final class Probe: UIView {
         var positionChanged: (Bool, Bool) -> Void
+        var ahead = 400.0
         private weak var scroll: UIScrollView?
         private var observations: [NSKeyValueObservation] = []
         private var reportScheduled = false
@@ -49,7 +52,7 @@ struct DiscoveryScrollObserver: UIViewRepresentable {
                 guard let scroll = self.scroll else { return }
                 let nearEnd = DiscoveryPaginationPolicy.isNearEnd(offset: Double(scroll.contentOffset.y),
                     viewport: Double(scroll.bounds.height), content: Double(scroll.contentSize.height),
-                    bottomInset: Double(scroll.adjustedContentInset.bottom))
+                    bottomInset: Double(scroll.adjustedContentInset.bottom), ahead: self.ahead)
                 let continued = self.userContinued; self.userContinued = false
                 self.positionChanged(nearEnd, continued)
             }
@@ -84,6 +87,8 @@ struct DiscoveryScrollObserver: UIViewRepresentable {
 struct AutomaticPageFooter<Cursor: Equatable>: View {
     let cursor: Cursor
     let ready: Bool
+    /// Ask this far before the end, in points: early enough that the end is never seen.
+    var ahead: Double = 400
     let load: @MainActor () async -> Void
     /// The page whose end was near when the list was last measured. A list that
     /// just grew is measured again before the next page is asked for: an empty
@@ -96,7 +101,7 @@ struct AutomaticPageFooter<Cursor: Equatable>: View {
         Color.clear.frame(height: 1)
             .accessibilityHidden(true)
             .background {
-                DiscoveryScrollObserver { near, _ in
+                DiscoveryScrollObserver(ahead: ahead) { near, _ in
                     let measured: Cursor? = near ? cursor : nil
                     if nearEnd != measured { nearEnd = measured }
                 }

@@ -114,6 +114,17 @@ final class MangaBrowseModelTests: XCTestCase {
         XCTAssertNil(model.error)
         XCTAssertEqual(model.mangas.map(\.url), ["a"])
     }
+    /// What "Copy report" is made of: the steps of the load that is on, not of an earlier one.
+    func testEachLoadKeepsItsOwnSteps() async {
+        let client = OwnedCatalog([.success(page("a", next: true)), .success(page("b", next: false))]), model = MangaBrowseModel()
+        client.step = "GET /popular"
+        await load(model, client, reset: true)
+        XCTAssertEqual(model.trail?.lines(from: 0), ["GET /popular"])
+        client.step = "GET /popular?page=2"
+        await load(model, client, reset: false)
+        XCTAssertEqual(model.trail?.lines(from: 0), ["GET /popular?page=2"])
+        XCTAssertNil(MangaRuntime.trail, "Nothing outside the load writes into it")
+    }
     func testTheTitlesOfTheLastVisitShowUntilTheNewOnesAreHereAndWhenTheyCannotCome() async {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("shelf-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -175,12 +186,14 @@ private final class OwnedCatalog: MangaCatalogLoading {
     struct Call { let page: Int; let query: String; var filters: [MangaSourceFilter] = [] }
     var calls: [Call] = []
     var holdNext = false
+    var step: String?
     var started: XCTestExpectation?
     private var pending: CheckedContinuation<SourceMangaPage, Error>?
     private var results: [Result<SourceMangaPage, Error>]
     init(_ results: [Result<SourceMangaPage, Error>]) { self.results = results }
     func browse(extensionID: String, sourceID: String, mode: String, query: String, page: Int, filters: [MangaSourceFilter]) async throws -> SourceMangaPage {
         calls.append(.init(page: page, query: query, filters: filters))
+        if let step { MangaRuntime.trail?.add(step) }
         if holdNext {
             holdNext = false
             return try await withCheckedThrowingContinuation { continuation in

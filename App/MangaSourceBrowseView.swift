@@ -14,6 +14,8 @@ final class MangaBrowseModel: ObservableObject {
     private(set) var waitingSince: Date?
     private var request: Task<SourceMangaPage, Error>?
     private var stopped = false
+    /// The steps of the last load, for a report.
+    private(set) var trail: MangaRequestTrail?
     @Published private(set) var error: String?
     /// The last failure was a captcha or bot check that the website wants solved.
     @Published private(set) var needsVerification = false
@@ -78,14 +80,18 @@ final class MangaBrowseModel: ObservableObject {
     /// Asks once more by itself when the connection dropped or the website stumbled.
     private func page(_ number: Int, _ source: MangaSourceReference, extensions: any MangaCatalogLoading, mode: String, query: String,
                       filters: [MangaSourceFilter]) async throws -> SourceMangaPage {
-        let request = Task {
+        let trail = MangaRequestTrail()
+        self.trail = trail
+        SourceLoadReport.forget(source, in: extensions)
+        let request: Task<SourceMangaPage, Error> = MangaRuntime.$trail.withValue(trail) { Task {
             do {
                 return try await extensions.browse(extensionID: source.extensionID, sourceID: source.sourceID, mode: mode, query: query, page: number, filters: filters)
             } catch where SourceRetry.passes(error) {
                 try await Task.sleep(for: .seconds(1))
+                trail.add("Asked again")
                 return try await extensions.browse(extensionID: source.extensionID, sourceID: source.sourceID, mode: mode, query: query, page: number, filters: filters)
             }
-        }
+        } }
         self.request = request
         return try await withTaskCancellationHandler { try await request.value } onCancel: { request.cancel() }
     }
@@ -498,6 +504,7 @@ struct MangaSourceBrowseView: View {
                 EmptyView()
             } else if model.loading {
                 SourceWaiting(label: model.mangas.isEmpty ? "Loading titles…" : "Loading more titles…", since: model.waitingSince,
+                              source: source, report: report,
                               stop: { model.stop() }, website: { model.stop(); showWebsite = true })
             } else if model.needsVerification && verifier.isChecking(source) {
                 WebsiteCheckStatus(source: source) { EmptyView() }
@@ -508,6 +515,7 @@ struct MangaSourceBrowseView: View {
                     .buttonStyle(.bordered).accessibilityIdentifier("manga-catalog-retry")
                 Button(model.needsVerification ? "Verify on website" : "Open website / verify") { showWebsite = true }
                     .font(.subheadline).accessibilityIdentifier("manga-catalog-verify")
+                SourceReportButton(report: report).font(.footnote).foregroundStyle(.secondary)
             } else if model.stalled {
                 Text("This source returned no new titles. Automatic loading is paused.")
                     .font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("manga-catalog-stalled")
@@ -522,6 +530,9 @@ struct MangaSourceBrowseView: View {
                 await more(automatic: true)
             }
         }.frame(maxWidth: .infinity).padding(.vertical, 20)
+    }
+    private var report: SourceLoadReport {
+        SourceLoadReport(source: source, list: mode == "search" ? "Search" : mode == "latest" ? "Latest" : "Popular", since: model.waitingSince, error: model.error, trail: model.trail)
     }
     private func modeButton(_ label: String, icon: String, value: String) -> some View {
         Button { mode = value } label: {
@@ -539,8 +550,11 @@ struct MangaSourceBrowseView: View {
 private struct SourceWaiting: View {
     let label: String
     let since: Date?
+    let source: MangaSourceReference
+    let report: SourceLoadReport
     let stop: () -> Void
     let website: () -> Void
+    @EnvironmentObject private var extensions: MangaExtensionStore
     var body: some View {
         TimelineView(.periodic(from: since ?? .now, by: 1)) { time in
             let seconds = Int(time.date.timeIntervalSince(since ?? time.date).rounded())
@@ -549,10 +563,15 @@ private struct SourceWaiting: View {
                 if seconds >= 6 {
                     Text("Waiting for the website · \(seconds) s").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                         .accessibilityIdentifier("manga-catalog-waiting")
+                    if let progress = SourceLoadReport.progress(of: source, in: extensions) {
+                        Text(progress.line).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                            .accessibilityIdentifier("manga-catalog-progress")
+                    }
                     HStack(spacing: 10) {
                         Button("Stop", action: stop).accessibilityIdentifier("manga-catalog-stop")
                         Button("Open website", action: website).accessibilityIdentifier("manga-catalog-waiting-website")
                     }.font(.subheadline).buttonStyle(.bordered).buttonBorderShape(.capsule)
+                    if seconds >= 20 { SourceReportButton(report: report).font(.footnote).foregroundStyle(.secondary) }
                 }
             }
         }

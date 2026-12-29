@@ -221,3 +221,57 @@ fn a_page_the_app_gives_up_ends_the_call_at_once() {
         }
     }
 }
+
+/// On Android, Temple Scan answers the scripts of every other website with
+/// nothing. WebKit doesn't ask, so the app does before it opens the page. The
+/// website's own check is never kept out, and a page that is sent to another
+/// address ends the call in the extension's own words.
+#[test]
+fn scripts_of_other_websites_are_refused_before_the_page_opens() {
+    let refused = std::rc::Rc::new(RefCell::new(Vec::<String>::new()));
+    let log = refused.clone();
+    let events = RefCell::new(VecDeque::<Value>::new());
+    let result = execute(
+        &apk("tachiyomi-en.templescan-v1.6.74.apk"),
+        serde_json::from_value(json!({"op":"popular","page":1,"modern":true,"source":0})).unwrap(),
+        move |request: &HttpData| {
+            if request.method != "AC_BROWSER" {
+                assert_eq!(request.url, "https://templecomic.com/comics");
+                return HttpResp::ok("<html></html>");
+            }
+            let input: Value = serde_json::from_str(request.body.as_deref().unwrap()).unwrap();
+            HttpResp::ok(
+                match input["op"].as_str().unwrap() {
+                    "load" => {
+                        let ask = |url: &str| json!({"type":"request","requestID":0,"observed":true,"ask":true,"url":url,"method":"GET","headers":[["Accept","*/*"]],"mainFrame":false});
+                        events.borrow_mut().extend([
+                            json!({"type":"request","requestID":1,"url":input["url"],"method":"GET","headers":[["Accept","text/html"]],"mainFrame":true}),
+                            ask("https://scripts.example.com/a.js"),
+                            ask("https://challenges.cloudflare.com/turnstile/v0/api.js"),
+                            ask("https://templecomic.com/_next/static/a.js"),
+                            ask("https://ads.example.net/tag.js"),
+                            json!({"type":"request","requestID":0,"observed":true,"url":"https://elsewhere.example.org/","method":"GET","headers":[["Accept","text/html"]],"mainFrame":true}),
+                        ]);
+                        json!({})
+                    }
+                    "refused" => {
+                        log.borrow_mut().push(input["url"].as_str().unwrap().into());
+                        json!({})
+                    }
+                    "next" => events.borrow_mut().pop_front().unwrap_or(json!({"type":"idle"})),
+                    _ => json!({}),
+                }
+                .to_string(),
+            )
+        },
+    );
+    assert_eq!(
+        *refused.borrow(),
+        [
+            "https://scripts.example.com/a.js",
+            "https://ads.example.net/tag.js"
+        ]
+    );
+    let error = result.unwrap_err().to_string();
+    assert!(error.contains("moved to elsewhere.example.org"), "{error}");
+}

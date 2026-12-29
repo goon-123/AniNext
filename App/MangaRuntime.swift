@@ -498,6 +498,7 @@ private final class MangaRuntimeHTTP: @unchecked Sendable {
                 throw refusal(request.url)
             }
             asked = "\(request.method) \(MangaRequestTrail.address(url.absoluteString))"
+            trail?.asked(asked ?? "")
             lock.lock(); requestCount += 1; let count = requestCount; lock.unlock()
             guard count <= MangaExtensionError.maxRequestsPerStep else { throw MangaExtensionError.requestLimit }
             var outbound = URLRequest(url: url); outbound.httpMethod = request.method
@@ -534,7 +535,7 @@ private final class MangaRuntimeHTTP: @unchecked Sendable {
                 var line = "\(asked) → \(response.statusCode) \(type), \(MangaRequestTrail.size(data.count)), \(MangaRequestTrail.milliseconds(since: began)) ms"
                 if let final = response.url?.absoluteString, final != url.absoluteString { line += ", ended at " + MangaRequestTrail.address(final) }
                 if let title = MangaRequestTrail.title(data, type: type) { line += " “\(title)”" }
-                trail.add(line)
+                trail.add(line, answering: asked)
             }
             var payload: [String: Any] = ["code": response.statusCode, "headers": headers, "bodyBase64": data.base64EncodedString()]
             // Where any redirects ended: extensions read response.request.url
@@ -546,7 +547,7 @@ private final class MangaRuntimeHTTP: @unchecked Sendable {
             let failure = bulkSearch && (error as? URLError)?.code == .timedOut ? deadlineError : error
             record(failure)
             if let trail, let asked {
-                trail.add("\(asked) → failed after \(MangaRequestTrail.milliseconds(since: began)) ms: \(MangaRequestTrail.reason(error))")
+                trail.add("\(asked) → failed after \(MangaRequestTrail.milliseconds(since: began)) ms: \(MangaRequestTrail.reason(error))", answering: asked)
             }
             return strdup("{\"code\":599,\"headers\":[],\"bodyBase64\":\"\"}")
         }

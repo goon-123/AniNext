@@ -301,12 +301,12 @@ public enum DiscoveryFeedResults {
     /// without series the person already has. Order and duplicates are handled here.
     public static func visible(_ series: [MangaBakaSeries], feed: DiscoveryFeed, contentFilter: MangaBakaContentFilter,
                                library: DiscoveryLibrary = .init()) -> [MangaBakaSeries] {
-        let query = feed.query.query
         var seen = Set<Int>()
-        return series.filter { item in
-            guard seen.insert(item.id).inserted, query.includes(item, contentFilter: contentFilter) else { return false }
-            return !feed.excludeLibrary || !library.contains(item)
-        }
+        return series.filter { seen.insert($0.id).inserted && shows($0, feed: feed, contentFilter: contentFilter, library: library) }
+    }
+    /// The same for one series.
+    public static func shows(_ series: MangaBakaSeries, feed: DiscoveryFeed, contentFilter: MangaBakaContentFilter, library: DiscoveryLibrary = .init()) -> Bool {
+        feed.query.query.includes(series, contentFilter: contentFilter) && !(feed.excludeLibrary && library.contains(series))
     }
 }
 

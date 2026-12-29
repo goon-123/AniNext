@@ -25,6 +25,26 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 
 ## Fixed
 
+### Build 287 (0.62.132) — awaiting phone confirmation
+
+### Temple Scan never stops loading
+
+- Reported: 29 December 2026, on iPhone with builds 283, 285 and 286. The extension itself was broken for everyone from 16 to 23 December
+  (keiyoushi/extensions-source issues 22069 and 22125) and was fixed there; this was on AniNext's side.
+- Cause, reproduced on made-up websites: the hidden page repeated a request until it was answered, and AniNext answered the copies one after
+  another; and advertising scripts, which the source keeps out on Android, could take the page over.
+
+### A feed stops after its first series
+
+- Reported: 29 December 2026, on iPhone with build 286.
+- Cause found in the code: "Rising in libraries" and "Hidden gems" are one selection of at most 20 series at MangaBaka, without a second page.
+
+### A feed's page flashes the first time it is opened after installing
+
+- Reported: 29 December 2026, on iPhone with build 286.
+- Cause found in the code: covers, details and the reading list arrived one after another. Each redrew the page; covers changed their address and started again
+  from a green picture, and controls and lines were added above the series, which moved them.
+
 ### Build 286 (0.62.131) — awaiting phone confirmation
 
 ### My sources: empty space at the top and a cut-off switch

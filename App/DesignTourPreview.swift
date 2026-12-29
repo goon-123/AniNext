@@ -86,6 +86,16 @@ enum DesignTourPreview {
              "updated_at": ISO8601DateFormatter().string(from: Date().addingTimeInterval(-Double(index) * 9_000))] as [String: Any]
         }
     }
+    /// As on a phone that has seen none of it yet: lists take a while and say
+    /// little, the full records come later and name their covers differently.
+    static var slow: Bool { ProcessInfo.processInfo.arguments.contains("--ui-slow-catalog") }
+    static func wait(_ seconds: Double) async throws { if slow { try await Task.sleep(for: .seconds(seconds)) } }
+    private static func short(_ record: [String: Any]) -> [String: Any] {
+        var value = record
+        value["rating"] = nil; value["status"] = nil
+        if let id = value["id"] as? Int { value["cover"] = ["x250": "https://cdn.mangabaka.dev/owned-preview/poster/\(id).png?small"] }
+        return value
+    }
     /// A page of discovery results, different for each search.
     static func discovery(_ url: URL) -> [String: Any] {
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
@@ -93,6 +103,9 @@ enum DesignTourPreview {
         let seed = (url.path + query.filter { $0.name != "page" }.map { $0.name + ($0.value ?? "") }.sorted().joined()).utf8.reduce(0) { ($0 &* 31 &+ Int($1)) & 0xFFFF }
         let start = 1000 + seed % 60 * 48 + (page - 1) * 24
         var records = (start..<(start + 24)).map(series)
+        if slow { records = records.map(short) }
+        // MangaBaka's two selections are one short page.
+        if url.path.contains("/discover/") { return ["data": Array(records.prefix(20))] }
         if let format { records = records.map { var value = $0; value["type"] = format; return value } }
         return ["data": records, "pagination": ["page": page, "count": 72, "next": page < 3 ? "https://api.mangabaka.org/v2/series/search?page=\(page + 1)" as Any : NSNull()]]
     }
@@ -285,8 +298,12 @@ struct DesignTourReadingTransport: HTTPTransport {
             let results: [[String: Any]] = (500..<512).map { id in ["series": DesignTourPreview.series(id), "score": 0.9] }
             return try DesignTourPreview.answer(["results": results], for: request)
         }
-        if url.path.contains("/series/search") || url.path.contains("/discover/") { return try DesignTourPreview.answer(DesignTourPreview.discovery(url), for: request) }
+        if url.path.contains("/series/search") || url.path.contains("/discover/") {
+            try await DesignTourPreview.wait(4)
+            return try DesignTourPreview.answer(DesignTourPreview.discovery(url), for: request)
+        }
         if url.path == "/v1/series/batch" {
+            try await DesignTourPreview.wait(3)
             let ids = (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).compactMap { $0.value.flatMap { Int($0) } }
             return try DesignTourPreview.answer(["data": ids.map(DesignTourPreview.series)], for: request)
         }
