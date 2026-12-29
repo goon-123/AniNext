@@ -25,7 +25,7 @@ struct LibraryAnimeCover: View {
         CoverTileText(title: anime.displayTitle, caption: .anime(anime, entry: entry, airing: airing, now: now), kind: saysKind ? "Anime" : nil,
                       status: showsStatus ? entry.status.map { CoverTileStatus(TrackingStatusTone($0), title: $0.label) } : nil,
                       note: details.shows(.genres) ? (anime.genres ?? []).prefix(2).joined(separator: ", ") : nil,
-                      airing: anime.isCurrentlyAiring, dub: details.shows(.dub) && dub?.hasAvailableDub == true, score: anime.averageScore.map { Double($0) / 10 })
+                      airing: anime.isCurrentlyAiring, dub: (place.look == .card || details.shows(.dub)) && dub?.hasAvailableDub == true, score: anime.averageScore.map { Double($0) / 10 })
     }
 }
 
@@ -71,14 +71,15 @@ struct SavedSeriesTile: View {
     let details: CoverDetails
     let selecting: Bool
     let selected: Bool
+    @Environment(\.libraryGridLook) private var gridLook
     var body: some View {
         CoverWallTile(text: text, place: place, details: details) { CoverWallCover(artwork: .source(record.title), place: place) } corner: {
             if selecting { SelectionMark(selected: selected, compact: place.width < 110) }
-            else { SeriesBadge(sources: sources, tracking: tracking.state, syncFailed: tracking.syncFailed, height: place.markHeight) }
+            else if place.look != .card || gridLook.marks { SeriesBadge(sources: sources, tracking: tracking.state, syncFailed: tracking.syncFailed, height: place.markHeight) }
         }
         .overlay {
             if selecting {
-                let shape = RoundedRectangle(cornerRadius: place.look == .overlay ? 0 : 12, style: .continuous)
+                let shape = RoundedRectangle(cornerRadius: place.radius, style: .continuous)
                 ZStack {
                     if !selected { shape.fill(.black.opacity(0.28)) }
                     if selected { shape.strokeBorder(Theme.accent, lineWidth: 4) }

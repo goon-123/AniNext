@@ -12,6 +12,11 @@ enum LibraryStyle {
     case shelves
     /// One list on a page of its own, opened from a shelf. iPhone.
     case list
+    /// Big rounded covers with the lists above them. On either device, when chosen.
+    case grid
+    init(_ look: LibraryLook) {
+        switch look { case .grid: self = .grid; case .shelves: self = .shelves; case .wall, .matching: self = .wall }
+    }
 }
 private struct LibraryStyleKey: EnvironmentKey { static let defaultValue = LibraryStyle.wall }
 extension EnvironmentValues {

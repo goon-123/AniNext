@@ -33,4 +33,16 @@ final class PageLooksTests: XCTestCase {
         XCTAssertEqual(winter.map(\.detail), ["2027 · on now", "2027 · soon", "2026", "2026"])
         XCTAssertEqual(winter.map(\.id), ["winter", "spring", "summer", "fall"])
     }
+
+    func testGridPutsTwoCoversInARowOnAPhoneAndFourOnAnIPad() {
+        for width in [320.0, 375, 393, 430, 440] { XCTAssertEqual(LibraryGridLook.automatic(width: width), 2, "\(width)") }
+        for width in [744.0, 820, 834] { XCTAssertEqual(LibraryGridLook.automatic(width: width), 4, "\(width)") }
+        XCTAssertEqual(LibraryGridLook.automatic(width: 1194), 6); XCTAssertEqual(LibraryGridLook.automatic(width: .nan), 2)
+        XCTAssertEqual(LibraryGridLook.columns(width: 430, preferred: 0), 2); XCTAssertEqual(LibraryGridLook.columns(width: 430, preferred: 3), 3)
+        // A choice made in a wide window still fits a narrow one.
+        XCTAssertEqual(LibraryGridLook.columns(width: 430, preferred: 7), 4); XCTAssertEqual(LibraryGridLook.columns(width: 834, preferred: 2), 3)
+        XCTAssertEqual(LibraryGridLook.coverWidth(width: 430, columns: 2), 196)
+        XCTAssertEqual(LibraryGridLook.pinched(from: 3, magnification: 1.4, width: 430), 2); XCTAssertEqual(LibraryGridLook.pinched(from: 3, magnification: 0.7, width: 430), 4)
+        XCTAssertNil(LibraryGridLook.pinched(from: 2, magnification: 1.4, width: 430)); XCTAssertNil(LibraryGridLook.pinched(from: 3, magnification: 1, width: 430))
+    }
 }

@@ -15,18 +15,25 @@ struct LibraryControls: View {
     @AppStorage(LibraryLook.storageKey) private var look = ""
     static let half = PresentationDetent.fraction(0.74)
     private var shelves: Bool { PhoneDesign.shelves(look) }
+    private var grid: Bool { PhoneDesign.library(look) == .grid }
 
     var body: some View {
         AppNavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     LibraryLayoutControl(page: page)
-                    LibraryColumnsControl(collection: section.collection, regular: regular, detail: shelves
-                        ? "For the lists in \(section.title), opened with See all." : "For \(section.title). Each part of My Library keeps its own.")
+                    if grid { LibraryGridColumnsControl(collection: section.collection, regular: regular) }
+                    else {
+                        LibraryColumnsControl(collection: section.collection, regular: regular, detail: shelves
+                            ? "For the lists in \(section.title), opened with See all." : "For \(section.title). Each part of My Library keeps its own.")
+                    }
                     order
                     if section == .saved { SavedFilterControl() }
-                    LibraryCoverControl(collection: section.collection)
-                    if [.all, .anime].contains(section) { LibraryMarksControl() }
+                    if grid { LibraryGridCoverControl(section: section) }
+                    else {
+                        LibraryCoverControl(collection: section.collection)
+                        if [.all, .anime].contains(section) { LibraryMarksControl() }
+                    }
                     LibraryMoreControls(section: section, shelves: shelves, page: page)
                 }.id(section).padding(.horizontal, Spotlight.margin).padding(.top, 14).padding(.bottom, 34)
                     .frame(maxWidth: 700).frame(maxWidth: .infinity)
@@ -160,27 +167,28 @@ private struct ControlsRow: View {
 
 // MARK: Layout
 
-/// The iPhone's shelves or iPad's wall of covers, on either device. The page
+/// The iPhone's shelves, iPad's wall of covers or the grid, on either device. The page
 /// behind the sheet changes at once.
 private struct LibraryLayoutControl: View {
     let page: LibraryPageState
     @AppStorage(LibraryLook.storageKey) private var look = ""
     var body: some View {
         ControlsGroup(title: "Layout") {
-            HStack(spacing: 10) {
-                tile("iPhone", "Shelves", .shelves).accessibilityIdentifier("library-look-shelves")
-                tile("iPad", "Wall of covers", .wall).accessibilityIdentifier("library-look-wall")
+            HStack(spacing: 9) {
+                tile("Shelves", "A row per list", .shelves).accessibilityIdentifier("library-look-shelves")
+                tile("Wall", "Edge to edge", .wall).accessibilityIdentifier("library-look-wall")
+                tile("Grid", "Big covers", .grid).accessibilityIdentifier("library-look-grid")
             }
         }.sensoryFeedback(.selection, trigger: look)
     }
     private func tile(_ title: String, _ detail: String, _ value: LibraryLook) -> some View {
-        let selected = PhoneDesign.shelves(look) == (value == .shelves)
+        let selected = PhoneDesign.library(look) == value
         return Button {
             guard !selected else { return }
             page.endSearch(); look = value.rawValue
         } label: {
             VStack(spacing: 10) {
-                LibraryLayoutPicture(shelves: value == .shelves).frame(height: 52)
+                LibraryLayoutPicture(look: value).frame(height: 52)
                 VStack(spacing: 1) {
                     Text(title).font(.callout.weight(.bold))
                     Text(detail).font(.footnote).opacity(0.72)
@@ -195,11 +203,17 @@ private struct LibraryLayoutControl: View {
     }
 }
 
-/// Rows of covers with a line of words over each, or covers side by side.
+/// Rows of covers with a line of words over each, covers side by side, or four rounded ones.
 private struct LibraryLayoutPicture: View {
-    let shelves: Bool
+    let look: LibraryLook
     var body: some View {
-        if shelves {
+        if look == .grid {
+            VStack(spacing: 4) {
+                ForEach(0..<2, id: \.self) { _ in
+                    HStack(spacing: 4) { ForEach(0..<2, id: \.self) { _ in RoundedRectangle(cornerRadius: 5, style: .continuous).frame(width: 21, height: 24) } }
+                }
+            }.accessibilityHidden(true)
+        } else if look == .shelves {
             VStack(alignment: .leading, spacing: 5) {
                 ForEach(0..<2, id: \.self) { _ in
                     VStack(alignment: .leading, spacing: 3) {

@@ -58,7 +58,7 @@ enum LibraryRequest: Equatable {
 }
 
 /// "Select" among the page's buttons, or "Done" while selecting.
-struct LibrarySelecting { let title: String; let action: () -> Void }
+struct LibrarySelecting { let title: String; var active = false; let action: () -> Void }
 
 struct LibraryPage<Content: View, Bar: View>: View {
     @ObservedObject var page: LibraryPageState
@@ -79,6 +79,9 @@ struct LibraryPage<Content: View, Bar: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.libraryStyle) private var style
     @AppStorage(LibraryMarksLook.storageKey) private var marks = ""
+    @AppStorage(LibraryGridLook.countKey) private var gridCount = true
+    @AppStorage(LibraryGridLook.titlesKey) private var gridTitles = true
+    @AppStorage(LibraryGridLook.marksKey) private var gridMarks = true
     @State private var refreshing = false
     @State private var id = UUID()
 
@@ -88,8 +91,9 @@ struct LibraryPage<Content: View, Bar: View>: View {
             case .wall: wall
             case .shelves: shelves
             case .list: onePage
+            case .grid: cards
             }
-        }.environment(\.libraryMarks, LibraryMarksLook(saved: marks)).modifier(LibraryEntryPage())
+        }.environment(\.libraryMarks, LibraryMarksLook(saved: marks)).environment(\.libraryGridLook, LibraryGridLook(count: gridCount, titles: gridTitles, marks: gridMarks)).modifier(LibraryEntryPage())
     }
 
     // MARK: iPhone
@@ -128,6 +132,19 @@ struct LibraryPage<Content: View, Bar: View>: View {
                 Button("Library options", systemImage: "slider.horizontal.3") { page.controls = true }.accessibilityIdentifier("library-controls")
             }
         }
+    }
+
+    // MARK: Grid
+
+    private var cards: some View {
+        GeometryReader { geometry in
+            ZStack { scroll(SpotlightViewport(geometry)).id(list).transition(.opacity) }
+                .animation(AppMotion.catalogSwitch(reduceMotion), value: list).libraryRefreshStatus()
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { bar() }
+        .safeAreaInset(edge: .top, spacing: 0) { LibraryGridHeader(page: page, lists: lists, refreshing: refreshing || loading, selecting: selecting) }
+        .background(Theme.background.ignoresSafeArea())
+        .navigationTitle("My Library").navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .navigationBar)
     }
 
     // MARK: iPad

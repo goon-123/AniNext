@@ -38,11 +38,11 @@ public enum DeviceSyncPreferences {
     /// Choices each device makes for itself. Sync leaves them alone, because an
     /// iPhone and an iPad would undo each other. A backup keeps them, and gives
     /// them back only to the same kind of device.
-    public static let deviceKeys: Set<String> = [
+    public static let deviceKeys: Set<String> = Set([
         DeviceView.storageKey, LibraryLook.storageKey, ReadingPageLook.storageKey, SourcePageLook.storageKey,
         SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey, LibraryMarksLook.storageKey,
         "navigation.sidebarFolded.v1", "phone.animeBrowse.layout.v1", RememberedStreams.storageKey, EpisodeLayoutPreferences.styleKey
-    ]
+    ]).union(LibraryGridLook.keys)
 }
 
 public enum DeviceSyncPreference: Codable, Equatable, Sendable {

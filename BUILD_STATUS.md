@@ -1,3 +1,32 @@
+## A third layout for My Library: Grid (0.62.126, build 281)
+
+Everything in build 280, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: running
+
+- **My Library has three layouts to choose from** in Library options: Shelves, Wall and the new Grid. iPhone still starts with Shelves and
+  iPad with Wall, and nobody's layout changes by itself. Each device keeps its own choice.
+- **Grid:** big rounded covers, two in a row on iPhone and four on iPad, with the title on the picture. The number in the corner is how many
+  chapters or episodes are left, and is gone when nothing is. The green dot and DUB stand in the other corner.
+- **In Grid the page's title changes the part** (All, Anime, Manga & Novels, Local), and the lists are one row under it. Search opens in
+  place of the title. Local has the last chapter on top.
+- **Library options for Grid:** covers per row (also by pinching), and switches for the number, the titles and the marks.
+- **Pulling Explore down brings new stacks,** and coming back to the app after 15 minutes looks for new ones and new lists.
+- **A likely match shows at once in Look in all,** while the series' other names are still being tried.
+
+### Checklist
+1. My Library, sliders button: pick Grid, then Shelves and Wall. The page behind changes at once.
+2. Grid: tap the title to go to Anime, Manga & Novels and Local. Swipe the row of lists and tap one.
+3. The numbers in the corners fit how far you are. A show you have caught up with has none.
+4. Search in Grid, open a title, come back. Hold a cover: its menu opens.
+5. Covers per row, and each of the three switches. Pinch the covers.
+6. Local in Grid: the card on top continues reading, the check mark selects series.
+7. Close the app fully and open it: the layout is still the one you picked.
+8. Explore, Manga & Novels: pull down, new stacks come in when there are any.
+
+---
+
 ## Search every source live, Explore opens with its stacks (0.62.125, build 280)
 
 Everything in build 279, plus the changes below. Not on main until it's approved.

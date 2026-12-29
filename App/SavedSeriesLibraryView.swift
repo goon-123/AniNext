@@ -75,9 +75,11 @@ struct SavedSeriesLibraryView: View {
     @Environment(\.libraryStyle) private var style
     /// On iPhone each list has a page of its own, and the first page holds them all.
     private var categoryID: String {
-        get { switch style { case .wall: return storedCategory; case .shelves: return ""; case .list: return page.saved } }
+        get { switch style { case .wall: return storedCategory; case .shelves: return ""; case .list, .grid: return page.saved } }
         nonmutating set { if style == .wall { storedCategory = newValue } else { page.saved = newValue } }
     }
+    /// The Grid layout is always covers; the others can be a list.
+    private var showsCovers: Bool { layout.isGrid || style == .grid }
     private var showsShelves: Bool { style == .shelves && query.isEmpty && filter == .all && !selecting }
     @AppStorage(CoverDetails.key(.saved)) private var savedDetails = ""
     private var layout = SeriesLayoutChoice(.saved)
@@ -150,7 +152,7 @@ struct SavedSeriesLibraryView: View {
                       categories: categories.value, filter: filter, order: order, reversed: reversed, list: categoryID, style: style)
         return worked.value(for: key) { make() }
     }
-    private var progressList: PhoneLocalList? { style == .list ? PhoneLocalList(rawValue: categoryID) : nil }
+    private var progressList: PhoneLocalList? { style == .list || style == .grid ? PhoneLocalList(rawValue: categoryID) : nil }
     private var selectedCategory: SavedCategory? { categories.categories.first { $0.id.uuidString == categoryID } }
     /// The last chapter read of each series, newest first.
     private var recent: [MangaReadingRecord] {
@@ -161,7 +163,7 @@ struct SavedSeriesLibraryView: View {
 
     var body: some View {
         let titles = titles, library = titles.library, shown = titles.shown, recent = titles.recent
-        let covers = layout.isGrid && filter != .duplicates && (reading.loading || !recent.isEmpty || !shown.isEmpty)
+        let covers = showsCovers && filter != .duplicates && (reading.loading || !recent.isEmpty || !shown.isEmpty)
         let lists = LibraryLists(choices: titles.choices, chosen: selectedCategory == nil && progressList == nil ? "" : categoryID, choose: { categoryID = $0 }, action: editCategories,
                                  searchIdentifier: "saved-series-search", searchPrompt: "Find a saved series")
         LibraryPage(page: page, collection: .saved, startsWithCovers: covers, identifier: "manga-library", list: categoryID + filter.rawValue, lists: lists, selecting: selectButton(library),
@@ -283,7 +285,7 @@ struct SavedSeriesLibraryView: View {
     // MARK: Bar
 
     private func choices(_ library: SavedLibrary, places: [String: Set<UUID>]) -> [LibraryBarChoice] {
-        [LibraryBarChoice(id: "", title: style == .wall ? "All" : "All series", count: library.entries.count, identifier: "saved-category-all")] + progressChoices(library) + categories.categories.map { category in
+        [LibraryBarChoice(id: "", title: style == .wall || style == .grid ? "All" : "All series", count: library.entries.count, identifier: "saved-category-all")] + progressChoices(library) + categories.categories.map { category in
             LibraryBarChoice(id: category.id.uuidString, title: category.name, count: places.values.reduce(0) { $0 + ($1.contains(category.id) ? 1 : 0) },
                              identifier: "saved-category-" + category.id.uuidString)
         }
@@ -316,7 +318,7 @@ struct SavedSeriesLibraryView: View {
     }
     private func selectButton(_ library: SavedLibrary) -> LibrarySelecting? {
         guard !library.entries.isEmpty, filter != .duplicates else { return nil }
-        return LibrarySelecting(title: selecting ? "Done" : "Select") {
+        return LibrarySelecting(title: selecting ? "Done" : "Select", active: selecting) {
             withAnimation(AppMotion.content(reduceMotion)) { if selecting { endSelection() } else { selecting = true } }
         }
     }
@@ -327,21 +329,23 @@ struct SavedSeriesLibraryView: View {
     private func content(_ titles: Titles, lists: LibraryLists, viewport: SpotlightViewport) -> some View {
         let library = titles.library, shown = titles.shown, recent = titles.recent
         if reading.loading {
-            if layout.isGrid { CoverWallPlaceholder(collection: .saved, viewport: viewport, leads: false) }
+            if showsCovers { CoverWallPlaceholder(collection: .saved, viewport: viewport, leads: false) }
             else { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 60) }
         } else {
             if style != .wall { activeFilter.padding(.top, 14) }
             if style == .shelves {
                 if let last = recent.first, !selecting { PhoneContinueReading(record: last) }
+            } else if style == .grid {
+                if let last = recent.first, !selecting { LibraryGridContinue(record: last) }
             } else if style == .wall, !recent.isEmpty {
                 // Dimmed, not removed, while selecting: nothing below it moves.
-                SavedContinueRow(records: recent, viewport: viewport, underHeader: layout.isGrid, showsSource: CoverDetails(.saved, saved: savedDetails).shows(.source))
+                SavedContinueRow(records: recent, viewport: viewport, underHeader: showsCovers, showsSource: CoverDetails(.saved, saved: savedDetails).shows(.source))
                     .disabled(selecting).opacity(selecting ? 0.4 : 1).padding(.bottom, CGFloat(CoverWallLayout.gap))
             }
             if filter == .duplicates { LibraryColumn { comparisons(library) }.padding(.top, 14) }
             else if shown.isEmpty { emptyState(library) }
             else if showsShelves { shelves(titles, lists: lists) }
-            else if layout.isGrid { wall(shown, library: library, width: viewport.width, underHeader: recent.isEmpty) }
+            else if showsCovers { wall(shown, library: library, width: viewport.width, underHeader: recent.isEmpty) }
             else { rows(shown, library: library, width: min(viewport.width, 1040) - Spotlight.margin * 2) }
         }
     }

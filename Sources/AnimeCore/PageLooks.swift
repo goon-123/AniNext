@@ -100,3 +100,44 @@ public enum LibraryMarksLook: String, CaseIterable, Sendable {
     public init(saved: String?) { self = saved.flatMap(Self.init(rawValue:)) ?? .cover }
     public var title: String { self == .cover ? "On the cover" : "Under the title" }
 }
+
+/// My Library's Grid layout: what stands on its covers, and how many go in a
+/// row. One choice for every part of the library, and only for this layout.
+public struct LibraryGridLook: Equatable, Sendable {
+    /// How many chapters or episodes are left, in the corner.
+    public var count = true
+    public var titles = true
+    /// Airing and Dub, and Local's sources and links.
+    public var marks = true
+    public init(count: Bool = true, titles: Bool = true, marks: Bool = true) { self.count = count; self.titles = titles; self.marks = marks }
+
+    public static let countKey = "library.grid.look.count.v1", titlesKey = "library.grid.look.titles.v1", marksKey = "library.grid.look.marks.v1"
+    public static func columnsKey(regular: Bool) -> String { "library.grid.look.columns." + (regular ? "regular" : "compact") }
+    public static let keys = [countKey, titlesKey, marksKey, columnsKey(regular: false), columnsKey(regular: true)]
+
+    public static let margin = 14.0, gap = 10.0
+    /// Cover height over width.
+    public static let aspect = 1.4
+    /// Two on a phone and four on an iPad held upright.
+    public static func automatic(width: Double, accessible: Bool = false) -> Int {
+        guard width.isFinite, width > 0 else { return 2 }
+        let fits = Int((width / (accessible ? 290 : 205)).rounded())
+        return min(7, max(accessible ? 1 : 2, fits))
+    }
+    public static func choices(width: Double) -> ClosedRange<Int> { width.isFinite && width >= 700 ? 3...7 : 2...4 }
+    /// The count to draw. 0 is automatic.
+    public static func columns(width: Double, preferred: Int, accessible: Bool = false) -> Int {
+        guard preferred > 0 else { return automatic(width: width, accessible: accessible) }
+        let choices = choices(width: width)
+        return min(choices.upperBound, max(choices.lowerBound, preferred))
+    }
+    public static func coverWidth(width: Double, columns: Int) -> Double {
+        let count = Double(max(1, columns))
+        return max(1, ((width - margin * 2 - gap * (count - 1)) / count).rounded(.down))
+    }
+    /// One step per pinch: spreading fingers shows fewer, larger covers.
+    public static func pinched(from columns: Int, magnification: Double, width: Double) -> Int? {
+        let next = magnification > 1.15 ? columns - 1 : magnification < 0.87 ? columns + 1 : columns
+        return next != columns && choices(width: width).contains(next) ? next : nil
+    }
+}

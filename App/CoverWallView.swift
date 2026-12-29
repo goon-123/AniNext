@@ -46,8 +46,10 @@ struct CoverWallPlace: Equatable {
     /// Under the status bar and the page's round buttons.
     var isTop = false
     /// On iPhone the words stand under the cover: on a shelf, or in a list's own grid.
-    enum Look { case overlay, shelf, grid }
+    /// `card` is the Grid layout's: rounded, with the title on the picture.
+    enum Look { case overlay, shelf, grid, card }
     var look = Look.overlay
+    var radius: CGFloat { switch look { case .overlay: return 0; case .shelf, .grid: return 12; case .card: return width < 110 ? 11 : 15 } }
     /// How tall the marks in the corners are: readable on a small cover, and in
     /// step with the title on a large one.
     var markHeight: CGFloat { min(34, max(22, (width * 0.15).rounded())) }
@@ -61,6 +63,7 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
     private let corner: Corner
     @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
     @Environment(\.libraryMarks) private var marks
+    @Environment(\.libraryGridLook) private var gridLook
     init(text: CoverTileText, place: CoverWallPlace, details: CoverDetails, @ViewBuilder cover: () -> Cover, @ViewBuilder corner: () -> Corner) {
         self.text = text; self.place = place; self.details = details; self.cover = cover(); self.corner = corner()
     }
@@ -75,8 +78,72 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
     private var barHeight: CGFloat { details.shows(.progress) && text.caption?.progress != nil ? 4 : 0 }
 
     @ViewBuilder var body: some View {
-        if place.look == .overlay { overlaid } else { captioned }
+        switch place.look {
+        case .overlay: overlaid
+        case .card: carded
+        case .shelf, .grid: captioned
+        }
     }
+
+    // MARK: The Grid layout
+
+    private var carded: some View {
+        let shape = RoundedRectangle(cornerRadius: place.radius, style: .continuous), inset = place.width < 110 ? 5.0 : 8.0
+        return cover.frame(width: place.width, height: place.height).clipped()
+            .overlay(alignment: .bottomLeading) { if gridLook.titles { cardTitle } }
+            .overlay(alignment: .topLeading) { if gridLook.count, let left = text.caption?.left { cardCount(left).padding(inset) } }
+            .overlay(alignment: .topTrailing) {
+                VStack(alignment: .trailing, spacing: 4) {
+                    corner
+                    if gridLook.marks {
+                        cardMarks
+                        if text.linked { LinkedMark(diameter: place.markHeight) }
+                    }
+                }.padding(inset)
+            }
+            .clipShape(shape).contentShape(shape)
+            .environment(\.colorScheme, .dark)
+            .accessibilityElement(children: .ignore).accessibilityLabel(cardWords).accessibilityValue(text.status?.title ?? "")
+    }
+    private var cardTitle: some View {
+        let size = min(20, max(11.5, 8 + place.width * 0.045)) * scale, edge = place.width < 110 ? 8.0 : 12.0
+        return Text(text.title).font(.system(size: size, weight: .semibold).leading(.tight)).foregroundStyle(.white)
+            .lineLimit(2).multilineTextAlignment(.leading).minimumScaleFactor(0.85)
+            .padding(.horizontal, edge).padding(.bottom, edge).frame(width: place.width, height: (place.height * 0.6).rounded(), alignment: .bottomLeading)
+            .background {
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.5), location: 0.55), .init(color: .black.opacity(0.88), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+            }.allowsHitTesting(false)
+    }
+    private func cardCount(_ left: Int) -> some View {
+        Text(left, format: .number.grouping(.never)).font(.system(size: markSize, weight: .bold)).foregroundStyle(Theme.onAccent).lineLimit(1).fixedSize()
+            .padding(.horizontal, place.width < 110 ? 6 : 8).frame(minWidth: markHeight, minHeight: markHeight)
+            .background(Theme.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+    /// One small label for both: a green dot, DUB, or the two together.
+    @ViewBuilder private var cardMarks: some View {
+        // On the narrowest covers the two don't fit beside the number.
+        let says = text.dub && !(text.airing && place.width < 110)
+        if text.airing || says {
+            HStack(spacing: 5) {
+                if text.airing { Circle().fill(.green).frame(width: markSize * 0.6, height: markSize * 0.6) }
+                if says { Text("DUB").font(.system(size: markSize * 0.88, weight: .bold)).foregroundStyle(.mint).lineLimit(1).fixedSize() }
+            }.padding(.horizontal, place.width < 110 ? 6 : 8).frame(minHeight: markHeight)
+                .background(.black.opacity(0.68), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+    }
+    private var markSize: CGFloat { min(16, max(11, 8.5 + place.width * 0.03)) }
+    private var markHeight: CGFloat { (markSize * 1.75).rounded() }
+    /// Read aloud whole, also where a part of it is turned off.
+    private var cardWords: String {
+        var words = [text.title]
+        if let left = text.caption?.left { words.append("\(left) left") } else if let caption = text.caption { words.append(caption.text) }
+        if text.airing { words.append("Airing") }
+        if text.dub { words.append("Dub") }
+        return words.joined(separator: ", ")
+    }
+
+    // MARK: The wall
     private var overlaid: some View {
         ZStack(alignment: .bottomLeading) {
             cover.frame(width: place.width, height: place.height).clipped()
@@ -375,6 +442,7 @@ struct CoverWall<Item: Identifiable, Tile: View, Extra: View>: View {
     private let extraIndex: Int?
     private let identifier: String
     private var density: SeriesGridDensity
+    private var across = LibraryGridColumns()
     private let ahead: CoversToCome<Item>?
     private let tile: (Item, CoverWallPlace) -> Tile
     private let extra: (CoverWallPlace) -> Extra
@@ -392,7 +460,35 @@ struct CoverWall<Item: Identifiable, Tile: View, Extra: View>: View {
         density = SeriesGridDensity(collection)
     }
 
-    @ViewBuilder var body: some View { if style == .wall { wall } else { grid } }
+    @ViewBuilder var body: some View {
+        switch style {
+        case .wall: wall
+        case .grid: cards
+        case .shelves, .list: grid
+        }
+    }
+
+    /// The Grid layout: rounded covers with everything on the picture.
+    private var cards: some View {
+        let columns = across.columns(width: width), gap = CGFloat(LibraryGridLook.gap)
+        let tileWidth = CGFloat(LibraryGridLook.coverWidth(width: Double(width), columns: columns))
+        let place = CoverWallPlace(width: tileWidth, height: (tileWidth * CGFloat(LibraryGridLook.aspect)).rounded(), look: .card)
+        return LazyVGrid(columns: Array(repeating: GridItem(.fixed(tileWidth), spacing: gap, alignment: .top), count: columns), alignment: .leading, spacing: gap) {
+            ForEach(items) { item in tile(item, place).onAppear { reached(item, place: place, columns: columns) } }
+            if extraIndex != nil { extra(place).clipShape(RoundedRectangle(cornerRadius: place.radius, style: .continuous)) }
+        }
+        .padding(.horizontal, CGFloat(LibraryGridLook.margin)).padding(.top, 2)
+        .modifier(CoverPinch(columns: columns, width: width, collection: density.collection, pinch: $pinch, set: across.set) {
+            LibraryGridLook.pinched(from: columns, magnification: $0, width: Double(width))
+        })
+        .accessibilityElement(children: .contain).accessibilityIdentifier(identifier)
+        .onDisappear { coversAhead.stop() }
+    }
+    private func pinching(_ columns: Int) -> CoverPinch {
+        CoverPinch(columns: columns, width: width, collection: density.collection, pinch: $pinch, set: density.set) {
+            SeriesGridLayout.pinched(from: columns, magnification: $0, width: Double(width), accessible: density.accessible)
+        }
+    }
 
     /// A calmer grid for iPhone, with the words under each cover.
     private var grid: some View {
@@ -404,7 +500,7 @@ struct CoverWall<Item: Identifiable, Tile: View, Extra: View>: View {
             if extraIndex != nil { extra(place).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous)) }
         }
         .padding(.horizontal, Spotlight.margin).padding(.top, 14)
-        .modifier(CoverPinch(columns: columns, width: width, density: density, pinch: $pinch))
+        .modifier(pinching(columns))
         .accessibilityElement(children: .contain).accessibilityIdentifier(identifier)
         .onDisappear { coversAhead.stop() }
     }
@@ -452,7 +548,7 @@ struct CoverWall<Item: Identifiable, Tile: View, Extra: View>: View {
                 }
             }
         }
-        .modifier(CoverPinch(columns: layout.columns, width: width, density: density, pinch: $pinch))
+        .modifier(pinching(layout.columns))
         .accessibilityElement(children: .contain).accessibilityIdentifier(identifier)
     }
     private func place(_ layout: CoverWallLayout, isTop: Bool) -> CoverWallPlace {
@@ -464,8 +560,11 @@ struct CoverWall<Item: Identifiable, Tile: View, Extra: View>: View {
 private struct CoverPinch: ViewModifier {
     let columns: Int
     let width: CGFloat
-    let density: SeriesGridDensity
+    let collection: SeriesCollection
     @Binding var pinch: CGFloat
+    let set: (Int) -> Void
+    /// The count a pinch of this size leads to.
+    let next: (Double) -> Int?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     func body(content: Content) -> some View {
         content.scaleEffect(pinch, anchor: .top)
@@ -473,17 +572,17 @@ private struct CoverPinch: ViewModifier {
                 MagnifyGesture(minimumScaleDelta: 0.04)
                     .onChanged { value in pinch = min(max(value.magnification, 0.94), 1.06) }
                     .onEnded { value in
-                        let next = SeriesGridLayout.pinched(from: columns, magnification: Double(value.magnification), width: Double(width), accessible: density.accessible)
+                        let next = self.next(Double(value.magnification))
                         withAnimation(.snappy(duration: reduceMotion ? 0.12 : 0.32)) {
                             pinch = 1
-                            if let next { density.set(next) }
+                            if let next { set(next) }
                         }
                     }
             )
             .animation(.snappy(duration: reduceMotion ? 0.12 : 0.32), value: columns)
-            .sensoryFeedback(.selection, trigger: density.preferred)
-            .onAppear { SeriesGridWidths.shared.set(width, for: density.collection) }
-            .onChange(of: width) { _, value in SeriesGridWidths.shared.set(value, for: density.collection) }
+            .sensoryFeedback(.selection, trigger: columns)
+            .onAppear { SeriesGridWidths.shared.set(width, for: collection) }
+            .onChange(of: width) { _, value in SeriesGridWidths.shared.set(value, for: collection) }
     }
 }
 
@@ -503,7 +602,7 @@ struct CoverWallPlaceholder: View {
     var leads = true
     var body: some View {
         CoverWall((0..<18).map { Blank(id: $0) }, collection: collection, width: viewport.width, leads: leads, identifier: "library-loading") { _, place in
-            RoundedRectangle(cornerRadius: place.look == .overlay ? 0 : 12, style: .continuous).fill(Color.primary.opacity(place.isLead ? 0.10 : 0.07)).frame(width: place.width, height: place.height)
+            RoundedRectangle(cornerRadius: place.radius, style: .continuous).fill(Color.primary.opacity(place.isLead ? 0.10 : 0.07)).frame(width: place.width, height: place.height)
         }.allowsHitTesting(false).accessibilityElement(children: .ignore).accessibilityLabel("Loading your library")
     }
 }

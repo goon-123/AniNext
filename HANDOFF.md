@@ -1,3 +1,19 @@
+## A third layout for My Library: Grid (0.62.126, build 281)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `LibraryLook.grid` (`library.look.v1`, a device key). `resolved(in:)` is the layout to draw; `.matching` still means Shelves for the iPhone
+  view and Wall for the iPad view, so nobody without a choice sees a change. `LibraryStyle(_:)` turns it into the environment's style.
+- `App/LibraryGridPage.swift` holds the header (title menu, search, lists), Local's continue card and the two option groups. The page is
+  `LibraryPage.cards`, the covers are `CoverWall.cards` and `CoverWallTile.carded` (`CoverWallPlace.Look.card`).
+- `LibraryGridLook` (Core): number, titles, marks and covers per row. Its keys are the layout's own and stay on the device. The other
+  layouts' cover details and covers per row are not touched by it. Grid is always covers, also where a part is set to a list.
+- `CoverCaption.left` is the number: chapters, volumes or episodes that are out. Nil when nothing is left or when it isn't known, such as the
+  total of a show that is still airing.
+- `MangaBakaStacksShelf` takes `refreshID`; `MangaBakaReadSection.show(_:in:)` shows a likely match while other names are still tried.
+
+---
+
 ## Search every source live, Explore opens with its stacks (0.62.125, build 280)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

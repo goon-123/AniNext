@@ -38,6 +38,57 @@ final class DeviceViewUITests: XCTestCase {
         XCTAssertTrue(element(app, phone ? "explore-kind-tv" : "explore-season-winter").waitForExistence(timeout: 15), app.debugDescription)
     }
 
+    /// The third layout: chosen in the options, with its own covers per row, lists, search and parts.
+    @MainActor
+    func testMyLibraryAsAGrid() {
+        let app = launch(), phone = XCUIApplication.isPhone
+        app.appTab("My Library").tap()
+        XCTAssertEqual(element(app, "library-shelves").waitForExistence(timeout: 15), phone)
+        app.openLibraryControls()
+        let grid = app.buttons["library-look-grid"]
+        XCTAssertTrue(grid.waitForExistence(timeout: 10), app.debugDescription); XCTAssertFalse(grid.isSelected); grid.tap()
+        wait(grid, "selected == true", app)
+        let usual = app.buttons["library-grid-columns-\(phone ? 2 : 4)"], more = app.buttons["library-grid-columns-\(phone ? 3 : 5)"]
+        XCTAssertTrue(usual.waitForExistence(timeout: 10), app.debugDescription); XCTAssertTrue(usual.isSelected)
+        settle(); capture("Grid-Options")
+        more.tap(); wait(more, "selected == true", app)
+        settle(); capture("Grid-Options-More")
+        usual.tap(); wait(usual, "selected == true", app)
+        app.closeLibraryControls()
+        XCTAssertTrue(element(app, "library-grid-header").waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(element(app, "library-shelves").exists)
+        settle(); capture("Grid-All")
+        // Another list, from the row under the title.
+        let everything = app.buttons["combined-library-status-all"]
+        for _ in 0..<4 where !everything.exists || !everything.isHittable { element(app, "library-grid-lists").swipeLeft() }
+        XCTAssertTrue(everything.waitForExistence(timeout: 10), app.debugDescription); everything.tap()
+        wait(everything, "selected == true", app)
+        settle(); capture("Grid-Everything")
+        // Search, and back.
+        app.buttons["library-search-open"].tap()
+        let field = app.textFields["combined-library-search"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription); field.typeText("zzzz")
+        XCTAssertTrue(app.staticTexts["No matching titles"].waitForExistence(timeout: 10), app.debugDescription)
+        capture("Grid-Search")
+        app.buttons["library-search-cancel"].tap()
+        XCTAssertTrue(app.buttons["library-search-open"].waitForExistence(timeout: 10), app.debugDescription)
+        // The title changes the part.
+        for part in ["anime", "written", "saved"] {
+            app.buttons["library-section"].firstMatch.tap()
+            let choice = app.buttons["library-section-" + part].firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 10), app.debugDescription); choice.tap()
+            wait(choice, "exists == false", app)
+            settle(); capture("Grid-" + part)
+        }
+        let select = app.buttons["saved-series-select"]
+        XCTAssertTrue(select.waitForExistence(timeout: 10), app.debugDescription); select.tap()
+        settle(); capture("Grid-Select"); select.tap()
+        // Back to this device's own layout.
+        app.openLibraryControls(); app.buttons[phone ? "library-look-shelves" : "library-look-wall"].tap(); app.closeLibraryControls()
+        XCTAssertEqual(element(app, "library-shelves").waitForExistence(timeout: 10), phone, app.debugDescription)
+        XCTAssertFalse(element(app, "library-grid-header").exists)
+    }
+
     /// Manga & Novels starts with Tiles on both devices, and has Spotlight as its other style.
     @MainActor
     func testMangaPageChangesItsStyleAlone() {
@@ -78,6 +129,10 @@ final class DeviceViewUITests: XCTestCase {
 
     // MARK: Helpers
 
+    @MainActor private func wait(_ element: XCUIElement, _ format: String, _ app: XCUIApplication) {
+        let reached = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [reached], timeout: 15), .completed, app.debugDescription)
+    }
     @MainActor private func checkPages(phoneView: Bool, _ app: XCUIApplication) {
         let name = phoneView ? "iPhone-View" : "iPad-View"
         app.appTab("Home").tap(); settle(); capture(name + "-Home")

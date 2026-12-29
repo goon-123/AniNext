@@ -17,7 +17,7 @@ enum LibrarySection: String, CaseIterable, Identifiable {
 struct MediaLibraryView: View {
     @EnvironmentObject private var navigation: AppNavigationStore
     @AppStorage(LibraryLook.storageKey) private var look = ""
-    var body: some View { LibrarySections(page: navigation.libraryPage).environment(\.libraryStyle, PhoneDesign.shelves(look) ? .shelves : .wall) }
+    var body: some View { LibrarySections(page: navigation.libraryPage).environment(\.libraryStyle, LibraryStyle(PhoneDesign.library(look))) }
 }
 
 /// The part being shown, its controls, and what they open.

@@ -22,6 +22,8 @@ struct MangaBakaLibraryView: View {
     @Environment(\.libraryStyle) private var style
     /// The iPhone's shelves hold every list.
     private var list: String { style == .shelves ? "all" : page.reading }
+    /// The Grid layout is always covers; the others can be a list.
+    private var showsCovers: Bool { layout.isGrid || style == .grid }
     private var showsShelves: Bool { style == .shelves && page.query.isEmpty }
     /// Everything the content ratings allow.
     private var visible: [MangaBakaLibraryEntry] {
@@ -51,7 +53,7 @@ struct MangaBakaLibraryView: View {
     var body: some View {
         let titles = titles, entries = titles.shown
         let firstLoad = account.connected && account.loadingLibrary && entries.isEmpty && page.query.isEmpty
-        let covers = layout.isGrid && account.connected && account.libraryError == nil && (firstLoad || !entries.isEmpty)
+        let covers = showsCovers && account.connected && account.libraryError == nil && (firstLoad || !entries.isEmpty)
         let lists = LibraryLists(choices: titles.choices, chosen: list, choose: { page.reading = $0 }, searchIdentifier: "mangabaka-library-search")
         LibraryPage(page: page, collection: .libraryReading, startsWithCovers: covers, identifier: "mangabaka-library", list: list, lists: lists,
                     loading: account.connected && account.loadingLibrary && !firstLoad, refresh: pull) { viewport in
@@ -88,13 +90,13 @@ struct MangaBakaLibraryView: View {
         if let error = account.libraryError {
             LibraryColumn { NoticeView(message: error) { Task { await account.loadCompleteLibrary(state: nil, refresh: true) } } }.padding(.vertical, 14)
         }
-        if firstLoad && layout.isGrid { CoverWallPlaceholder(collection: .libraryReading, viewport: viewport) }
+        if firstLoad && showsCovers { CoverWallPlaceholder(collection: .libraryReading, viewport: viewport) }
         else if firstLoad { ProgressView("Loading your library…").frame(maxWidth: .infinity).padding(.vertical, 60) }
         else if entries.isEmpty { if account.libraryError == nil && !account.loadingLibrary { empty } }
         else if showsShelves {
             LibraryShelves(shelves: lists.shelves(first: page.reading) { $0 == "all" ? entries : titles.groups[$0] ?? [] }, section: .written,
                            everything: page.reading == "all" ? nil : lists.choices.last) { entry, place in cover(entry, place: place, details: details, linked: linked) }
-        } else if layout.isGrid {
+        } else if showsCovers {
             CoverWall(entries, collection: .libraryReading, width: viewport.width, underHeader: account.libraryError == nil, identifier: "mangabaka-library-grid",
                       ahead: CoversToCome { .address($0.series?.coverURL) }) { entry, place in cover(entry, place: place, details: details, linked: linked) }
         } else {

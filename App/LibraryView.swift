@@ -25,6 +25,8 @@ struct LibraryView: View {
     @Environment(\.libraryStyle) private var style
     /// The iPhone's shelves hold every list.
     private var selected: LibraryStatus? { style == .shelves ? nil : page.anime }
+    /// The Grid layout is always covers; the others can be a list.
+    private var showsCovers: Bool { layout.isGrid || style == .grid }
     private var showsShelves: Bool { style == .shelves && page.query.isEmpty }
     private var syncKey: String {
         "\(store.isSignedIn)-\(store.viewer?.id ?? 0)-" + ids.value(for: store.entriesVersion) { "\(store.entries.map(\.mediaId).sorted())" }
@@ -59,7 +61,7 @@ struct LibraryView: View {
 
     var body: some View {
         let titles = titles, entries = titles.shown
-        let covers = layout.isGrid && store.isSignedIn && store.libraryError == nil && (firstLoad || !entries.isEmpty)
+        let covers = showsCovers && store.isSignedIn && store.libraryError == nil && (firstLoad || !entries.isEmpty)
         let lists = LibraryLists(choices: titles.choices, chosen: selected?.rawValue ?? "all",
                                  choose: { page.anime = LibraryStatus(rawValue: $0) }, searchIdentifier: "library-search")
         LibraryPage(page: page, collection: .libraryAnime, startsWithCovers: covers, identifier: "library-scroll", list: selected?.rawValue ?? "all", lists: lists,
@@ -97,14 +99,14 @@ struct LibraryView: View {
         if let error = store.libraryError {
             LibraryColumn { NoticeView(message: error) { Task { await store.reloadLibrary() } } }.padding(.vertical, 14)
         }
-        if firstLoad && layout.isGrid { CoverWallPlaceholder(collection: .libraryAnime, viewport: viewport) }
+        if firstLoad && showsCovers { CoverWallPlaceholder(collection: .libraryAnime, viewport: viewport) }
         else if firstLoad { ProgressView("Syncing AniList…").frame(maxWidth: .infinity).padding(.vertical, 60) }
         else if entries.isEmpty { if store.libraryError == nil { empty } }
         else {
             if showsShelves {
                 LibraryShelves(shelves: lists.shelves(first: page.anime?.rawValue ?? "all") { $0 == "all" ? entries : titles.groups[$0] ?? [] }, section: .anime,
                                everything: page.anime == nil ? nil : lists.choices.last) { entry, place in cover(entry, place: place, details: details) }
-            } else if layout.isGrid {
+            } else if showsCovers {
                 CoverWall(entries, collection: .libraryAnime, width: viewport.width, underHeader: store.libraryError == nil, identifier: "library-grid",
                           ahead: CoversToCome { .address($0.media?.coverURL) }) { entry, place in cover(entry, place: place, details: details) }
             } else { rows(entries, width: min(viewport.width, 1040) - Spotlight.margin * 2) }

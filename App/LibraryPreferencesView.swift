@@ -11,6 +11,7 @@ struct LibraryPreferencesView: View {
                     Text("Same as the view").tag(LibraryLook.matching)
                     Text("Shelves (iPhone)").tag(LibraryLook.shelves)
                     Text("Wall of covers (iPad)").tag(LibraryLook.wall)
+                    Text("Grid").tag(LibraryLook.grid)
                 }.accessibilityIdentifier("settings-library-look")
                 LibraryMarksPicker().accessibilityIdentifier("settings-library-marks")
             } footer: {

@@ -24,7 +24,9 @@ enum PhoneDesign {
     /// So has Explore's Manga & Novels page.
     static var phoneReading: Bool { phoneReading(UserDefaults.standard.string(forKey: ReadingPageLook.storageKey)) }
     static func phoneReading(_ look: String?) -> Bool { ReadingPageLook(saved: look) == .tiles }
-    static func shelves(_ look: String?) -> Bool { LibraryLook(saved: look).usesShelves(in: isOn ? .phone : .tablet) }
+    static func shelves(_ look: String?) -> Bool { library(look) == .shelves }
+    /// My Library's layout as it is drawn.
+    static func library(_ look: String?) -> LibraryLook { LibraryLook(saved: look).resolved(in: isOn ? .phone : .tablet) }
 }
 private struct EnlargedPhoneView: ViewModifier {
     let applies: Bool

@@ -24,6 +24,8 @@ struct CombinedLibraryView: View {
     @Environment(\.libraryStyle) private var style
     /// The iPhone's shelves hold every list.
     private var status: CombinedLibraryStatus { style == .shelves ? .all : page.combined }
+    /// The Grid layout is always covers; the others can be a list.
+    private var showsCovers: Bool { layout.isGrid || style == .grid }
     private var showsShelves: Bool { style == .shelves && page.query.isEmpty }
     private var loading: Bool { (anime.isSignedIn && anime.loadingLibrary) || (reading.connected && reading.loadingLibrary) }
     private var error: Bool { (anime.isSignedIn && anime.libraryError != nil) || (reading.connected && reading.libraryError != nil) }
@@ -52,7 +54,7 @@ struct CombinedLibraryView: View {
     var body: some View {
         let titles = titles, values = titles.shown
         let firstLoad = loading && values.isEmpty && page.query.isEmpty
-        let covers = layout.isGrid && !error && (firstLoad || !values.isEmpty)
+        let covers = showsCovers && !error && (firstLoad || !values.isEmpty)
         let lists = LibraryLists(choices: titles.choices, chosen: status.rawValue, choose: { page.combined = CombinedLibraryStatus(rawValue: $0) ?? .active }, searchIdentifier: "combined-library-search")
         LibraryPage(page: page, collection: .libraryAll, startsWithCovers: covers, identifier: "combined-library", list: status.rawValue, lists: lists, loading: loading && !firstLoad,
                     refresh: { await refreshLibrary() }) { viewport in
@@ -97,14 +99,14 @@ struct CombinedLibraryView: View {
                 if reading.connected, let message = reading.libraryError { NoticeView(message: message) { Task { await loadReading(refresh: true) } } }
             }.padding(.vertical, 14)
         }
-        if firstLoad && layout.isGrid { CoverWallPlaceholder(collection: .libraryAll, viewport: viewport) }
+        if firstLoad && showsCovers { CoverWallPlaceholder(collection: .libraryAll, viewport: viewport) }
         else if firstLoad { ProgressView("Loading your stories…").frame(maxWidth: .infinity).padding(.vertical, 60) }
         else if values.isEmpty { if !loading && !error { empty } }
         else if showsShelves {
             let shelves = lists.shelves(first: page.combined.rawValue) { $0 == CombinedLibraryStatus.all.rawValue ? values : titles.groups[$0] ?? [] }
             LibraryShelves(shelves: shelves, section: .all, everything: page.combined == .all ? nil : lists.choices.first { $0.id == "all" }) { item, place in tile(item, place: place, details: details, linked: linked) }
             if !connected { connect.padding(.horizontal, Spotlight.margin).padding(.top, 22) }
-        } else if layout.isGrid {
+        } else if showsCovers {
             CoverWall(values, collection: .libraryAll, width: viewport.width, underHeader: !error, identifier: "combined-library-grid",
                       extraIndex: connected ? nil : values.count, ahead: CoversToCome { .address($0.coverURL) }) { item, place in
                 tile(item, place: place, details: details, linked: linked)
