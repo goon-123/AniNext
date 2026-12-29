@@ -2,7 +2,7 @@
 
 Everything in build 284, plus the changes below. Not on main until it's approved.
 
-IPA: not built yet
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52601230589/artifacts/18179463718 (expires 2027-01-28)
 UI tests: running
 
 - **Temple Scan's page no longer wanders off.** AniNext handed the page its background data without saying which address it came from. Websites
