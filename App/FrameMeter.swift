@@ -21,7 +21,13 @@ import AnimeCore
     private var down = true
     private var finished: CheckedContinuation<Void, Never>?
 
+    /// `--ui-slow-motion`: every movement at a fifth of its speed, for tests that take pictures of one.
+    static func slowDown() {
+        guard ProcessInfo.processInfo.arguments.contains("--ui-slow-motion") else { return }
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes { scene.windows.forEach { $0.layer.speed = 0.2 } }
+    }
     func run(_ navigation: AppNavigationStore) async {
+        Self.slowDown()
         guard let file = Self.file else { return }
         var report = [String]()
         await rest(15)

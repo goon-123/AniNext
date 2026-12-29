@@ -3,14 +3,14 @@ import XCTest
 /// iPhone's Explore: the tiles on top of both pages, the rows of Manga &
 /// Novels, feeds inside For you, and the short end of the page.
 final class PhoneReadingExploreUITests: XCTestCase {
-    @MainActor private func launch() throws -> XCUIApplication {
+    @MainActor private func launch(_ extra: [String] = []) throws -> XCUIApplication {
         guard XCUIApplication.isPhone else { throw XCTSkip("iPad keeps its own page") }
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["--ui-reset-content-preferences", "--ui-phase2-preview", "--ui-customization-preview", "--ui-unified-preview", "--ui-classic-explore",
                                "--ui-redesign-preview", "--ui-news-preview", "--ui-webtoon-preview", "--ui-tracking-preview", "--ui-tour-preview", "--ui-redesign-dark",
-                               "--ui-fresh-feeds-and-chapters"]
+                               "--ui-fresh-feeds-and-chapters"] + extra
         app.launch()
         return app
     }
@@ -116,6 +116,40 @@ final class PhoneReadingExploreUITests: XCTestCase {
         let delete = app.buttons["Delete feed"]
         XCTAssertTrue(delete.waitForExistence(timeout: 10), app.debugDescription); delete.tap()
         XCTAssertTrue(feed.waitForNonExistence(timeout: 10), app.debugDescription)
+    }
+    /// A feed's page slides in finished: nothing on it moves or changes size
+    /// afterwards. The pictures show it in slow motion, for a person to look at.
+    @MainActor func testAFeedOpensInOnePiece() throws {
+        let app = try launch(["--ui-seed-feeds", "--ui-large-feeds", "--ui-slow-motion"])
+        let all = openFeedRow(app)
+        capture("Feed-Row", app)
+        all.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        for index in 10..<30 {
+            let picture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            picture.name = "Phone-Feed-Opens-\(index)"; picture.lifetime = .keepAlways; add(picture)
+        }
+        XCTAssertTrue(app.descendants(matching: .any)["discovery-feed-title"].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        sleep(3); capture("Feed-Opened", app)
+    }
+    /// The same at normal speed: what kept the app from drawing, if anything did.
+    @MainActor func testAFeedOpensWithoutStalling() throws {
+        let app = try launch(["--ui-seed-feeds", "--ui-large-feeds", "--ui-large-reading-library", "--ui-swipe-recorder", "--ui-main-thread-sampler"])
+        openFeedRow(app).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["discovery-feed-title"].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        sleep(2)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["explore-feed-see-all"].waitForExistence(timeout: 20)); app.buttons["explore-feed-see-all"].tap()
+        sleep(3)
+        print("FEED-STALLS", app.staticTexts["main-thread-sampler"].firstMatch.label)
+    }
+    @MainActor private func openFeedRow(_ app: XCUIApplication) -> XCUIElement {
+        app.openMangaExplore()
+        let feed = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'explore-feed-' AND NOT identifier IN {'explore-feed-for-you', 'explore-feed-see-all'}")).firstMatch
+        app.revealInContent(feed); feed.tap()
+        let all = app.buttons["explore-feed-see-all"]
+        XCTAssertTrue(all.waitForExistence(timeout: 15), app.debugDescription)
+        app.revealInContent(all); sleep(2)
+        return all
     }
     @MainActor private func capture(_ name: String, _ app: XCUIApplication) {
         let attachment = XCTAttachment(screenshot: app.screenshot()); attachment.name = "Phone-Explore-\(name)"; attachment.lifetime = .keepAlways; add(attachment)
