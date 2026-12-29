@@ -1,3 +1,16 @@
+## Local shows only your own categories (0.62.127, build 282)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `PhoneLocalList` (Reading now, Not started, Finished) and Local's "All" are removed; the person asked for that. Don't bring them back.
+- `SavedSeriesLibraryView.choices` is the person's categories, then "none" (Uncategorized) while a series is in no category. Without any category
+  it is the only list and called Saved series. A stored list that no longer exists opens the first one.
+- `Titles.list` is nil when the page shows everything: the shelves' first page, and Wall and Grid while a search or filter is on, until a list is
+  tapped (`wide`). A list's own page stays on its list until "Look in all series".
+- Merged main's f6e6c24 (`tracker_gap_compat.rs`), so `runtimeSince` is 282.
+
+---
+
 ## A third layout for My Library: Grid (0.62.126, build 281)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

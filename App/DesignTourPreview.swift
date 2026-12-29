@@ -120,11 +120,11 @@ enum DesignTourPreview {
                                             fraction: 0.3, completed: !last, updatedAt: at.addingTimeInterval(Double(offset)))
             })
         }
-        let categories = ["Reading now", "Finished", "For the train"]
+        let categories = ["Weekly", "Rainy days", "For the train"]
         if store.categories.value.categories.isEmpty {
             for (index, name) in categories.enumerated() {
                 guard let category = store.categories.create(name) else { continue }
-                store.categories.set((0..<savedCount).filter { $0 % 3 == index }.map { MangaTrackingPreview.title($0).id }, in: category.id, included: true)
+                store.categories.set((0..<savedCount).filter { $0 % 4 == index }.map { MangaTrackingPreview.title($0).id }, in: category.id, included: true)
             }
         }
     }

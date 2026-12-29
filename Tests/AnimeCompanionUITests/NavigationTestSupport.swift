@@ -1,12 +1,12 @@
 import XCTest
 import UIKit
 
-/// Launch arguments that open Saved Series unfiltered. The filter and category a
+/// Launch arguments that open Saved Series unfiltered, on what is in no category. The filter and category a
 /// person last used are remembered, so one test's choice would otherwise hide the
 /// series the next test saved. Don't use them where a test changes that choice.
 enum SavedSeriesView {
     static let everySeries = ["-savedSeries.filter", "All series"]
-    static let everyCategory = ["-savedSeries.category", ""]
+    static let everyCategory = ["-savedSeries.category", "none"]
 }
 
 extension XCUIApplication {
@@ -116,7 +116,9 @@ extension XCUIApplication {
     @MainActor private func openFirstListOnPhone() {
         guard Self.isPhone, librarySection.exists else { return }
         let local = librarySection.buttons["Local"].isSelected
-        let first = local ? buttons["saved-category-all"].firstMatch : buttons.matching(NSPredicate(format: "label BEGINSWITH 'See all, '")).firstMatch
+        // What a test saved without a category, where there is any.
+        let loose = buttons["saved-category-none"].firstMatch
+        let first = local && loose.waitForExistence(timeout: 5) ? loose : buttons.matching(NSPredicate(format: "label BEGINSWITH 'See all, '")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 15), debugDescription)
         openLibraryList(first.identifier)
     }

@@ -23,7 +23,7 @@ enum LibraryRequest: Equatable {
     /// A MangaBaka state, or "all".
     @Published var reading = LibraryScope.reading.openingStatus()
     @Published var combined = CombinedLibraryStatus(rawValue: LibraryScope.combined.openingStatus()) ?? .active
-    /// Local's list on iPhone: a category, how far it was read, or empty for all.
+    /// Local's list in Grid and on its own page: a category, or empty for the first.
     @Published var saved = ""
     /// One list opened from its shelf, on iPhone.
     let isList: Bool

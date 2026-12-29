@@ -88,6 +88,46 @@ final class DeviceViewUITests: XCTestCase {
         XCTAssertFalse(element(app, "library-grid-header").exists)
     }
 
+    /// Local has the person's own categories and what is in none, in every layout. A search still finds everything.
+    @MainActor func testLocalHasOnlyTheOwnListsOnShelves() { localLists("shelves") }
+    @MainActor func testLocalHasOnlyTheOwnListsOnTheWall() { localLists("wall") }
+    @MainActor func testLocalHasOnlyTheOwnListsInTheGrid() { localLists("grid") }
+    @MainActor private func localLists(_ look: String) {
+        let app = launch(["--ui-webtoon-preview", "--ui-tracking-preview", "-library.look.v1", look, "-display.ipad.layout.v2", "fullWidth"] + SavedSeriesView.everySeries)
+        app.appTab("My Library").tap()
+        if look == "shelves" {
+            let local = app.segmentedControls["library-section"].buttons["Local"]
+            XCTAssertTrue(local.waitForExistence(timeout: 15), app.debugDescription); local.tap()
+        } else {
+            let section = app.buttons["library-section"].firstMatch
+            XCTAssertTrue(section.waitForExistence(timeout: 15), app.debugDescription); section.tap()
+            let local = app.buttons["library-section-saved"].firstMatch
+            XCTAssertTrue(local.waitForExistence(timeout: 10), app.debugDescription); local.tap()
+        }
+        XCTAssertTrue(app.buttons["manga-saved-title-0"].firstMatch.waitForExistence(timeout: 20), app.debugDescription)
+        let loose = app.buttons["saved-category-none"].firstMatch
+        XCTAssertTrue(loose.waitForExistence(timeout: 10), app.debugDescription)
+        settle(); capture("Local-\(look)")
+        for gone in ["saved-category-all", "saved-progress-reading", "saved-progress-unread", "saved-progress-finished"] {
+            XCTAssertFalse(app.buttons[gone].exists, gone)
+        }
+        // In the second category; the first is open.
+        if look != "shelves" { app.buttons["library-search-open"].firstMatch.tap() }
+        let field = app.textFields["saved-series-search"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription); field.tap(); field.typeText("sunday")
+        let found = app.buttons["manga-saved-title-0"].firstMatch
+        wait(found, "label CONTAINS 'Sunday Boxer'", app)
+        settle(); capture("Local-\(look)-Search")
+        app.buttons["library-search-cancel"].tap()
+        wait(found, "exists == true AND NOT (label CONTAINS 'Sunday Boxer')", app)
+        // The list's page on the shelves, its place in the row otherwise.
+        if look == "shelves" { app.revealInContent(loose) }
+        loose.tap()
+        if look == "shelves" { XCTAssertTrue(app.navigationBars["Uncategorized"].waitForExistence(timeout: 15), app.debugDescription) }
+        else { wait(loose, "selected == true", app) }
+        settle(); capture("Local-\(look)-Uncategorized")
+    }
+
     /// Holding a cover shows its menu every time and never opens the series.
     @MainActor func testHoldingCoversInTheGrid() { holdCovers("grid") }
     @MainActor func testHoldingCoversInTheWall() { holdCovers("wall") }
@@ -143,10 +183,10 @@ final class DeviceViewUITests: XCTestCase {
         wait(select, "label == 'Done'", app)
         settle(); capture("Grid-Local-Selecting")
         select.tap(); wait(select, "label == 'Select'", app)
-        // A list with its own count.
-        app.buttons["saved-progress-unread"].firstMatch.tap()
-        wait(app.buttons["saved-progress-unread"].firstMatch, "selected == true", app)
-        settle(); capture("Grid-Local-Not-Started")
+        // What is in no category has a list of its own.
+        app.buttons["saved-category-none"].firstMatch.tap()
+        wait(app.buttons["saved-category-none"].firstMatch, "selected == true", app)
+        settle(); capture("Grid-Local-Uncategorized")
     }
 
     /// Manga & Novels starts with Tiles on both devices, and has Spotlight as its other style.

@@ -138,7 +138,7 @@ final class DesignTourUITests: XCTestCase {
         let app = library("saved")
         scroll(app, "Library-Local", screens: 2)
         controls(app, "Library-Local-Controls", screens: 3)
-        if XCUIApplication.isPhone { app.openLibraryList("saved-category-all"); wait(1); capture("Library-Local-All-Series") }
+        if XCUIApplication.isPhone { app.openLibraryList("saved-category-none"); wait(1); capture("Library-Local-Uncategorized") }
         app.buttons["saved-series-select"].tap(); wait(1)
         for index in [0, 1] {
             let title = app.buttons["manga-saved-title-\(index)"]

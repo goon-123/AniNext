@@ -1,3 +1,25 @@
+## Local shows only your own categories (0.62.127, build 282)
+
+Everything in build 281, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: running
+
+- **All, Reading now, Not started and Finished are gone from Local** in My Library, in Shelves, Wall and Grid. Local has the categories you made.
+- **Series without a category are in Uncategorized,** the last list. It is only there while there are such series.
+- **Search and the filters in Library options look through everything saved,** whichever category is open. Tapping a category then narrows it.
+- **Long titles on Grid's covers keep their size** instead of getting smaller.
+- Six calls that extensions ask for, found by the daily extension check, are in the app now.
+
+### Checklist
+1. My Library, Local: only your categories, and Uncategorized last when something has none. The same in Shelves, Wall and Grid.
+2. Search in Local for a series from another category: it is found.
+3. Library options, Not linked: it shows every such series. Tap a category: only the ones in it. Choose All series to end it.
+4. Put a series from Uncategorized in a category: it moves there.
+5. Pull down in a category: its series are checked for new chapters.
+
+---
+
 ## A third layout for My Library: Grid (0.62.126, build 281)
 
 Everything in build 280, plus the changes below. Not on main until it's approved.

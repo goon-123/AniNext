@@ -218,13 +218,3 @@ struct PhoneContinueReading: View {
         }.padding(.horizontal, Spotlight.margin).padding(.top, 14).accessibilityElement(children: .contain).accessibilityIdentifier("saved-continue")
     }
 }
-
-/// Local's lists that come from how far each series was read.
-enum PhoneLocalList: String, CaseIterable {
-    case reading, unread, finished
-    var title: String { switch self { case .reading: return "Reading now"; case .unread: return "Not started"; case .finished: return "Finished" } }
-    static func of(_ entry: MangaLibraryEntry) -> Self {
-        if CoverCaption.saved(entry.primary)?.tone == .caughtUp { return .finished }
-        return entry.lastReadAt == nil ? .unread : .reading
-    }
-}
