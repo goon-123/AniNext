@@ -27,7 +27,7 @@ UI tests: running
 Everything in build 284, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52601230589/artifacts/18179463718 (expires 2027-01-28)
-UI tests: both iPad tests pass (52601234840). Runtime tests on iOS: 169 pass, with one for Temple Scan's fix. My sources on iPhone: running (52603453678).
+UI tests: both iPad tests pass (52601234840). Runtime tests on iOS: 169 pass, with one for Temple Scan's fix. My sources on iPhone: all 4 tests pass (52603453678).
 
 - **Temple Scan's page no longer wanders off.** AniNext handed the page its background data without saying which address it came from. Websites
   built like this one then go to their front page, where no titles are, and the source waited for nothing. Reproduced with a made-up website:
@@ -48,7 +48,7 @@ UI tests: both iPad tests pass (52601234840). Runtime tests on iOS: 169 pass, wi
 Everything in build 283, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52591788626/artifacts/18177968834 (expires 2027-01-28)
-UI tests: running
+UI tests: all 4 iPhone tests pass, run with build 285 (52603453678).
 
 - **My sources on iPhone is one page with three tabs:** Installed, Add and Health. They replace Sources, Manage sources, Add sources and the
   page that checked them. iPad keeps its page.
