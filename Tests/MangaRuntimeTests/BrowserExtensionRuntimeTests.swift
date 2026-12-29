@@ -118,6 +118,31 @@ final class BrowserExtensionRuntimeTests: XCTestCase {
         XCTAssertEqual(ended["type"] as? String, "error")
         MangaWebsiteProfiles.stores[key] = nil
     }
+    /// Temple Scan's website looks where its page's answers came from. One
+    /// without an address sent the page to the front page, where its source
+    /// waited for titles that never came.
+    @MainActor
+    func testAnAnswerFromTheSourceKeepsItsAddressAndKind() async throws {
+        let key = "owned-answer-" + UUID().uuidString
+        let url = try XCTUnwrap(URL(string: "https://owned.example/comics"))
+        let command = MangaBrowserCommand(op: "load", id: 1, url: url.absoluteString,
+            html: "<html><script>(async () => { const r = await fetch('/comics?order=views#top', {headers: {RSC: '1'}}); const e = await fetch('/empty'); android.post([r.url, r.headers.get('content-type'), e.status, e.url].join(' ')); })();</script></html>", bridges: ["android"])
+        let session = try MangaBrowserSession(sourceKey: key, command: command, url: url)
+        var heard: String?
+        for _ in 0..<100 where heard == nil {
+            let event = await session.next()
+            if event["type"] as? String == "request", let id = event["requestID"] as? Int, id >= 10 {
+                let empty = (event["url"] as? String)?.hasSuffix("/empty") == true
+                let response = MangaBrowserResponse(mimeType: empty ? "" : "text/x-component", encoding: "utf-8", status: empty ? 204 : 200,
+                    headers: empty ? [] : [["Content-Type", "text/x-component"]], bodyBase64: "")
+                try await session.decide(MangaBrowserCommand(op: "decision", id: 1, requestID: id, allow: false, response: response))
+            }
+            if event["type"] as? String == "message" { heard = event["message"] as? String }
+        }
+        XCTAssertEqual(heard, "https://owned.example/comics?order=views text/x-component 204 https://owned.example/empty")
+        await session.close()
+        MangaWebsiteProfiles.stores[key] = nil
+    }
     func testRealBrowserExtensionsReturnCatalogsThroughWebKitAndTheCBridge() async throws {
         let bundle = Bundle(for: Self.self)
         let apks = try XCTUnwrap(bundle.url(forResource: "Fixtures", withExtension: nil))

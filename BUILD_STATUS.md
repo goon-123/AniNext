@@ -1,8 +1,29 @@
+## Temple Scan: its hidden page stays on the list (0.62.130, build 285)
+
+Everything in build 284, plus the changes below. Not on main until it's approved.
+
+IPA: not built yet
+UI tests: running
+
+- **Temple Scan's page no longer wanders off.** AniNext handed the page its background data without saying which address it came from. Websites
+  built like this one then go to their front page, where no titles are, and the source waited for nothing. Reproduced with a made-up website:
+  nothing after 20 seconds before, all titles in about a second now. The real website has to confirm it on the phone.
+- **A source's settings open at once,** also while its list is still loading or stuck.
+
+### Checklist
+1. Temple Scan, Popular and Latest: titles load.
+2. Temple Scan: open a series and read a chapter. Search for a title.
+3. If it fails: hold Temple Scan, Check that it works, then Copy results and send them.
+4. While a source is loading its list, tap Settings: they open right away.
+5. MangaFire and Comix still load, search and open chapters.
+
+---
+
 ## My sources with three tabs (0.62.129, build 284)
 
 Everything in build 283, plus the changes below. Not on main until it's approved.
 
-IPA: not built yet
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52591788626/artifacts/18177968834 (expires 2027-01-28)
 UI tests: running
 
 - **My sources on iPhone is one page with three tabs:** Installed, Add and Health. They replace Sources, Manage sources, Add sources and the
@@ -32,7 +53,8 @@ UI tests: running
 Everything in build 282, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52588038756/artifacts/18175958058 (expires 2027-01-28)
-UI tests: running
+UI tests: 13 of 14 pass (52588044081). Restoring a backup from the Files picker didn't find the file on iPad; it passes on iPhone, and runs again
+with build 285.
 
 - **Sync no longer interrupts scrolling and reading.** AniNext went through the whole library and every read chapter every 30 seconds, and after
   most changes, on the thread that draws the pages. It now does that in the background.

@@ -150,7 +150,8 @@ enum MangaRuntime {
         let urgency: SourceWorkQueue.Urgency = !defersChecks ? .waiting : readerContinuation ? .reading : searchingSources ? .search : .quiet
         let host = MangaRuntimeHTTP(networking: networking, sourceKey: sessionKey(apkSHA256: digest, sourceID: sourceID ?? "inspection"),
                                     showsChecks: attended && !defersChecks, bulkSearch: searchingSources, trail: trail, witness: witness)
-        let place = !defersChecks && !attended ? checks : sourceID
+        // Settings ask the website nothing: they don't wait for a list that does.
+        let place = !defersChecks && !attended ? checks : networking ? sourceID : sourceID.map { $0 + "\u{1f}settings" }
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 let turn = schedule(source: place, urgency: urgency) {

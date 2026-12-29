@@ -252,8 +252,15 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
             const response = decision.response || {status: 403, headers: [], bodyBase64: ''};
             const bytes = Uint8Array.from(atob(response.bodyBase64), ch => ch.charCodeAt(0));
             const headers = new Headers(response.headers);
-            if (response.mimeType) headers.set('Content-Type', response.mimeType + '; charset=' + (response.encoding || 'utf-8'));
-            return new Response(bytes, {status: response.status, headers});
+            // The website's own words for what it is, where it gave them: some sites compare them to the letter.
+            const kind = (headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+            if (response.mimeType && kind !== response.mimeType.toLowerCase()) headers.set('Content-Type', response.mimeType + '; charset=' + (response.encoding || 'utf-8'));
+            // These statuses come without a body, and a page refuses one with it.
+            const answer = new Response([204, 205, 304].includes(response.status) ? null : bytes, {status: response.status, headers});
+            // A made-up answer has no address of its own. Sites that look where
+            // their answer came from then send the page to their front page.
+            Object.defineProperty(answer, 'url', {value: request.url.split('#')[0]});
+            return answer;
           };
           const names = \(names);
           for (const name of names) {

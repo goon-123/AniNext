@@ -1,3 +1,16 @@
+## Temple Scan: its hidden page stays on the list (0.62.130, build 285)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaBrowserSession`'s `fetch` wrapper builds a `Response` for what the extension answered. Such a response has `url === ''`. Next.js 14 resolves
+  that against the origin and moves to `/`; `catalog.js` then answers null forever. The wrapper now sets `url`, keeps the website's own
+  `Content-Type` (Next.js 14 compares it to the letter) and gives 204, 205 and 304 no body.
+- Found by running the extension's own `run.js` and `catalog.js` in Chromium behind the wrapper, on a small local Next.js site: 14.2 failed,
+  15.1, 15.5, 16.0 and 16.5 didn't. Which version Temple Scan's website uses isn't known from here.
+- `MangaRuntime.run`: calls without networking (`settings`) have a queue place of their own.
+
+---
+
 ## My sources with three tabs (0.62.129, build 284)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

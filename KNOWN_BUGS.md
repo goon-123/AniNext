@@ -25,6 +25,14 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 
 ## Fixed
 
+### Build 285 (0.62.130) — awaiting phone confirmation
+
+### Temple Scan opens its website's page and nothing comes of it
+
+- Reported: 29 December 2026, on iPhone with build 283: stopped after 55 seconds, also after Try again and after opening the website.
+- Cause (reproduced with a made-up website): what the page asked for came back without its address, and the page moved to the front page.
+- A source's settings also waited for its stuck list.
+
 ### Build 283 (0.62.128) — awaiting phone confirmation
 
 ### Temple Scan loads forever, and its health check never ends
