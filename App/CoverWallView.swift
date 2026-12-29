@@ -108,7 +108,7 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
     private var cardTitle: some View {
         let size = min(20, max(11.5, 8 + place.width * 0.045)) * scale, edge = place.width < 110 ? 8.0 : 12.0
         return Text(text.title).font(.system(size: size, weight: .semibold).leading(.tight)).foregroundStyle(.white)
-            .lineLimit(2).multilineTextAlignment(.leading).minimumScaleFactor(0.85)
+            .lineLimit(2).multilineTextAlignment(.leading)
             .padding(.horizontal, edge).padding(.bottom, edge).frame(width: place.width, height: (place.height * 0.6).rounded(), alignment: .bottomLeading)
             .background {
                 LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.5), location: 0.55), .init(color: .black.opacity(0.88), location: 1)],

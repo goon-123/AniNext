@@ -48,7 +48,8 @@ final class DeviceViewUITests: XCTestCase {
         let grid = app.buttons["library-look-grid"]
         XCTAssertTrue(grid.waitForExistence(timeout: 10), app.debugDescription); XCTAssertFalse(grid.isSelected); grid.tap()
         wait(grid, "selected == true", app)
-        let usual = app.buttons["library-grid-columns-\(phone ? 2 : 4)"], more = app.buttons["library-grid-columns-\(phone ? 3 : 5)"]
+        // Beside this preview's sidebar an iPad's page has room for three.
+        let usual = app.buttons["library-grid-columns-\(phone ? 2 : 3)"], more = app.buttons["library-grid-columns-\(phone ? 3 : 4)"]
         XCTAssertTrue(usual.waitForExistence(timeout: 10), app.debugDescription); XCTAssertTrue(usual.isSelected)
         settle(); capture("Grid-Options")
         more.tap(); wait(more, "selected == true", app)
@@ -80,13 +81,43 @@ final class DeviceViewUITests: XCTestCase {
             wait(choice, "exists == false", app)
             settle(); capture("Grid-" + part)
         }
-        let select = app.buttons["saved-series-select"]
-        XCTAssertTrue(select.waitForExistence(timeout: 10), app.debugDescription); select.tap()
-        settle(); capture("Grid-Select"); select.tap()
         // Back to this device's own layout.
         app.openLibraryControls(); app.buttons[phone ? "library-look-shelves" : "library-look-wall"].tap(); app.closeLibraryControls()
         XCTAssertEqual(element(app, "library-shelves").waitForExistence(timeout: 10), phone, app.debugDescription)
         XCTAssertFalse(element(app, "library-grid-header").exists)
+    }
+
+    /// Local as a grid: the last chapter on top, the switches, a cover's menu and selecting.
+    @MainActor
+    func testLocalAsAGrid() {
+        let app = launch(["--ui-webtoon-preview", "--ui-tracking-preview", "-library.look.v1", "grid", "-display.ipad.layout.v2", "fullWidth"])
+        app.appTab("My Library").tap()
+        XCTAssertTrue(element(app, "library-grid-header").waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["library-section"].firstMatch.tap()
+        let local = app.buttons["library-section-saved"].firstMatch
+        XCTAssertTrue(local.waitForExistence(timeout: 10), app.debugDescription); local.tap()
+        let first = app.buttons["manga-saved-title-0"], select = app.buttons["saved-series-select"]
+        XCTAssertTrue(first.waitForExistence(timeout: 20), app.debugDescription)
+        settle(); capture("Grid-Local")
+        app.openLibraryControls()
+        let titles = app.switches["library-grid-titles"]
+        for _ in 0..<5 where !titles.exists || !titles.isHittable { app.scrollViews["library-controls-page"].swipeUp() }
+        XCTAssertTrue(titles.waitForExistence(timeout: 10), app.debugDescription)
+        settle(); capture("Grid-Local-Options")
+        // The row's name isn't part of the switch itself.
+        titles.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        wait(titles, "value == '0'", app)
+        app.closeLibraryControls(); settle(); capture("Grid-Local-No-Titles")
+        first.press(forDuration: 1.5)
+        let choose = app.buttons["Select series"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 10), app.debugDescription); capture("Grid-Local-Menu"); choose.tap()
+        wait(select, "label == 'Done'", app)
+        settle(); capture("Grid-Local-Selecting")
+        select.tap(); wait(select, "label == 'Select'", app)
+        // A list with its own count.
+        app.buttons["saved-progress-unread"].firstMatch.tap()
+        wait(app.buttons["saved-progress-unread"].firstMatch, "selected == true", app)
+        settle(); capture("Grid-Local-Not-Started")
     }
 
     /// Manga & Novels starts with Tiles on both devices, and has Spotlight as its other style.
@@ -164,12 +195,12 @@ final class DeviceViewUITests: XCTestCase {
         let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: app.navigationBars["Settings"])
         XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 10), .completed)
     }
-    @MainActor private func launch() -> XCUIApplication {
+    @MainActor private func launch(_ extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["--ui-reset-content-preferences", "--ui-phase2-preview", "--ui-customization-preview", "--ui-unified-preview", "--ui-classic-explore",
-                               "--ui-redesign-preview", "--ui-tour-preview", "--ui-redesign-dark"]
+                               "--ui-redesign-preview", "--ui-tour-preview", "--ui-redesign-dark"] + extra
         app.launch()
         XCTAssertTrue(app.buttons["home-customize"].waitForExistence(timeout: 30), app.debugDescription)
         return app
