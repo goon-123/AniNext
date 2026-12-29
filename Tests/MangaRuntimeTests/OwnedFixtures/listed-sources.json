@@ -736,7 +736,7 @@
   }
  },
  {
-  "apk": "tachiyomi-en.templescan-v1.6.73.apk",
+  "apk": "tachiyomi-en.templescan-v1.6.74.apk",
   "command": {
    "op": "popular",
    "page": 1
@@ -799,7 +799,7 @@
   }
  },
  {
-  "apk": "tachiyomi-en.templescan-v1.6.73.apk",
+  "apk": "tachiyomi-en.templescan-v1.6.74.apk",
   "command": {
    "op": "search",
    "query": "one",
@@ -864,7 +864,7 @@
   }
  },
  {
-  "apk": "tachiyomi-en.templescan-v1.6.73.apk",
+  "apk": "tachiyomi-en.templescan-v1.6.74.apk",
   "command": {
    "op": "book",
    "manga": {
@@ -931,7 +931,7 @@
   }
  },
  {
-  "apk": "tachiyomi-en.templescan-v1.6.73.apk",
+  "apk": "tachiyomi-en.templescan-v1.6.74.apk",
   "command": {
    "op": "pages",
    "chapter": {

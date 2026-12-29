@@ -2129,9 +2129,9 @@
       ]
     },
     {
-      "name": "tachiyomi-en.templescan-v1.6.73.apk",
-      "sha256": "4c6837b625d1ef72d8c8e771d04e7219d12fa693eba92b0a1120288207a86c7c",
-      "url": "https://github.com/keiyoushi/extensions/releases/download/216ab6d/tachiyomi-en.templescan-v1.6.73.apk",
+      "name": "tachiyomi-en.templescan-v1.6.74.apk",
+      "sha256": "388b4fb6151daf07c1bc6a2deadbf09da4b6824d757c091ea3a8da7636680fba",
+      "url": "https://github.com/keiyoushi/extensions/releases/download/19bb42f-1/tachiyomi-en.templescan-v1.6.74.apk",
       "package": "eu.kanade.tachiyomi.extension.en.templescan",
       "cases": [
         {

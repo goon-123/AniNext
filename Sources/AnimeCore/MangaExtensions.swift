@@ -16,6 +16,8 @@ public enum MangaExtensionError: LocalizedError, Equatable {
     /// were still answering, so this is AniNext's limit, not a website
     /// that stopped answering (that stays `URLError.timedOut`).
     case timeLimit
+    /// The website's page opened and then nothing more happened on it.
+    case websiteStalled
     public var errorDescription: String? {
         switch self {
         case .invalidSourceSettings: return "These source settings could not be saved. Check the values and try again."
@@ -33,6 +35,7 @@ public enum MangaExtensionError: LocalizedError, Equatable {
         case .websiteVerification: return "This website wants a quick security check. Finish it on the website and AniNext tries again."
         case .requestLimit: return "This extension sent more website requests in one step than AniNext allows (\(Self.maxRequestsPerStep)). Try again, or open a smaller part of the series."
         case .timeLimit: return "This extension took longer than AniNext allows for one step (\(Int(Self.stepSeconds)) seconds). Try again; slow or rate-limited websites can need several tries."
+        case .websiteStalled: return "The website’s page opened but nothing came of it, so AniNext stopped waiting. Open the website to see what it shows, then try again."
         case .privateAddress: return "This source points at a local or private server address, which AniNext does not connect to. If it is your own server, set its public https address in the extension settings."
         }
     }

@@ -9,7 +9,11 @@ protocol MangaCatalogLoading {
 @MainActor
 final class MangaBrowseModel: ObservableObject {
     @Published private(set) var pagination = MangaCatalogPagination() { didSet { version += 1 } }
-    @Published private(set) var loading = false
+    @Published private(set) var loading = false { didSet { if loading != oldValue { waitingSince = loading ? Date() : nil } } }
+    /// When the website was asked for what is loading now.
+    private(set) var waitingSince: Date?
+    private var request: Task<SourceMangaPage, Error>?
+    private var stopped = false
     @Published private(set) var error: String?
     /// The last failure was a captcha or bot check that the website wants solved.
     @Published private(set) var needsVerification = false
@@ -52,7 +56,7 @@ final class MangaBrowseModel: ObservableObject {
         }
         else if loading || selection != key(source, mode, query, filters) || pagination.continuation == .end || (automatic && (stalled || error != nil)) { return }
         let token = generation, next = pagination.page + 1
-        loading = true; error = nil; needsVerification = false
+        loading = true; error = nil; needsVerification = false; stopped = false
         defer { if token == generation { loading = false } }
         do {
             let result = try await page(next, source, extensions: extensions, mode: mode, query: query, filters: filters)
@@ -61,6 +65,9 @@ final class MangaBrowseModel: ObservableObject {
             before = next == 1 ? 0 : pagination.mangas.count
             pagination.append(result)
             if next == 1, mode != "search", let shelf, lifetime.isCurrent { await shelf.keep(result, source: source.id, mode: mode) }
+        } catch where stopped && token == generation {
+            // However the source put it when it was cut short.
+            self.error = "Stopped. The website hadn’t answered yet."
         } catch is CancellationError {} catch {
             if token == generation && !Task.isCancelled {
                 self.error = error.localizedDescription
@@ -71,12 +78,22 @@ final class MangaBrowseModel: ObservableObject {
     /// Asks once more by itself when the connection dropped or the website stumbled.
     private func page(_ number: Int, _ source: MangaSourceReference, extensions: any MangaCatalogLoading, mode: String, query: String,
                       filters: [MangaSourceFilter]) async throws -> SourceMangaPage {
-        do {
-            return try await extensions.browse(extensionID: source.extensionID, sourceID: source.sourceID, mode: mode, query: query, page: number, filters: filters)
-        } catch where SourceRetry.passes(error) {
-            try await Task.sleep(for: .seconds(1))
-            return try await extensions.browse(extensionID: source.extensionID, sourceID: source.sourceID, mode: mode, query: query, page: number, filters: filters)
+        let request = Task {
+            do {
+                return try await extensions.browse(extensionID: source.extensionID, sourceID: source.sourceID, mode: mode, query: query, page: number, filters: filters)
+            } catch where SourceRetry.passes(error) {
+                try await Task.sleep(for: .seconds(1))
+                return try await extensions.browse(extensionID: source.extensionID, sourceID: source.sourceID, mode: mode, query: query, page: number, filters: filters)
+            }
         }
+        self.request = request
+        return try await withTaskCancellationHandler { try await request.value } onCancel: { request.cancel() }
+    }
+    /// The person doesn't want to wait any longer.
+    func stop() {
+        guard loading else { return }
+        stopped = true
+        request?.cancel()
     }
     private func recall(_ source: MangaSourceReference, mode: String) {
         guard let shelf else { return }
@@ -480,8 +497,8 @@ struct MangaSourceBrowseView: View {
                 // The page says above the titles how the visit is going.
                 EmptyView()
             } else if model.loading {
-                ProgressView(model.mangas.isEmpty ? "Loading titles…" : "Loading more titles…")
-                    .accessibilityIdentifier("manga-catalog-loading")
+                SourceWaiting(label: model.mangas.isEmpty ? "Loading titles…" : "Loading more titles…", since: model.waitingSince,
+                              stop: { model.stop() }, website: { model.stop(); showWebsite = true })
             } else if model.needsVerification && verifier.isChecking(source) {
                 WebsiteCheckStatus(source: source) { EmptyView() }
             } else if let error = model.error {
@@ -515,6 +532,30 @@ struct MangaSourceBrowseView: View {
     }
     private func more(automatic: Bool = false) async {
         await model.load(source, extensions: extensions, mode: mode, query: submitted, filters: filters, reset: false, automatic: automatic)
+    }
+}
+
+/// A website that is slow to answer: how long it has been, and ways out.
+private struct SourceWaiting: View {
+    let label: String
+    let since: Date?
+    let stop: () -> Void
+    let website: () -> Void
+    var body: some View {
+        TimelineView(.periodic(from: since ?? .now, by: 1)) { time in
+            let seconds = Int(time.date.timeIntervalSince(since ?? time.date).rounded())
+            VStack(spacing: 12) {
+                ProgressView(label).accessibilityIdentifier("manga-catalog-loading")
+                if seconds >= 6 {
+                    Text("Waiting for the website · \(seconds) s").font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                        .accessibilityIdentifier("manga-catalog-waiting")
+                    HStack(spacing: 10) {
+                        Button("Stop", action: stop).accessibilityIdentifier("manga-catalog-stop")
+                        Button("Open website", action: website).accessibilityIdentifier("manga-catalog-waiting-website")
+                    }.font(.subheadline).buttonStyle(.bordered).buttonBorderShape(.capsule)
+                }
+            }
+        }
     }
 }
 

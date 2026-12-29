@@ -1747,20 +1747,20 @@ pub unsafe extern "C" fn ac_manga_execute(
         release_http,
         context,
     };
-    let keep = !command_json.is_null()
-        && serde_json::from_slice::<KeepFlag>(CStr::from_ptr(command_json).to_bytes()).is_ok_and(
-            |flag| {
-                flag.keep
-                    || (flag.bulk
-                        && flag
-                            .source_id
-                            .as_deref()
-                            .is_some_and(session_cache::is_warm))
-            },
-        );
-    let response = if keep {
+    let kept = (!command_json.is_null())
+        .then(|| CStr::from_ptr(command_json).to_bytes())
+        .and_then(|command| serde_json::from_slice::<KeepFlag>(command).ok())
+        .filter(|flag| {
+            flag.keep
+                || flag.bulk
+                    && flag
+                        .source_id
+                        .as_deref()
+                        .is_some_and(session_cache::is_warm)
+        });
+    let response = if let Some(flag) = kept {
         // SAFETY: this call blocks until the session thread answers.
-        session_cache::on_worker(move |sessions| unsafe { call.respond(Some(sessions)) })
+        session_cache::on_worker(flag.source_id, move |sessions| unsafe { call.respond(Some(sessions)) })
             .unwrap_or_else(|| {
                 json!({"ok":false,"diagnostic":{"kind":"runtimeGap","api":null},"error":"The on-device runtime could not start."})
             })

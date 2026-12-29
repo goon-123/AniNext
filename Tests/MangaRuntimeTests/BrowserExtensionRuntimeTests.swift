@@ -244,6 +244,55 @@ final class BrowserExtensionRuntimeTests: XCTestCase {
         await session.close()
         MangaWebsiteProfiles.stores[key] = nil
     }
+    /// Temple Scan's website sent its source to a check that its source didn't
+    /// recognize, and the source asked that page for titles for two minutes.
+    @MainActor
+    func testAPageThatStaysOnTheWebsitesCheckIsGivenUp() async throws {
+        let key = "owned-stuck-" + UUID().uuidString
+        let notes = OwnedNotes()
+        let browser = MangaRuntimeBrowser(sourceKey: key, documentLoader: { web, home in
+            web.loadSimulatedRequest(URLRequest(url: home), responseHTML: "<html><head><title>Owned check</title></head><body><script>history.pushState({}, '', '/challenge')</script></body></html>")
+        }, onGivenUp: { notes.add($0) })
+        func command(_ parts: [String: Any]) throws -> Data { try JSONSerialization.data(withJSONObject: parts.merging(["id": 1]) { one, _ in one }) }
+        let load = try command(["op": "load", "url": "https://owned.example/comics"]), next = try command(["op": "next"])
+        let allow = try command(["op": "decision", "requestID": 1, "allow": true])
+        let began = Date()
+        let error = await Task.detached { () -> Error? in
+            do {
+                _ = try browser.request(load, remaining: 60)
+                _ = try browser.request(next, remaining: 60)
+                _ = try browser.request(allow, remaining: 60)
+                while Date().timeIntervalSince(began) < 40 { _ = try browser.request(next, remaining: 60) }
+                return nil
+            } catch { return error }
+        }.value
+        XCTAssertEqual(error as? MangaExtensionError, .websiteVerification)
+        XCTAssertGreaterThan(Date().timeIntervalSince(began), 10, "The check first gets a chance to pass by itself")
+        XCTAssertEqual(MangaWebsiteCheck.challengedURL(source: key)?.absoluteString, "https://owned.example/challenge")
+        XCTAssertTrue(notes.all.first?.contains("website check") == true && notes.all.first?.contains("owned.example/challenge") == true, "\(notes.all)")
+        MangaWebsiteCheck.clearChallenge(source: key)
+        browser.finish()
+        MangaWebsiteProfiles.stores[key] = nil
+    }
+    /// A source asks its page how the website answered. WebKit may not say, and
+    /// an error page was then asked for its titles until the time was up.
+    @MainActor
+    func testAnErrorPageSaysThatItIsOne() async throws {
+        let url = try XCTUnwrap(URL(string: "https://owned.example/comics"))
+        let question = "String((performance.getEntriesByType('navigation')[0] || {}).responseStatus || 200)"
+        for status in [200, 503] {
+            let key = "owned-status-" + UUID().uuidString
+            let session = try MangaBrowserSession(sourceKey: key, command: MangaBrowserCommand(op: "load", id: 1, url: url.absoluteString), url: url)
+            _ = await session.next()
+            try await session.decide(MangaBrowserCommand(op: "decision", id: 1, requestID: 1, allow: false, response:
+                MangaBrowserResponse(mimeType: "text/html", encoding: "utf-8", status: status, headers: [], bodyBase64: Data("<html><body>Owned</body></html>".utf8).base64EncodedString())))
+            try await waitForFinish(session)
+            let answer = try await session.evaluate(question)
+            XCTAssertEqual(answer["value"] as? String, "\"\(status)\"")
+            await session.close()
+            MangaWebsiteProfiles.stores[key] = nil
+        }
+    }
     @MainActor private func waitForFinish(_ session: MangaBrowserSession) async throws {
         for _ in 0..<100 {
             let event = await session.next()
@@ -252,6 +301,13 @@ final class BrowserExtensionRuntimeTests: XCTestCase {
         }
         XCTFail("Owned browser load timed out")
     }
+}
+
+private final class OwnedNotes: @unchecked Sendable {
+    private let lock = NSLock()
+    private var kept: [String] = []
+    var all: [String] { lock.lock(); defer { lock.unlock() }; return kept }
+    func add(_ note: String) { lock.lock(); kept.append(note); lock.unlock() }
 }
 
 /// Actual APK + actual WebKit; only the test page/API content is owned data.

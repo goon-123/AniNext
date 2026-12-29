@@ -48,12 +48,16 @@ final class MangaSourceCheck: ObservableObject {
     @Published private(set) var outcomes: [Stage: Outcome] = [:]
     @Published private(set) var running = false
     @Published private(set) var finished = false
+    /// When the running step began.
+    private(set) var stageBegan = Date()
     /// Who can fix the step that failed, once a check has failed.
     @Published private(set) var origin: MangaFailureOrigin?
     /// What the last run used, how long each step took and, for a failure,
     /// the failing step's requests: the debug part of a catalog check report.
     private(set) var debug = MangaCheckDebug()
     func outcome(_ stage: Stage) -> Outcome { outcomes[stage] ?? .waiting }
+    /// Told as each step begins.
+    var onStage: ((Stage) -> Void)?
     var needsVerification: Bool { outcomes.values.contains(.verification) }
     var allPassed: Bool {
         Stage.allCases.allSatisfy { stage in
@@ -82,9 +86,11 @@ final class MangaSourceCheck: ObservableObject {
         func enter(_ next: Stage) {
             timed()
             stage = next; began = Date(); mark = trail.count; outcomes[next] = .running
+            stageBegan = began; onStage?(next)
         }
         do {
             outcomes[.catalog] = .running
+            stageBegan = began; onStage?(.catalog)
             let page = try await store.browse(extensionID: source.extensionID, sourceID: source.sourceID,
                                               mode: "popular", query: "", page: 1, filters: [])
             guard !page.mangas.isEmpty else { throw Failure(errorDescription: "The source listed no titles.") }
@@ -160,6 +166,14 @@ struct MangaSourceCheckView: View {
     @EnvironmentObject private var extensions: MangaExtensionStore
     let source: MangaSourceReference
     @StateObject private var check = MangaSourceCheck()
+    @State private var showWebsite = false
+    private func run() async {
+        await check.run(source, using: extensions)
+        // Counts toward "Check sources" results too.
+        if let record = check.record(extensionVersion: extensions.installed(source.extensionID)?.descriptor.versionName) {
+            MangaSourceCheckHistory().save(record, for: source.id)
+        }
+    }
 
     var body: some View {
         Form {
@@ -172,17 +186,14 @@ struct MangaSourceCheckView: View {
             }
             Section {
                 Button(check.running ? "Checking…" : (check.finished ? "Check again" : "Run check")) {
-                    Task {
-                        await check.run(source, using: extensions)
-                        // Counts toward "Check sources" results too.
-                        if let record = check.record(extensionVersion: extensions.installed(source.extensionID)?.descriptor.versionName) {
-                            MangaSourceCheckHistory().save(record, for: source.id)
-                        }
-                    }
+                    Task { await run() }
                 }.disabled(check.running).accessibilityIdentifier("source-check-run")
+                if check.needsVerification {
+                    Button("Verify on website", systemImage: "shield.lefthalf.filled") { showWebsite = true }.accessibilityIdentifier("source-check-verify")
+                }
             } footer: {
                 if check.needsVerification {
-                    Text("The website asks for verification. Close settings, tap the globe button on the source's page and complete the check there, then run this again.")
+                    Text("The website wants its own check done first. Verify on the website, then the check runs again.")
                 } else if check.finished, !check.allPassed, let origin = check.origin {
                     Text("\(origin.title): \(origin.explanation)").accessibilityIdentifier("source-check-origin")
                 } else if check.finished && check.allPassed {
@@ -191,6 +202,7 @@ struct MangaSourceCheckView: View {
             }
         }.scrollContentBackground(.hidden).background(Theme.background)
             .navigationTitle("Check this source").navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $showWebsite) { MangaSourceSessionView(source: source, verifying: true) { Task { await run() } } }
     }
 
     private func row(_ stage: MangaSourceCheck.Stage) -> some View {
@@ -208,7 +220,9 @@ struct MangaSourceCheckView: View {
             }.frame(width: 22)
             VStack(alignment: .leading, spacing: 2) {
                 Text(stage.title)
-                if let detail = detail(outcome) {
+                if outcome == .running {
+                    Text(check.stageBegan, style: .timer).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                } else if let detail = detail(outcome) {
                     Text(detail).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                 }
             }

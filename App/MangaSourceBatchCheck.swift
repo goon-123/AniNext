@@ -178,6 +178,14 @@ final class MangaSourceBatchCheck: ObservableObject {
 
     @Published private(set) var records: [String: MangaSourceCheckRecord] = [:]
     @Published private(set) var current: String?
+    /// The step the current source is at, and when it began.
+    @Published private(set) var step: MangaSourceCheck.Stage?
+    private(set) var stepBegan = Date()
+    /// How far the run is, a source's own steps included.
+    var progress: Double {
+        let step = step.flatMap { MangaSourceCheck.Stage.allCases.firstIndex(of: $0) } ?? 0
+        return Double(checked) + (current == nil ? 0 : Double(step) / Double(MangaSourceCheck.Stage.allCases.count))
+    }
     @Published private(set) var running = false
     @Published private(set) var checked = 0
     /// Sources in the current or last run.
@@ -202,7 +210,7 @@ final class MangaSourceBatchCheck: ObservableObject {
              imageSize: (Data) -> CGSize? = { UIImage(data: $0)?.size }) async {
         guard !running else { return }
         running = true; checked = 0; total = sources.count
-        defer { running = false; current = nil }
+        defer { running = false; current = nil; step = nil }
         for (offset, source) in sources.enumerated() {
             if offset > 0 {
                 do { try await Task.sleep(for: pause) } catch { return }
@@ -210,6 +218,7 @@ final class MangaSourceBatchCheck: ObservableObject {
             if Task.isCancelled { return }
             current = source.id
             let check = MangaSourceCheck()
+            check.onStage = { [weak self] in self?.stepBegan = Date(); self?.step = $0 }
             // Nobody watches each source: a source's own site check is not shown.
             await MangaRuntime.$attended.withValue(false) {
                 await check.run(source, using: store, imageSize: imageSize)
@@ -304,6 +313,7 @@ struct MangaSourceBatchCheckView: View {
     let sources: [MangaSourceReference]
     @StateObject private var batch = MangaSourceBatchCheck()
     @State private var confirming = false
+    @State private var verifying: MangaSourceReference?
 
     private var appName: String {
         let info = Bundle.main.infoDictionary
@@ -317,7 +327,7 @@ struct MangaSourceBatchCheckView: View {
                 Text("Reads one series from each source the way the reader does: popular list, series and chapters, the oldest chapter's pages and its first image, then runs a search. One source at a time with a short pause between, about six requests each. It stops if you leave this screen.")
                     .font(.subheadline).foregroundStyle(.secondary)
                 if batch.running {
-                    ProgressView(value: Double(batch.checked), total: Double(max(batch.total, 1))) {
+                    ProgressView(value: min(batch.progress, Double(max(batch.total, 1))), total: Double(max(batch.total, 1))) {
                         Text("Checking \(min(batch.checked + 1, batch.total)) of \(batch.total)")
                     }.accessibilityIdentifier("source-check-all-progress")
                     Button("Stop", role: .destructive) { batch.stop() }.accessibilityIdentifier("source-check-all-stop")
@@ -352,8 +362,12 @@ struct MangaSourceBatchCheckView: View {
             }
             if counts.verification > 0 {
                 Section {
-                    Text("Open each source marked with a shield, tap the globe button and complete the website's check, then check again.")
-                        .font(.footnote).foregroundStyle(.secondary)
+                    ForEach(sources.filter { batch.records[$0.id]?.result == .verification }) { source in
+                        Button { verifying = source } label: { Label("Verify \(source.name)", systemImage: "shield.lefthalf.filled") }
+                            .disabled(batch.running).accessibilityIdentifier("source-check-verify-\(source.sourceID)")
+                    }
+                } footer: {
+                    Text("These websites want their own check done first. After it, the source is checked again.")
                 }
             }
             Section("Sources") {
@@ -365,6 +379,9 @@ struct MangaSourceBatchCheckView: View {
                 Button("Check \(sources.count) sources") { start() }
             } message: {
                 Text("This sends about \(sources.count * 6) requests to \(sources.count) websites, one source at a time. Narrow the list with the language chips or search on the sources page to check fewer.")
+            }
+            .sheet(item: $verifying) { source in
+                MangaSourceSessionView(source: source, verifying: true) { start([source]) }
             }
             .onDisappear { batch.stop() }
     }
@@ -395,7 +412,10 @@ struct MangaSourceBatchCheckView: View {
                     Text(source.name).foregroundStyle(Color.primary)
                     Text(source.language.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
                 }
-                if let line = detail(record) {
+                if isCurrent, let step = batch.step {
+                    // Digits that stay put while they count.
+                    (Text(step.title + " · ") + Text(batch.stepBegan, style: .timer)).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                } else if let line = detail(record) {
                     Text(line).font(.caption).foregroundStyle(.secondary).lineLimit(3).textSelection(.enabled)
                 }
             }

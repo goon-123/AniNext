@@ -46,6 +46,26 @@ final class MangaWebsiteChecksTests: XCTestCase {
         XCTAssertEqual(blocked.read(.blocked, cleared: true), .waiting)
     }
 
+    /// Temple Scan's page stayed on its website's check, and the source asked it
+    /// for titles for two minutes.
+    func testAPageThatGoesNowhereIsGivenUp() {
+        func seconds(until verdict: SourcePageWatch.Verdict, onCheck: Bool, step: Double = 1, moves: (Int) -> Bool = { _ in false }) -> Int? {
+            var watch = SourcePageWatch()
+            return (1...300).first { watch.look(after: step, onCheck: onCheck, moved: moves($0)) == verdict }
+        }
+        XCTAssertEqual(seconds(until: .check, onCheck: true), 12)
+        XCTAssertEqual(seconds(until: .check, onCheck: true, moves: { _ in true }), 12, "A check keeps loading things")
+        XCTAssertEqual(seconds(until: .stalled, onCheck: false), 45)
+        XCTAssertNil(seconds(until: .stalled, onCheck: false, moves: { $0 % 40 == 0 }), "A slow page that does something is waited for")
+        // Away for an hour: that look counts for two seconds.
+        XCTAssertEqual(seconds(until: .stalled, onCheck: false, step: 3_600), 23)
+        // The check let the browser through by itself.
+        var passed = SourcePageWatch()
+        for _ in 0..<11 { XCTAssertEqual(passed.look(after: 1, onCheck: true, moved: false), .waiting) }
+        XCTAssertEqual(passed.look(after: 1, onCheck: false, moved: true), .waiting)
+        for _ in 0..<11 { XCTAssertEqual(passed.look(after: 1, onCheck: true, moved: false), .waiting) }
+    }
+
     func testSourcesOnOneWebsiteShareAVisit() {
         func source(_ id: String, _ page: String) -> MangaWebsiteVisit.Source {
             .init(id: id, key: "key-" + id, page: URL(string: page)!)

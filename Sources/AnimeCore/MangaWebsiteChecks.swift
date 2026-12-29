@@ -48,6 +48,37 @@ public struct MangaWebsiteCheckWatch: Equatable, Sendable {
     }
 }
 
+/// Watches a page a source reads behind the app. An extension asks a page over
+/// and over whether it is done; one that sits on the website's check, or does
+/// nothing at all, kept its source waiting for two minutes.
+public struct SourcePageWatch: Equatable, Sendable {
+    public enum Verdict: Equatable, Sendable {
+        case waiting
+        /// It stays on the website's check, which wants the person.
+        case check
+        /// Nothing happens on it.
+        case stalled
+    }
+    /// Seconds a check gets to let the browser through by itself.
+    public static let checkPatience = 12.0
+    /// Seconds without any sign of life.
+    public static let patience = 45.0
+    /// The most one look counts for: the app may have been away in between.
+    static let longestLook = 2.0
+    private var held = 0.0, still = 0.0
+    public init() {}
+
+    /// `seconds` since the last look; `onCheck`: the page is the website's
+    /// check; `moved`: something loaded or changed since.
+    public mutating func look(after seconds: Double, onCheck: Bool, moved: Bool) -> Verdict {
+        let seconds = min(max(0, seconds), Self.longestLook)
+        held = onCheck ? held + seconds : 0
+        still = moved ? 0 : still + seconds
+        if held >= Self.checkPatience { return .check }
+        return still >= Self.patience ? .stalled : .waiting
+    }
+}
+
 /// One website to check, for every source on it.
 public struct MangaWebsiteVisit: Equatable, Sendable {
     public struct Source: Equatable, Sendable {

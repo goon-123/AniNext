@@ -337,6 +337,7 @@ private final class MangaRuntimeHTTP: @unchecked Sendable {
     }
     private var stopped = false
     private var storedFailure: Error?
+    private var storedFailureDecides = false
     private var siteCheckRequested = false
     var deferredSiteCheck: Bool { lock.lock(); defer { lock.unlock() }; return siteCheckRequested }
     private var requestCount = 0
@@ -353,7 +354,8 @@ private final class MangaRuntimeHTTP: @unchecked Sendable {
         stepSeconds = bulkSearch ? 12 : MangaExtensionError.stepSeconds
         self.networking = networking; self.sourceKey = sourceKey; self.trail = trail
         let timer = MangaCheckTimer()
-        self.browser = MangaRuntimeBrowser(sourceKey: sourceKey, showsChecks: showsChecks, onCheck: { timer.changed($0) })
+        self.browser = MangaRuntimeBrowser(sourceKey: sourceKey, showsChecks: showsChecks, onCheck: { timer.changed($0) },
+                                           onGivenUp: { trail?.add($0) })
         timer.owner = self
     }
     /// Time in the queue isn't the source's.
@@ -398,7 +400,12 @@ private final class MangaRuntimeHTTP: @unchecked Sendable {
         if bulkSearch { return ServiceError.message("This source is taking too long. Open it to finish searching.") }
         return MangaExtensionError.timeLimit
     }
-    private func record(_ error: Error) { lock.lock(); if storedFailure == nil { storedFailure = error }; lock.unlock() }
+    /// The first failure explains the rest, except that a page which was given
+    /// up says more than a picture or script on it that was missing.
+    private func record(_ error: Error) {
+        let decides = MangaExtensionError.needsWebsiteVerification(error) || (error as? MangaExtensionError) == .websiteStalled
+        lock.lock(); if storedFailure == nil || decides && !storedFailureDecides { storedFailure = error; storedFailureDecides = decides }; lock.unlock()
+    }
     /// Public websites only, over https. Android lets extensions use plain
     /// http links (some image hosts still do); iOS blocks cleartext loads, so
     /// those go to the same address over https instead.
