@@ -2,7 +2,7 @@
 
 Everything in build 279, plus the changes below. Not on main until it's approved.
 
-IPA: building.
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52411890284/artifacts/18099876977 (expires 2027-01-28)
 UI tests: running.
 
 - **The earlier MangaBaka series page is gone.** Only the tidy page stays, on iPhone and iPad. iPad had opened with the earlier one until now.
