@@ -3,7 +3,7 @@
 Everything in build 284, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52601230589/artifacts/18179463718 (expires 2027-01-28)
-UI tests: running
+UI tests: both iPad tests pass (52601234840). Runtime tests on iOS: 169 pass, with one for Temple Scan's fix. My sources on iPhone: running (52603453678).
 
 - **Temple Scan's page no longer wanders off.** AniNext handed the page its background data without saying which address it came from. Websites
   built like this one then go to their front page, where no titles are, and the source waited for nothing. Reproduced with a made-up website:
@@ -53,8 +53,8 @@ UI tests: running
 Everything in build 282, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52588038756/artifacts/18175958058 (expires 2027-01-28)
-UI tests: 13 of 14 pass (52588044081). Restoring a backup from the Files picker didn't find the file on iPad; it passes on iPhone, and runs again
-with build 285.
+UI tests: 13 of 14 pass (52588044081). Restoring a backup from the Files picker didn't find the file on iPad; it passes on iPhone, and passed on
+iPad with build 285 (52601234840).
 
 - **Sync no longer interrupts scrolling and reading.** AniNext went through the whole library and every read chapter every 30 seconds, and after
   most changes, on the thread that draws the pages. It now does that in the background.
