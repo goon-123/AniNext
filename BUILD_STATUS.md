@@ -2,8 +2,9 @@
 
 Everything in build 280, plus the changes below. Not on main until it's approved.
 
-IPA: building
-UI tests: running
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52428534251/artifacts/18105739583 (expires 2027-01-28)
+UI tests: Grid and the layout choice are running in 52428537873. Search in another tab and new stacks on pulling down: 4 of 4 on iPhone
+and iPad (52424421657).
 
 - **My Library has three layouts to choose from** in Library options: Shelves, Wall and the new Grid. iPhone still starts with Shelves and
   iPad with Wall, and nobody's layout changes by itself. Each device keeps its own choice.
