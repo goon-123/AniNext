@@ -130,7 +130,7 @@ final class MangaBakaPageUITests: XCTestCase {
 
     /// Looking everywhere shows each source while it is asked, and goes on while another tab is open.
     @MainActor func testLookingEverywhereGoesOnInAnotherTab() {
-        let app = launch(["--ui-slow-source-search"]); _ = open("The Glass Harbor", app)
+        let app = launch(["--ui-slow-source-search", "75"]); _ = open("The Glass Harbor", app)
         removeLink(app)
         let everywhere = app.buttons["manga-find-source-link"]
         app.revealInContent(everywhere); everywhere.tap()
@@ -144,10 +144,14 @@ final class MangaBakaPageUITests: XCTestCase {
         app.revealInContent(info, upward: false); info.tap()
         XCTAssertTrue(app.descendants(matching: .any)["mangabaka-info-publishers"].waitForExistence(timeout: 10), app.debugDescription)
         capture("Read-Elsewhere", app)
-        // The circle beside Read goes away once the last source has answered: nobody went back to Read before.
+        // The circle beside Read is there while a source is still being asked, and goes away
+        // once the last one has answered. Nobody goes back to Read in between.
         let read = app.buttons["mangabaka-tab-Read"]
-        let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !read.label.contains("Still looking") }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 45), .completed, read.label)
+        let mark = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Still looking in your sources'")).firstMatch
+        XCTAssertTrue(mark.exists, "It is still looking while More Info is open\n" + app.debugDescription)
+        XCTAssertTrue(mark.waitForNonExistence(timeout: 100), "It never finished while More Info was open\n" + app.debugDescription)
+        XCTAssertTrue(app.descendants(matching: .any)["mangabaka-info-publishers"].exists)
+        capture("Read-Elsewhere-Done", app)
         read.tap()
         XCTAssertTrue(second.waitForExistence(timeout: 6), "It answered while More Info was open\n" + app.debugDescription)
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Found in 2 of your 2 sources'")).firstMatch.exists, app.debugDescription)

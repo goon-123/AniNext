@@ -108,6 +108,23 @@ final class MangaBakaStacksUITests: XCTestCase {
         XCTAssertTrue(app.showsLayout("List", in: "stacks-layout"), "The layout is remembered")
     }
 
+    /// Pulling the page down asks for the stacks again too, not only for the lists.
+    @MainActor func testPullingDownBringsNewStacks() {
+        let app = launch(extra: ["--ui-stacks-change"])
+        app.openMangaExplore()
+        let page = app.scrollViews["manga-explore-scroll"], card = app.buttons["stack-card-901"]
+        scroll(page, to: card, app)
+        XCTAssertTrue(card.label.contains("Quiet harbors"), "Opening the page asks once: \(card.label)")
+        // To the top, then once more.
+        for _ in 0..<4 {
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        }
+        scroll(page, to: card, app)
+        let renewed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'Newer harbors'"), object: card)
+        XCTAssertEqual(XCTWaiter.wait(for: [renewed], timeout: 20), .completed, card.label)
+        capture("Explore-Pulled", app)
+    }
+
     /// Without a connection the shelf says so and offers a retry, and Explore still works.
     @MainActor func testStacksFailureIsQuietAndRetryable() {
         let app = launch(extra: ["--ui-stacks-failure"])

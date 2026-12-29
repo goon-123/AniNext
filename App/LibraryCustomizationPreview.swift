@@ -65,7 +65,12 @@ enum LibraryCustomizationPreview {
                         HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
             }
             let featured = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.contains { $0.name == "featured" && $0.value == "true" } == true
-            let listed = isSeriesStacks ? Array(all.prefix(2)) : featured ? all.filter { $0["is_featured"] as? Bool == true } : all
+            var listed = isSeriesStacks ? Array(all.prefix(2)) : featured ? all.filter { $0["is_featured"] as? Bool == true } : all
+            // The first list has another name each time it is asked for again.
+            if featured, ProcessInfo.processInfo.arguments.contains("--ui-stacks-change"), !listed.isEmpty {
+                PerformancePreview.featuredRequests.count(1)
+                if PerformancePreview.featuredRequests.repeated > 0 { listed[0] = summary(901, "Newer harbors", members: [73, 74, 75]) }
+            }
             payload = ["data": listed, "pagination": ["count": listed.count, "page": 1, "limit": 24, "next": NSNull()]]
         }
         return (try JSONSerialization.data(withJSONObject: payload), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)

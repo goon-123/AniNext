@@ -3,7 +3,9 @@
 Everything in build 279, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52411890284/artifacts/18099876977 (expires 2027-01-28)
-UI tests: running.
+UI tests: 14 of 17 passed (the series page on iPhone and iPad in 52411893902; Explore, tracking and the search field in 52415592006).
+The other three were corrected and passed on both devices on the code after this build (52419686489). They showed one thing in the app, a source with
+a likely match that stays on "Looking…" while its other names are tried, fixed on the branch for the next build.
 
 - **The earlier MangaBaka series page is gone.** Only the tidy page stays, on iPhone and iPad. iPad had opened with the earlier one until now.
 - **Look in all shows every source as it answers:** the ones that have the series appear with their cover, what it is called there and how
@@ -89,7 +91,7 @@ UI tests: passed on iPhone and iPad, after two corrections to the tests themselv
 Everything in build 276, plus the changes below. Not on main until it's approved.
 
 IPA: none, GitHub had no Mac for it. Build 278 has everything in it.
-UI tests: 19 of 19 passed on iPad and 19 of 19 on iPhone (sources and streams). The empty cover test fails without the fix. The reader's are running.
+UI tests: 19 of 19 passed on iPad and 19 of 19 on iPhone (sources and streams). The empty cover test fails without the fix. The reader's two passed on iPad (52388572417).
 
 - **Covers in the middle of a source's list no longer stay empty.** Since build 274 covers get ready before they scroll in. One that got
   ready in the short moment after its place was drawn was put away as done, and its place wasn't drawn again. The large picture you get
@@ -114,7 +116,7 @@ UI tests: 19 of 19 passed on iPad and 19 of 19 on iPhone (sources and streams). 
 Everything in build 275, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52349660131/artifacts/18074557679 (expires 2027-01-27)
-UI tests: swipe back passed on the anime page (52305993561) and the MangaBaka page (52330837610). The rest is running.
+UI tests: swipe back passed on the anime page (52305993561) and the MangaBaka page (52330837610). Swipe back passed again on iOS 26 (52406531356), the search field in 52415592006.
 
 - **Swiping back from an anime's page no longer gets lost**, also after an episode search or a video. The page measured its parts again
   just as the finger landed, half a second or more on a slow Mac. It now takes less than 0.02 seconds.

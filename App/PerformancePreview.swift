@@ -48,6 +48,7 @@ enum PerformancePreview {
     }
     /// Requests per Trending page, so the browser can show repeated requests.
     static let stackRequests = RequestCounter()
+    static let featuredRequests = RequestCounter()
     final class RequestCounter: @unchecked Sendable {
         private let lock = NSLock()
         private var pages: [Int: Int] = [:]
