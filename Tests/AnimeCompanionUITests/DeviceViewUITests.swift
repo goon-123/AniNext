@@ -97,7 +97,7 @@ final class DeviceViewUITests: XCTestCase {
         let app = launch(["-library.look.v1", look, "-display.ipad.layout.v2", "fullWidth", "-library.mediaSection", "all",
                           "-library.anime.defaultStatus", "all", "-library.reading.defaultStatus", "all"])
         app.appTab("My Library").tap()
-        XCTAssertTrue(app.buttons["library-entry-201"].firstMatch.waitForExistence(timeout: 20), "It opens on Anime\n" + app.debugDescription)
+        XCTAssertTrue(app.buttons["library-entry-203"].firstMatch.waitForExistence(timeout: 20), "It opens on Anime\n" + app.debugDescription)
         settle(); capture("NoAll-\(look)")
         if look == "shelves" {
             XCTAssertEqual(app.segmentedControls["library-section"].buttons.count, 3, app.debugDescription)
@@ -122,7 +122,7 @@ final class DeviceViewUITests: XCTestCase {
         XCTAssertTrue(found.waitForExistence(timeout: 10), app.debugDescription)
         settle(); capture("NoAll-\(look)-Search")
         app.buttons["library-search-cancel"].tap()
-        XCTAssertTrue(app.buttons["library-entry-201"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["library-entry-203"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
     }
     /// A finished anime of the preview, number 212.
     private static let finished = "iron"
@@ -131,11 +131,14 @@ final class DeviceViewUITests: XCTestCase {
     @MainActor func testTheSeasonCountdownShowsRightUnderThePicture() {
         let app = launch(["--ui-countdown-first"])
         app.appTab("Explore").tap()
-        let countdown = app.buttons["home-season-countdown"].firstMatch
+        let countdown = app.buttons["explore-row-widget.seasonCountdown"].firstMatch
         XCTAssertTrue(countdown.waitForExistence(timeout: 25), app.debugDescription)
         for _ in 0..<3 where !countdown.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(countdown.isHittable, app.debugDescription)
         settle(); capture("Explore-Countdown")
+        countdown.tap()
+        wait(countdown, "hittable == false", app)
+        settle(); capture("Explore-Countdown-Opened")
     }
 
     /// Local has the person's own categories and what is in none, in every layout. A search still finds everything.

@@ -79,6 +79,8 @@ final class ContentAndLibraryControlsUITests: XCTestCase {
         app.openLibrarySection("Anime")
         app.chooseLibraryOrder("Completion")
         app.openLibraryControls(); capture("Anime-Sort-Options", app); app.closeLibraryControls()
+        // The preview puts the anime's order back at every start without this.
+        app.launchArguments.append("--ui-phase2-keep-display")
         reopen(app)
         app.openLibrarySection("Anime")
         app.assertLibraryOrder("Completion")
