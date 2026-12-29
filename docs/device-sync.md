@@ -29,8 +29,15 @@ Three ways, the same on both devices. The iCloud Drive folder comes first in the
   `iCloud.com.animecompanion.ios` container. The unsigned IPA doesn't have it and signing
   tools usually drop it, so the page only offers it when `automaticAvailable()` says so.
 
-A pass runs on launch, on return, every 30 seconds while open, a moment after a change and
-when the app is left. There is no sync while the app is closed.
+A pass runs when the app opens or returns, a moment after a change, when the app is left and
+with Sync now. Nothing runs by the clock (until build 282 a pass ran every 30 seconds, on the
+main thread, which made scrolling and reading hitch); only a pass that failed is tried again,
+after 1 to 15 minutes. So a change made on another device shows up when this one is opened or
+returned to. There is no sync while the app is closed.
+
+The library is encoded, compared and merged in `DeviceSyncStore.aside`, off the main thread. A
+library of 400 series with 40 read chapters each takes about 0.25 s to encode and several
+seconds to merge on a Linux machine.
 
 ## How changes merge
 

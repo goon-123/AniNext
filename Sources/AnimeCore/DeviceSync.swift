@@ -269,11 +269,14 @@ public struct DeviceSyncPayload: Sendable {
         }
         return values
     }
+    public static func preferenceValues(_ preferences: [String: DeviceSyncPreference]) throws -> [String: Data] {
+        try Dictionary(uniqueKeysWithValues: preferences.map { ("preference." + $0.key, try DeviceSyncCoding.encode($0.value)) })
+    }
     public func encodedValues() throws -> [String: Data] {
         var values = try Self.readingValues(reading)
         values.merge(try Self.categoryValues(categories)) { _, new in new }
         values.merge(try Self.linkValues(links)) { _, new in new }
-        for (key, value) in preferences { values["preference." + key] = try DeviceSyncCoding.encode(value) }
+        values.merge(try Self.preferenceValues(preferences)) { _, new in new }
         values["extensions.repository"] = try DeviceSyncCoding.encode(repositoryAdded)
         for (id, value) in extensions { values["extension." + DeviceSyncCoding.component(id)] = try DeviceSyncCoding.encode(value) }
         for (id, value) in playback { values["playback." + DeviceSyncCoding.component(id)] = try DeviceSyncCoding.encode(value) }

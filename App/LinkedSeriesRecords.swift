@@ -18,6 +18,7 @@ final class LinkedSeriesRecords: ObservableObject {
     /// Asked for in this launch. A record a day old or more is asked for again.
     private var fresh = Set<Int>()
     private var savedAt = Date.distantPast
+    private var changes = 0
     private var loading: Task<Void, Never>?
 
     private init() {
@@ -35,12 +36,16 @@ final class LinkedSeriesRecords: ObservableObject {
         let task = Task {
             if let snapshot = await cache.load([Int: Data].self, key: Self.key) {
                 saved = snapshot.value; savedAt = snapshot.savedAt
-                records = snapshot.value.compactMapValues { MangaBakaClient.series(from: $0) }
+                records = await Self.read(snapshot.value)
                 if Date().timeIntervalSince(savedAt) < 86400 { fresh = Set(records.keys) } else { savedAt = .distantPast }
             }
             ready = true
         }
         loading = task; await task.value; loading = nil
+    }
+    /// Whole catalog records are long, and Home is about to be scrolled.
+    private nonisolated static func read(_ records: [Int: Data]) async -> [Int: MangaBakaSeries] {
+        await Task.detached(priority: .userInitiated) { records.compactMapValues { MangaBakaClient.series(from: $0) } }.value
     }
     /// Gets what is missing or old. A failure leaves what is shown as it is, and
     /// is tried again the next time Home appears.
@@ -55,7 +60,10 @@ final class LinkedSeriesRecords: ObservableObject {
             var next = saved.merging(found) { _, new in new }
             for id in next.keys.sorted() where next.count > Self.maximum && !ids.contains(id) { next[id] = nil }
             saved = next
-            records = next.compactMapValues { MangaBakaClient.series(from: $0) }
+            changes += 1
+            let change = changes, read = await Self.read(next)
+            // A later answer has all of this one's records.
+            if change == changes { records = read }
             // Only what was looked at since the date it is saved with.
             if savedAt == .distantPast { savedAt = Date() }
             await cache.save(HomeContentSnapshot(next.filter { fresh.contains($0.key) }, savedAt: savedAt), key: Self.key)

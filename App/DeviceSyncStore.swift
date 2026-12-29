@@ -42,6 +42,14 @@ final class DeviceSyncStore: ObservableObject {
     private var sent: DeviceSyncDocument?
     private var seen: [DeviceSyncDocument]?
     private var edit: Task<Void, Never>?
+    /// A sync that failed is tried again, a little later each time.
+    private var retry: Task<Void, Never>?
+    private var failures = 0
+    /// Something in the library changed since it was last compared.
+    private var libraryChanged = false
+    /// The settings as they were last compared. Most of what the app notes in
+    /// its defaults isn't a setting, and needs no look at the library.
+    private var comparedPreferences: [String: DeviceSyncPreference]?
     private let files = DeviceSyncFiles()
     private let lifetime = AppDataSession()
     private var journal: DeviceSyncJournal?
@@ -107,7 +115,7 @@ final class DeviceSyncStore: ObservableObject {
         // Changes are collected even while a folder is offline. File-provider
         // operations never gate the launch screen or the local reader.
         NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
-            .receive(on: DispatchQueue.main).sink { [weak self] _ in self?.schedule() }.store(in: &subscriptions)
+            .receive(on: DispatchQueue.main).sink { [weak self] _ in self?.schedule(library: false) }.store(in: &subscriptions)
         // @Published delivers in willSet. Queue observation until the new
         // value is installed, or the change check would see the old state.
         session.reading.changes.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.schedule() }.store(in: &subscriptions)
@@ -133,7 +141,7 @@ final class DeviceSyncStore: ObservableObject {
         if value && ready { Task { await makeDailyBackup() } }
     }
     func stop() {
-        stopped = true; scheduler.stop(); preparation?.cancel(); edit?.cancel(); subscriptions.removeAll(); session = nil
+        stopped = true; scheduler.stop(); preparation?.cancel(); edit?.cancel(); retry?.cancel(); subscriptions.removeAll(); session = nil
     }
     /// Leaving the app: keeps what changed, and sends it if there is time.
     func pause() async {
@@ -142,23 +150,38 @@ final class DeviceSyncStore: ObservableObject {
         defer { time.end() }
         await scheduler.waitForCurrentSync()
         guard !active, !syncing, journal != nil else { return }
+        syncing = true
+        var unsent = false
         do {
-            journal!.observe(try snapshot(session))
+            let current = try await snapshot(session)
+            unsent = try await observe(current)
             try await files.saveJournal(journal!)
-        } catch { self.error = error.localizedDescription; return }
-        if journal!.document != sent { await performSync() }
+        } catch { self.error = error.localizedDescription }
+        syncing = false
+        if unsent { await performSync() }
+        // Back before this was done: opening the app asked in vain.
+        if active { scheduler.requestNow() }
     }
     /// Settings and reading positions change many times a second. The library is
     /// only compared once they have been still for a moment. GitHub keeps every
     /// version it gets, so it waits longer; leaving the app sends the rest.
-    private func schedule() {
+    private func schedule(library: Bool = true) {
         guard connected, ready, active, !stopped else { return }
+        if library { libraryChanged = true }
         edit?.cancel()
         let wait: Duration = location == .github ? .seconds(12) : .seconds(2)
         edit = Task { [weak self] in
             do { try await Task.sleep(for: wait) } catch { return }
             guard let self, self.connected, self.active, !self.stopped, let session = self.session else { return }
-            if let journal = self.journal, let current = try? self.snapshot(session), current == journal.observed { return }
+            let settings = Self.preferences(DeviceSyncPreferences.keys)
+            guard self.libraryChanged || settings != self.comparedPreferences else { return }
+            if let known = self.journal?.observed, let current = try? await self.snapshot(session) {
+                let same = (try? await Self.aside { current == known }) == true
+                // Cancelled by a later change, which then asks about both.
+                guard !Task.isCancelled else { return }
+                if same { self.libraryChanged = false; self.comparedPreferences = settings; return }
+            }
+            guard !Task.isCancelled else { return }
             self.scheduler.requestNow()
         }
     }
@@ -245,7 +268,7 @@ final class DeviceSyncStore: ObservableObject {
         scheduler.deactivate(); folder = nil; location = nil; cloudIdentity = nil
         connectionGeneration &+= 1
         folderName = ""; message = nil; error = nil; setupError = nil; extensionNotice = nil
-        sent = nil; seen = nil; edit?.cancel()
+        sent = nil; seen = nil; edit?.cancel(); retry?.cancel(); failures = 0
         Task { [github] in await github.forget() }
         UserDefaults.standard.removeObject(forKey: Self.bookmarkKey)
         UserDefaults.standard.removeObject(forKey: Self.locationKey)
@@ -260,6 +283,7 @@ final class DeviceSyncStore: ObservableObject {
         guard ready, connected, let session, journal != nil, !stopped, lifetime.isCurrent else { return }
         guard !syncing, !Task.isCancelled else { return }
         syncing = true; error = nil; message = "Checking for changes…"
+        retry?.cancel()
         defer { syncing = false }
         do {
             let generation = connectionGeneration
@@ -272,36 +296,45 @@ final class DeviceSyncStore: ObservableObject {
             let target = folder, onGitHub = location == .github
             guard onGitHub || target != nil else { throw SyncFileError.access }
             let identity = cloudIdentity
-            let before = try snapshot(session)
-            journal!.observe(before)
-            if journal!.document != sent { try await files.saveJournal(journal!) }
+            libraryChanged = false; comparedPreferences = Self.preferences(DeviceSyncPreferences.keys)
+            let before = try await snapshot(session)
+            let unsent = try await observe(before)
+            if unsent { try await files.saveJournal(journal!) }
             let remote: [DeviceSyncDocument]
             var locked = 0
             if let target, !onGitHub { remote = try await files.readFolder(target, identity: identity) }
             else { let found = try await github.read(); remote = found.documents; locked = found.locked }
             try lifetime.check(); try Task.checkCancellation()
             guard generation == connectionGeneration else { throw CancellationError() }
-            let baseline = try snapshot(session)
-            journal!.observe(baseline)
-            let news = seen.map { !Self.same($0, remote) } ?? true
-            if !news, extensionNotice == nil, !moreExtensions, journal!.document == sent { finish(locked); return }
-            for document in remote { try journal!.document.merge(document) }
-            journal!.finishBootstrap()
-            try journal!.document.validate()
-            let desired = journal!.document.values
+            let known = seen
+            let news = try await Self.aside { known.map { !Self.same($0, remote) } ?? true }
+            // What changes here meanwhile asks for a pass of its own.
+            if !news, extensionNotice == nil, !moreExtensions, !unsent { finish(locked); return }
+            let baseline = try await snapshot(session)
+            let start = journal!
+            let merged = try await Self.aside {
+                var journal = start
+                journal.observe(baseline)
+                for document in remote { try journal.document.merge(document) }
+                journal.finishBootstrap()
+                try journal.document.validate()
+                return (journal: journal, desired: journal.document.values)
+            }
+            let desired = merged.desired
+            journal = merged.journal
             // Persist pending remote values before attempting local writes or
             // package downloads, so interruption leaves a retryable journal.
             try await files.saveJournal(journal!)
             guard generation == connectionGeneration else { throw CancellationError() }
             try await apply(expected: baseline, desired: desired, session: session)
             try lifetime.check()
-            let actual = try snapshot(session)
-            journal!.acceptApplied(actual, baseline: baseline, desired: desired)
+            let actual = try await snapshot(session)
+            try await accept(actual, baseline: baseline, desired: desired)
             try await files.saveJournal(journal!)
             guard generation == connectionGeneration else { throw CancellationError() }
-            let document = journal!.document
+            let document = journal!.document, last = sent
             // Nobody needs a file that is there already.
-            if document != sent, !remote.contains(document) {
+            if try await Self.aside({ document != last && !remote.contains(document) }) {
                 if let target, !onGitHub { try await files.writeFolder(target, journal: journal!, identity: identity) }
                 else { try await github.write(document, device: journal!.deviceID) }
             }
@@ -312,22 +345,61 @@ final class DeviceSyncStore: ObservableObject {
             // What is done so far is saved and shared; the rest follows right away.
             if moreExtensions { message = "Getting more sources…"; scheduler.requestNow() }
         } catch is CancellationError { message = nil }
-        catch { self.error = error.localizedDescription; message = "Local changes are kept and will retry while the app is open." }
+        catch {
+            self.error = error.localizedDescription; message = "Local changes are kept and will retry while the app is open."
+            tryAgainLater()
+        }
+    }
+    /// After a minute, then two, four and so on up to a quarter of an hour.
+    private func tryAgainLater() {
+        failures += 1
+        let wait = min(900, 60 * pow(2, Double(min(failures, 5) - 1)))
+        retry?.cancel()
+        retry = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(wait)) } catch { return }
+            self?.scheduler.requestNow()
+        }
+    }
+    /// The whole library is encoded, compared and merged here, never on the
+    /// main thread: a few hundred series take long enough to stop a scroll.
+    private nonisolated static func aside<Value: Sendable>(_ work: @escaping @Sendable () throws -> Value) async throws -> Value {
+        try await Task.detached(priority: .utility) { try work() }.value
+    }
+    /// Notes what changed on this device. True when others don't have it yet.
+    private func observe(_ current: [String: Data]) async throws -> Bool {
+        guard let start = journal else { throw CancellationError() }
+        let last = sent
+        let next = try await Self.aside {
+            var journal = start
+            journal.observe(current)
+            return (journal: journal, unsent: journal.document != last)
+        }
+        journal = next.journal
+        return next.unsent
+    }
+    private func accept(_ actual: [String: Data], baseline: [String: Data], desired: [String: Data]) async throws {
+        guard let start = journal else { throw CancellationError() }
+        journal = try await Self.aside {
+            var journal = start
+            journal.acceptApplied(actual, baseline: baseline, desired: desired)
+            return journal
+        }
     }
     private func finish(_ locked: Int) {
+        failures = 0
         lastChecked = Date(); UserDefaults.standard.set(lastChecked, forKey: Self.checkedKey)
         message = locked == 0 ? "Up to date." : "Another device uses a different GitHub token. Paste the same one on both."
     }
     /// The order of files says nothing.
-    private static func same(_ a: [DeviceSyncDocument], _ b: [DeviceSyncDocument]) -> Bool {
+    private nonisolated static func same(_ a: [DeviceSyncDocument], _ b: [DeviceSyncDocument]) -> Bool {
         a.count == b.count && a.allSatisfy { b.contains($0) }
     }
 
     // MARK: Backups
 
-    private func currentBackup() throws -> DeviceSyncBackup {
+    private func currentBackup() async throws -> DeviceSyncBackup {
         guard let session, ready else { throw ServiceError.message("Your library is still loading. Try again in a moment.") }
-        return DeviceSyncBackup(values: try snapshot(session), device: Self.device,
+        return DeviceSyncBackup(values: try await snapshot(session), device: Self.device,
             deviceValues: Self.preferences(DeviceSyncPreferences.deviceKeys),
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
     }
@@ -366,13 +438,19 @@ final class DeviceSyncStore: ObservableObject {
             try lifetime.check()
             backups = try await folderOfBackups.save(currentBackup(), as: .beforeRestore)
             message = "Restoring…"
-            let baseline = try snapshot(session), incoming = backup.values(for: parts)
+            let baseline = try await snapshot(session), incoming = backup.values(for: parts)
             if journal == nil {
                 journal = DeviceSyncJournal(deviceID: UserDefaults.standard.string(forKey: Self.deviceKey) ?? UUID().uuidString)
             }
-            journal!.observe(baseline)
-            try journal!.restore(incoming)
-            let desired = baseline.merging(incoming) { _, new in new }
+            let start = journal!
+            let restored = try await Self.aside {
+                var journal = start
+                journal.observe(baseline)
+                try journal.restore(incoming)
+                return (journal: journal, desired: baseline.merging(incoming) { _, new in new })
+            }
+            let desired = restored.desired
+            journal = restored.journal
             try await files.saveJournal(journal!)
             // Without sync there is no later pass to finish the downloads.
             try await apply(expected: baseline, desired: desired, session: session, extensionLimit: .max)
@@ -380,7 +458,7 @@ final class DeviceSyncStore: ObservableObject {
                 for (key, value) in own where DeviceSyncPreferences.deviceKeys.contains(key) { Self.set(value, for: key) }
             }
             try lifetime.check()
-            journal!.acceptApplied(try snapshot(session), baseline: baseline, desired: desired)
+            try await accept(try await snapshot(session), baseline: baseline, desired: desired)
             try await files.saveJournal(journal!)
             backupMessage = extensionNotice.map { "Restored. " + $0 } ?? "Restored."
             if !connected { extensionNotice = nil }
@@ -413,7 +491,7 @@ final class DeviceSyncStore: ObservableObject {
         case .data(let value): defaults.set(value, forKey: key)
         }
     }
-    private func snapshot(_ session: Session) throws -> [String: Data] {
+    private func snapshot(_ session: Session) async throws -> [String: Data] {
         guard !session.reading.loading, !session.reading.unreadable, !session.links.loading, !session.links.unreadable,
               !session.extensions.loading, !session.extensions.unreadableState else {
             throw ServiceError.message("Local data could not be read yet. Reopen the app before syncing; existing files are kept.")
@@ -427,28 +505,34 @@ final class DeviceSyncStore: ObservableObject {
         payload.playback = session.playback.progress
         payload.categories = session.reading.categories.value
         payload.preferences = Self.preferences(DeviceSyncPreferences.keys)
-        return try payload.encodedValues()
+        let whole = payload
+        return try await Self.aside { try whole.encodedValues() }
     }
     private func apply(expected: [String: Data], desired: [String: Data], session: Session, extensionLimit: Int = 8) async throws {
-        let decoded = try DeviceSyncPayload(values: desired)
+        // What differs, by the first word of its key.
+        let (decoded, changed) = try await Self.aside {
+            let decoded = try DeviceSyncPayload(values: desired)
+            let keys = Set(expected.keys).union(desired.keys).filter { expected[$0] != desired[$0] }
+            return (decoded, Set(keys.map { String($0.prefix { $0 != "." }) }))
+        }
         try lifetime.check()
-        if expected.filter({ $0.key.hasPrefix("book.") || $0.key.hasPrefix("reader.") }) != desired.filter({ $0.key.hasPrefix("book.") || $0.key.hasPrefix("reader.") }) {
+        if !changed.isDisjoint(with: ["book", "reader"]) {
             try await session.reading.applyDeviceSync(expected: expected, desired: desired)
         }
         // After the titles they belong to.
-        let shelves = { (values: [String: Data]) in values.filter { $0.key.hasPrefix("category.") || $0.key.hasPrefix("shelf.") } }
-        if shelves(expected) != shelves(desired) { try session.reading.categories.applyDeviceSync(expected: expected, desired: desired) }
-        if expected.filter({ $0.key.hasPrefix("link.") }) != desired.filter({ $0.key.hasPrefix("link.") }) {
+        if !changed.isDisjoint(with: ["category", "shelf"]) { try session.reading.categories.applyDeviceSync(expected: expected, desired: desired) }
+        if changed.contains("link") {
             try await session.links.applyDeviceSync(expected: expected, desired: desired)
         }
         try lifetime.check()
-        if expected.filter({ $0.key.hasPrefix("playback.") }) != desired.filter({ $0.key.hasPrefix("playback.") }) {
+        if changed.contains("playback") {
             try session.playback.applyDeviceSync(expected: expected, desired: desired)
         }
         // Recheck the live defaults after actor hops, and apply only unchanged
         // fields. @AppStorage then updates all already-mounted pages.
-        let current = try snapshot(session)
-        let patched = DeviceSyncPayload.patch(current: current, expected: expected, desired: desired)
+        let settings = { (values: [String: Data]) in values.filter { $0.key.hasPrefix("preference.") } }
+        let current = try DeviceSyncPayload.preferenceValues(Self.preferences(DeviceSyncPreferences.keys))
+        let patched = DeviceSyncPayload.patch(current: current, expected: settings(expected), desired: settings(desired))
         let defaults = UserDefaults.standard
         var changedPreferences = false
         for key in DeviceSyncPreferences.keys where patched["preference." + key] != current["preference." + key] {

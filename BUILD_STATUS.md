@@ -1,3 +1,33 @@
+## Smoother scrolling and reading, and sources that never load forever (0.62.128, build 283)
+
+Everything in build 282, plus the changes below. Not on main until it's approved.
+
+IPA: not built yet
+UI tests: running
+
+- **Sync no longer interrupts scrolling and reading.** AniNext went through the whole library and every read chapter every 30 seconds, and after
+  most changes, on the thread that draws the pages. It now does that in the background.
+- **Sync runs when something happens,** not by the clock: when the app opens or returns, a moment after a change, when you leave, and with Sync
+  now. A failed sync is tried again after 1 to 15 minutes.
+- **Less work while Home opens.** Looking for duplicates, keeping covers, linked series and the reading list no longer hold up the page.
+- **Temple Scan and sources like it no longer load forever.** A page stuck on the website's check is recognized after about 12 seconds and
+  offers the verification; one where nothing happens ends after 45 seconds.
+- **One stuck source no longer holds up the others.** Each opened source has a thread of its own.
+- **A source that takes long says so:** "Waiting for the website", with the seconds, Stop and Open website.
+- **Check sources shows what it is doing** and for how long, always ends, and has a Verify button when the website wants one.
+
+### Checklist
+1. Scroll Explore, Manga & Novels up and down for a minute or two: no hitch every now and then.
+2. Read a long chapter for a few minutes, scrolling: no hitch.
+3. Close the app fully, open it and scroll Home right away.
+4. Temple Scan: titles load, or within about 15 seconds it asks for the website's verification. After verifying, titles load.
+5. While Temple Scan is waiting, open another source: it loads normally.
+6. Sources, Temple Scan, Check: it shows the step and the time, and ends. If it fails, copy the results and send them.
+7. Sync: change something on the iPhone, wait 15 seconds, then open AniNext on the iPad: it is there.
+8. Settings, Sync and backup, Sync now: ends with "Up to date."
+
+---
+
 ## My Library without All, and the season countdown on iPhone (0.62.127, build 282)
 
 Everything in build 281, plus the changes below. Not on main until it's approved.

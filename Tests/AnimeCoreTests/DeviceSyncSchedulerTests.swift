@@ -18,7 +18,7 @@ final class DeviceSyncSchedulerTests: XCTestCase {
         let responsive = expectation(description: "main actor remains usable")
         let gate = Gate()
         var calls = 0
-        let scheduler = DeviceSyncScheduler(interval: .seconds(3600)) {
+        let scheduler = DeviceSyncScheduler {
             calls += 1; began.fulfill(); await gate.wait()
         }
         defer { scheduler.stop() }
@@ -36,7 +36,7 @@ final class DeviceSyncSchedulerTests: XCTestCase {
         let began = expectation(description: "first check began")
         let gate = Gate()
         var calls = 0, concurrent = 0, maximumConcurrent = 0
-        let scheduler = DeviceSyncScheduler(interval: .seconds(3600)) {
+        let scheduler = DeviceSyncScheduler {
             calls += 1; concurrent += 1; maximumConcurrent = max(maximumConcurrent, concurrent)
             if calls == 1 { began.fulfill(); await gate.wait() }
             concurrent -= 1
@@ -50,29 +50,28 @@ final class DeviceSyncSchedulerTests: XCTestCase {
         XCTAssertEqual(maximumConcurrent, 1)
     }
 
+    /// Every check goes through the whole library, so an open app asks only when there is a reason.
     @MainActor
-    func testPeriodicChecksPauseInTheBackgroundAndResumeImmediately() async {
-        let periodic = expectation(description: "automatic periodic checks")
+    func testAnOpenAppChecksOnlyWhenAskedAndABackgroundOneNever() async throws {
         var calls = 0
-        let scheduler = DeviceSyncScheduler(interval: .milliseconds(20)) {
-            calls += 1; if calls == 3 { periodic.fulfill() }
-        }
+        let scheduler = DeviceSyncScheduler { calls += 1 }
         defer { scheduler.stop() }
-        scheduler.activate(); await fulfillment(of: [periodic], timeout: 2)
-        scheduler.deactivate(); await scheduler.waitForCurrentSync()
-        let pausedCount = calls
-        scheduler.requestNow();
-        await scheduler.waitForCurrentSync()
-        XCTAssertEqual(calls, pausedCount)
         scheduler.activate(); await scheduler.waitForCurrentSync()
-        XCTAssertEqual(calls, pausedCount + 1)
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(calls, 1, "Nothing happened, so nothing is checked")
+        scheduler.requestNow(); await scheduler.waitForCurrentSync()
+        XCTAssertEqual(calls, 2)
+        scheduler.deactivate(); scheduler.requestNow(); await scheduler.waitForCurrentSync()
+        XCTAssertEqual(calls, 2)
+        scheduler.activate(); await scheduler.waitForCurrentSync()
+        XCTAssertEqual(calls, 3)
     }
 
     @MainActor
     func testResetStopsPendingWorkAndPreventsReactivation() async {
         let began = expectation(description: "check began")
         var calls = 0, completedWrites = 0
-        let scheduler = DeviceSyncScheduler(interval: .seconds(3600)) {
+        let scheduler = DeviceSyncScheduler {
             calls += 1; began.fulfill()
             do { try await Task.sleep(for: .seconds(3600)) } catch { return }
             completedWrites += 1

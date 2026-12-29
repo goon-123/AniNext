@@ -25,6 +25,19 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 
 ## Fixed
 
+### Build 283 (0.62.128) — awaiting phone confirmation
+
+### Temple Scan loads forever, and its health check never ends
+
+- Reported: 29 December 2026, on iPhone with build 282, with pictures of "Loading titles…" and "Checking 1 of 1".
+- Cause: a page stuck on the website's check, or an error page, was asked for titles for up to 110 seconds without a word, and every other opened
+  source waited behind it.
+
+### Scrolling hitches now and then
+
+- Reported: 29 December 2026, on iPhone with build 282: Explore's Manga & Novels sometimes, the reader sometimes, Home after the app is opened.
+- Cause (likely): sync went through the whole library on the thread that draws the pages, every 30 seconds.
+
 ### Build 282 (0.62.127) — awaiting phone confirmation
 
 ### Next season countdown is on but not on the page

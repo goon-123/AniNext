@@ -1,3 +1,25 @@
+## Smoother scrolling and reading, and sources that never load forever (0.62.128, build 283)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `DeviceSyncStore.aside` runs everything that goes through the whole library (encode, compare, merge, validate) off the main actor. `snapshot`
+  is async: only taking the stores' values happens on the main actor. `syncing` guards the journal between the awaits, also in `pause()`.
+- `DeviceSyncScheduler` has no timer any more. The person asked for sync on events only; don't bring the clock back. A default that isn't a
+  synced setting no longer starts a comparison (`comparedPreferences`, `libraryChanged`).
+- Measured with made-up libraries on Linux: 0.23 s to encode 400 series with 40 read chapters each, twice or more per pass, before on the main
+  thread every 30 s. That the person's hitches come from it is likely, not proven: it needs their check.
+- `LibraryCoverKeeper` and `SavedCatalogWorker` sit at the app's root and see every change of several stores. Their `task(id:)` compares the
+  stores' versions; the lists are made in the task, off the main actor.
+- `LinkedSeriesRecords` decodes and `MangaBakaStore.write` encodes and writes off the main actor.
+- `session_cache.rs`: one worker thread for each of the 3 kept sources (`LANES`, `lane_for`), so a source that waits holds up no other.
+- `SourcePageWatch` (Core) decides when a source's web page is given up: 12 s on a page the website moved to or answered with an error, 45 s when
+  nothing happens. `MangaRuntimeBrowser` then throws `.websiteVerification` (the page is noted for the Verify sheet) or `.websiteStalled`.
+- Temple Scan's script reads the page's `responseStatus`, which WebKit may leave out: `MangaBrowserSession.reportStatus` provides it.
+- Temple Scan's fixture is 1.6.74. Its website can't be reached from here, so which of the three ways it got stuck is not known.
+- `MangaBrowseModel.stop()`, `SourceWaiting`, and steps with a timer in `MangaSourceCheckView` and `MangaSourceBatchCheck`.
+
+---
+
 ## My Library without All, and the season countdown on iPhone (0.62.127, build 282)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
