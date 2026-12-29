@@ -315,7 +315,7 @@ private enum MoreSourcesPreview {
             let sources = value.sources.enumerated().map { index, source in
                 MangaRuntimeSource(index: index, id: source.id, name: source.name, language: source.language, homeURL: "https://webtoon-preview.invalid", supportsLatest: true)
             }
-            var installed = try! InstalledMangaExtension(descriptor: value, inspection: MangaExtensionInspectionPreview.make(package: value.packageName, sources: sources))
+            var installed = try! InstalledMangaExtension(descriptor: value, inspection: MangaExtensionInspectionPreview.make(package: value.packageName, version: value.versionName, sources: sources))
             if result == nil { installed.enabled = false }
             for source in installed.references {
                 guard let result else { continue }
@@ -329,10 +329,10 @@ private enum MoreSourcesPreview {
 }
 
 private enum MangaExtensionInspectionPreview {
-    static func make(package: String, sources: [MangaRuntimeSource]) -> MangaExtensionInspection {
+    static func make(package: String, version: String = "1.6.0", sources: [MangaRuntimeSource]) -> MangaExtensionInspection {
         let items = sources.map { try! JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) }
         return try! JSONDecoder().decode(MangaExtensionInspection.self, from:
-            JSONSerialization.data(withJSONObject: ["packageName": package, "versionName": "1.6.0", "sources": items]))
+            JSONSerialization.data(withJSONObject: ["packageName": package, "versionName": version, "sources": items]))
     }
 }
 #endif
