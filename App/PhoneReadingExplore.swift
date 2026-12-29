@@ -48,7 +48,9 @@ struct PhoneReadingExplore: View {
         .task(id: filter) { await model.load(api: account.api, contentFilter: filter) }
         .task(id: "\(account.connected)-\(account.connectionID)-\(filter)") { await account.loadRecommendations(contentFilter: filter) }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await account.loadRecommendations(contentFilter: filter) } }
+            guard phase == .active else { return }
+            Task { await model.load(api: account.api, contentFilter: filter) }
+            Task { await account.loadRecommendations(contentFilter: filter) }
         }
         .task { await account.loadTaxonomy() }
         .task(id: "\(filter)-\(coverShelves.count)") { await fillCovers() }
@@ -71,7 +73,7 @@ struct PhoneReadingExplore: View {
             PhoneGreeting(question: "What will you read?", kinds: Self.kinds, covers: covers.covers, identifier: "explore-format-") { kind in
                 MangaBakaBrowseRoute(query: .init(format: MangaBakaFormat(rawValue: kind.id)))
             }.accessibilityElement(children: .contain).accessibilityIdentifier("explore-formats")
-        case .stacks: MangaBakaStacksShelf(tiles: true).padding(.horizontal, Spotlight.margin)
+        case .stacks: MangaBakaStacksShelf(tiles: true, refreshID: widgetRefreshID).padding(.horizontal, Spotlight.margin)
         case .yourReading: PhoneSourcesShelf()
         case .personal: PhoneForYou(editor: $editor)
         case .genres: ReadingFormatsAndGenres(formats: false, genres: true).padding(.horizontal, Spotlight.margin)

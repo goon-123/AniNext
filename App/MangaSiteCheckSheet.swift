@@ -154,12 +154,13 @@ private final class MangaSiteCheckController: UIViewController {
 
 #if DEBUG
 /// `--ui-site-check-preview`: a check of our own, drawn by a page of our own, in the
-/// window a source's check comes in. It asks for a tap after three seconds.
+/// window a source's check comes in. It asks for a tap after fifteen seconds.
 @MainActor
 enum MangaSiteCheckPreview {
     static func run() async {
         guard ProcessInfo.processInfo.arguments.contains("--ui-site-check-preview") else { return }
-        try? await Task.sleep(for: .seconds(2))
+        // A slow simulator isn't in front yet when the app has drawn its first page.
+        repeat { try? await Task.sleep(for: .seconds(2)) } while MangaSiteCheckSheet.topController() == nil && !Task.isCancelled
         let page = """
         <!doctype html><meta name=viewport content='width=device-width, initial-scale=1'>
         <style>html,body{margin:0;width:100%;height:100%;background:transparent;display:flex;justify-content:center;align-items:center}
@@ -169,13 +170,13 @@ enum MangaSiteCheckPreview {
           const box = document.createElement('button'); box.textContent = 'Owned test box';
           box.onclick = () => window.turnstileBridge.postMessage('token:owned');
           document.getElementById('box').append(box); window.turnstileBridge.postMessage('show');
-        }, 5000)</script>
+        }, 15000)</script>
         """
         let command = MangaBrowserCommand(op: "load", id: 1, url: "https://example.org/", html: page, bridges: ["turnstileBridge"], check: true)
         guard let url = URL(string: "https://example.org/"),
               let session = try? MangaBrowserSession(sourceKey: "owned-check-" + UUID().uuidString, command: command, url: url) else { return }
         try? session.presentCheck(onCheck: nil)
-        for _ in 0..<600 where !Task.isCancelled {
+        for _ in 0..<1200 where !Task.isCancelled {
             if (await session.next())["message"] as? String == "token:owned" { break }
         }
         await session.close()

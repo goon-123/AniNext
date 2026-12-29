@@ -205,8 +205,13 @@ struct MangaBakaStacksShelf: View {
     /// The iPhone's page shows each stack on a tile of its own.
     private let tiles: Bool
     private var saved = SavedMangaBakaStacks()
-    init(tiles: Bool = false) { self.tiles = tiles }
+    /// Goes up when the page is pulled down.
+    private let refreshID: Int
+    init(tiles: Bool = false, refreshID: Int = 0) { self.tiles = tiles; self.refreshID = refreshID }
+    @Environment(\.scenePhase) private var scenePhase
     @State private var stacks: [MangaBakaStack] = []
+    /// The pulls and retries already answered: coming back to the page isn't another one.
+    @State private var answered = 0
     /// Starts true: before the first load the row shows stack-sized
     /// placeholders, never "No stacks match your content ratings."
     @State private var loading = true
@@ -241,7 +246,13 @@ struct MangaBakaStacksShelf: View {
             }
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("explore-stacks")
-        .task(id: "\(preferences.mangaBakaContent)-\(retry)") { await load(refresh: retry > 0) }
+        .task(id: "\(preferences.mangaBakaContent)-\(retry + refreshID)") {
+            let wanted = retry + refreshID, refresh = wanted > answered
+            answered = wanted
+            await load(refresh: refresh)
+        }
+        // Asks again only when the last answer is older than a quarter of an hour.
+        .onChange(of: scenePhase) { _, phase in if phase == .active, !loading { Task { await load(refresh: false) } } }
     }
     private func load(refresh: Bool) async {
         // The saved copy first, so the row has its cards on the first frame

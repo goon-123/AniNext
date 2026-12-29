@@ -142,16 +142,21 @@ final class MangaBakaPageUITests: XCTestCase {
         capture("Read-Live", app)
         let info = app.buttons["mangabaka-tab-More Info"]
         app.revealInContent(info, upward: false); info.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["mangabaka-info-publishers"].waitForExistence(timeout: 10), app.debugDescription)
         capture("Read-Elsewhere", app)
-        Thread.sleep(forTimeInterval: 21)
-        app.buttons["mangabaka-tab-Read"].tap()
+        // The circle beside Read goes away once the last source has answered: nobody went back to Read before.
+        let read = app.buttons["mangabaka-tab-Read"]
+        let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !read.label.contains("Still looking") }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 45), .completed, read.label)
+        read.tap()
         XCTAssertTrue(second.waitForExistence(timeout: 6), "It answered while More Info was open\n" + app.debugDescription)
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Found in 2 of your 2 sources'")).firstMatch.exists, app.debugDescription)
         capture("Read-Back", app)
     }
     /// A source that only has other titles shows them, as one of them can be this series after all.
     @MainActor func testOtherTitlesASourceCameUpWith() {
-        let app = launch(["--ui-slow-source-search"]); _ = open("Paper Moon Station", app)
+        let app = launch(["--ui-slow-source-search"]); _ = open("Lanterns After Rain", app)
+        removeLink(app)
         let everywhere = app.buttons["manga-find-source-link"]
         app.revealInContent(everywhere); everywhere.tap()
         let similar = app.buttons["mangabaka-read-similar-preview-mirror"]

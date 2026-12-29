@@ -109,14 +109,16 @@ final class SeriesSourceFinder: ObservableObject {
             switch event {
             case .started(let source): looking.insert(source.id)
             case .results(let source, _):
-                settle(source.id, maybe[source.id].map(Answer.found) ?? .missing(othersFound: similar[source.id]?.isEmpty == false))
+                if let best = maybe[source.id] { show(best, in: source) }
+                else { settle(source.id, .missing(othersFound: similar[source.id]?.isEmpty == false)) }
             case .verificationRequired(let source): settle(source.id, .blocked)
             case .failed(let source, let error): settle(source.id, .failed(error))
             }
         }
         if run == token { asking = []; looking = [] }
     }
-    /// One source, name after name, until something there is surely this series.
+    /// One source, name after name, until something there is surely this series. What
+    /// only may be it is shown meanwhile: another name can still find a better one.
     private func ask(_ source: MangaSourceReference, names: [String], extensions: MangaExtensionStore) async throws -> SourceMangaPage {
         var answer: SourceMangaPage?, failure: Error?
         for name in names {
@@ -125,9 +127,12 @@ final class SeriesSourceFinder: ObservableObject {
                 try Task.checkCancellation()
                 if answer == nil || !page.mangas.isEmpty { answer = page }
                 if judge(page, from: source) { return page }
+                if let best = maybe[source.id] { show(best, in: source) }
             } catch {
+                if Task.isCancelled { throw error }
+                if maybe[source.id] != nil, let answer { return answer }
                 // A website that doesn't answer won't for another name either.
-                if Task.isCancelled || error is URLError || MangaExtensionError.needsWebsiteVerification(error) { throw error }
+                if error is URLError || MangaExtensionError.needsWebsiteVerification(error) { throw error }
                 failure = error
             }
         }
@@ -137,8 +142,12 @@ final class SeriesSourceFinder: ObservableObject {
     /// The page was left: what was found stays, the rest is asked again on return.
     func stop() { run = UUID(); asking = []; looking = [] }
 
+    /// The same title again keeps the chapters that were counted already.
+    private func show(_ best: Hit, in source: MangaSourceReference) {
+        if hit(source)?.title.id != best.title.id { settle(source.id, .found(best)) }
+    }
     private func settle(_ id: String, _ answer: Answer) {
-        if case .found = answer { arrived.removeAll { $0 == id }; arrived.append(id) }
+        if case .found = answer, !arrived.contains(id) { arrived.append(id) }
         answers[id] = answer; asking.remove(id); looking.remove(id)
     }
     /// Keeps the title most like this series. True once there is no doubt.
