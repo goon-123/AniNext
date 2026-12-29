@@ -1,3 +1,27 @@
+## Neater My sources, feeds that open in one piece, four taps on Home (0.62.131, build 286)
+
+Everything in build 285, plus the changes below. Not on main until it's approved.
+
+IPA: building
+UI tests: running
+
+- **My sources on iPhone:** the empty space above the tabs is gone; the page's name stands beside the back button.
+- **"Only sources tested with AniNext"** has a row of its own, so the list's rounded corners no longer cut into the switch. The search field keeps
+  its corners and the languages fade out at the side.
+- **A feed opened with "See all"** no longer changes the size of its cards while the page slides in. This happened with three or more covers per
+  row, on every page with a grid. On iPhone its covers no longer run over the feed's name.
+- **Four quick taps on Home** hide everything marked 18+, and four more bring back exactly what was shown before. Titles without a rating hide
+  too. It isn't mentioned in the app, and it does nothing for someone who never allowed 18+ titles in Settings.
+
+### Checklist
+1. My sources: the tabs stand right under the back button on all three tabs.
+2. My sources, Add: the switch is whole and works; the languages scroll to the side.
+3. Explore, Manga & Novels, one of your feeds, See all: the page slides in without a jump. Also with three or more covers per row.
+4. The same for a list's "See all" and for a source's titles.
+5. Tap Home four times quickly: "Hidden" shows, and 18+ titles are gone from your feeds, Explore, My Library and the sources. Four more: "Shown", and all is back.
+
+---
+
 ## Temple Scan: its hidden page stays on the list (0.62.130, build 285)
 
 Everything in build 284, plus the changes below. Not on main until it's approved.

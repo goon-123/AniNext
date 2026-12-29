@@ -124,7 +124,7 @@ struct MySourcesView: View {
             .safeAreaInset(edge: .top, spacing: 0) { tabs(installed: store.state.installations.filter { mature || !$0.descriptor.adult }.count, needs: counts.failed + counts.verification) }
             .safeAreaInset(edge: .bottom) { selectionBar }
             .animation(AppMotion.content(reduceMotion), value: selecting)
-            .navigationTitle("My sources").navigationBarTitleDisplayMode(.large).toolbar(.visible, for: .navigationBar).tint(Theme.accent)
+            .navigationTitle("My sources").navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar).tint(Theme.accent)
             .task {
                 async let saved: Void = reading.load()
                 async let packages: Void = store.load()
@@ -211,7 +211,7 @@ struct MySourcesView: View {
         return List {
             CatalogSearchField(text: $query, prompt: "Find an installed source", identifier: "my-sources-search", clear: "Clear the search", searching: $searching,
                                submit: { if !words.isEmpty { navigator?.open(MangaSearchRoute(titles: [words])) } })
-                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                .padding(.vertical, MySourcesAdd.corner).listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
             MySourcesStatus(stop: { updateTask?.cancel() })
             if !words.isEmpty { searchEverywhere }
             if !updates.isEmpty && words.isEmpty && !selecting && !store.updatingAll { updateCard(updates) }
@@ -841,10 +841,15 @@ private struct MySourcesAdd: View {
             VStack(alignment: .leading, spacing: 10) {
                 CatalogSearchField(text: $query, prompt: "Find a source by name", identifier: "my-sources-add-search", clear: "Clear the search", searching: $searching)
                 if languages.count > 1 { chips(languages, chosen: chosen) }
-                Toggle("Only sources tested with AniNext", isOn: $testedOnly).frame(minHeight: 44).accessibilityIdentifier("my-sources-tested")
-            }
+            }.padding(.vertical, Self.corner)
         }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+        // A row of its own: the list rounds the corners of the row above, which cut into the switch.
+        Section {
+            Toggle("Only sources tested with AniNext", isOn: $testedOnly).accessibilityIdentifier("my-sources-tested")
+        }.listRowBackground(Theme.surface)
     }
+    /// Room above and below what stands in a list without a row's background, so the list's rounded corners don't cut into it.
+    static let corner: CGFloat = 6
     private func chips(_ languages: [String], chosen: String) -> some View {
         let own = MangaLanguages.base(Locale.preferredLanguages.first ?? "en")
         let codes = (languages.contains(own) ? [own] : []) + [""] + languages.filter { $0 != own }
@@ -855,7 +860,14 @@ private struct MySourcesAdd: View {
                         .accessibilityAddTraits(chosen == code ? .isSelected : []).accessibilityIdentifier("my-sources-language-" + (code.isEmpty ? "any" : code))
                 }
             }.frame(height: 44)
-        }.scrollClipDisabled().accessibilityIdentifier("my-sources-languages")
+        }.contentMargins(.trailing, 28, for: .scrollContent)
+            // The last one fades out: there are more to the side.
+            .mask {
+                HStack(spacing: 0) {
+                    Rectangle()
+                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 28)
+                }
+            }.accessibilityIdentifier("my-sources-languages")
     }
     private var repository: some View {
         Section { MangaRepositoryCard(removing: $removingRepository).buttonStyle(.borderless) } header: {

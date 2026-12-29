@@ -1,3 +1,17 @@
+## Neater My sources, feeds that open in one piece, four taps on Home (0.62.131, build 286)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- A `safeAreaInset(edge: .top)` view with a background paints over a `.large` title. `MySourcesView` uses `.inline`.
+- In an inset-grouped List, a row with zero insets is cut by the section's rounded corners. Controls get a normal row of their own.
+- `SeriesGrid` drew its first frame without a width: `SeriesCardDetail.forWidth(nil)` is `.full`, so cards were taller until measured. It now starts
+  from `SeriesGridWidths.expected(_:)`, and only a change of `density.preferred` is animated.
+- `AdultContentSwitch` (Core) remembers what it hid in `content.hiddenAdult.v1`, which syncs. `AppNavigationStore.tapped` is the tab bars' selection
+  and counts taps with `QuickTaps`; `AdultContentTaps` flips the setting and shows the note. Never let it turn on what Settings never allowed.
+- `--ui-slow-motion` runs animations at a fifth of their speed, `--ui-adult-content` starts with 18+ titles on.
+
+---
+
 ## Temple Scan: its hidden page stays on the list (0.62.130, build 285)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

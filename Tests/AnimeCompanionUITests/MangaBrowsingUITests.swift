@@ -264,6 +264,8 @@ final class MangaBrowsingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["my-sources-verify-eu.kanade.tachiyomi.extension.harbortales"].exists)
         XCTAssertTrue(app.buttons["my-sources-again-eu.kanade.tachiyomi.extension.paperkite"].exists)
         capture("My-Sources-Installed", app)
+        XCTAssertTrue(app.navigationBars["My sources"].exists)
+        XCTAssertLessThan(app.buttons["my-sources-tab-add"].frame.minY - app.navigationBars["My sources"].frame.maxY, 30, "No empty space over the tabs")
 
         row("paperkite").tap()
         XCTAssertTrue(app.buttons["my-source-check"].waitForExistence(timeout: 10), app.debugDescription)

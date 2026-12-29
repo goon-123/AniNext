@@ -25,6 +25,18 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 
 ## Fixed
 
+### Build 286 (0.62.131) — awaiting phone confirmation
+
+### My sources: empty space at the top and a cut-off switch
+
+- Reported: 29 December 2026, on iPhone with build 285, with pictures of Installed and Add.
+- Cause: the tabs' background was painted over the page's large title, and the list's rounded corners cut the row the switch was in.
+
+### A feed's page stutters while it opens with "See all"
+
+- Reported: 29 December 2026, on iPhone with build 285.
+- Cause found in the code: cards were drawn at full size until the grid was measured, then shrank to fit three or more per row.
+
 ### Build 285 (0.62.130) — awaiting phone confirmation
 
 ### Temple Scan opens its website's page and nothing comes of it

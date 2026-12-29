@@ -13,7 +13,7 @@ public enum DeviceSyncPreferences {
         "mangabaka.library.layout", "mangabaka.library.sort", "mangabaka.library.ascending",
         "mangabaka.browseLayout", "mangabaka.contentFilter.v1", "manga.search.pinnedOnly.v1",
         "discovery.layout", "discovery.dub.preferences.v1", "app.mediaSection",
-        "content.includeAdult", "tracking.automaticallyComplete", "episodes.defaultFilter.v1",
+        "content.includeAdult", AdultContentSwitch.storageKey, "tracking.automaticallyComplete", "episodes.defaultFilter.v1",
         "series.appearance.style.v1", "series.more-info.layout.v1", "series.layout.anime.v1",
         "series.layout.manga.v1", "series.layout.reader.v1", "series.artwork.anilist-logo-fallback.v1",
         "series.artwork.anilist-banner-fallback.v1", "series.artwork.anilist-poster-fallback.v1",

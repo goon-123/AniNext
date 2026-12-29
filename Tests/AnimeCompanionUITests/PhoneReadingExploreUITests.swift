@@ -117,6 +117,20 @@ final class PhoneReadingExploreUITests: XCTestCase {
         XCTAssertTrue(delete.waitForExistence(timeout: 10), app.debugDescription); delete.tap()
         XCTAssertTrue(feed.waitForNonExistence(timeout: 10), app.debugDescription)
     }
+    /// Four quick taps on Home hide everything 18+, four more bring it back, and three do nothing.
+    @MainActor func testFourTapsOnHomeHideAndShowAdultContent() throws {
+        let app = try launch(["--ui-adult-content"])
+        let home = app.tabBars.buttons["Home"], note = app.descendants(matching: .any)["adult-content-note"].firstMatch
+        XCTAssertTrue(home.waitForExistence(timeout: 30), app.debugDescription)
+        home.tap(withNumberOfTaps: 3, numberOfTouches: 1)
+        XCTAssertFalse(note.waitForExistence(timeout: 4), "Three taps do nothing")
+        home.tap(withNumberOfTaps: 4, numberOfTouches: 1)
+        XCTAssertTrue(note.waitForExistence(timeout: 7), app.debugDescription); XCTAssertEqual(note.label, "Hidden")
+        capture("Adult-Hidden", app)
+        XCTAssertTrue(note.waitForNonExistence(timeout: 20))
+        home.tap(withNumberOfTaps: 4, numberOfTouches: 1)
+        XCTAssertTrue(note.waitForExistence(timeout: 7), app.debugDescription); XCTAssertEqual(note.label, "Shown")
+    }
     /// A feed's page slides in finished: nothing on it moves or changes size
     /// afterwards. The pictures show it in slow motion, for a person to look at.
     @MainActor func testAFeedOpensInOnePiece() throws {

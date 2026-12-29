@@ -129,8 +129,10 @@ final class AppStore: ObservableObject {
                 }
             }
             UserDefaults.standard.set("list", forKey: "schedule.airing.layout")
-            includeAdult = false; automaticallyComplete = true
-            mangaBakaContent = .init()
+            let adult = ProcessInfo.processInfo.arguments.contains("--ui-adult-content")
+            includeAdult = adult; automaticallyComplete = true
+            mangaBakaContent = .init(); mangaBakaContent.setAdultContentEnabled(adult)
+            UserDefaults.standard.removeObject(forKey: AdultContentSwitch.storageKey)
             UserDefaults.standard.set(mangaBakaContent.saved, forKey: MangaBakaContentFilter.storageKey)
             for scope in LibraryScope.allCases {
                 UserDefaults.standard.removeObject(forKey: scope.defaultStatusKey)
@@ -171,6 +173,15 @@ final class AppStore: ObservableObject {
     func setAdultContentEnabled(_ enabled: Bool) {
         includeAdult = enabled
         mangaBakaContent.setAdultContentEnabled(enabled)
+    }
+    /// Hides everything 18+, or brings back what this hid. Nil when there's nothing to do.
+    func flipAdultContent() -> Bool? {
+        let defaults = UserDefaults.standard
+        guard let next = AdultContentSwitch.flipped(anime: includeAdult, reading: mangaBakaContent, saved: defaults.string(forKey: AdultContentSwitch.storageKey)) else { return nil }
+        defaults.set(next.saved, forKey: AdultContentSwitch.storageKey)
+        if includeAdult != next.anime { includeAdult = next.anime }
+        if mangaBakaContent != next.reading { mangaBakaContent = next.reading }
+        return next.shown
     }
     func isVisible(_ anime: Anime) -> Bool { includeAdult || anime.isAdult != true }
     var visibleEntries: [LibraryEntry] { entries.filter { $0.media.map(isVisible) ?? true } }

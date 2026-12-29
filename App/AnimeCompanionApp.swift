@@ -372,6 +372,17 @@ final class AppNavigationStore: ObservableObject {
         get { tabSelection.value }
         set { tabSelection.select(newValue) }
     }
+    /// Goes up when Home is tapped four times quickly.
+    @Published private(set) var quickHomeTaps = 0
+    private var homeTaps = QuickTaps(4)
+    /// The tabs a person taps, also when that tab is open already.
+    var tapped: Binding<AppTab> {
+        Binding(get: { self.selectedTab }, set: { self.noteTap($0); self.selectedTab = $0 })
+    }
+    func noteTap(_ tab: AppTab) {
+        guard tab == .home else { homeTaps.reset(); return }
+        if homeTaps.tap(at: ProcessInfo.processInfo.systemUptime) { quickHomeTaps += 1 }
+    }
     @Published private(set) var tabPreferences = AppTabPreferences(saved: UserDefaults.standard.string(forKey: AppTabPreferences.storageKey))
     @Published var supplementary: SupplementaryDestination?
     func open(_ tab: AppTab) {
@@ -472,6 +483,36 @@ final class AppNavigationStore: ObservableObject {
     }
 }
 
+/// Four quick taps on Home hide everything 18+, and four more bring it back.
+/// The note says only "Hidden" or "Shown": someone else may be looking.
+private struct AdultContentTaps: ViewModifier {
+    let taps: Int
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown: Bool?
+    /// Tests need longer to see the note.
+    private static let pause = ProcessInfo.processInfo.arguments.contains("--ui-adult-content") ? 8 : 1.6
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .top) {
+            if let shown {
+                Label(shown ? "Shown" : "Hidden", systemImage: shown ? "eye" : "eye.slash").font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 16).frame(minHeight: 40).background(.regularMaterial, in: Capsule()).padding(.top, 8)
+                    .transition(.opacity).allowsHitTesting(false).accessibilityIdentifier("adult-content-note")
+            }
+        }
+        .onChange(of: taps) { _, _ in
+            guard let now = store.flipAdultContent() else { return }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            UIAccessibility.post(notification: .announcement, argument: now ? "Shown" : "Hidden")
+            withAnimation(AppMotion.content(reduceMotion)) { shown = now }
+        }
+        .task(id: shown) {
+            guard shown != nil, (try? await Task.sleep(for: .seconds(Self.pause))) != nil else { return }
+            withAnimation(AppMotion.content(reduceMotion)) { shown = nil }
+        }
+    }
+}
+
 struct AppTabs: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var navigation: AppNavigationStore
@@ -534,7 +575,7 @@ struct AppTabs: View {
         }
     }
     private var tabs: some View {
-        navigationSurface.modifier(AppSettingsPresenter(presentation: navigation.settings, enabled: navigation.supplementary == nil))
+        navigationSurface.modifier(AdultContentTaps(taps: navigation.quickHomeTaps)).modifier(AppSettingsPresenter(presentation: navigation.settings, enabled: navigation.supplementary == nil))
             .sheet(item: $navigation.supplementary) { destination in
             AppNavigationStack {
                 supplementary(destination.kind)
@@ -567,7 +608,7 @@ struct AppTabs: View {
     @ViewBuilder private func destinationTabs(showDock: Bool) -> some View {
         if #available(iOS 26.0, *), showDock {
             CompanionNativeTabs(presentation: dock, tabs: navigation.tabPreferences.visible,
-                                selection: $navigation.selectedTab, reduceMotion: reduceMotion,
+                                selection: navigation.tapped, reduceMotion: reduceMotion,
                                 contentKey: { PhoneDesign.wide ? paneLayout($0).rawValue : "phone" }) { tab in
                 pane(tab)
             }.ignoresSafeArea()
@@ -576,7 +617,7 @@ struct AppTabs: View {
         }
     }
     private func nativeTabs(showsBar: Bool) -> some View {
-        TabView(selection: $navigation.selectedTab) {
+        TabView(selection: navigation.tapped) {
             ForEach(navigation.tabPreferences.visible) { tab in
                 pane(tab)
                     .environment(\.companionDockTab, tab)
@@ -603,7 +644,7 @@ struct AppTabs: View {
             Section {
                 ForEach(navigation.tabPreferences.visible) { tab in
                     let selected = navigation.selectedTab == tab
-                    sidebarRow(tab.title, tab.symbol, selected: selected) { navigation.open(tab) }
+                    sidebarRow(tab.title, tab.symbol, selected: selected) { navigation.noteTap(tab); navigation.open(tab) }
                         .listRowBackground(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(selected ? Theme.accent.opacity(0.14) : .clear))
                         .accessibilityAddTraits(selected ? .isSelected : [])
                         .accessibilityIdentifier("sidebar-tab-" + tab.rawValue)

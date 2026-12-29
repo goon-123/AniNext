@@ -21,9 +21,12 @@ struct DiscoveryFeedIcon: View {
 struct DiscoveryFeedChips: View {
     let feed: DiscoveryFeed
     var limit = 3
+    /// More than one line, where there's room for it.
+    var wraps = false
     var body: some View {
         let chips = feed.query.chips
-        HStack(spacing: 5) {
+        let layout = wraps ? AnyLayout(MangaBakaFlowLayout(spacing: 5, lineSpacing: 6)) : AnyLayout(HStackLayout(spacing: 5))
+        layout {
             ForEach(Array(chips.prefix(limit).enumerated()), id: \.offset) { _, chip in
                 Text(chip).font(.caption2.weight(.semibold)).lineLimit(1)
                     .padding(.horizontal, 7).padding(.vertical, 3)
@@ -43,9 +46,10 @@ struct DiscoveryFeedCollage: View {
     let series: [MangaBakaSeries]
     let accent: Color
     var height: CGFloat = 150
+    var limit = 4
     var body: some View {
         let width = height / 1.45
-        let shown = Array(series.prefix(4))
+        let shown = Array(series.prefix(limit))
         ZStack {
             if shown.isEmpty {
                 ForEach(0..<3, id: \.self) { index in
@@ -376,7 +380,7 @@ struct DiscoveryFeedView: View {
         return GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    hero(feed, items: items, state: state)
+                    hero(feed, items: items, state: state, narrow: geometry.size.width < 600)
                     if let error = state?.error {
                         NoticeView(message: items.isEmpty ? error : "Showing saved results. Couldn't refresh: " + error) {
                             Task { await reload(feed) }
@@ -445,29 +449,37 @@ struct DiscoveryFeedView: View {
         .onDisappear { loader.markSeen(feed.id) }
     }
 
-    private func hero(_ feed: DiscoveryFeed, items: [MangaBakaSeries], state: DiscoveryFeedLoader.State?) -> some View {
-        HStack(alignment: .center, spacing: 16) {
-            VStack(alignment: .leading, spacing: 10) {
-                DiscoveryFeedIcon(feed: feed, size: 52)
-                Text(feed.name).font(.largeTitle.bold()).lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("discovery-feed-title")
-                DiscoveryFeedChips(feed: feed, limit: 6)
-                HStack(spacing: 6) {
-                    Label(feed.query.sortLabel, systemImage: "arrow.up.arrow.down")
-                    if feed.excludeLibrary { Label("Not in my library", systemImage: "books.vertical") }
-                }.font(.caption).foregroundStyle(.secondary).labelStyle(.titleAndIcon)
-                if let updated = state?.updated {
-                    HStack(spacing: 4) {
-                        if state?.loading == true { ProgressView().controlSize(.mini) }
-                        Text("Updated " + updated.formatted(.relative(presentation: .named)))
-                    }.font(.caption2).foregroundStyle(.tertiary)
-                }
-            }.frame(maxWidth: .infinity, alignment: .leading)
-            DiscoveryFeedCollage(series: items, accent: feed.accent.color, height: 150).frame(width: 160)
-        }.padding(20)
+    private func hero(_ feed: DiscoveryFeed, items: [MangaBakaSeries], state: DiscoveryFeedLoader.State?, narrow: Bool) -> some View {
+        // A phone has no room for the covers beside everything: they ran over the name.
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 16) {
+                VStack(alignment: .leading, spacing: 10) {
+                    DiscoveryFeedIcon(feed: feed, size: narrow ? 44 : 52)
+                    Text(feed.name).font(narrow ? .title.bold() : .largeTitle.bold()).lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("discovery-feed-title")
+                    if !narrow { facts(feed, state: state) }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                DiscoveryFeedCollage(series: items, accent: feed.accent.color, height: narrow ? 92 : 150, limit: narrow ? 3 : 4).frame(width: narrow ? 126 : 160)
+            }
+            if narrow { facts(feed, state: state) }
+        }.padding(narrow ? 16 : 20)
             .background { ZStack { Theme.surface; feed.gradient } }
             .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(feed.accent.color.opacity(0.22)))
+    }
+
+    @ViewBuilder private func facts(_ feed: DiscoveryFeed, state: DiscoveryFeedLoader.State?) -> some View {
+        DiscoveryFeedChips(feed: feed, limit: 6, wraps: true)
+        HStack(spacing: 6) {
+            Label(feed.query.sortLabel, systemImage: "arrow.up.arrow.down")
+            if feed.excludeLibrary { Label("Not in my library", systemImage: "books.vertical") }
+        }.font(.caption).foregroundStyle(.secondary).labelStyle(.titleAndIcon)
+        if let updated = state?.updated {
+            HStack(spacing: 4) {
+                Text("Updated " + updated.formatted(.relative(presentation: .named)))
+                if state?.loading == true { ProgressView().controlSize(.mini) }
+            }.font(.caption2).foregroundStyle(.tertiary)
+        }
     }
 
     @ViewBuilder private func results(_ items: [MangaBakaSeries], feed: DiscoveryFeed, state: DiscoveryFeedLoader.State?, width: CGFloat) -> some View {
