@@ -2,7 +2,7 @@
 
 Everything in build 285, plus the changes below. Not on main until it's approved.
 
-IPA: building
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52609106071/artifacts/18186106812 (expires 2027-01-28)
 UI tests: running
 
 - **My sources on iPhone:** the empty space above the tabs is gone; the page's name stands beside the back button.
