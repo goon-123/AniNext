@@ -497,7 +497,8 @@ private struct AdultContentTaps: ViewModifier {
             if let shown {
                 Label(shown ? "Shown" : "Hidden", systemImage: shown ? "eye" : "eye.slash").font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 16).frame(minHeight: 40).background(.regularMaterial, in: Capsule()).padding(.top, 8)
-                    .transition(.opacity).allowsHitTesting(false).accessibilityIdentifier("adult-content-note")
+                    .transition(.opacity).allowsHitTesting(false)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(shown ? "Shown" : "Hidden").accessibilityIdentifier("adult-content-note")
             }
         }
         .onChange(of: taps) { _, _ in
