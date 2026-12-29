@@ -1,12 +1,12 @@
 {
 "appBuild": 273,
 "appVersion": "0.62.118",
-"catalogRef": "4bcdff6f450314cd7f0bab199c09a53da8726ff1",
-"checkedAt": "2026-12-28T13:42:35Z",
+"catalogRef": "0b3727fba05d99041013116fa60d21324434b713",
+"checkedAt": "2026-12-29T07:04:09Z",
 "counts": {
-"broken": 10,
-"clean": 1826,
-"total": 1838,
+"broken": 2,
+"clean": 1835,
+"total": 1839,
 "unchecked": 2
 },
 "extensions": [
@@ -165,21 +165,11 @@
 },
 {
 "adult": false,
-"missing": {
-"eu.kanade.tachiyomi.source.model.Filter$Sort$Selection.component1": {
-"operations": [
-"latest"
-],
-"signatures": [
-"Leu/kanade/tachiyomi/source/model/Filter$Sort$Selection; component1 ()I"
-]
-}
-},
+"missing": {},
 "name": "AcervoEremita",
 "package": "eu.kanade.tachiyomi.extension.pt.acervoeremita",
-"since": "2026-12-27T11:26:20Z",
 "sources": 1,
-"status": "broken",
+"status": "clean",
 "version": "1.6.4"
 },
 {
@@ -819,7 +809,7 @@
 "package": "eu.kanade.tachiyomi.extension.es.asialotus",
 "sources": 1,
 "status": "clean",
-"version": "1.6.4"
+"version": "1.6.5"
 },
 {
 "adult": true,
@@ -967,21 +957,11 @@
 },
 {
 "adult": false,
-"missing": {
-"okhttp3.CookieJar.NO_COOKIES": {
-"operations": [
-"search"
-],
-"signatures": [
-"okhttp3.CookieJar.NO_COOKIES"
-]
-}
-},
+"missing": {},
 "name": "Aymry",
 "package": "eu.kanade.tachiyomi.extension.zh.aymry",
-"since": "2026-12-25T11:44:15Z",
 "sources": 1,
-"status": "broken",
+"status": "clean",
 "version": "1.6.0"
 },
 {
@@ -1162,7 +1142,7 @@
 "package": "eu.kanade.tachiyomi.extension.en.batcave",
 "sources": 1,
 "status": "clean",
-"version": "1.6.15"
+"version": "1.6.16"
 },
 {
 "adult": false,
@@ -2498,23 +2478,11 @@
 },
 {
 "adult": false,
-"missing": {
-"kotlin.text.StringsKt.getCASE_INSENSITIVE_ORDER": {
-"operations": [
-"latest",
-"popular",
-"search"
-],
-"signatures": [
-"Lkotlin/text/StringsKt; getCASE_INSENSITIVE_ORDER (Lkotlin/jvm/internal/StringCompanionObject;)Ljava/util/Comparator;"
-]
-}
-},
+"missing": {},
 "name": "Cyrisia",
 "package": "eu.kanade.tachiyomi.extension.en.cyrisia",
-"since": "2026-12-26T11:12:58Z",
 "sources": 1,
-"status": "broken",
+"status": "clean",
 "version": "1.6.0"
 },
 {
@@ -2677,7 +2645,7 @@
 "package": "eu.kanade.tachiyomi.extension.en.deathtollscans",
 "sources": 1,
 "status": "clean",
-"version": "1.6.7"
+"version": "1.6.8"
 },
 {
 "adult": false,
@@ -3770,7 +3738,7 @@
 "package": "eu.kanade.tachiyomi.extension.all.foolslidecustomizable",
 "sources": 1,
 "status": "clean",
-"version": "1.6.7"
+"version": "1.6.8"
 },
 {
 "adult": true,
@@ -3878,7 +3846,7 @@
 "package": "eu.kanade.tachiyomi.extension.en.gakamangas",
 "sources": 1,
 "status": "clean",
-"version": "1.6.69"
+"version": "1.6.70"
 },
 {
 "adult": false,
@@ -5151,21 +5119,11 @@
 },
 {
 "adult": false,
-"missing": {
-"kotlin.text.StringsKt.getCASE_INSENSITIVE_ORDER": {
-"operations": [
-"search"
-],
-"signatures": [
-"Lkotlin/text/StringsKt; getCASE_INSENSITIVE_ORDER (Lkotlin/jvm/internal/StringCompanionObject;)Ljava/util/Comparator;"
-]
-}
-},
+"missing": {},
 "name": "Hiveworks Comics",
 "package": "eu.kanade.tachiyomi.extension.en.hiveworks",
-"since": "2026-12-27T11:26:20Z",
 "sources": 1,
-"status": "broken",
+"status": "clean",
 "version": "1.6.5"
 },
 {
@@ -5724,7 +5682,7 @@
 "package": "eu.kanade.tachiyomi.extension.es.jabrascan",
 "sources": 1,
 "status": "clean",
-"version": "1.6.3"
+"version": "1.6.4"
 },
 {
 "adult": false,
@@ -5877,7 +5835,7 @@
 "package": "eu.kanade.tachiyomi.extension.it.juinjutsuteamreader",
 "sources": 1,
 "status": "clean",
-"version": "1.6.10"
+"version": "1.6.11"
 },
 {
 "adult": false,
@@ -6174,7 +6132,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.khotruyen",
 "sources": 1,
 "status": "clean",
-"version": "1.6.1"
+"version": "1.6.2"
 },
 {
 "adult": false,
@@ -6624,7 +6582,7 @@
 "package": "eu.kanade.tachiyomi.extension.es.kumanga",
 "sources": 1,
 "status": "clean",
-"version": "1.6.10"
+"version": "1.6.11"
 },
 {
 "adult": true,
@@ -7209,7 +7167,7 @@
 "package": "eu.kanade.tachiyomi.extension.es.lolivault",
 "sources": 1,
 "status": "clean",
-"version": "1.6.7"
+"version": "1.6.8"
 },
 {
 "adult": false,
@@ -7362,7 +7320,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.luvaholic",
 "sources": 1,
 "status": "clean",
-"version": "1.6.4"
+"version": "1.6.5"
 },
 {
 "adult": false,
@@ -8379,7 +8337,7 @@
 "package": "eu.kanade.tachiyomi.extension.pt.mangadash",
 "sources": 1,
 "status": "clean",
-"version": "1.6.3"
+"version": "1.6.4"
 },
 {
 "adult": false,
@@ -8775,7 +8733,7 @@
 "package": "eu.kanade.tachiyomi.extension.tr.mangamac",
 "sources": 1,
 "status": "clean",
-"version": "1.6.2"
+"version": "1.6.3"
 },
 {
 "adult": false,
@@ -9252,7 +9210,7 @@
 "package": "eu.kanade.tachiyomi.extension.en.mangatellers",
 "sources": 1,
 "status": "clean",
-"version": "1.6.7"
+"version": "1.6.8"
 },
 {
 "adult": false,
@@ -10152,7 +10110,7 @@
 "package": "eu.kanade.tachiyomi.extension.es.menudofansub",
 "sources": 1,
 "status": "clean",
-"version": "1.6.8"
+"version": "1.6.9"
 },
 {
 "adult": false,
@@ -10237,21 +10195,11 @@
 },
 {
 "adult": false,
-"missing": {
-"kotlin.ranges.LongRange.iterator": {
-"operations": [
-"latest"
-],
-"signatures": [
-"Lkotlin/ranges/LongRange; iterator ()Ljava/util/Iterator;"
-]
-}
-},
+"missing": {},
 "name": "MHkami",
 "package": "eu.kanade.tachiyomi.extension.zh.mhkami",
-"since": "2026-12-25T11:44:15Z",
 "sources": 2,
-"status": "broken",
+"status": "clean",
 "version": "1.6.1"
 },
 {
@@ -11161,7 +11109,7 @@
 "package": "eu.kanade.tachiyomi.extension.it.nifteam",
 "sources": 1,
 "status": "clean",
-"version": "1.6.8"
+"version": "1.6.9"
 },
 {
 "adult": false,
@@ -11287,7 +11235,7 @@
 "package": "eu.kanade.tachiyomi.extension.es.noranofansub",
 "sources": 1,
 "status": "clean",
-"version": "1.6.7"
+"version": "1.6.8"
 },
 {
 "adult": false,
@@ -11341,7 +11289,7 @@
 "package": "eu.kanade.tachiyomi.extension.en.novelcrow",
 "sources": 1,
 "status": "clean",
-"version": "1.6.71"
+"version": "1.6.72"
 },
 {
 "adult": true,
@@ -12358,7 +12306,7 @@
 "package": "eu.kanade.tachiyomi.extension.es.pzykosis666hfansub",
 "sources": 1,
 "status": "clean",
-"version": "1.6.7"
+"version": "1.6.8"
 },
 {
 "adult": false,
@@ -12448,7 +12396,7 @@
 "package": "eu.kanade.tachiyomi.extension.es.ragnascans",
 "sources": 1,
 "status": "clean",
-"version": "1.6.2"
+"version": "1.6.3"
 },
 {
 "adult": false,
@@ -12466,7 +12414,7 @@
 "package": "eu.kanade.tachiyomi.extension.es.ragnarokscanlation",
 "sources": 1,
 "status": "clean",
-"version": "1.6.72"
+"version": "1.6.73"
 },
 {
 "adult": false,
@@ -13582,7 +13530,7 @@
 "package": "eu.kanade.tachiyomi.extension.all.seinagi",
 "sources": 3,
 "status": "clean",
-"version": "1.6.7"
+"version": "1.6.8"
 },
 {
 "adult": false,
@@ -13726,7 +13674,7 @@
 "package": "eu.kanade.tachiyomi.extension.id.shinigami",
 "sources": 1,
 "status": "clean",
-"version": "1.6.87"
+"version": "1.6.88"
 },
 {
 "adult": false,
@@ -13735,7 +13683,7 @@
 "package": "eu.kanade.tachiyomi.extension.it.shinobiscans",
 "sources": 1,
 "status": "clean",
-"version": "1.6.69"
+"version": "1.6.70"
 },
 {
 "adult": false,
@@ -14135,7 +14083,7 @@
 "package": "eu.kanade.tachiyomi.extension.id.storyaboutus",
 "sources": 1,
 "status": "clean",
-"version": "1.6.1"
+"version": "1.6.2"
 },
 {
 "adult": true,
@@ -14648,7 +14596,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.thienthaitruyen",
 "sources": 1,
 "status": "clean",
-"version": "1.6.12"
+"version": "1.6.13"
 },
 {
 "adult": false,
@@ -14711,7 +14659,7 @@
 "package": "eu.kanade.tachiyomi.extension.pt.timelinecomics",
 "sources": 1,
 "status": "clean",
-"version": "1.6.1"
+"version": "1.6.2"
 },
 {
 "adult": false,
@@ -15170,7 +15118,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.truyenhentai18",
 "sources": 1,
 "status": "clean",
-"version": "1.6.13"
+"version": "1.6.14"
 },
 {
 "adult": true,
@@ -15188,7 +15136,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.truyen18",
 "sources": 1,
 "status": "clean",
-"version": "1.6.5"
+"version": "1.6.6"
 },
 {
 "adult": false,
@@ -15197,7 +15145,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.truyenggvn",
 "sources": 1,
 "status": "clean",
-"version": "1.6.2"
+"version": "1.6.3"
 },
 {
 "adult": true,
@@ -15206,7 +15154,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.truyenhentaiz",
 "sources": 1,
 "status": "clean",
-"version": "1.6.4"
+"version": "1.6.5"
 },
 {
 "adult": false,
@@ -15215,7 +15163,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.truyenqq",
 "sources": 1,
 "status": "clean",
-"version": "1.6.26"
+"version": "1.6.27"
 },
 {
 "adult": false,
@@ -15224,7 +15172,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.truyenqqvn",
 "sources": 1,
 "status": "clean",
-"version": "1.6.4"
+"version": "1.6.5"
 },
 {
 "adult": false,
@@ -15251,7 +15199,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.truyentvn",
 "sources": 1,
 "status": "clean",
-"version": "1.6.4"
+"version": "1.6.5"
 },
 {
 "adult": false,
@@ -15287,7 +15235,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.tulinhtruyen",
 "sources": 1,
 "status": "clean",
-"version": "1.6.4"
+"version": "1.6.5"
 },
 {
 "adult": false,
@@ -15413,7 +15361,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.ungtycomics",
 "sources": 1,
 "status": "clean",
-"version": "1.6.6"
+"version": "1.6.7"
 },
 {
 "adult": false,
@@ -15557,7 +15505,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.vietmanhwa",
 "sources": 1,
 "status": "clean",
-"version": "1.6.3"
+"version": "1.6.4"
 },
 {
 "adult": true,
@@ -15566,7 +15514,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.vihentai",
 "sources": 1,
 "status": "clean",
-"version": "1.6.6"
+"version": "1.6.7"
 },
 {
 "adult": true,
@@ -15575,7 +15523,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.vinahentai",
 "sources": 1,
 "status": "clean",
-"version": "1.6.25"
+"version": "1.6.26"
 },
 {
 "adult": false,
@@ -15620,7 +15568,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.vitruyen",
 "sources": 1,
 "status": "clean",
-"version": "1.6.2"
+"version": "1.6.3"
 },
 {
 "adult": false,
@@ -15651,25 +15599,11 @@
 },
 {
 "adult": false,
-"missing": {
-"kotlin.text.HexExtensionsKt.toHexString$default": {
-"operations": [
-"book",
-"latest",
-"pages",
-"popular",
-"search"
-],
-"signatures": [
-"Lkotlin/text/HexExtensionsKt; toHexString$default (ILkotlin/text/HexFormat;ILjava/lang/Object;)Ljava/lang/String;"
-]
-}
-},
+"missing": {},
 "name": "vomic",
 "package": "eu.kanade.tachiyomi.extension.zh.vomic",
-"since": "2026-12-28T13:42:35Z",
 "sources": 1,
-"status": "broken",
+"status": "clean",
 "version": "1.6.3"
 },
 {
@@ -16435,7 +16369,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.yurigarden",
 "sources": 1,
 "status": "clean",
-"version": "1.6.16"
+"version": "1.6.17"
 },
 {
 "adult": false,
@@ -16449,11 +16383,20 @@
 {
 "adult": false,
 "missing": {},
+"name": "YuriLand",
+"package": "eu.kanade.tachiyomi.extension.vi.yuriland",
+"sources": 1,
+"status": "clean",
+"version": "1.6.1"
+},
+{
+"adult": false,
+"missing": {},
 "name": "YuriNeko",
 "package": "eu.kanade.tachiyomi.extension.vi.yurineko",
 "sources": 1,
 "status": "clean",
-"version": "1.6.11"
+"version": "1.6.12"
 },
 {
 "adult": false,
@@ -16570,7 +16513,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.zettruyen",
 "sources": 1,
 "status": "clean",
-"version": "1.6.18"
+"version": "1.6.19"
 },
 {
 "adult": false,
@@ -16610,22 +16553,11 @@
 },
 {
 "adult": false,
-"missing": {
-"kotlin.collections.CollectionsKt.elementAt": {
-"operations": [
-"latest",
-"search"
-],
-"signatures": [
-"Lkotlin/collections/CollectionsKt; elementAt (Ljava/lang/Iterable;I)Ljava/lang/Object;"
-]
-}
-},
+"missing": {},
 "name": "ZonaTMO.net (unoriginal)",
 "package": "eu.kanade.tachiyomi.extension.es.zonatmonet",
-"since": "2026-12-27T11:26:20Z",
 "sources": 1,
-"status": "broken",
+"status": "clean",
 "version": "1.6.1"
 },
 {
@@ -16639,22 +16571,11 @@
 },
 {
 "adult": false,
-"missing": {
-"kotlin.collections.CollectionsKt.elementAt": {
-"operations": [
-"latest",
-"search"
-],
-"signatures": [
-"Lkotlin/collections/CollectionsKt; elementAt (Ljava/lang/Iterable;I)Ljava/lang/Object;"
-]
-}
-},
+"missing": {},
 "name": "Zonatmo.to (unoriginal)",
 "package": "eu.kanade.tachiyomi.extension.es.zonatmoto",
-"since": "2026-12-27T11:26:20Z",
 "sources": 1,
-"status": "broken",
+"status": "clean",
 "version": "1.6.4"
 },
 {
@@ -16664,10 +16585,66 @@
 "package": "eu.kanade.tachiyomi.extension.tr.ucracizgiroman",
 "sources": 1,
 "status": "clean",
-"version": "1.6.2"
+"version": "1.6.3"
 }
 ],
 "fixed": [
+{
+"api": "eu.kanade.tachiyomi.source.model.Filter$Sort$Selection.component1",
+"at": "2026-12-29T07:04:09Z",
+"build": 273,
+"issue": 123,
+"packages": [
+"eu.kanade.tachiyomi.extension.pt.acervoeremita"
+]
+},
+{
+"api": "kotlin.collections.CollectionsKt.elementAt",
+"at": "2026-12-29T07:04:09Z",
+"build": 273,
+"issue": 122,
+"packages": [
+"eu.kanade.tachiyomi.extension.es.zonatmonet",
+"eu.kanade.tachiyomi.extension.es.zonatmoto"
+]
+},
+{
+"api": "kotlin.ranges.LongRange.iterator",
+"at": "2026-12-29T07:04:09Z",
+"build": 273,
+"issue": 118,
+"packages": [
+"eu.kanade.tachiyomi.extension.zh.mhkami"
+]
+},
+{
+"api": "kotlin.text.HexExtensionsKt.toHexString$default",
+"at": "2026-12-29T07:04:09Z",
+"build": 273,
+"issue": 124,
+"packages": [
+"eu.kanade.tachiyomi.extension.zh.vomic"
+]
+},
+{
+"api": "kotlin.text.StringsKt.getCASE_INSENSITIVE_ORDER",
+"at": "2026-12-29T07:04:09Z",
+"build": 273,
+"issue": 120,
+"packages": [
+"eu.kanade.tachiyomi.extension.en.cyrisia",
+"eu.kanade.tachiyomi.extension.en.hiveworks"
+]
+},
+{
+"api": "okhttp3.CookieJar.NO_COOKIES",
+"at": "2026-12-29T07:04:09Z",
+"build": 273,
+"issue": 119,
+"packages": [
+"eu.kanade.tachiyomi.extension.zh.aymry"
+]
+},
 {
 "api": "android.os.Process",
 "at": "2026-12-27T11:26:20Z",
@@ -16761,99 +16738,6 @@
 ],
 "since": "2026-12-27T11:26:20Z",
 "sinceBuild": 262
-},
-"eu.kanade.tachiyomi.source.model.Filter$Sort$Selection.component1": {
-"issue": 123,
-"operations": [
-"latest"
-],
-"packages": [
-"eu.kanade.tachiyomi.extension.pt.acervoeremita"
-],
-"signatures": [
-"Leu/kanade/tachiyomi/source/model/Filter$Sort$Selection; component1 ()I"
-],
-"since": "2026-12-27T11:26:20Z",
-"sinceBuild": 262
-},
-"kotlin.collections.CollectionsKt.elementAt": {
-"issue": 122,
-"operations": [
-"latest",
-"search"
-],
-"packages": [
-"eu.kanade.tachiyomi.extension.es.zonatmonet",
-"eu.kanade.tachiyomi.extension.es.zonatmoto"
-],
-"signatures": [
-"Lkotlin/collections/CollectionsKt; elementAt (Ljava/lang/Iterable;I)Ljava/lang/Object;"
-],
-"since": "2026-12-27T11:26:20Z",
-"sinceBuild": 262
-},
-"kotlin.ranges.LongRange.iterator": {
-"issue": 118,
-"operations": [
-"latest"
-],
-"packages": [
-"eu.kanade.tachiyomi.extension.zh.mhkami"
-],
-"signatures": [
-"Lkotlin/ranges/LongRange; iterator ()Ljava/util/Iterator;"
-],
-"since": "2026-12-25T11:44:15Z",
-"sinceBuild": 226
-},
-"kotlin.text.HexExtensionsKt.toHexString$default": {
-"issue": 124,
-"operations": [
-"book",
-"latest",
-"pages",
-"popular",
-"search"
-],
-"packages": [
-"eu.kanade.tachiyomi.extension.zh.vomic"
-],
-"signatures": [
-"Lkotlin/text/HexExtensionsKt; toHexString$default (ILkotlin/text/HexFormat;ILjava/lang/Object;)Ljava/lang/String;"
-],
-"since": "2026-12-28T13:42:35Z",
-"sinceBuild": 273
-},
-"kotlin.text.StringsKt.getCASE_INSENSITIVE_ORDER": {
-"issue": 120,
-"operations": [
-"latest",
-"popular",
-"search"
-],
-"packages": [
-"eu.kanade.tachiyomi.extension.en.cyrisia",
-"eu.kanade.tachiyomi.extension.en.hiveworks"
-],
-"signatures": [
-"Lkotlin/text/StringsKt; getCASE_INSENSITIVE_ORDER (Lkotlin/jvm/internal/StringCompanionObject;)Ljava/util/Comparator;"
-],
-"since": "2026-12-26T11:12:58Z",
-"sinceBuild": 226
-},
-"okhttp3.CookieJar.NO_COOKIES": {
-"issue": 119,
-"operations": [
-"search"
-],
-"packages": [
-"eu.kanade.tachiyomi.extension.zh.aymry"
-],
-"signatures": [
-"okhttp3.CookieJar.NO_COOKIES"
-],
-"since": "2026-12-25T11:44:15Z",
-"sinceBuild": 226
 }
 },
 "history": [
@@ -16886,8 +16770,14 @@
 "broken": 10,
 "build": 273,
 "total": 1838
+},
+{
+"at": "2026-12-29T07:04:09Z",
+"broken": 2,
+"build": 273,
+"total": 1839
 }
 ],
-"runtimeRevision": "a48415d68946e90167e2f01719f6786342cb9765",
+"runtimeRevision": "f6e6c240d290af91285bcdf7149dc1372c8ee00b",
 "schemaVersion": 1
 }
