@@ -3,7 +3,8 @@
 Everything in build 281, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52479078657/artifacts/18128748809 (expires 2027-01-28)
-UI tests: running
+UI tests: all pass on iPhone and iPad (52479083059 and, after correcting three tests, 52502485831): no All in Shelves, Wall and Grid, searching
+every list, Local's own categories, the countdown under the picture and what it opens, accounts, orders and saving from a source.
 
 - **All is gone from My Library.** Its parts are Anime, Manga & Novels and Local, and Anime and Manga & Novels have only their own lists, without
   Everything. In Shelves, Wall and Grid, on iPhone and iPad. Whoever had All open starts on Anime, and on Watching or Reading.
