@@ -2,7 +2,7 @@
 
 Everything in build 287, plus the changes below. Not on main until it's approved.
 
-IPA: building
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52639530191/artifacts/18196101747 (expires 2027-01-29)
 UI tests: none needed; the hidden page is covered by the Swift manga runtime tests.
 
 - **Temple Scan: scripts the iPhone isn't given are fetched through the source.** The report from build 287 shows the website answering in 0.6
@@ -25,7 +25,7 @@ UI tests: none needed; the hidden page is covered by the Swift manga runtime tes
 Everything in build 286, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52628724522/artifacts/18192817180 (expires 2027-01-28)
-UI tests: the feed tests pass on iOS 18.5 (52628728514): a slow first opening keeps its shape, a feed goes on to its last series, a short list
+UI tests: the feed tests pass on iOS 18.5 (52628728514) and the two filmed ones on iOS 26.0 (52628731973): a slow first opening keeps its shape, a feed goes on to its last series, a short list
 goes on with a similar one. On the phone: feeds and everything else confirmed; Temple Scan still loads without end.
 
 - **Temple Scan: two faults of AniNext's that kept it loading forever.** Its hidden page asks for the same thing again and again until an answer
