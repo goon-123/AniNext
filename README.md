@@ -8,9 +8,9 @@
 
 Discover, track, watch and read, on iPhone and iPad.
 
-[**Download**](https://github.com/goon-123/AnimeCompanion/releases/latest) · [Website](https://goon-123.github.io/AnimeCompanion/) · [Screenshots](#a-closer-look) · [Features](#made-for-your-daily-watch-and-read) · [Setup](#get-started) · [Discord](https://discord.gg/v3ST7Q6A5R) · [Report a problem](https://github.com/goon-123/AnimeCompanion/issues)
+[**Download**](https://github.com/goon-123/AnimeCompanion/releases/latest) · [Website](https://goon-123.github.io/AnimeCompanion/) · [Video](https://goon-123.github.io/AnimeCompanion/#video) · [Screenshots](#a-closer-look) · [Features](#made-for-your-daily-watch-and-read) · [Setup](#get-started) · [Discord](https://discord.gg/v3ST7Q6A5R) · [Report a problem](https://github.com/goon-123/AnimeCompanion/issues)
 
-<img src="docs/assets/screenshots/hero-0.62.jpg" width="920" alt="AniNext on an iPad and four iPhones: My Library, Home, Explore for anime, Explore for manga and an anime page">
+<img src="docs/assets/screenshots/hero-0.62.jpg" width="920" alt="AniNext on an iPad and four iPhones: My Library, Home, Explore for manga and the reader">
 
 <sub>Free · iOS and iPadOS 17 or later · Native SwiftUI · Built with AI assistance</sub>
 
@@ -20,29 +20,41 @@ Discover, track, watch and read, on iPhone and iPad.
 
 ## A closer look
 
+<p align="center"><a href="https://goon-123.github.io/AnimeCompanion/#video"><img src="website/aninext-video.jpg" width="260" alt="Watch the video: AniNext in a minute"></a><br><strong><a href="https://goon-123.github.io/AnimeCompanion/#video">Watch the video</a></strong><br><sub>The whole app in a minute, with music.</sub></p>
+
 <table>
   <tr>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/home-0.62.jpg"><img src="docs/assets/screenshots/home-0.62.jpg" width="230" alt="Home with One Piece to continue reading and shortcuts"></a><br><strong>Everything you follow</strong><br><sub>Continue where you stopped, this week, new chapters and news.</sub></td>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/explore-anime-0.62.jpg"><img src="docs/assets/screenshots/explore-anime-0.62.jpg" width="230" alt="Explore for anime with Black Clover Season 2 filling the top"></a><br><strong>Find your next anime</strong><br><sub>Trending, seasons, top ten and what comes next.</sub></td>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/anime-page-0.62.jpg"><img src="docs/assets/screenshots/anime-page-0.62.jpg" width="230" alt="Anime page of Black Clover Season 2 with characters and dub progress"></a><br><strong>Know it all</strong><br><sub>Subs and dubs, ratings, characters and every episode.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/home-0.62.jpg"><img src="docs/assets/screenshots/home-0.62.jpg" width="230" alt="Home with the next episode of One Piece and shortcuts"></a><br><strong>Everything you follow</strong><br><sub>Continue where you stopped, this week, new chapters and news.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/explore-anime-0.62.jpg"><img src="docs/assets/screenshots/explore-anime-0.62.jpg" width="230" alt="Explore for anime with the top ten this week and new shows this season"></a><br><strong>Find your next anime</strong><br><sub>Trending, seasons, top ten and what comes next.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/anime-page-0.62.jpg"><img src="docs/assets/screenshots/anime-page-0.62.jpg" width="230" alt="Anime page of One Piece with its next episode and dub progress"></a><br><strong>Know it all</strong><br><sub>Subs and dubs, ratings, characters and every episode.</sub></td>
   </tr>
   <tr>
     <td align="center" width="33%"><a href="docs/assets/screenshots/explore-manga-0.62.jpg"><img src="docs/assets/screenshots/explore-manga-0.62.jpg" width="230" alt="Explore for manga and novels with six formats and stacks"></a><br><strong>Manga, manhwa and novels</strong><br><sub>Formats, community stacks and feeds made for you.</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/search-0.62.jpg"><img src="docs/assets/screenshots/search-0.62.jpg" width="230" alt="Search for Frieren with manga and novel results"></a><br><strong>Search it all at once</strong><br><sub>Catalogs and your own sources in one place.</sub></td>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/library-0.62.jpg"><img src="docs/assets/screenshots/library-0.62.jpg" width="230" alt="My Library with series in progress and planned"></a><br><strong>Your shelf, your way</strong><br><sub>Shelves, a wall of covers or a grid.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/library-0.62.jpg"><img src="docs/assets/screenshots/library-0.62.jpg" width="230" alt="My Library with shelves of anime being watched and planned"></a><br><strong>Your shelf, your way</strong><br><sub>Shelves, a wall of covers or a grid.</sub></td>
   </tr>
   <tr>
     <td align="center" width="33%"><a href="docs/assets/screenshots/reader-0.62.jpg"><img src="docs/assets/screenshots/reader-0.62.jpg" width="230" alt="The reader showing a page of Pepper and Carrot"></a><br><strong>Read right here</strong><br><sub>Webtoon scrolling that carries on into the next chapter.</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/series-0.62.jpg"><img src="docs/assets/screenshots/series-0.62.jpg" width="230" alt="Series page of Pepper and Carrot with its chapters"></a><br><strong>Pick up where you left off</strong><br><sub>Chapters, progress and the source you read from.</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/schedule-0.62.jpg"><img src="docs/assets/screenshots/schedule-0.62.jpg" width="230" alt="Weekly schedule with episodes and air times"></a><br><strong>Never miss an episode</strong><br><sub>The whole week, for subs and dubs.</sub></td>
   </tr>
+  <tr>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/episodes-0.62.jpg"><img src="docs/assets/screenshots/episodes-0.62.jpg" width="230" alt="Every episode of One Piece in a grid of numbers"></a><br><strong>Long shows made short</strong><br><sub>A thousand episodes in a grid of numbers.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/grid-0.62.jpg"><img src="docs/assets/screenshots/grid-0.62.jpg" width="230" alt="My Library as a grid of large covers"></a><br><strong>Three library layouts</strong><br><sub>The grid shows what you have left on each cover.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/sources-0.62.jpg"><img src="docs/assets/screenshots/sources-0.62.jpg" width="230" alt="My sources with installed sources and their state"></a><br><strong>Your sources in order</strong><br><sub>Install, update and check them on one page.</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/look-in-all-0.62.jpg"><img src="docs/assets/screenshots/look-in-all-0.62.jpg" width="230" alt="A series page listing every source that has it"></a><br><strong>Find where to read</strong><br><sub>Look in all asks every installed source at once.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/linked-0.62.jpg"><img src="docs/assets/screenshots/linked-0.62.jpg" width="230" alt="One series with three linked sources"></a><br><strong>One series, many sources</strong><br><sub>See who is furthest ahead, and switch.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/duplicates-0.62.jpg"><img src="docs/assets/screenshots/duplicates-0.62.jpg" width="230" alt="A question about a possible duplicate while saving"></a><br><strong>No duplicates</strong><br><sub>AniNext asks before you save a series twice.</sub></td>
+  </tr>
 </table>
 
 ### On iPad
 
 <p align="center">
-  <a href="docs/assets/screenshots/ipad-library-0.62.jpg"><img src="docs/assets/screenshots/ipad-library-0.62.jpg" width="400" alt="My Library on iPad as a wall of covers"></a>
-  <a href="docs/assets/screenshots/ipad-explore-0.62.jpg"><img src="docs/assets/screenshots/ipad-explore-0.62.jpg" width="400" alt="Explore for manga and novels on iPad"></a>
+  <a href="docs/assets/screenshots/ipad-library-0.62.jpg"><img src="docs/assets/screenshots/ipad-library-0.62.jpg" width="400" alt="My Library on iPad as a grid of covers"></a>
+  <a href="docs/assets/screenshots/ipad-explore-0.62.jpg"><img src="docs/assets/screenshots/ipad-explore-0.62.jpg" width="400" alt="Explore for anime on iPad, with the four seasons"></a>
 </p>
 
 ### Make it yours

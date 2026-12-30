@@ -12,6 +12,6 @@ sed -i.bak "s#goon-123/AnimeCompanion#$repo#g; s#goon-123.github.io/AnimeCompani
 cp docs/assets/screenshots/*-0.62.jpg "$out/screens/"
 cp "$tracker/index.html" "$tracker/data.json" "$out/extensions/"
 # Every picture and page the front page names has to be there.
-grep -oE '(src|href)="[^":#]+"' website/index.html | sed -E 's/^[a-z]+="(.*)"$/\1/' | sort -u | while read -r file; do
+grep -oE '(src|href|poster)="[^":#]+"' website/index.html | sed -E 's/^[a-z]+="(.*)"$/\1/' | sort -u | while read -r file; do
   [ -e "$out/$file" ] || { echo "Missing on the website: $file" >&2; exit 1; }
 done

@@ -2,7 +2,7 @@
 
 ## Version 0.62 (files ending in `-0.62`)
 
-Captured on 2026-12-27 from the app itself on the iPhone 16 Pro Max and iPad simulators, by
+Captured on 2026-12-30 (version 0.62.133, build 288) from the app itself on the iPhone 16 Pro Max and iPad simulators, by
 `ShowcaseUITests` on the `claude/showcase-video` branch. The titles and covers are real catalog
 entries; the account, library, progress and the source "Glass House" are made up for the demo.
 Reader and series page: *Pepper&Carrot* by David Revoy, https://www.peppercarrot.com, CC BY 4.0.

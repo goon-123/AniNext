@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; connect-src https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; font-src 'self'; media-src 'self'; connect-src https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>AniNext: anime, manga and novels on iPhone and iPad</title>
 <meta name="description" content="AniNext is a free app for iPhone and iPad to discover, track, watch and read anime, manga and novels in one place.">
 <meta name="theme-color" content="#0b0a18">
@@ -62,7 +62,7 @@ nav .name img{width:40px;border-radius:9px}
 .shelf .b{width:31.2%;left:34.4%;bottom:3.6%;transform:rotate(-13deg);z-index:1;box-shadow:0 0 0 var(--f) var(--red)!important}
 
 .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,6vw,96px);align-items:center}
-.pair{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,2.4vw,34px)}
+.pair{display:grid;align-items:start;grid-template-columns:1fr 1fr;gap:clamp(18px,2.4vw,34px)}
 .pair .phone:last-child{margin-top:18%}
 figure{margin:0}
 .facts{list-style:none;margin:30px 0 0;padding:0;display:grid;gap:20px}
@@ -88,6 +88,10 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"+";font-size:26px;line-height:1.1;font-weight:500}
 details[open] summary::after{content:"–"}
 details p{padding-bottom:22px}
+.film{grid-template-columns:minmax(0,1fr) minmax(0,380px)}
+.film .phone{justify-self:end;width:100%;box-shadow:0 0 0 clamp(5px,.6vw,9px) var(--red)}
+.film .phone{border-radius:34px;overflow:hidden}
+.film video{display:block;width:100%;height:auto;aspect-ratio:9/16;background:#17101c}
 .end{text-align:center;padding-block:clamp(72px,9vw,130px)}
 .end .icon{width:112px;border-radius:25px;margin:0 auto 26px}
 .end .get{margin-top:28px}
@@ -101,6 +105,7 @@ footer p{max-width:90ch;opacity:.8}
  .hero>div:first-child{padding-block:20px 44px}
  .shelf{max-width:560px;width:100%;margin:auto;--f:6px}
  .split{grid-template-columns:minmax(0,1fr)}
+ .film .phone{justify-self:center;max-width:340px}
  .split .pair{order:2;max-width:520px;width:100%;margin:auto}
  .uses,.steps{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -123,6 +128,7 @@ footer p{max-width:90ch;opacity:.8}
 <header class="band dark top"><div class="in">
 <nav aria-label="Main">
 <a class="name" href="#top" id="top"><img src="icon.svg" width="40" height="40" alt="">AniNext</a>
+<a class="hide" href="#video">Video</a>
 <a class="hide" href="#features">Features</a>
 <a class="hide" href="#install">Install</a>
 <a href="https://discord.gg/v3ST7Q6A5R">Discord</a>
@@ -137,14 +143,22 @@ footer p{max-width:90ch;opacity:.8}
 </div>
 <div class="shelf">
 <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
-<div class="phone a"><img src="screens/home-0.62.jpg" width="720" height="1564" alt="Home, with a manga to continue reading and shortcuts to the calendar, news and community"></div>
-<div class="phone b"><img src="screens/explore-anime-0.62.jpg" width="720" height="1564" alt="Explore, with this season's anime on a picture that fills the top"></div>
-<div class="phone c"><img src="screens/library-0.62.jpg" width="720" height="1564" alt="My Library, with series in progress and planned"></div>
+<div class="phone a"><img src="screens/home-0.62.jpg" width="720" height="1564" alt="Home, with the next episode to watch on a picture that fills the top, and shortcuts below"></div>
+<div class="phone b"><img src="screens/grid-0.62.jpg" width="720" height="1564" alt="My Library as a grid of large covers"></div>
+<div class="phone c"><img src="screens/explore-manga-0.62.jpg" width="720" height="1564" alt="Explore for manga and novels, with six formats and stacks of series"></div>
 </div>
 </div>
 </div></header>
 
 <main>
+<section class="band dark" id="video"><div class="in split film">
+<div>
+<h2>See it move</h2>
+<p>The whole app in a minute: Home, Explore, series pages, My Library, the reader and your sources. Filmed in the app itself. It has music, so turn the sound on.</p>
+</div>
+<div class="phone"><video controls playsinline preload="none" poster="aninext-video.jpg" width="720" height="1280" src="aninext-video.mp4" aria-label="AniNext's features in a minute, with music and no speech"></video></div>
+</div></section>
+
 <section class="band red" id="features"><div class="in split">
 <div>
 <h2>Know what to watch next</h2>
@@ -166,7 +180,7 @@ footer p{max-width:90ch;opacity:.8}
 <section class="band paper"><div class="in split">
 <div class="pair">
 <div class="phone"><img loading="lazy" src="screens/reader-0.62.jpg" width="720" height="1564" alt="The reader, showing a page of Pepper and Carrot"></div>
-<div class="phone"><img loading="lazy" src="screens/explore-manga-0.62.jpg" width="720" height="1564" alt="Explore for manga and novels, with six formats and stacks of series"></div>
+<div class="phone"><img loading="lazy" src="screens/series-0.62.jpg" width="720" height="1564" alt="The page of Pepper and Carrot, with its chapters and a button to continue reading"></div>
 </div>
 <div>
 <h2>Read without leaving the app</h2>
@@ -189,14 +203,20 @@ footer p{max-width:90ch;opacity:.8}
 <div><h3>Catch duplicates</h3>Saving a series you already have under another name? AniNext compares titles, authors and covers and asks first. It finds the ones you saved twice too.</div></li>
 <li><div class="phone"><img loading="lazy" src="screens/match-0.62.jpg" width="720" height="1564" alt="Search results for a series, with the likely match first and the reasons for it"></div>
 <div><h3>Find the likely match</h3>Look a series up on MangaBaka and the best match comes first, with the reasons. Names in other languages count.</div></li>
+<li><div class="phone"><img loading="lazy" src="screens/look-in-all-0.62.jpg" width="720" height="1564" alt="A series' page listing the sources that have it, with a Read button beside each"></div>
+<div><h3>Look in all of them</h3>Not sure who has it? One tap asks every source you installed. Each one shows up as it answers, with its number of chapters.</div></li>
+<li><div class="phone"><img loading="lazy" src="screens/sources-0.62.jpg" width="720" height="1564" alt="My sources, with a list of installed sources and what each one needs"></div>
+<div><h3>Keep them in order</h3>Install, update and check your sources on one page. It says what is wrong when one stops working.</div></li>
+<li><div class="phone"><img loading="lazy" src="screens/search-0.62.jpg" width="720" height="1564" alt="A search for Frieren with manga and novel results"></div>
+<div><h3>Search once</h3>The catalog and your own sources answer together, for manga, manhwa and novels.</div></li>
 </ul>
 </div></section>
 
 <section class="band peach"><div class="in">
 <div class="head"><h2>Made for iPad too</h2><p>A layout of its own, with a wall of covers and pages beside each other. Backups run daily, and iCloud Drive or GitHub keeps your devices the same.</p></div>
 <div class="pads">
-<img loading="lazy" src="screens/ipad-library-0.62.jpg" width="900" height="1306" alt="My Library on iPad as a wall of covers">
-<img loading="lazy" src="screens/ipad-explore-0.62.jpg" width="900" height="1306" alt="Explore for manga and novels on iPad">
+<img loading="lazy" src="screens/ipad-library-0.62.jpg" width="900" height="1306" alt="My Library on iPad as a grid of covers">
+<img loading="lazy" src="screens/ipad-explore-0.62.jpg" width="900" height="1306" alt="Explore for anime on iPad, with the four seasons">
 </div>
 </div></section>
 
