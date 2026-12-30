@@ -1,6 +1,6 @@
 ## Temple Scan: the source fetches its website's scripts itself (0.62.133, build 288)
 
-Everything in build 287, plus the changes below. Not on main until it's approved.
+Everything in build 287, plus the changes below. On main since 2026-12-30. Public release v0.62.133.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52639530191/artifacts/18196101747 (expires 2027-01-29)
 UI tests: none needed; the hidden page is covered by the Swift manga runtime tests, which pass (178).
@@ -23,7 +23,7 @@ On the phone: Temple Scan still loads without end. Its page now runs in full but
 
 ## Temple Scan loads again, feeds without an end, a calm first opening (0.62.132, build 287)
 
-Everything in build 286, plus the changes below. Not on main until it's approved.
+Everything in build 286, plus the changes below. On main since 2026-12-30.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52628724522/artifacts/18192817180 (expires 2027-01-28)
 UI tests: the feed tests pass on iOS 18.5 (52628728514) and the two filmed ones on iOS 26.0 (52628731973): a slow first opening keeps its shape, a feed goes on to its last series, a short list
@@ -57,7 +57,7 @@ goes on with a similar one. On the phone: feeds and everything else confirmed; T
 
 ## Neater My sources, feeds that open in one piece, four taps on Home (0.62.131, build 286)
 
-Everything in build 285, plus the changes below. Not on main until it's approved.
+Everything in build 285, plus the changes below. On main since 2026-12-30.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52609106071/artifacts/18186106812 (expires 2027-01-28)
 UI tests: My sources passes on iOS 18.5 (52609110370) and 26.0 (52611046592). A feed opens without a jump with two and with three covers per
@@ -83,7 +83,7 @@ taps pass; the film with three covers shows the page opening empty and filling i
 
 ## Temple Scan: its hidden page stays on the list (0.62.130, build 285)
 
-Everything in build 284, plus the changes below. Not on main until it's approved.
+Everything in build 284, plus the changes below. On main since 2026-12-30.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52601230589/artifacts/18179463718 (expires 2027-01-28)
 UI tests: both iPad tests pass (52601234840). Runtime tests on iOS: 169 pass, with one for Temple Scan's fix. My sources on iPhone: all 4 tests pass (52603453678).
@@ -104,7 +104,7 @@ UI tests: both iPad tests pass (52601234840). Runtime tests on iOS: 169 pass, wi
 
 ## My sources with three tabs (0.62.129, build 284)
 
-Everything in build 283, plus the changes below. Not on main until it's approved.
+Everything in build 283, plus the changes below. On main since 2026-12-30.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52591788626/artifacts/18177968834 (expires 2027-01-28)
 UI tests: all 4 iPhone tests pass, run with build 285 (52603453678).
@@ -133,7 +133,7 @@ UI tests: all 4 iPhone tests pass, run with build 285 (52603453678).
 
 ## Smoother scrolling and reading, and sources that never load forever (0.62.128, build 283)
 
-Everything in build 282, plus the changes below. Not on main until it's approved.
+Everything in build 282, plus the changes below. On main since 2026-12-30.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52588038756/artifacts/18175958058 (expires 2027-01-28)
 UI tests: 13 of 14 pass (52588044081). Restoring a backup from the Files picker didn't find the file on iPad; it passes on iPhone, and passed on
@@ -164,7 +164,7 @@ iPad with build 285 (52601234840).
 
 ## My Library without All, and the season countdown on iPhone (0.62.127, build 282)
 
-Everything in build 281, plus the changes below. Not on main until it's approved.
+Everything in build 281, plus the changes below. On main since 2026-12-30.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52479078657/artifacts/18128748809 (expires 2027-01-28)
 UI tests: all pass on iPhone and iPad (52479083059 and, after correcting three tests, 52502485831): no All in Shelves, Wall and Grid, searching
@@ -195,7 +195,7 @@ every list, Local's own categories, the countdown under the picture and what it 
 
 ## A third layout for My Library: Grid (0.62.126, build 281)
 
-Everything in build 280, plus the changes below. Not on main until it's approved.
+Everything in build 280, plus the changes below. On main since 2026-12-30.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52428534251/artifacts/18105739583 (expires 2027-01-28)
 UI tests: all pass. Grid on iPad (52435585274) and iPhone (52440232090), with Local, selecting and the menu of a held cover; the layout choice on
@@ -226,7 +226,7 @@ series instead of the menu; the next 6 holds in Grid and 5 in Wall all showed th
 
 ## Search every source live, Explore opens with its stacks (0.62.125, build 280)
 
-Everything in build 279, plus the changes below. Not on main until it's approved.
+Everything in build 279, plus the changes below. On main since 2026-12-30.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52411890284/artifacts/18099876977 (expires 2027-01-28)
 UI tests: 14 of 17 passed (the series page on iPhone and iPad in 52411893902; Explore, tracking and the search field in 52415592006).
@@ -261,7 +261,7 @@ a likely match that stays on "Looking…" while its other names are tried, fixed
 
 ## A tidier MangaBaka series page (0.62.124, build 279)
 
-Everything in build 278, plus the changes below. Not on main until it's approved.
+Everything in build 278, plus the changes below. On main since 2026-12-30.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52375714948/artifacts/18088492367 (expires 2027-01-27)
 UI tests: 36 of 37 passed; the last one was in the way of an earlier test's filter and passed when run again.
@@ -288,7 +288,7 @@ UI tests: 36 of 37 passed; the last one was in the way of an earlier test's filt
 
 ## Slim episode rows, and numbers for long anime (0.62.123, build 278)
 
-Everything in build 277, plus the changes below. Not on main until it's approved.
+Everything in build 277, plus the changes below. On main since 2026-12-30.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52358368619/artifacts/18079856646 (expires 2027-01-27)
 UI tests: passed on iPhone and iPad, after two corrections to the tests themselves.
@@ -314,7 +314,7 @@ UI tests: passed on iPhone and iPad, after two corrections to the tests themselv
 
 ## Smooth zooming out, and no more empty covers in a source (0.62.122, build 277)
 
-Everything in build 276, plus the changes below. Not on main until it's approved.
+Everything in build 276, plus the changes below. On main since 2026-12-30.
 
 IPA: none, GitHub had no Mac for it. Build 278 has everything in it.
 UI tests: 19 of 19 passed on iPad and 19 of 19 on iPhone (sources and streams). The empty cover test fails without the fix. The reader's two passed on iPad (52388572417).
@@ -339,7 +339,7 @@ UI tests: 19 of 19 passed on iPad and 19 of 19 on iPhone (sources and streams). 
 
 ## Swipe back works on the first try (0.62.121, build 276)
 
-Everything in build 275, plus the changes below. Not on main until it's approved.
+Everything in build 275, plus the changes below. On main since 2026-12-30.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52349660131/artifacts/18074557679 (expires 2027-01-27)
 UI tests: swipe back passed on the anime page (52305993561) and the MangaBaka page (52330837610). Swipe back passed again on iOS 26 (52406531356), the search field in 52415592006.
@@ -360,7 +360,7 @@ UI tests: swipe back passed on the anime page (52305993561) and the MangaBaka pa
 
 ## No more pauses in a large library, or while you read (0.62.120, build 275)
 
-Everything in build 274, plus the changes below. Not on main until it's approved.
+Everything in build 274, plus the changes below. On main since 2026-12-30.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52275207917/artifacts/18044008925 (expires 2027-01-27)
 UI tests (52280685348): 109 passed on iPhone and iPad. Two failed because of the tests themselves (a tap lost on a busy Mac; a slider
@@ -387,7 +387,7 @@ titles about the same.
 
 ## Faster pages on Comix, and lists that scroll without lag (0.62.119, build 274)
 
-Everything in build 273, plus the changes below. Not on main until it's approved.
+Everything in build 273, plus the changes below. On main since 2026-12-30.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52260965493/artifacts/18039130757 (expires 2027-01-27)
 UI tests: GitHub had no Macs for them; build 275's run covers the same pages.
