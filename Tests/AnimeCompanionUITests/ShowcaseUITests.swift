@@ -139,6 +139,11 @@ final class ShowcaseUITests: XCTestCase {
         XCTAssertTrue(everywhere.waitForExistence(timeout: 20), app.debugDescription)
         app.revealInContent(everywhere); wait(3); capture("Read-Sources")
         everywhere.tap(); wait(2); capture("Read-Looking"); wait(12); capture("Read-All")
+        // Small steps, to pick one where nothing stands behind the bar.
+        for step in 1...6 {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.6)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.53))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: 250, thenHoldForDuration: 0.6); wait(2); capture("Read-All-Further-\(step)")
+        }
     }
     /// My sources and its three tabs.
     @MainActor func testSources() throws {
