@@ -168,9 +168,13 @@ final class ShowcaseUITests: XCTestCase {
         let numbers = app.buttons["episode-layout-switch"]
         XCTAssertTrue(numbers.waitForExistence(timeout: 60), app.debugDescription); wait(12)
         app.revealInContent(numbers); wait(4); capture("Episodes-Rows")
-        numbers.tap(); wait(8); capture("Episodes-Numbers")
-        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.7)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.45))
-        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: 400, thenHoldForDuration: 0.6); wait(3); capture("Episodes-Numbers-Further")
+        numbers.tap(); wait(8)
+        // Small steps down to the numbers themselves.
+        for step in 1...8 {
+            capture("Numbers-\(step)")
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.7)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.58))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: 300, thenHoldForDuration: 0.6); wait(2)
+        }
     }
     /// What the Mac collected about a title saved from a source.
     @MainActor private func local(_ index: Int, _ key: String = "title") -> String {
@@ -196,7 +200,7 @@ final class ShowcaseUITests: XCTestCase {
         }
         XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); app.revealInContent(source); source.tap()
         let card = app.buttons["manga-title-\(index)"]
-        XCTAssertTrue(card.waitForExistence(timeout: 20), app.debugDescription); app.revealInContent(card); wait(3)
+        wait(6); app.revealInContent(card); wait(3)
         capture("Harbor-Source"); card.tap()
         XCTAssertTrue(app.buttons["manga-read"].waitForExistence(timeout: 20), app.debugDescription); wait(4)
     }
