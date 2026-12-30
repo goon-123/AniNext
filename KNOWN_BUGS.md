@@ -23,18 +23,17 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 - Lead: its reader keeps one web page open for the whole chapter, while AniNext
   closes an extension's pages after each request.
 
+### Temple Scan never shows its titles
+
+- Reported: 29 December 2026, on iPhone with builds 283 to 288.
+- Seen in the report from build 288: the website answers, its own scripts all load and run, but its comics page has no `<select>` menus and only
+  5 headings. Version 1.6.74 of the extension (`catalog.js`) waits for those menus and never goes on without them. Nothing in AniNext can finish
+  that: the extension needs an update for the page as it is now.
+- Not known: whether Android phones get the same page. No report at keiyoushi/extensions-source since the fix of 23 December (looked on
+  30 December 2026), so the website may show iPhones another page.
+- Look again when a version after 1.6.74 is out. Builds 285 to 288 fixed faults on AniNext's side that were found on the way.
+
 ## Fixed
-
-### Build 288 (0.62.133) — awaiting phone confirmation
-
-### Temple Scan never stops loading
-
-- Reported: 29 December 2026, on iPhone with builds 283, 285, 286 and 287. The extension itself was broken for everyone from 16 to 23 December
-  (keiyoushi/extensions-source issues 22069 and 22125) and was fixed there; no reports since.
-- Seen in the report from build 287: the website answers with its page and 33 pictures, and the page then asks for nothing more.
-- Likely cause, reproduced on made-up websites: the page's own scripts are refused to WebKit. On Android the extension fetches them itself.
-- Also found and fixed in build 287: the hidden page repeated a request until it was answered, and AniNext answered the copies one after another;
-  and advertising scripts, which the source keeps out on Android, could take the page over.
 
 ### Build 287 (0.62.132) — confirmed on iPhone, 29 December 2026
 

@@ -3,7 +3,8 @@
 Everything in build 287, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52639530191/artifacts/18196101747 (expires 2027-01-29)
-UI tests: none needed; the hidden page is covered by the Swift manga runtime tests.
+UI tests: none needed; the hidden page is covered by the Swift manga runtime tests, which pass (178).
+On the phone: Temple Scan still loads without end. Its page now runs in full but has no menus, which its extension 1.6.74 waits for; see KNOWN_BUGS.md.
 
 - **Temple Scan: scripts the iPhone isn't given are fetched through the source.** The report from build 287 shows the website answering in 0.6
   seconds with 33 pictures, and then nothing more being asked for. That is what a page looks like whose own scripts didn't load: its menus never
