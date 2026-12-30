@@ -8,7 +8,7 @@
 
 Discover, track, watch and read, on iPhone and iPad.
 
-[**Download**](https://github.com/goon-123/AnimeCompanion/releases/latest) · [Website](https://goon-123.github.io/AnimeCompanion/) · [Video](https://goon-123.github.io/AnimeCompanion/#video) · [Screenshots](#a-closer-look) · [Features](#made-for-your-daily-watch-and-read) · [Setup](#get-started) · [Discord](https://discord.gg/v3ST7Q6A5R) · [Report a problem](https://github.com/goon-123/AnimeCompanion/issues)
+[**Download**](https://github.com/goon-123/AniNext/releases/latest) · [Website](https://goon-123.github.io/AniNext/) · [Video](https://goon-123.github.io/AniNext/#video) · [Screenshots](#a-closer-look) · [Features](#made-for-your-daily-watch-and-read) · [Setup](#get-started) · [Discord](https://discord.gg/v3ST7Q6A5R) · [Report a problem](https://github.com/goon-123/AniNext/issues)
 
 <img src="docs/assets/screenshots/hero-0.62.jpg" width="920" alt="AniNext on an iPad and four iPhones: My Library, Home, Explore for manga and the reader">
 
@@ -16,11 +16,11 @@ Discover, track, watch and read, on iPhone and iPad.
 
 </div>
 
-> **An early community release.** The IPA is unsigned: you sign and sideload it yourself. Read the [release notes](https://github.com/goon-123/AnimeCompanion/releases/latest) before installing.
+> **An early community release.** The IPA is unsigned: you sign and sideload it yourself. Read the [release notes](https://github.com/goon-123/AniNext/releases/latest) before installing.
 
 ## A closer look
 
-<p align="center"><a href="https://goon-123.github.io/AnimeCompanion/#video"><img src="website/aninext-video.jpg" width="260" alt="Watch the video: AniNext in a minute"></a><br><strong><a href="https://goon-123.github.io/AnimeCompanion/#video">Watch the video</a></strong><br><sub>The whole app in a minute, with music.</sub></p>
+<p align="center"><a href="https://goon-123.github.io/AniNext/#video"><img src="website/aninext-video.jpg" width="260" alt="Watch the video: AniNext in a minute"></a><br><strong><a href="https://goon-123.github.io/AniNext/#video">Watch the video</a></strong><br><sub>The whole app in a minute, with music.</sub></p>
 
 <table>
   <tr>
@@ -107,7 +107,7 @@ The selected player must be installed separately. The included Safari → VidHub
 
 Stuck, or have an idea? Ask on [Discord](https://discord.gg/v3ST7Q6A5R).
 
-1. **Install a build.** Download the unsigned IPA from [Releases](https://github.com/goon-123/AnimeCompanion/releases/latest), then sign and install it using your preferred method. Supports iOS/iPadOS 17 or later; the optional Safari extension requires 18 or later.
+1. **Install a build.** Download the unsigned IPA from [Releases](https://github.com/goon-123/AniNext/releases/latest), then sign and install it using your preferred method. Supports iOS/iPadOS 17 or later; the optional Safari extension requires 18 or later.
 2. **Connect your libraries, if you want.** For AniList, tap Connect AniList and sign in on AniList's own page. For MangaBaka, paste an API key from your MangaBaka account. Browsing works without either.
 3. **Choose your content.** Setup asks whether to enable adult content. It stays hidden by default; enabling it applies to adult anime, mature manga/novel ratings and mature reading-source visibility. Change it later in Settings → Ratings and discussions.
 4. **Choose your colors.** Start with the Peach accent and Classic backgrounds/cards, or choose your own accents, backgrounds and light/dark mode at the top of Settings.

@@ -36,7 +36,8 @@ The essentials:
   - `cargo clippy -q --locked --all-targets -- -D warnings`
 - How to run builds and pick UI tests: `docs/ci.md`. Use one run per build, and
   don't make throwaway branches for UI tests.
-- Swift compiles only in CI: `gh workflow run ios-build.yml --ref <branch> -R goon-123/AnimeCompanion`.
+- The repository was called `goon-123/AnimeCompanion` until 2026-12-30 and is now `goon-123/AniNext`. GitHub forwards the old name. A session that was started under the old name may be refused the new one: use the old name there. Never create a new repository called AnimeCompanion: that ends the forwarding, and installed apps up to 0.62.133 look for updates under the old name.
+- Swift compiles only in CI: `gh workflow run ios-build.yml --ref <branch> -R goon-123/AniNext`.
 - Changing `docs/releases/release.json` on `main` publishes a public release.
   Do it only when asked.
 - The daily extension tracker, its automatic fixes and its test builds are

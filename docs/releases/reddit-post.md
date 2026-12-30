@@ -10,8 +10,8 @@ Hey everyone! I made **AniNext** with AI assistance. It's an app for anime, mang
 
 It tracks with **AniList** and **MangaBaka**. Video uses **AIOStreams/Stremio add-ons**, or **Seanime extensions + TorBox**, and plays in **VidHub, Infuse or Outplayer**. You set up your own sources; the app doesn't host anything. It's still early, so bug reports are welcome!
 
-**Screenshots:** https://github.com/goon-123/AnimeCompanion
+**Screenshots:** https://github.com/goon-123/AniNext
 
 **Discord:** https://discord.gg/v3ST7Q6A5R
 
-**Download (unsigned IPA, you sign and sideload it):** https://github.com/goon-123/AnimeCompanion/releases/latest
+**Download (unsigned IPA, you sign and sideload it):** https://github.com/goon-123/AniNext/releases/latest

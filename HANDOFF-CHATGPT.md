@@ -197,11 +197,11 @@ cargo clippy -q --locked --all-targets -- -D warnings
 2. Add a section at the top of `BUILD_STATUS.md`, written for the user in plain
    language, and a technical section at the top of `HANDOFF.md`.
 3. Push, then dispatch CI:
-   `gh workflow run ios-build.yml --ref main -R goon-123/AnimeCompanion`.
+   `gh workflow run ios-build.yml --ref main -R goon-123/AniNext`.
    - A new run cancels a running one on the same branch.
    - Use `gh api` (REST) to watch it.
 4. Send the link to the run's `AniNext-unsigned-IPA` artifact:
-   `https://github.com/goon-123/AnimeCompanion/actions/runs/<run>/artifacts/<id>`.
+   `https://github.com/goon-123/AniNext/actions/runs/<run>/artifacts/<id>`.
    Record it in both notes.
 
 The user's "Keiyoushi Support Plan" page is a Claude artifact that you cannot

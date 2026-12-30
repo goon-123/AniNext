@@ -1,5 +1,5 @@
 name: Website
-# https://goon-123.github.io/AnimeCompanion/ : the front page from website/, with
+# https://goon-123.github.io/AniNext/ : the front page from website/, with
 # the extension tracker's latest page under extensions/.
 on:
   workflow_dispatch:

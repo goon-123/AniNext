@@ -89,7 +89,7 @@ def metrics(snapshot):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", nargs="+")
-    parser.add_argument("--repo", default="goon-123/AnimeCompanion")
+    parser.add_argument("--repo", default="goon-123/AniNext")
     args = parser.parse_args()
     snapshots = [fetch(args.repo, identifier) for identifier in args.runs]
     values = [metrics(snapshot) for snapshot in snapshots]

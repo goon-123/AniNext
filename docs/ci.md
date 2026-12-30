@@ -14,7 +14,7 @@ GitHub runs at most five Mac jobs at once for this account, over all runs.
 So use one run for the IPA and its tests, on the branch being worked on:
 
 ```sh
-gh workflow run ios-build.yml --ref <branch> -R goon-123/AnimeCompanion \
+gh workflow run ios-build.yml --ref <branch> -R goon-123/AniNext \
   -f ui_tests="WebtoonReaderUITests SaveSeriesUITests/testATitleWithoutAStatusSaysUnknown"
 ```
 

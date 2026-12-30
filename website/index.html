@@ -10,8 +10,8 @@
 <meta property="og:title" content="AniNext">
 <meta property="og:description" content="Your anime. Your manga. One home. A free app for iPhone and iPad.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://goon-123.github.io/AnimeCompanion/">
-<meta property="og:image" content="https://goon-123.github.io/AnimeCompanion/screens/hero-0.62.jpg">
+<meta property="og:url" content="https://goon-123.github.io/AniNext/">
+<meta property="og:image" content="https://goon-123.github.io/AniNext/screens/hero-0.62.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -132,13 +132,13 @@ footer p{max-width:90ch;opacity:.8}
 <a class="hide" href="#features">Features</a>
 <a class="hide" href="#install">Install</a>
 <a href="https://discord.gg/v3ST7Q6A5R">Discord</a>
-<a href="https://github.com/goon-123/AnimeCompanion">GitHub</a>
+<a href="https://github.com/goon-123/AniNext">GitHub</a>
 </nav>
 <div class="hero">
 <div>
 <h1><span>Your anime.</span> <span>Your manga.</span> <span>One home.</span></h1>
 <p>Discover, track, watch and read, in one free app for iPhone and iPad.</p>
-<a class="get" data-get href="https://github.com/goon-123/AnimeCompanion/releases/latest">Download AniNext</a>
+<a class="get" data-get href="https://github.com/goon-123/AniNext/releases/latest">Download AniNext</a>
 <small><span data-version></span>iOS and iPadOS 17 or later. You <a href="#install">sign and install it yourself</a>.</small>
 </div>
 <div class="shelf">
@@ -240,7 +240,7 @@ footer p{max-width:90ch;opacity:.8}
 <section class="band red" id="install"><div class="in">
 <div class="head"><h2>Install it in four steps</h2><p>AniNext isn't in the App Store. You sign the app yourself, which is called sideloading.</p></div>
 <ol class="steps">
-<li><h3>Download</h3><div>Get the file ending in .ipa from the <a data-get href="https://github.com/goon-123/AnimeCompanion/releases/latest">latest release</a>.</div></li>
+<li><h3>Download</h3><div>Get the file ending in .ipa from the <a data-get href="https://github.com/goon-123/AniNext/releases/latest">latest release</a>.</div></li>
 <li><h3>Sign and install</h3><div>Use the sideloading tool you prefer, with your own certificate or Apple Account.</div></li>
 <li><h3>Answer the setup guide</h3><div>It asks one question at a time, and you can skip any of them.</div></li>
 <li><h3>Connect your sources</h3><div>Add a stream add-on, a manga source, or both.</div></li>
@@ -255,25 +255,25 @@ footer p{max-width:90ch;opacity:.8}
 <details><summary>Does AniNext come with anime or manga?</summary><p>No. It hosts nothing and includes no streaming subscription. Videos and chapters come from the sources you add.</p></details>
 <details><summary>Do I need an account?</summary><p>Not to browse, or to keep a library on your device. AniList and MangaBaka accounts are only for tracking.</p></details>
 <details><summary>Why is it unsigned?</summary><p>Apple ties a signature to one developer account. With an unsigned file, everyone can use their own.</p></details>
-<details><summary>Is it finished?</summary><p>No, it's an early community release, built with AI assistance. If something breaks, <a href="https://github.com/goon-123/AnimeCompanion/issues">report it on GitHub</a> or tell us on <a href="https://discord.gg/v3ST7Q6A5R">Discord</a>.</p></details>
+<details><summary>Is it finished?</summary><p>No, it's an early community release, built with AI assistance. If something breaks, <a href="https://github.com/goon-123/AniNext/issues">report it on GitHub</a> or tell us on <a href="https://discord.gg/v3ST7Q6A5R">Discord</a>.</p></details>
 </div>
 </div></section>
 
 <section class="band dark end"><div class="in">
 <img class="icon" src="icon.svg" width="112" height="112" alt="AniNext's icon: a full bookshelf where three books make an N">
 <h2>Fill your shelf</h2>
-<a class="get" data-get href="https://github.com/goon-123/AnimeCompanion/releases/latest">Download AniNext</a>
+<a class="get" data-get href="https://github.com/goon-123/AniNext/releases/latest">Download AniNext</a>
 </div></section>
 </main>
 
 <footer class="band dark"><div class="in">
-<nav aria-label="More"><a href="https://discord.gg/v3ST7Q6A5R">Discord</a><a href="https://github.com/goon-123/AnimeCompanion">GitHub</a><a href="https://github.com/goon-123/AnimeCompanion/releases">All releases</a><a href="https://github.com/goon-123/AnimeCompanion/issues">Report a problem</a><a href="extensions/">Extension tracker</a></nav>
+<nav aria-label="More"><a href="https://discord.gg/v3ST7Q6A5R">Discord</a><a href="https://github.com/goon-123/AniNext">GitHub</a><a href="https://github.com/goon-123/AniNext/releases">All releases</a><a href="https://github.com/goon-123/AniNext/issues">Report a problem</a><a href="extensions/">Extension tracker</a></nav>
 <p>AniNext is an independent project and isn't connected to the services it works with. Screenshots show a demo account; artwork belongs to its owners. The reader shows <a href="https://www.peppercarrot.com">Pepper&amp;Carrot</a> by David Revoy, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The typeface is <a href="archivo-license.txt">Archivo</a>.</p>
 </div></footer>
 <script>
 {
 // Without this, every button still leads to the latest release's page.
-fetch('https://api.github.com/repos/goon-123/AnimeCompanion/releases/latest').then(r => r.ok ? r.json() : Promise.reject()).then(r => {
+fetch('https://api.github.com/repos/goon-123/AniNext/releases/latest').then(r => r.ok ? r.json() : Promise.reject()).then(r => {
   const ipa = (r.assets || []).find(a => /\.ipa$/.test(a.name) && a.browser_download_url.startsWith('https://github.com/goon-123/'));
   if (!ipa || !/^v[\d.]+$/.test(r.tag_name)) return;
   document.querySelectorAll('[data-get]').forEach(a => { a.href = ipa.browser_download_url; });
