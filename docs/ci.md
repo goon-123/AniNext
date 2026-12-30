@@ -27,7 +27,8 @@ gh workflow run ios-build.yml --ref <branch> -R goon-123/AnimeCompanion \
   half an hour and were then dropped. Look at a waiting job's annotations
   before blaming the workflow. The compiled tests only run on the same kind.
 - `make_ipa=false` when only tests changed. It runs beside an IPA run on the
-  same branch instead of cancelling it.
+  same branch instead of cancelling it. A second one cancels the first unless
+  `run_name` gives it a name of its own.
 - `run_ui_tests=true` with no `ui_tests` runs every suite.
 - `show_screens=true` prints every picture the UI tests keep into the job's log,
   small. `DesignTourUITests` opens every page with made-up titles for this:
@@ -41,6 +42,11 @@ gh workflow run ios-build.yml --ref <branch> -R goon-123/AnimeCompanion \
 - `ScrollProfileUITests` with `show_screens=true` samples AniNext while pages
   scroll; `scripts/scroll-profile.py` sums up what the main thread was busy with.
   Simulator numbers only compare one build with another.
+- `ScrollProfileUITests/testFrames` has AniNext scroll its own pages and prints
+  "Frame times": the processor time of every frame (`App/FrameMeter.swift`).
+  Better than the samples above, because no test is asking about the screen.
+  "Long lists" are `--ui-long-lists`: about 200 titles in each part of My Library
+  and in a source. The second round also samples what the main thread is busy with.
 
 Xcode's own video of every UI test is turned off (`scripts/no-test-recording.py`):
 encoding it used up to two of the Mac's processors. Tests keep their own pictures.

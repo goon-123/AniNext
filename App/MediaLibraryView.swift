@@ -4,11 +4,13 @@ import AnimeCore
 /// My Library's parts. Local holds what is saved on this device from
 /// installed sources; the others follow AniList and MangaBaka.
 enum LibrarySection: String, CaseIterable, Identifiable {
-    case all, anime, written, saved
+    case anime, written, saved
     static let storageKey = "library.mediaSection"
     var id: String { rawValue }
+    /// Anime when nothing was chosen, or a part that is gone, such as All up to build 281.
+    init(saved: String) { self = Self(rawValue: saved) ?? .anime }
     var title: String {
-        switch self { case .all: return "All"; case .anime: return "Anime"; case .written: return "Manga & Novels"; case .saved: return "Local" }
+        switch self { case .anime: return "Anime"; case .written: return "Manga & Novels"; case .saved: return "Local" }
     }
     /// For the bar, where the lists need the room.
     var shortTitle: String { self == .written ? "Manga" : title }
@@ -17,7 +19,7 @@ enum LibrarySection: String, CaseIterable, Identifiable {
 struct MediaLibraryView: View {
     @EnvironmentObject private var navigation: AppNavigationStore
     @AppStorage(LibraryLook.storageKey) private var look = ""
-    var body: some View { LibrarySections(page: navigation.libraryPage).environment(\.libraryStyle, PhoneDesign.shelves(look) ? .shelves : .wall) }
+    var body: some View { LibrarySections(page: navigation.libraryPage).environment(\.libraryStyle, LibraryStyle(PhoneDesign.library(look))) }
 }
 
 /// The part being shown, its controls, and what they open.
@@ -26,10 +28,9 @@ struct LibrarySections: View {
     /// The part one list belongs to, on a page of its own.
     var fixed: LibrarySection? = nil
     @EnvironmentObject private var navigation: AppNavigationStore
-    @AppStorage(LibrarySection.storageKey) private var mode = LibrarySection.all.rawValue
+    @AppStorage(LibrarySection.storageKey) private var mode = LibrarySection.anime.rawValue
     @AppStorage(LibraryScope.anime.defaultStatusKey) private var animeDefault = LibraryScope.anime.initialStatus
     @AppStorage(LibraryScope.reading.defaultStatusKey) private var readingDefault = LibraryScope.reading.initialStatus
-    @AppStorage(LibraryScope.combined.defaultStatusKey) private var combinedDefault = LibraryScope.combined.initialStatus
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.stackNavigator) private var navigator
     @State private var settings = false
@@ -38,12 +39,11 @@ struct LibrarySections: View {
         case torBox, connect
         var id: String { rawValue }
     }
-    private var section: LibrarySection { fixed ?? LibrarySection(rawValue: mode) ?? .all }
+    private var section: LibrarySection { fixed ?? LibrarySection(saved: mode) }
 
     var body: some View {
         ZStack {
             switch section {
-            case .all: CombinedLibraryView(page: page)
             case .anime: LibraryView(page: page)
             case .written: MangaBakaLibraryView(page: page)
             case .saved: SavedSeriesLibraryView(page: page)
@@ -72,17 +72,14 @@ struct LibrarySections: View {
             state.path = NavigationPath(); state.detailPath = NavigationPath()
             state.animeID = nil; state.column = .sidebar; state.visibility = .all
         }
+        // Another search looks through all of the part again.
+        .onChange(of: page.query.isEmpty) { page.wide = nil }
         // A new "Opens on" shows at once, as it will the next time.
-        .onChange(of: animeDefault) { _, _ in if fixed == nil { page.anime = LibraryStatus(rawValue: LibraryScope.anime.openingStatus()) } }
+        .onChange(of: animeDefault) { _, _ in if fixed == nil { page.anime = LibraryStatus(rawValue: LibraryScope.anime.openingStatus()) ?? .watching } }
         .onChange(of: readingDefault) { _, _ in if fixed == nil { page.reading = LibraryScope.reading.openingStatus() } }
-        .onChange(of: combinedDefault) { _, _ in if fixed == nil { page.combined = CombinedLibraryStatus(rawValue: LibraryScope.combined.openingStatus()) ?? .active } }
     }
     private func controlsClosed() {
         if let pending = page.pending { page.pending = nil; page.request = pending }
-        if let opens = page.opens {
-            page.opens = nil
-            navigator?.open { PhoneLibraryList(section: .all, list: opens.list, query: opens.query) }
-        }
     }
     /// What isn't about one part's own list is answered here.
     private func answer(_ request: LibraryRequest) {

@@ -50,8 +50,8 @@ private struct HomeDashboardView: View {
     @State private var newsRefreshID = 0
     @Environment(\.scenePhase) private var scenePhase
     @State private var homeVisitID = 0
-    private var preferences: HomePreferences { HomePreferences(saved: sections) }
-    private var feeds: DiscoveryFeeds { DiscoveryFeeds(saved: savedFeeds) }
+    private var preferences: HomePreferences { SavedLayouts.home(sections) }
+    private var feeds: DiscoveryFeeds { SavedLayouts.feeds(savedFeeds) }
     private var pinnedFeeds: [DiscoveryFeed] { preferences.feeds.compactMap { feeds[$0] } }
     private var hasRecentReading: Bool {
         !HomeRecentReading.records(reading: reading, extensions: extensions, preferences: anime, limit: 1).isEmpty
@@ -121,9 +121,9 @@ private struct HomeDashboardView: View {
             let feed = slot.feedID.flatMap { feeds[$0] }
             return preferences.isHalf(slot, feedIsCompact: feed?.style == .compact || feed?.style == .featured)
         }
-        return LazyVStack(alignment: .leading, spacing: Spotlight.gap) {
-            HomeExtensionUpdatesBanner()
-            ForEach(rows) { row in line(row, feeds: feeds) }.transition(AppMotion.replacement(reduceMotion))
+        return SteadyRows(items: rows, spacing: Spotlight.gap) { HomeAppUpdateBanner(); HomeExtensionUpdatesBanner() } row: { row in
+            line(row, feeds: feeds).transition(AppMotion.replacement(reduceMotion))
+        } foot: {
             if slots.isEmpty && preferences.pictures.isEmpty { emptyLayout }
             else {
                 SpotlightFootButton(title: "Edit Home", symbol: "pencil") { editing = true }

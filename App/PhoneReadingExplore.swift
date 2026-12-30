@@ -13,7 +13,7 @@ struct PhoneReadingExplore: View {
     @EnvironmentObject private var preferences: AppStore
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(DiscoveryFeeds.storageKey) private var savedFeeds = ""
-    @StateObject private var covers = PhoneKindCovers()
+    @StateObject private var covers = PhoneKindCovers("reading")
     @State private var widgetRefreshID = 0
     /// Opened from the page, not from its row: rows come and go while scrolling and loading.
     @State private var editor: DiscoveryFeedEditorRequest?
@@ -44,13 +44,16 @@ struct PhoneReadingExplore: View {
         .environment(\.panelFill, Spotlight.panel).environment(\.homeShelfInset, Spotlight.margin)
         .readingActionSheets().discoveryFeedEditor($editor)
         .modifier(ExploreWidgetSupport(surface: .phoneReading, refreshID: widgetRefreshID))
+        .onAppear { covers.start(key: coverKey) }
         .task(id: filter) { await model.load(api: account.api, contentFilter: filter) }
         .task(id: "\(account.connected)-\(account.connectionID)-\(filter)") { await account.loadRecommendations(contentFilter: filter) }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await account.loadRecommendations(contentFilter: filter) } }
+            guard phase == .active else { return }
+            Task { await model.load(api: account.api, contentFilter: filter) }
+            Task { await account.loadRecommendations(contentFilter: filter) }
         }
         .task { await account.loadTaxonomy() }
-        .task(id: "\(filter)-\(model.items[.popular] != nil || model.errors[.popular] != nil)") { await fillCovers() }
+        .task(id: "\(filter)-\(coverShelves.count)") { await fillCovers() }
         .refreshable {
             widgetRefreshID += 1
             async let catalog: Void = model.load(api: account.api, contentFilter: filter, refresh: true)
@@ -70,7 +73,7 @@ struct PhoneReadingExplore: View {
             PhoneGreeting(question: "What will you read?", kinds: Self.kinds, covers: covers.covers, identifier: "explore-format-") { kind in
                 MangaBakaBrowseRoute(query: .init(format: MangaBakaFormat(rawValue: kind.id)))
             }.accessibilityElement(children: .contain).accessibilityIdentifier("explore-formats")
-        case .stacks: MangaBakaStacksShelf(tiles: true).padding(.horizontal, Spotlight.margin)
+        case .stacks: MangaBakaStacksShelf(tiles: true, refreshID: widgetRefreshID).padding(.horizontal, Spotlight.margin)
         case .yourReading: PhoneSourcesShelf()
         case .personal: PhoneForYou(editor: $editor)
         case .genres: ReadingFormatsAndGenres(formats: false, genres: true).padding(.horizontal, Spotlight.margin)
@@ -82,13 +85,18 @@ struct PhoneReadingExplore: View {
 
     private static let kinds = zip(MangaBakaFormat.allCases, PhoneKind.tints).map { PhoneKind(id: $0.rawValue, title: $0.label, detail: $0.detail, tint: $1) }
     private static func calm(_ series: MangaBakaSeries) -> Bool { series.coverURL != nil && series.contentRating == MangaBakaContentRating.safe.rawValue }
+    /// The same after every launch, unlike the order of a set.
+    private var coverKey: String { filter.ratings.map(\.rawValue).sorted().joined(separator: ",") + (filter.includeUnrated ? ",unrated" : "") }
+    /// The lists the tiles' pictures come from that have answered.
+    private var coverShelves: [MangaBakaShelf] { [.popular, .topRated, .trending].filter { model.items[$0] != nil || model.errors[$0] != nil } }
     private func fillCovers() async {
-        guard model.items[.popular] != nil || model.errors[.popular] != nil else { return }
-        let listed = (values(.popular) + values(.topRated) + values(.trending)).filter(Self.calm)
+        let shelves = coverShelves
+        guard !shelves.isEmpty else { return }
+        let listed = shelves.flatMap(values).filter(Self.calm)
         var known: [String: HomeArtwork] = [:]
         for series in listed where known[series.type] == nil { known[series.type] = .series(series) }
         let api = account.api, filter = self.filter
-        await covers.fill(Self.kinds.map(\.id), key: "\(filter)", known: known) { id in
+        await covers.fill(Self.kinds.map(\.id), key: coverKey, known: known, complete: shelves.count == 3) { id in
             guard let format = MangaBakaFormat(rawValue: id) else { return nil }
             let found = try? await api.browse(.init(format: format), limit: 12, contentFilter: filter).items.filter { $0.isVisible(contentFilter: filter) && $0.coverURL != nil }
             return (found?.first(where: Self.calm) ?? found?.first).map(HomeArtwork.series)
@@ -136,7 +144,7 @@ struct PhoneSourcesShelf: View {
                     ForEach(0..<5, id: \.self) { _ in RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Spotlight.panel).frame(width: 68, height: 68) }
                 }.allowsHitTesting(false).accessibilityElement(children: .ignore).accessibilityLabel("Loading your sources")
             } else {
-                PageLink { PhoneAddSources() } label: {
+                PageLink { MySourcesView(tab: .add) } label: {
                     HStack(spacing: 14) {
                         Image(systemName: "plus").font(.title3.weight(.semibold)).foregroundStyle(Theme.accent).frame(width: 30).accessibilityHidden(true)
                         Text(extensions.unreadableState ? "Your installed sources could not be read." : "Add your first source").font(.headline)
@@ -270,10 +278,26 @@ private struct PhoneLargeCovers: View {
     let items: [MangaBakaSeries]
     let loading: Bool
     let empty: String
+    /// The feed whose whole page stands behind the last cover.
+    var feed: DiscoveryFeed? = nil
     var body: some View {
-        if !items.isEmpty { HomeShelf { ForEach(items) { SeriesTile(series: $0, large: width).frame(width: width) } } }
+        if !items.isEmpty {
+            HomeShelf {
+                ForEach(items) { SeriesTile(series: $0, large: width).frame(width: width) }
+                if let feed { all(feed) }
+            }
+        }
         else if loading { SpotlightShelfPlaceholder(width: width) }
         else if !empty.isEmpty { Text(empty).font(.subheadline).foregroundStyle(.secondary) }
+    }
+    private func all(_ feed: DiscoveryFeed) -> some View {
+        NavigationLink(value: DiscoveryFeedRoute(id: feed.id)) {
+            VStack(spacing: 10) {
+                Image(systemName: "arrow.right").font(.title3.weight(.bold)).foregroundStyle(Theme.accent)
+                Text("Keep going").font(.subheadline.weight(.semibold))
+            }.frame(width: width, height: width * 1.45)
+                .background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel("Keep going in " + feed.name).accessibilityIdentifier("explore-feed-end")
     }
 }
 
@@ -316,16 +340,27 @@ private struct PhoneFeedCovers: View {
     @EnvironmentObject private var preferences: AppStore
     @EnvironmentObject private var reading: MangaReadingStore
     @EnvironmentObject private var links: MangaSourceLinkStore
-    @ObservedObject private var details = MangaBakaCatalogDetails.shared
+    @Environment(\.displayScale) private var displayScale
     @ObservedObject private var slot: DiscoveryFeedLoader.Slot
+    @State private var shown = DiscoveryFeedShown()
+    @State private var libraryHold = DiscoveryFeedLibraryHold()
+    /// Goes up when a full record shows or hides a series.
+    @State private var arrivals = 0
+    private var density = SeriesGridDensity(.feeds)
     init(feed: DiscoveryFeed, width: CGFloat) { self.feed = feed; self.width = width; _slot = ObservedObject(wrappedValue: DiscoveryFeedLoader.shared.slot(feed.id)) }
+    private var library: DiscoveryLibrary {
+        guard feed.excludeLibrary else { return DiscoveryLibrary() }
+        return libraryHold.value(settled: !account.loadingLibrary && !account.hasMoreLibrary) {
+            DiscoveryFeedLibrary.make(account: account, reading: reading, links: links)
+        }
+    }
     var body: some View {
         let filter = preferences.mangaBakaContent, state = slot.state
-        let library = feed.excludeLibrary ? DiscoveryFeedLibrary.make(account: account, reading: reading, links: links) : DiscoveryLibrary()
-        let items = DiscoveryFeedResults.visible((state?.items ?? []).map(details.complete), feed: feed, contentFilter: filter, library: library)
+        let _ = arrivals
+        let items = shown.visible(state?.items ?? [], feed: feed, filter: filter, library: library)
         VStack(alignment: .leading, spacing: 12) {
             PhoneLargeCovers(width: width, items: items, loading: state == nil || state?.loading == true || (state?.updated == nil && state?.error == nil),
-                             empty: state?.error == nil ? "No series match this feed yet. It fills in as series are added." : "")
+                             empty: state?.error == nil ? "No series match this feed yet. It fills in as series are added." : "", feed: feed)
             if let error = state?.error {
                 NoticeView(message: error) { Task { await DiscoveryFeedLoader.shared.load(feed, api: account.api, contentFilter: filter, refresh: true) } }
             }
@@ -333,6 +368,24 @@ private struct PhoneFeedCovers: View {
         .task(id: feed.query.signature(contentFilter: filter, limit: DiscoveryFeedLoader.pageLimit)) {
             await DiscoveryFeedLoader.shared.load(feed, api: account.api, contentFilter: filter)
         }
+        .task(id: items.prefix(12).map(\.id)) { await prepare(Array(items.prefix(12))) }
+        .onReceive(MangaBakaCatalogDetails.shared.arrived) { ids in if shown.changed(by: ids) { arrivals += 1 } }
         .accessibilityElement(children: .contain).accessibilityIdentifier("discovery-feed-" + feed.name)
+    }
+    /// The top of the feed's own page, before it is opened: its covers in the
+    /// size they have there, and what the cards say. It came together in front
+    /// of the person the first time.
+    private func prepare(_ items: [MangaBakaSeries]) async {
+        guard !items.isEmpty else { return }
+        try? await Task.sleep(for: .seconds(0.6))
+        guard !Task.isCancelled else { return }
+        account.needDetails(items)
+        let room = SeriesGridWidths.shared.expected(.feeds)
+        let card = SeriesGridLayout.cardWidth(width: Double(room), columns: density.columns(width: room))
+        let pixels = ArtworkSizing.pixelLimit(points: card, scale: Double(displayScale))
+        for url in items.compactMap(\.coverURL) {
+            guard !Task.isCancelled else { return }
+            _ = try? await ArtworkPipeline.shared.image(at: url, pixels: pixels)
+        }
     }
 }

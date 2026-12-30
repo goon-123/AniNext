@@ -15,7 +15,7 @@ final class SeriesTitleScrollUITests: XCTestCase {
         try XCTSkipUnless(XCUIApplication.isPhone, "The sample series fits on an iPad without scrolling")
         let app = launch(["--ui-webtoon-preview", "--ui-webtoon-session", UUID().uuidString])
         app.openMangaCollection("sources")
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 15)); source.tap()
         let series = app.buttons["manga-title-0"]
         XCTAssertTrue(series.waitForExistence(timeout: 15)); series.tap()

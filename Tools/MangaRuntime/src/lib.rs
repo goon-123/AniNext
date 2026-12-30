@@ -149,6 +149,7 @@ mod network_extension_tests;
 mod scan_gaps_compat;
 mod string_view_compat;
 mod text_index_compat;
+mod tracker_gap_compat;
 mod unsafe_compat;
 
 // The extension supplies these functional-interface implementations itself.
@@ -474,12 +475,21 @@ fn regex_find_all_default(vm: &mut Vm, args: &[JValue]) -> Result<JValue, NatErr
     )
 }
 fn image_url_request(vm: &mut Vm, args: &[JValue]) -> Result<JValue, NatErr> {
+    page_request(vm, args, false)
+}
+/// HttpSource's own `imageRequest`: the picture's address with the source's
+/// headers. A source that builds on it can take one of them out again.
+fn image_request(vm: &mut Vm, args: &[JValue]) -> Result<JValue, NatErr> {
+    page_request(vm, args, true)
+}
+fn page_request(vm: &mut Vm, args: &[JValue], picture: bool) -> Result<JValue, NatErr> {
     use dexvm::vm::object::Native;
-    let Some(Native::SPPage { url, .. }) = vm.payload_of(args[1]) else {
+    let Some(Native::SPPage { url, image_url, .. }) = vm.payload_of(args[1]) else {
         return Err(NatErr::Fatal(dexvm::vm::error::JvmError::Resolution(
             "Invalid source page".into(),
         )));
     };
+    let url = if picture { image_url } else { url };
     let headers = vm
         .invoke_virtual(args[0], "getHeaders", "()Lokhttp3/Headers;")
         .map_err(NatErr::Fatal)?;
@@ -624,6 +634,13 @@ static FUNCTION_INTERFACES: &[NativeEntry] = &[
         sig: "(Leu/kanade/tachiyomi/source/model/Page;)Lokhttp3/Request;",
         instance: true,
         f: image_url_request,
+    },
+    NativeEntry {
+        class: "Leu/kanade/tachiyomi/source/online/HttpSource;",
+        name: "imageRequest",
+        sig: "(Leu/kanade/tachiyomi/source/model/Page;)Lokhttp3/Request;",
+        instance: true,
+        f: image_request,
     },
     NativeEntry {
         class: "Lkotlin/text/Regex;",
@@ -857,6 +874,8 @@ struct ImageInput {
     url: String,
     #[serde(rename = "imageURL")]
     image_url: String,
+    /// A series' cover rather than a chapter's page.
+    cover: bool,
 }
 
 fn chapter_numbers(ext: &mut Keiyoushi) -> std::collections::HashMap<String, f32> {
@@ -1056,14 +1075,6 @@ fn source_image(
             *image_url = url;
         }
     }
-    let source_headers = ext
-        .ctx()
-        .invoke_on(src.inst(), "getHeaders", "()Lokhttp3/Headers;", &[])
-        .map_err(|e| ext.describe_error(&e))?;
-    let additions = match ext.ctx().vm().payload_of(source_headers) {
-        Some(Native::Headers(headers)) => headers,
-        _ => return Err("The source returned invalid image headers.".into()),
-    };
     let request = ext
         .ctx()
         .invoke_on(
@@ -1073,14 +1084,31 @@ fn source_image(
             &[page],
         )
         .map_err(|e| ext.describe_error(&e))?;
-    let Some(Native::Request { headers, .. }) = ext.ctx().vm().arena.objects
-        [request.as_obj() as usize]
-        .native
-        .as_mut()
-    else {
+    if !matches!(
+        ext.ctx().vm().payload_of(request),
+        Some(Native::Request { .. })
+    ) {
         return Err("The source returned an invalid image request.".into());
-    };
-    merge_image_request_headers(headers, additions);
+    }
+    // Apps ask for a cover with the source's headers. A page goes out exactly
+    // as the source made it: some take the Referer out for their image hosts.
+    if input.cover {
+        let source_headers = ext
+            .ctx()
+            .invoke_on(src.inst(), "getHeaders", "()Lokhttp3/Headers;", &[])
+            .map_err(|e| ext.describe_error(&e))?;
+        let additions = match ext.ctx().vm().payload_of(source_headers) {
+            Some(Native::Headers(headers)) => headers,
+            _ => return Err("The source returned invalid image headers.".into()),
+        };
+        if let Some(Native::Request { headers, .. }) = ext.ctx().vm().arena.objects
+            [request.as_obj() as usize]
+            .native
+            .as_mut()
+        {
+            merge_image_request_headers(headers, additions);
+        }
+    }
     let client = ext
         .ctx()
         .invoke_on(src.inst(), "getClient", "()Lokhttp3/OkHttpClient;", &[])
@@ -1108,9 +1136,7 @@ fn source_image(
     }
 }
 
-/// Honor extension-declared image headers without inventing a Referer.
-/// Some sources (such as Kiutaku) intentionally remove Referer because their
-/// image CDN rejects hotlinked requests carrying the site's origin.
+/// A cover's request with the source's headers that it doesn't have yet.
 fn merge_image_request_headers(request: &mut Vec<(String, String)>, source: Vec<(String, String)>) {
     for (name, value) in source {
         if !request
@@ -1481,6 +1507,7 @@ fn prepare(apk: &[u8], command: &Command) -> Result<Keiyoushi, String> {
     keiyoushi_runtime_compat::install(ext.ctx().vm()).map_err(|e| e.to_string())?;
     listed_gap_compat::install(ext.ctx().vm()).map_err(|e| e.to_string())?;
     kotlin_base64_compat::install(ext.ctx().vm()).map_err(|e| e.to_string())?;
+    tracker_gap_compat::install(ext.ctx().vm()).map_err(|e| e.to_string())?;
     // Last: wraps whatever HTTP natives the modules above settled on.
     response_budget_compat::install(ext.ctx().vm()).map_err(|e| e.to_string())?;
     #[cfg(test)]
@@ -1720,20 +1747,20 @@ pub unsafe extern "C" fn ac_manga_execute(
         release_http,
         context,
     };
-    let keep = !command_json.is_null()
-        && serde_json::from_slice::<KeepFlag>(CStr::from_ptr(command_json).to_bytes()).is_ok_and(
-            |flag| {
-                flag.keep
-                    || (flag.bulk
-                        && flag
-                            .source_id
-                            .as_deref()
-                            .is_some_and(session_cache::is_warm))
-            },
-        );
-    let response = if keep {
+    let kept = (!command_json.is_null())
+        .then(|| CStr::from_ptr(command_json).to_bytes())
+        .and_then(|command| serde_json::from_slice::<KeepFlag>(command).ok())
+        .filter(|flag| {
+            flag.keep
+                || flag.bulk
+                    && flag
+                        .source_id
+                        .as_deref()
+                        .is_some_and(session_cache::is_warm)
+        });
+    let response = if let Some(flag) = kept {
         // SAFETY: this call blocks until the session thread answers.
-        session_cache::on_worker(move |sessions| unsafe { call.respond(Some(sessions)) })
+        session_cache::on_worker(flag.source_id, move |sessions| unsafe { call.respond(Some(sessions)) })
             .unwrap_or_else(|| {
                 json!({"ok":false,"diagnostic":{"kind":"runtimeGap","api":null},"error":"The on-device runtime could not start."})
             })

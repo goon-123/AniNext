@@ -33,6 +33,8 @@ final class MangaRuntimeBrowser: @unchecked Sendable {
     private let showsChecks: Bool
     /// Told when a site check appears (true) and goes away (false).
     private let onCheck: (@Sendable (Bool) -> Void)?
+    /// Told where a page stood when it was given up.
+    private let onGivenUp: (@Sendable (String) -> Void)?
     private let lock = NSLock()
     private var stopped = false
     private var calls = 0
@@ -41,8 +43,9 @@ final class MangaRuntimeBrowser: @unchecked Sendable {
     @MainActor private var movedTo: [String: URL] = [:]
     @MainActor private static var sessions: [UUID: [Int: MangaBrowserSession]] = [:]
     init(sourceKey: String, documentLoader: (@MainActor (WKWebView, URL) -> Void)? = nil,
-         showsChecks: Bool = false, onCheck: (@Sendable (Bool) -> Void)? = nil) {
+         showsChecks: Bool = false, onCheck: (@Sendable (Bool) -> Void)? = nil, onGivenUp: (@Sendable (String) -> Void)? = nil) {
         self.sourceKey = sourceKey; self.showsChecks = showsChecks; self.onCheck = onCheck; self.documentLoader = documentLoader
+        self.onGivenUp = onGivenUp
     }
     func finish() {
         lock.lock(); stopped = true; lock.unlock()
@@ -101,10 +104,15 @@ final class MangaRuntimeBrowser: @unchecked Sendable {
                 } else {
                     guard let session = Self.sessions[owner]?[command.id] else { throw MangaExtensionError.sourceUnavailable }
                     switch command.op {
-                    case "next": result.set(.success(await session.next()))
+                    case "next":
+                        let event = await session.next()
+                        // Also while it keeps asking for things: that alone gets it nowhere.
+                        try await look(at: session)
+                        result.set(.success(event))
                     case "evaluate": result.set(.success(try await session.evaluate(command.script ?? "", atPageStart: command.start == true)))
                     case "decision": try await session.decide(command); result.set(.success([:]))
                     case "stop": session.web.stopLoading(); result.set(.success([:]))
+                    case "refused": session.keepOut(command.url ?? ""); result.set(.success([:]))
                     default: throw MangaExtensionError.sourceUnavailable
                     }
                 }
@@ -116,6 +124,28 @@ final class MangaRuntimeBrowser: @unchecked Sendable {
         guard !cancelled else { throw CancellationError() }
         return try JSONSerialization.data(withJSONObject: result.get())
     }
+    /// Gives up a page that goes nowhere, and says why: it stays on the
+    /// website's check, or nothing happens on it.
+    @MainActor private func look(at session: MangaBrowserSession) async throws {
+        guard let verdict = await session.look() else { return }
+        if let page = session.progress { SourcePageProgress.lines[sourceKey] = page }
+        guard verdict != .waiting, !cancelled else { return }
+        onGivenUp?(await session.standing(verdict))
+        guard verdict == .check else { throw MangaExtensionError.websiteStalled }
+        // The website's own check page, or the page it showed its check on.
+        if let page = session.checkPage(movedTo: movedTo) { MangaWebsiteCheck.noteChallenge(source: sourceKey, url: page) }
+        throw MangaExtensionError.websiteVerification
+    }
+    @MainActor fileprivate static func page(_ url: URL, in moved: [String: URL]) -> URL? { moved[place(url)] }
+}
+
+/// Where the page a source is reading stands, for whoever is waiting for it.
+struct SourcePageProgress: Equatable {
+    /// In plain words.
+    var line: String
+    /// For a report.
+    var details: String
+    @MainActor static var lines: [String: SourcePageProgress] = [:]
 }
 
 struct MangaBrowserCommand: Decodable {
@@ -188,6 +218,25 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
     /// Addresses already reported as loaded by the page.
     private var observed: Set<String> = []
     private var onCheck: (@Sendable (Bool) -> Void)?
+    private var watch = SourcePageWatch()
+    private var looked = Date()
+    /// The page got further since the last look.
+    private var moved = false
+    private var lastValue: String?
+    /// The most the page has shown so far, by its elements.
+    private var largest = 0
+    private(set) var progress: SourcePageProgress?
+    /// What went wrong on the page, in its own words.
+    private var faults: [String] = []
+    /// What the source's own script last failed with on it.
+    private var stumbled: String?
+    /// Scripts of other websites that the source keeps out of its page.
+    private var outside: OutsideScripts?
+    private var askedOutside = false
+    /// Its first page has opened: what follows isn't a redirect of that one.
+    private var committed = false
+    /// The website's own words for how the page went, where it wasn't well.
+    private var badStatus: Int?
     // Native tests may load an owned document while retaining the real source origin.
     var documentLoader: (@MainActor (WKWebView, URL) -> Void)?
     private var currentProfile: Bool { MangaWebsiteProfiles.stores[sourceKey] === web.configuration.websiteDataStore }
@@ -214,21 +263,50 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
           window.\(handlerName)Reply = (id, decision) => {
             const resolve = pending.get(id); pending.delete(id); if (resolve) resolve(decision);
           };
+          const ask = request => new Promise(resolve => {
+            const requestID = nextID++;
+            pending.set(requestID, resolve);
+            window.webkit.messageHandlers.\(handlerName).postMessage({type: 'request', requestID,
+              url: request.url, method: request.method, headers: Array.from(request.headers)});
+          });
+          // The source answers one request after another. A page that asks the
+          // same again while it waits (a source presses a menu until it has
+          // changed) gets the same answer: each in its own turn, the answers
+          // fell further behind with every press.
+          const same = new Map();
+          // What a page only asks for in case someone follows a link waits
+          // until nothing else is asked for, one at a time.
+          const later = []; let busy = 0, fetching = false;
+          const turn = () => { if (!busy && !fetching && later.length) { fetching = true; later.shift()(); } };
+          const decide = async request => {
+            if (request.headers.has('next-router-prefetch') || /prefetch/.test(request.headers.get('purpose') || '')) {
+              await new Promise(resolve => { later.push(resolve); setTimeout(turn, 300); });
+              try { return await ask(request); } finally { fetching = false; turn(); }
+            }
+            const key = request.method === 'GET' ? JSON.stringify([request.url, ...Array.from(request.headers)]) : null;
+            if (key && same.has(key)) return same.get(key);
+            busy += 1;
+            const answer = ask(request).finally(() => { same.delete(key); busy -= 1; if (!busy) setTimeout(turn, 300); });
+            if (key) same.set(key, answer);
+            return answer;
+          };
           const fetch = window.fetch;
           window.fetch = async function(input, options) {
             const request = new Request(input instanceof Request ? input.clone() : input, options);
-            const requestID = nextID++;
-            const decision = await new Promise(resolve => {
-              pending.set(requestID, resolve);
-              window.webkit.messageHandlers.\(handlerName).postMessage({type: 'request', requestID,
-                url: request.url, method: request.method, headers: Array.from(request.headers)});
-            });
+            const decision = await decide(request);
             if (decision.allow) return fetch.call(this, input, options);
             const response = decision.response || {status: 403, headers: [], bodyBase64: ''};
             const bytes = Uint8Array.from(atob(response.bodyBase64), ch => ch.charCodeAt(0));
             const headers = new Headers(response.headers);
-            if (response.mimeType) headers.set('Content-Type', response.mimeType + '; charset=' + (response.encoding || 'utf-8'));
-            return new Response(bytes, {status: response.status, headers});
+            // The website's own words for what it is, where it gave them: some sites compare them to the letter.
+            const kind = (headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
+            if (response.mimeType && kind !== response.mimeType.toLowerCase()) headers.set('Content-Type', response.mimeType + '; charset=' + (response.encoding || 'utf-8'));
+            // These statuses come without a body, and a page refuses one with it.
+            const answer = new Response([204, 205, 304].includes(response.status) ? null : bytes, {status: response.status, headers});
+            // A made-up answer has no address of its own. Sites that look where
+            // their answer came from then send the page to their front page.
+            Object.defineProperty(answer, 'url', {value: request.url.split('#')[0]});
+            return answer;
           };
           const names = \(names);
           for (const name of names) {
@@ -260,6 +338,15 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
         })();
         """
         configuration.userContentController.addUserScript(WKUserScript(source: resources, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let faults = """
+        (() => {
+          let count = 0;
+          const tell = text => { if (text && count++ < 5) window.webkit.messageHandlers.\(handlerName).postMessage({type: 'fault', text: String(text).slice(0, 300)}); };
+          window.addEventListener('error', event => tell(event.message));
+          window.addEventListener('unhandledrejection', event => tell((event.reason && event.reason.message) || event.reason));
+        })();
+        """
+        configuration.userContentController.addUserScript(WKUserScript(source: faults, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         if command.domStorageEnabled == false {
             let disableStorage = "for(const key of ['localStorage','sessionStorage']) Object.defineProperty(window,key,{get(){throw new DOMException('Storage is disabled','SecurityError')}});"
             configuration.userContentController.addUserScript(WKUserScript(source: disableStorage, injectionTime: .atDocumentStart, forMainFrameOnly: false))
@@ -278,6 +365,72 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
         guard events.count < 256, eventBytes + bytes <= 4_000_000 else { overflow = true; web.stopLoading(); return }
         eventBytes += bytes
         events.append(event)
+        // A request isn't progress: some pages ask without end.
+        if event["type"] as? String != "request" { moved = true }
+    }
+    /// How the page is getting on. Nothing when it was just looked at.
+    func look() async -> SourcePageWatch.Verdict? {
+        let seconds = Date().timeIntervalSince(looked)
+        guard !closed, !prepared, seconds >= 1 else { return nil }
+        looked = Date()
+        // Pages stand still while the app is away.
+        guard UIApplication.shared.applicationState != .background else { return .waiting }
+        await measure()
+        let changed = moved
+        moved = false
+        // On screen it's the person's, but the shared check page always says
+        // something soon: a tap is wanted, it's passed, or it went wrong.
+        if checkSheet != nil {
+            guard isQuietCheck else { return .waiting }
+            return watch.look(after: heardFromCheck ? 0 : seconds, onCheck: false, moved: changed || heardFromCheck) == .waiting ? .waiting : .check
+        }
+        let check = await onWebsiteCheck()
+        if check { progress?.line = "The website is looking at the browser" }
+        return watch.look(after: seconds, onCheck: check, moved: changed)
+    }
+    /// How much there is on the page: more than ever before is progress.
+    private func measure() async {
+        let facts = "[document.getElementsByTagName('*').length, document.images.length, document.readyState === 'loading' ? 1 : 0]"
+        guard let numbers = (try? await web.evaluateJavaScript(facts)) as? [Int], numbers.count == 3 else { return }
+        if numbers[0] > largest { largest = numbers[0]; moved = true }
+        let aids = (try? await web.evaluateJavaScript(SourcePageAids.facts)) as? String
+        let line = numbers[2] == 1 ? "Its page is loading"
+            : numbers[1] > 1 ? "Its page is open, with \(numbers[1]) pictures so far" : "Its page is open, without titles so far"
+        progress = SourcePageProgress(line: line, details: "Page \(MangaRequestTrail.address(web.url?.absoluteString ?? home.absoluteString)): "
+            + "\(numbers[0]) elements, \(numbers[1]) pictures\(badStatus.map { ", status \($0)" } ?? "")\(notes)"
+            + (stumbled.map { "; the source's script stopped with: " + $0 } ?? "") + (aids.map { "\nOn it: " + MangaRequestTrail.clip($0, 400) } ?? ""))
+    }
+    /// What the source kept out of the page, and what went wrong on it.
+    private var notes: String {
+        (outside.map { $0.isEmpty ? "" : ", scripts of \($0.refusesStrangers ? "all other websites" : "\($0.refused.count) websites") kept out" } ?? "")
+            + (faults.isEmpty ? "" : "; page errors: " + faults.joined(separator: " | "))
+    }
+    /// The source would answer this script itself, with nothing in it.
+    func keepOut(_ address: String) {
+        if let url = URL(string: address) { outside?.refuse(url) }
+    }
+    private var heardFromCheck = false
+    /// The website sent the page to its check, or answered with one. A check
+    /// that merely sits on an ordinary page, such as under its comments, isn't meant.
+    private func onWebsiteCheck() async -> Bool {
+        guard command.check != true, badStatus != nil || web.url.map({ $0.path != home.path }) == true else { return false }
+        let state = try? await web.evaluateJavaScript(MangaWebsiteBrowser.glance) as? String
+        return state == MangaWebsiteCheckState.challenge.rawValue || state == MangaWebsiteCheckState.blocked.rawValue
+    }
+    /// The page to pass the website's check on.
+    func checkPage(movedTo pages: [String: URL]) -> URL? {
+        if command.check == true { return MangaRuntimeBrowser.page(home, in: pages) }
+        return web.url.flatMap { MangaBrowserPolicy.allowed($0) ? $0 : nil } ?? home
+    }
+    /// For a check's report: where the page stood when it was given up.
+    func standing(_ verdict: SourcePageWatch.Verdict) async -> String {
+        let facts = """
+        [document.title, document.readyState, document.querySelectorAll('select').length + ' menus',
+         document.querySelectorAll('button').length + ' buttons', document.images.length + ' pictures'].join(', ')
+        """
+        let seen = (try? await web.evaluateJavaScript(facts) as? String).map { MangaRequestTrail.clip($0, 160) } ?? "no answer"
+        let address = MangaRequestTrail.address(web.url?.absoluteString ?? home.absoluteString)
+        return "Web view given up (\(verdict == .check ? "website check" : "nothing happened")) at \(address)\(badStatus.map { ", status \($0)" } ?? ""): \(seen)\(notes)"
     }
     /// Lets the source see a request the page already sent.
     private func observe(_ url: URL, method: String = "GET", accept: String) {
@@ -306,6 +459,21 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
         window.insertSubview(holder, at: 0)
         self.holder = holder
     }
+    /// Compiled once for each launch: every page of every source uses the same two.
+    private static var compiled: [String: WKContentRuleList] = [:]
+    private static func rules(blockImages: Bool) async throws -> WKContentRuleList {
+        let ruleID = blockImages ? "ac-manga-public-no-images-v2" : "ac-manga-public-v2"
+        if let list = compiled[ruleID] { return list }
+        let encoded = try MangaBrowserPolicy.contentRules(blockImages: blockImages)
+        let list: WKContentRuleList = try await withCheckedThrowingContinuation { continuation in
+            WKContentRuleListStore.default().compileContentRuleList(forIdentifier: ruleID, encodedContentRuleList: encoded) { list, error in
+                if let list { continuation.resume(returning: list) }
+                else { continuation.resume(throwing: error ?? MangaExtensionError.sourceUnavailable) }
+            }
+        }
+        compiled[ruleID] = list
+        return list
+    }
     private func takeEvent() -> [String: Any] {
         guard !events.isEmpty else { return ["type": "idle"] }
         let event = events.removeFirst()
@@ -317,32 +485,39 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
         if overflow { return ["type": "error"] }
         if !events.isEmpty { return takeEvent() }
         if prepared && navigationReady {
+            if !askedOutside, askAboutScripts() { return takeEvent() }
             prepared = false
-            do {
-                let encoded = try MangaBrowserPolicy.contentRules(blockImages: command.blockImages == true)
-                let ruleID = command.blockImages == true ? "ac-manga-public-no-images-v2" : "ac-manga-public-v2"
-                let list: WKContentRuleList = try await withCheckedThrowingContinuation { continuation in
-                    WKContentRuleListStore.default().compileContentRuleList(forIdentifier: ruleID, encodedContentRuleList: encoded) { list, error in
-                        if let list { continuation.resume(returning: list) }
-                        else { continuation.resume(throwing: error ?? MangaExtensionError.sourceUnavailable) }
-                    }
-                }
-                web.configuration.userContentController.add(list)
-            } catch { return ["type": "error"] }
+            if let script = outside?.script {
+                web.configuration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            }
+            // Not on a website's check, nor on a page that shows a captcha.
+            let aided = command.check != true && (navigationResponse?.status ?? 200) < 400
+            if aided {
+                web.configuration.userContentController.addUserScript(WKUserScript(source: SourcePageAids.script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            }
+            do { web.configuration.userContentController.add(try await Self.rules(blockImages: command.blockImages == true)) }
+            catch { return ["type": "error"] }
             let cookies = MangaSourceCookieJar.shared.cookies(source: sourceKey)
-            for cookie in cookies {
+            if !cookies.isEmpty {
+                // All at once: one after another took a moment for each.
                 await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                    web.configuration.websiteDataStore.httpCookieStore.setCookie(cookie) { continuation.resume() }
+                    let left = DispatchGroup(), store = web.configuration.websiteDataStore.httpCookieStore
+                    for cookie in cookies { left.enter(); store.setCookie(cookie) { left.leave() } }
+                    left.notify(queue: .main) { continuation.resume() }
                 }
             }
             guard !closed, currentProfile else { return ["type": "error"] }
             initialCookies = cookies
-            if let response = navigationResponse, let data = Data(base64Encoded: response.bodyBase64) {
+            if let status = navigationResponse?.status, status >= 400 { badStatus = status; reportStatus(status) }
+            looked = Date()
+            if let response = navigationResponse, var data = Data(base64Encoded: response.bodyBase64) {
+                if let outside, !outside.isEmpty, let page = String(data: data, encoding: .utf8) { data = Data(outside.quieted(page).utf8) }
                 var headers = Dictionary(response.headers.filter { $0.count == 2 }.map { ($0[0], $0[1]) }, uniquingKeysWith: { _, value in value })
                 headers["Content-Type"] = response.mimeType + "; charset=" + response.encoding
+                if aided, let rules = headers.first(where: { $0.key.lowercased() == "content-security-policy" }) { headers[rules.key] = SourcePageAids.makingRoom(in: rules.value) }
                 guard let supplied = HTTPURLResponse(url: home, statusCode: response.status, httpVersion: "HTTP/1.1", headerFields: headers) else { return ["type": "error"] }
                 web.loadSimulatedRequest(URLRequest(url: home), response: supplied, responseData: data)
-            } else if let html = command.html { web.loadSimulatedRequest(URLRequest(url: home), responseHTML: html) }
+            } else if let html = command.html { web.loadSimulatedRequest(URLRequest(url: home), responseHTML: outside?.quieted(html) ?? html) }
             else if let documentLoader { documentLoader(web, home) }
             else {
                 var request = URLRequest(url: home)
@@ -355,6 +530,27 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
         }
         try? await Task.sleep(nanoseconds: 100_000_000)
         return takeEvent()
+    }
+    /// Android asks a source about everything its page is about to load, and
+    /// some answer the scripts of other websites, mostly advertising, with
+    /// nothing. WebKit doesn't ask, so the source is asked beforehand. Left in,
+    /// such a script takes the page elsewhere at the source's first press.
+    private func askAboutScripts() -> Bool {
+        askedOutside = true
+        guard command.check != true, let host = home.host else { return false }
+        var page = command.html
+        if let response = navigationResponse {
+            guard response.mimeType.lowercased().contains("html"), response.status < 400 || response.status == 403 else { return false }
+            page = Data(base64Encoded: response.bodyBase64).flatMap { String(data: $0, encoding: .utf8) }
+        }
+        guard let page else { return false }
+        let scripts = OutsideScripts(page: page, site: host)
+        outside = scripts
+        for url in scripts.asked {
+            enqueue(["type": "request", "requestID": 0, "observed": true, "ask": true, "url": url.absoluteString, "method": "GET",
+                     "headers": [["Accept", "*/*"]], "mainFrame": false])
+        }
+        return !events.isEmpty
     }
     func decide(_ decision: MangaBrowserCommand) async throws {
         guard !closed, currentProfile, let requestID = decision.requestID, let allow = decision.allow else { throw MangaExtensionError.sourceUnavailable }
@@ -387,17 +583,52 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
             web.configuration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
             return ["value": "null"]
         }
-        let value: Any? = try? await web.evaluateJavaScript(script)
+        var value: Any?
+        do { value = try await web.evaluateJavaScript(script); stumbled = nil }
+        catch { stumbled = ((error as NSError).userInfo["WKJavaScriptExceptionMessage"] as? String).map { MangaRequestTrail.clip($0, 200) } }
         guard !closed, currentProfile else { throw CancellationError() }
         let encoded = try JSONSerialization.data(withJSONObject: value ?? NSNull(), options: [.fragmentsAllowed])
         guard encoded.count <= MangaBrowserLimit.page else { throw MangaExtensionError.oversized }
-        return ["value": String(decoding: encoded, as: UTF8.self)]
+        let text = String(decoding: encoded, as: UTF8.self)
+        if text != "null", text != lastValue { lastValue = text; moved = true }
+        return ["value": text]
+    }
+    /// Extensions ask the page how its own request was answered, which Chrome
+    /// tells it and WebKit may not: without this, one that got an error page
+    /// is asked for its titles until the time is up.
+    private func reportStatus(_ status: Int) {
+        let address = (try? JSONEncoder().encode(home.absoluteString)).map { String(decoding: $0, as: UTF8.self) } ?? "''"
+        let script = """
+        (() => {
+          const kind = window.PerformanceNavigationTiming && PerformanceNavigationTiming.prototype;
+          if (!kind || location.href.split('#')[0] !== \(address).split('#')[0]) return;
+          const own = window.PerformanceResourceTiming && Object.getOwnPropertyDescriptor(PerformanceResourceTiming.prototype, 'responseStatus');
+          Object.defineProperty(kind, 'responseStatus', {configurable: true, get() { return (own && own.get && own.get.call(this)) || \(status); }});
+          // A page that was handed to WebKit may have no record of its own request at all.
+          const find = performance.getEntriesByType.bind(performance);
+          performance.getEntriesByType = type => {
+            const found = find(type);
+            return type === 'navigation' && found.length === 0 ? [{name: location.href, entryType: type, responseStatus: \(status)}] : found;
+          };
+        })();
+        """
+        web.configuration.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: true))
     }
     /// Puts this page on screen as a site check (see MangaSiteCheckSheet).
     func presentCheck(onCheck: (@Sendable (Bool) -> Void)?) throws {
-        checkSheet = try MangaSiteCheckSheet.present(web) { [weak self] in self?.personClosedCheck() }
+        checkSheet = try MangaSiteCheckSheet.present(web, quiet: isQuietCheck) { [weak self] in self?.personClosedCheck() }
         self.onCheck = onCheck
         onCheck?(true)
+    }
+    /// The extensions' shared check page, which stays empty until a tap is wanted and says so.
+    private var isQuietCheck: Bool { command.html?.contains("interaction-only") == true && (command.bridges ?? []).contains("turnstileBridge") }
+    /// The page told its source how the check is going. Once it is passed nothing is left to
+    /// see: the sheet goes at once, not when the source has asked its website again.
+    private func followCheck(_ value: String) {
+        guard checkSheet != nil, isQuietCheck else { return }
+        if value == "show" { MangaSiteCheckSheet.wantsTap(true, in: checkSheet) }
+        else if value == "hide" { MangaSiteCheckSheet.wantsTap(false, in: checkSheet) }
+        else if value.hasPrefix("token:") { dismissCheck() }
     }
     /// Cancel: the source hears that the check was closed, then the sheet goes.
     private func personClosedCheck() {
@@ -444,6 +675,10 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
             enqueue(["type": "request", "requestID": id, "url": text, "method": method, "headers": headers, "mainFrame": false])
             return
         }
+        if payload["type"] as? String == "fault" {
+            if message.frameInfo.isMainFrame, faults.count < 5, let text = payload["text"] as? String { faults.append(MangaRequestTrail.clip(text, 200)) }
+            return
+        }
         if payload["type"] as? String == "resource" {
             guard message.frameInfo.isMainFrame, let text = payload["url"] as? String, text.utf8.count <= 16_384,
                   let url = URL(string: text) else { return }
@@ -455,8 +690,18 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
               let value = payload["message"] as? String, value.utf8.count <= 1_000_000,
               let method = payload["method"] as? String, ["post", "postMessage"].contains(method) else { return }
         enqueue(["type": "message", "name": name, "method": method, "message": value])
+        heardFromCheck = true
+        if message.frameInfo.isMainFrame { followCheck(value) }
+    }
+    /// How the website answered a page it opened itself.
+    func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse, decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+        if response.isForMainFrame, let status = (response.response as? HTTPURLResponse)?.statusCode {
+            badStatus = status >= 400 ? status : nil
+        }
+        decisionHandler(.allow)
     }
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        moved = true; committed = true
         if let url = webView.url, url != home, MangaBrowserPolicy.allowed(url) { onMove?(url) }
     }
     /// A page that sends the browser on before it has finished loading ends
@@ -489,7 +734,18 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
             return
         }
         guard MangaBrowserPolicy.allowed(url) else { decisionHandler(.cancel); return }
-        if action.targetFrame == nil { webView.load(action.request); decisionHandler(.cancel) }
-        else { decisionHandler(.allow) }
+        let elsewhere = url.host?.lowercased() != home.host?.lowercased() && url.host?.lowercased() != webView.url?.host?.lowercased()
+        if action.targetFrame == nil {
+            // Nobody asked for a window here: the page behind the app stays on its website.
+            if checkSheet != nil || !elsewhere { webView.load(action.request) }
+            decisionHandler(.cancel); return
+        }
+        // The website sends its page to another one, for a new address. The
+        // source hears of it, as on Android, and may say that it has moved.
+        if elsewhere, committed, checkSheet == nil, !closed, currentProfile {
+            enqueue(["type": "request", "requestID": 0, "observed": true, "url": url.absoluteString, "method": action.request.httpMethod ?? "GET",
+                     "headers": [["Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"]], "mainFrame": true])
+        }
+        decisionHandler(.allow)
     }
 }

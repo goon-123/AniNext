@@ -17,6 +17,9 @@ final class MangaAutoVerifier: ObservableObject {
     private struct Visit {
         var sources: [MangaWebsiteVisit.Source]
         var references: [MangaSourceReference]
+        /// Started when a source's page opened, before its website was asked:
+        /// nothing says so until a request has really been stopped.
+        var early = false
     }
     @Published private(set) var total = 0
     @Published private(set) var done = 0
@@ -36,9 +39,34 @@ final class MangaAutoVerifier: ObservableObject {
     /// Each page is a whole browser; two at once keep the phone responsive.
     private static let atOnce = 2
 
-    var running: Bool { !visits.isEmpty }
+    var running: Bool { visits.values.contains { !$0.early } }
     func isChecking(_ source: MangaSourceReference) -> Bool {
-        visits.values.contains { $0.references.contains { $0.id == source.id } }
+        visits.values.contains { !$0.early && $0.references.contains { $0.id == source.id } }
+    }
+
+    /// A source's page opened. Where its website checked the browser before and
+    /// that pass has run out, the check starts right away, beside the request
+    /// for the titles instead of after it was refused.
+    func ahead(_ source: MangaSourceReference, extensions: MangaExtensionStore) {
+        guard let digest = extensions.installed(source.extensionID)?.descriptor.sha256 else { return }
+        let key = MangaRuntime.sessionKey(apkSHA256: digest, sourceID: source.sourceID)
+        guard MangaRuntime.challengedPage(source: key) == nil, let check = MangaSessionKeeper.shared.check(source: key),
+              let page = home(source, extensions: extensions).map({ MangaSourceSessionView.startPage(check, home: $0) }),
+              !MangaSourceCookieJar.shared.cookies(source: key).contains(where: { $0.name == MangaBackgroundPage.pass }),
+              let host = MangaWebsiteVisit.site(page), visits[host] == nil, attempts.mayTry(host) else { return }
+        self.extensions = extensions
+        attempts.began(host)
+        visits[host] = Visit(sources: [.init(id: source.id, key: key, page: page)], references: [source], early: true)
+        order.append(host)
+        next()
+    }
+    /// The website answered without a check.
+    func notNeeded(_ source: MangaSourceReference) {
+        for (host, visit) in visits where visit.early && visit.references.contains(where: { $0.id == source.id }) {
+            tasks[host]?.cancel()
+            attempts.forgot(host)
+            finish(host, .needsPerson)
+        }
     }
 
     /// Checks the websites these sources were stopped by, one visit for each.
@@ -48,7 +76,13 @@ final class MangaAutoVerifier: ObservableObject {
         let references = Dictionary(sources.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for plan in MangaWebsiteVisit.plan(sources.compactMap { target($0, extensions: extensions) }) {
             let added = plan.sources.compactMap { references[$0.id] }
-            if visits[plan.host] != nil {
+            if let visit = visits[plan.host] {
+                if visit.early {
+                    // Now it's needed, and already on its way.
+                    if !running { beginRun() }
+                    visits[plan.host]?.early = false
+                    total += 1
+                }
                 for (source, reference) in zip(plan.sources, added) where !isChecking(reference) {
                     visits[plan.host]?.sources.append(source)
                     visits[plan.host]?.references.append(reference)
@@ -57,13 +91,15 @@ final class MangaAutoVerifier: ObservableObject {
             }
             guard attempts.mayTry(plan.host) else { continue }
             attempts.began(plan.host)
-            if visits.isEmpty { total = 0; done = 0; passed = 0; summary = nil }
+            if !running { beginRun() }
             visits[plan.host] = Visit(sources: plan.sources, references: added)
             order.append(plan.host)
             total += 1
         }
         next()
     }
+
+    private func beginRun() { total = 0; done = 0; passed = 0; summary = nil }
 
     /// Checks one source's website and waits for how it went.
     func verify(_ source: MangaSourceReference, extensions: MangaExtensionStore) async -> Outcome {
@@ -72,6 +108,11 @@ final class MangaAutoVerifier: ObservableObject {
             // extension draws a check of its own, which only it can show.
             let site = home(source, extensions: extensions).flatMap(MangaWebsiteVisit.site)
             return site.map { attempts.justPassed($0) } == true ? .passed : .needsPerson
+        }
+        // Passed while the refused request was on its way: that one is asked again.
+        if visits[host] == nil, attempts.justPassed(host, within: 20) {
+            MangaRuntime.clearChallengedPage(source: target.key)
+            return .passed
         }
         start([source], extensions: extensions)
         guard visits[host] != nil else { return .needsPerson }
@@ -112,7 +153,7 @@ final class MangaAutoVerifier: ObservableObject {
             tasks[host] = Task { await self.visit(host) }
         }
         // One name for each website, however many languages it covers.
-        checking = order.filter { tasks[$0] != nil }.compactMap { visits[$0]?.references.first?.name }
+        checking = order.filter { tasks[$0] != nil && visits[$0]?.early == false }.compactMap { visits[$0]?.references.first?.name }
     }
     private func visit(_ host: String) async {
         guard let first = visits[host]?.sources.first, let page = MangaBackgroundPage(key: first.key, url: first.page, host: host) else {
@@ -157,15 +198,15 @@ final class MangaAutoVerifier: ObservableObject {
         guard let visit = visits.removeValue(forKey: host) else { return }
         tasks[host] = nil
         order.removeAll { $0 == host }
-        done += 1
+        if !visit.early { done += 1 }
         if outcome == .passed {
-            passed += 1
+            if !visit.early { passed += 1 }
             attempts.passed(host)
             // Asks these sources again wherever they're shown.
             for reference in visit.references { extensions?.sourceSessionChanged(reference) }
         }
         for continuation in waiting.removeValue(forKey: host) ?? [] { continuation.resume(returning: outcome) }
-        if visits.isEmpty { conclude() }
+        if !running && !visit.early { conclude() }
         next()
     }
     private func conclude() {
@@ -185,11 +226,15 @@ final class MangaAutoVerifier: ObservableObject {
 @MainActor
 enum MangaWebsiteSession {
     static func keep(key: String, sharing: Set<String> = [], agent: String?) async {
-        if let agent { MangaSourceCookieJar.adoptBrowserUserAgent(agent) }
+        if let agent, MangaSourceCookieJar.adoptBrowserUserAgent(agent) { MangaSessionKeeper.remember(agent: agent) }
         let cookies: [HTTPCookie] = await withCheckedContinuation { continuation in
             MangaWebsiteProfiles.store(key).httpCookieStore.getAllCookies { continuation.resume(returning: $0) }
         }
         for key in [key] + sharing {
+            // Where this website checks, for the next time its pass runs out.
+            if cookies.contains(where: { $0.name == MangaBackgroundPage.pass }) {
+                MangaSessionKeeper.shared.passed(source: key, page: MangaRuntime.challengedPage(source: key))
+            }
             MangaRuntime.clearChallengedPage(source: key)
             MangaSourceCookieJar.shared.replace(source: key, cookies: cookies)
         }
@@ -200,7 +245,7 @@ enum MangaWebsiteSession {
 /// runs as it would on screen, and a plain cover keeps it from showing
 /// through while a sheet moves the app aside.
 @MainActor
-private final class MangaBackgroundPage {
+final class MangaBackgroundPage {
     /// The cookie Cloudflare hands out when its check is done.
     static let pass = "cf_clearance"
     private final class Readings { var agent: String?; var state = MangaWebsiteCheckState.loading; var passed = false }

@@ -33,7 +33,7 @@ struct AiringNowView: View {
     private var visible: [AiringWatchlistItem] { items.filter { !behindOnly || $0.status.state == .behind } }
 
     var body: some View {
-        AppTabSelectionReader(selection: navigation.tabSelection) { selectionAwareContent }
+        AppTabSelectionReader(selection: navigation.tabSelection) { selectionAwareContent }.modifier(LibraryEntryPage())
     }
     private var selectionAwareContent: some View {
         ScrollView {

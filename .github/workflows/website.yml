@@ -1,0 +1,43 @@
+name: Website
+# https://goon-123.github.io/AnimeCompanion/ : the front page from website/, with
+# the extension tracker's latest page under extensions/.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - 'docs/assets/screenshots/**'
+      - 'scripts/build-website.sh'
+      - '.github/workflows/website.yml'
+permissions:
+  contents: read
+concurrency:
+  group: website
+  cancel-in-progress: true
+jobs:
+  website:
+    name: Publish the website
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Put the pages together
+        run: |
+          git fetch --depth 1 origin extension-tracker-data
+          mkdir -p build/tracker
+          git archive FETCH_HEAD index.html data.json | tar -x -C build/tracker
+          bash scripts/build-website.sh "$PWD/build/tracker" "$PWD/build/pages"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/pages
+      - id: deployment
+        uses: actions/deploy-pages@v4

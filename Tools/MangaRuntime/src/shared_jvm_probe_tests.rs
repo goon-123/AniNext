@@ -153,9 +153,19 @@ const COROUTINE_BRIDGE: &[NativeEntry] = &[
 
 #[test]
 fn guest_cooperative_tasks_suspend_interleave_order_results_and_survive_gc() {
-    let mut vm = vm();
-    call(&mut vm, "prepareScheduled", "()V");
-    vm.gc(&[]);
+    // The first task waits 20 ms while the second goes ahead. A machine that takes that
+    // long to get here has it finish first, rightly, so such a try says nothing.
+    let mut tries = 0;
+    let mut vm = loop {
+        let mut vm = vm();
+        let started = std::time::Instant::now();
+        call(&mut vm, "prepareScheduled", "()V");
+        vm.gc(&[]);
+        tries += 1;
+        if started.elapsed() < std::time::Duration::from_millis(10) || tries == 20 {
+            break vm;
+        }
+    };
     let result = call(&mut vm, "finishScheduled", "()Ljava/lang/String;");
     assert_eq!(vm.str_of_jvalue(result).as_deref(), Some("one|two"));
     assert_eq!(

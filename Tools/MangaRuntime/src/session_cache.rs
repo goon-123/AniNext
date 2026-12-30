@@ -12,8 +12,9 @@
 //! gap), the same operation runs once more on a freshly loaded source, so a
 //! fault in reuse never needs a manual retry.
 //!
-//! VMs are not `Send`, so every kept source lives on one worker thread and
-//! each of its operations runs there. Cold bulk searches can run independently
+//! VMs are not `Send`, so every kept source lives on a worker thread of its
+//! own and each of its operations runs there: one that waits for its website
+//! holds up no other source. Cold bulk searches can run independently
 //! on their caller threads. Unattended runs (Check sources, the catalog check) do not
 //! ask to keep sources.
 
@@ -28,10 +29,10 @@ use std::collections::BTreeMap;
 use std::hash::{Hash, Hasher};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::rc::Rc;
-use std::sync::{mpsc, Mutex, OnceLock, PoisonError};
+use std::sync::{mpsc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
-/// Sources kept at once (each holds its extension's heap).
+/// Sources kept at once (each holds its extension's heap), and their threads.
 const KEPT: usize = 3;
 /// A source unused this long is released.
 const IDLE: Duration = Duration::from_secs(600);
@@ -47,61 +48,98 @@ struct Kept {
     source_id: Option<String>,
 }
 
-#[derive(Default)]
 pub(super) struct Sessions {
     kept: Vec<Kept>,
+    /// Sources this thread may keep.
+    room: usize,
     /// Operations a reused source failed and a fresh one ran again.
     retried: usize,
 }
+impl Default for Sessions {
+    fn default() -> Self {
+        Self {
+            kept: vec![],
+            room: KEPT,
+            retried: 0,
+        }
+    }
+}
 
 type Job = Box<dyn FnOnce(&mut Sessions) + Send>;
-static WORKER: OnceLock<Mutex<mpsc::Sender<Job>>> = OnceLock::new();
 
-// A routing hint only. The worker still validates the full source identity.
-// Looking up a cold source must not wait for another source's network I/O.
-static WARM: Mutex<Vec<(String, Instant)>> = Mutex::new(Vec::new());
-
-pub(super) fn is_warm(source_id: &str) -> bool {
-    WARM.lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .iter()
-        .any(|(id, used)| id == source_id && used.elapsed() < IDLE)
+/// One session thread, as seen from outside. Each keeps one source, so a
+/// website that lets its source wait never holds up another source.
+struct Lane {
+    jobs: Option<mpsc::Sender<Job>>,
+    /// The source whose operation it was given last, and the one it keeps.
+    given: Option<String>,
+    kept: Option<String>,
+    waiting: usize,
+    used: Option<Instant>,
 }
-
-fn publish_warm(sessions: &Sessions) {
-    *WARM.lock().unwrap_or_else(PoisonError::into_inner) = sessions
-        .kept
-        .iter()
-        .filter_map(|k| Some((k.source_id.clone()?, k.used)))
-        .collect();
-}
-
-fn worker() -> mpsc::Sender<Job> {
-    WORKER
-        .get_or_init(|| {
+impl Lane {
+    const EMPTY: Self = Self {
+        jobs: None,
+        given: None,
+        kept: None,
+        waiting: 0,
+        used: None,
+    };
+    fn has(&self, id: &str) -> bool {
+        self.kept.as_deref() == Some(id) || self.waiting > 0 && self.given.as_deref() == Some(id)
+    }
+    fn send(&mut self, number: usize, job: Job) -> bool {
+        let jobs = self.jobs.get_or_insert_with(|| {
             let (sender, receiver) = mpsc::channel::<Job>();
             // Extensions run deep call chains; give them a main thread's stack.
             let spawned = std::thread::Builder::new()
-                .name("manga-runtime-sessions".into())
+                .name(format!("manga-runtime-sessions-{number}"))
                 .stack_size(16 << 20)
                 .spawn(move || serve(&receiver));
             drop(spawned);
-            Mutex::new(sender)
-        })
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone()
+            sender
+        });
+        jobs.send(job).is_ok()
+    }
+}
+static LANES: Mutex<[Lane; KEPT]> = Mutex::new([Lane::EMPTY; KEPT]);
+fn lanes() -> std::sync::MutexGuard<'static, [Lane; KEPT]> {
+    LANES.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The thread for a source's next operation: the one that keeps it, else a
+/// free one, the longest unused first.
+fn lane_for(lanes: &[Lane], source: Option<&str>) -> usize {
+    if let Some(index) = source.and_then(|id| lanes.iter().position(|lane| lane.has(id))) {
+        return index;
+    }
+    lanes
+        .iter()
+        .enumerate()
+        .min_by_key(|(_, lane)| (lane.waiting, lane.used))
+        .map_or(0, |(index, _)| index)
+}
+
+// A routing hint only. The worker still validates the full source identity.
+// Looking up a cold source must not wait for another source's network I/O.
+pub(super) fn is_warm(source_id: &str) -> bool {
+    lanes().iter().any(|lane| {
+        lane.kept.as_deref() == Some(source_id)
+            && lane.used.is_some_and(|used| used.elapsed() < IDLE)
+    })
 }
 
 fn serve(receiver: &mpsc::Receiver<Job>) {
-    let mut sessions = Sessions::default();
+    let mut sessions = Sessions {
+        room: 1,
+        ..Sessions::default()
+    };
     loop {
         match receiver.recv_timeout(Duration::from_secs(60)) {
             Ok(job) => {
                 // A job catches its own panics; this only keeps the thread.
                 if catch_unwind(AssertUnwindSafe(|| job(&mut sessions))).is_err() {
                     sessions.kept.clear();
-                    publish_warm(&sessions);
                 }
             }
             Err(mpsc::RecvTimeoutError::Timeout) => {}
@@ -111,32 +149,74 @@ fn serve(receiver: &mpsc::Receiver<Job>) {
     }
 }
 
-/// Runs `job` on the session thread and waits for its answer; `None` when
-/// that thread could not take it.
+/// Runs a source's `job` on its session thread and waits for its answer;
+/// `None` when that thread could not take it.
 pub(super) fn on_worker<R: Send + 'static>(
+    source: Option<String>,
     job: impl FnOnce(&mut Sessions) -> R + Send + 'static,
 ) -> Option<R> {
     let (answer, receiver) = mpsc::sync_channel(1);
-    let job: Job = Box::new(move |sessions| {
-        let result = job(sessions);
-        publish_warm(sessions);
-        let _ = answer.send(result);
-    });
-    worker().send(job).ok()?;
+    {
+        let mut lanes = lanes();
+        let index = lane_for(lanes.as_slice(), source.as_deref());
+        let job: Job = Box::new(move |sessions| {
+            // Also when the job panics: the thread is free again either way.
+            let result = catch_unwind(AssertUnwindSafe(|| job(sessions)));
+            if result.is_err() {
+                sessions.kept.clear();
+            }
+            note(index, sessions, true);
+            if let Ok(result) = result {
+                let _ = answer.send(result);
+            }
+        });
+        let lane = &mut lanes[index];
+        if !lane.send(index, job) {
+            lane.jobs = None;
+            return None;
+        }
+        lane.given = source;
+        lane.waiting += 1;
+        lane.used = Some(Instant::now());
+    }
     receiver.recv().ok()
 }
 
-/// Releases one source, or all of them on reset or memory pressure. The
-/// worker performs the release after any operation in progress.
+/// Notes what a thread keeps now.
+fn note(index: usize, sessions: &Sessions, finished: bool) {
+    let mut lanes = lanes();
+    let lane = &mut lanes[index];
+    lane.kept = sessions
+        .kept
+        .first()
+        .and_then(|kept| kept.source_id.clone());
+    if finished {
+        lane.waiting = lane.waiting.saturating_sub(1);
+        lane.used = Some(Instant::now());
+    }
+}
+
+/// Releases one source, or all of them on reset or memory pressure. Each
+/// thread performs the release after any operation in progress.
 pub(super) fn release(source_id: Option<String>) {
-    let _ = worker().send(Box::new(move |sessions| {
-        if let Some(id) = source_id {
-            sessions.kept.retain(|k| k.source_id.as_ref() != Some(&id));
-        } else {
-            sessions.kept.clear();
+    let mut lanes = lanes();
+    for (index, lane) in lanes.iter_mut().enumerate() {
+        // A thread that never ran keeps nothing.
+        if lane.jobs.is_none() {
+            continue;
         }
-        publish_warm(sessions);
-    }));
+        let id = source_id.clone();
+        lane.send(
+            index,
+            Box::new(move |sessions| {
+                match id {
+                    Some(id) => sessions.kept.retain(|k| k.source_id.as_ref() != Some(&id)),
+                    None => sessions.kept.clear(),
+                }
+                note(index, sessions, false);
+            }),
+        );
+    }
 }
 
 /// `execute`, reusing the source a previous operation kept.
@@ -184,7 +264,7 @@ where
     if retain && keeps(&result) {
         kept.used = Instant::now();
         sessions.kept.insert(0, kept);
-        sessions.kept.truncate(KEPT);
+        sessions.kept.truncate(sessions.room);
     }
     result
 }
@@ -322,6 +402,54 @@ mod tests {
         ] {
             assert!(!keeps(&Err(error.into())), "{error}");
         }
+    }
+
+    /// Temple Scan's website kept its source waiting for two minutes, and every
+    /// other source someone opened waited with it.
+    #[test]
+    fn a_source_that_waits_holds_up_no_other_source() {
+        let (go, wait) = mpsc::channel::<()>();
+        let stuck = std::thread::spawn(move || {
+            on_worker(Some("owned-stuck".into()), move |_| {
+                let _ = wait.recv_timeout(Duration::from_secs(30));
+            })
+        });
+        while !lanes().iter().any(|lane| lane.has("owned-stuck")) {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        let began = Instant::now();
+        for id in ["owned-one", "owned-two", "owned-three"] {
+            assert_eq!(on_worker(Some(id.into()), |_| 7), Some(7), "{id}");
+        }
+        assert!(began.elapsed() < Duration::from_secs(10));
+        assert!(!stuck.is_finished());
+        go.send(()).unwrap();
+        stuck.join().unwrap();
+        assert!(on_worker::<()>(Some("owned-broken".into()), |_| panic!("owned")).is_none());
+        assert_eq!(on_worker(Some("owned-broken".into()), |_| 7), Some(7));
+        assert!(!lanes().iter().any(|lane| lane.has("owned-stuck")));
+    }
+
+    #[test]
+    fn a_source_returns_to_the_thread_that_keeps_it() {
+        let lane = |kept: Option<&str>, waiting, age: Option<u64>| Lane {
+            kept: kept.map(str::to_owned),
+            waiting,
+            used: age.and_then(|age| Instant::now().checked_sub(Duration::from_secs(age))),
+            ..Lane::EMPTY
+        };
+        let lanes = [
+            lane(Some("a"), 1, Some(5)),
+            lane(Some("b"), 0, Some(60)),
+            lane(Some("c"), 0, Some(20)),
+        ];
+        assert_eq!(lane_for(&lanes, Some("a")), 0);
+        assert_eq!(lane_for(&lanes, Some("c")), 2);
+        // Another one takes the place of the source unused longest.
+        assert_eq!(lane_for(&lanes, Some("d")), 1);
+        assert_eq!(lane_for(&lanes, None), 1);
+        let unused = [lane(Some("a"), 0, Some(5)), lane(None, 0, None)];
+        assert_eq!(lane_for(&unused, Some("d")), 1);
     }
 
     /// MangaCloud runs its Turnstile check, then remembers in memory when it

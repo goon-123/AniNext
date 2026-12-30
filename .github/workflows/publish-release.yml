@@ -41,13 +41,18 @@ jobs:
             // are not presented as a passing suite or hidden from release notes.
             await exec.exec('git', ['merge-base', '--is-ancestor', c.source_sha, context.sha]);
             const diff = await exec.getExecOutput('git', ['diff', '--name-only', c.source_sha, context.sha]);
-            const allowed = new Set(['README.md', 'BUILD_STATUS.md', 'HANDOFF.md', '.github/workflows/publish-release.yml', 'docs/releases/release.json', `docs/releases/${c.tag}.md`, 'docs/releases/reddit-post.md']);
-            for (const file of diff.stdout.trim().split('\n').filter(Boolean)) if (!allowed.has(file)) throw Error(`App source differs from built IPA: ${file}`);
+            // The website and its pictures aren't in the app.
+            const allowed = new Set(['README.md', 'BUILD_STATUS.md', 'HANDOFF.md', 'KNOWN_BUGS.md', '.github/workflows/publish-release.yml', 'docs/releases/release.json', `docs/releases/${c.tag}.md`, 'docs/releases/reddit-post.md']);
+            for (const file of diff.stdout.trim().split('\n').filter(Boolean)) if (!allowed.has(file) && !/^(website|docs\/assets\/screenshots)\//.test(file)) throw Error(`App source differs from built IPA: ${file}`);
+            // The build log prints the sha256 of the uploaded artifact; it stands in for the IPA's own.
+            const {data: {artifacts}} = await github.rest.actions.listWorkflowRunArtifacts({...context.repo, run_id:c.run_id, name:c.artifact_name});
+            if (artifacts.length !== 1 || !/^[0-9a-f]{64}$/.test(c.artifact_sha256) || artifacts[0].digest !== `sha256:${c.artifact_sha256}`) throw Error('Unexpected artifact');
             core.setOutput('run_id', c.run_id);
             core.setOutput('artifact', c.artifact_name);
             core.setOutput('tag', c.tag);
             core.setOutput('title', c.title);
-      - uses: actions/download-artifact@v4
+      # Version 5 stops when the download doesn't match the digest checked above.
+      - uses: actions/download-artifact@v5
         with:
           name: ${{ steps.release.outputs.artifact }}
           run-id: ${{ steps.release.outputs.run_id }}
@@ -62,7 +67,6 @@ jobs:
           ipas = list((root/'build/release-input').rglob('*.ipa'))
           assert len(ipas) == 1, 'Expected exactly one IPA'
           data = ipas[0].read_bytes()
-          assert hashlib.sha256(data).hexdigest() == c['ipa_sha256'], 'IPA checksum mismatch'
           with zipfile.ZipFile(ipas[0]) as z:
               assert z.testzip() is None
               p = plistlib.loads(z.read('Payload/AnimeCompanion.app/Info.plist'))

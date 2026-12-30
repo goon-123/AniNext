@@ -27,16 +27,20 @@ final class WebtoonReaderUITests: XCTestCase {
         XCTAssertTrue(link.isHittable, "Library linking must be reachable before scrolling through chapters")
         app.buttons["manga-read"].tap()
         XCTAssertTrue(app.images["webtoon-page-image-0"].waitForExistence(timeout: 20))
-        app.buttons["webtoon-go-to-page"].tap()
-        let field = app.alerts["Go to page"].textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10))
-        field.tap()
-        field.typeText(XCUIKeyboardKey.delete.rawValue + "3")
-        app.alerts["Go to page"].buttons["Go"].tap()
+        goToPage(3, app)
         XCTAssertTrue(app.images["webtoon-page-image-2"].waitForExistence(timeout: 15))
         let jumped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "3 / 8"), object: app.buttons["webtoon-go-to-page"])
         XCTAssertEqual(XCTWaiter.wait(for: [jumped], timeout: 10), .completed)
         XCTAssertTrue(app.buttons["webtoon-actions"].exists)
+    }
+    /// From page 1, whose number is replaced.
+    @MainActor private func goToPage(_ number: Int, _ app: XCUIApplication) {
+        app.buttons["webtoon-go-to-page"].tap()
+        let field = app.alerts["Go to page"].textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText(XCUIKeyboardKey.delete.rawValue + "\(number)")
+        app.alerts["Go to page"].buttons["Go"].tap()
     }
     @MainActor
     func testClearingHistoryRequiresConfirmationAndKeepsSavedMangaAndProgress() {
@@ -169,6 +173,39 @@ final class WebtoonReaderUITests: XCTestCase {
         XCTAssertTrue(app.buttons["manga-read"].waitForExistence(timeout: 10))
         XCTAssertTrue(canvas.waitForNonExistence(timeout: 5))
     }
+    /// Everything zooming out shows is already there: parts of pages that were
+    /// added on the way made it stutter.
+    @MainActor
+    func testZoomingOutAddsNothingAndReturnsToTheSamePlace() {
+        let app = launch()
+        openFirstTitle(app)
+        app.buttons["manga-read"].tap()
+        XCTAssertTrue(app.images["webtoon-page-image-0"].waitForExistence(timeout: 20))
+        goToPage(4, app)
+        let page = app.images["webtoon-page-image-3"], canvas = app.scrollViews["webtoon-canvas"]
+        XCTAssertTrue(page.waitForExistence(timeout: 15))
+        // Page 4 alone fills an iPad, so the one after it isn't there yet.
+        if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertTrue(app.images["webtoon-page-image-4"].waitForExistence(timeout: 15)) }
+        func doubleTap(_ x: Double, _ y: Double) { canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).doubleTap() }
+        func settles(width: CGFloat) -> Bool {
+            let limit = Date().addingTimeInterval(6)
+            while Date() < limit { if abs(page.frame.width - width) < 2 { return true } }
+            return false
+        }
+        let before = page.frame
+        for round in 1...3 {
+            doubleTap(0.5, 0.45)
+            XCTAssertTrue(settles(width: before.width * 2), "Zoomed in, round \(round): \(page.frame)")
+            capture("Zoomed-In-\(round)", app)
+            doubleTap(0.5, 0.5)
+            XCTAssertTrue(settles(width: before.width), "Zoomed out, round \(round): \(page.frame)")
+            let ended = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Zoomed, 0 parts added'"), object: canvas)
+            XCTAssertEqual(XCTWaiter.wait(for: [ended], timeout: 5), .completed, canvas.label)
+            print("Zoom out \(round): \(canvas.label), page at \(page.frame.minY), was \(before.minY)")
+            XCTAssertEqual(page.frame.minX, before.minX, accuracy: 1)
+        }
+        capture("Zoomed-Out", app)
+    }
     /// A touch, a drag and a sheet interrupt auto-scroll without turning it off.
     @MainActor
     func testAutoScrollWaitsForTouchesAndSheetsThenContinues() {
@@ -194,7 +231,7 @@ final class WebtoonReaderUITests: XCTestCase {
         app.buttons["webtoon-scroll-speed"].tap()
         XCTAssertTrue(app.buttons["0.75×"].waitForExistence(timeout: 5)); app.buttons["0.75×"].tap()
         XCTAssertFalse(moves(app), "The controls are still open")
-        canvas.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+        hideControls(app)
         XCTAssertTrue(moves(app), "Putting the controls away continues")
         showControls(app)
         app.buttons["webtoon-settings"].tap()
@@ -241,7 +278,7 @@ final class WebtoonReaderUITests: XCTestCase {
     @MainActor
     func testSourceSettingsSaveCancelResetAndRelaunch() {
         let app = launch()
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 15)); source.tap()
         openSourceSettings(app)
         app.buttons["source-setting-quality"].tap()
@@ -335,7 +372,8 @@ final class WebtoonReaderUITests: XCTestCase {
         openFirstTitle(app)
         app.buttons["manga-read"].tap()
         XCTAssertTrue(app.images["webtoon-page-image-0"].waitForExistence(timeout: 20))
-        app.sliders["webtoon-page-scrubber"].adjust(toNormalizedSliderPosition: 5.0 / 7)
+        // Straight to it: the slider also shows, and rightly keeps, a page it passes that is ready.
+        goToPage(6, app)
         XCTAssertTrue(app.buttons["webtoon-retry-5"].waitForExistence(timeout: 15))
         showControls(app)
         app.buttons["webtoon-close"].tap()
@@ -349,7 +387,7 @@ final class WebtoonReaderUITests: XCTestCase {
     func testSavedSeriesTouchAndHoldShowsItsActionsAndSelects() {
         let app = launch()
         // Saves from the title's header, which doesn't wait for chapters to load.
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); source.tap()
         let title = app.buttons["manga-title-0"]
         XCTAssertTrue(title.waitForExistence(timeout: 20), app.debugDescription); title.tap()
@@ -400,7 +438,7 @@ final class WebtoonReaderUITests: XCTestCase {
         return app
     }
     @MainActor private func openFirstTitle(_ app: XCUIApplication) {
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 15)); source.tap()
         let title = app.buttons["manga-title-0"]
         XCTAssertTrue(title.waitForExistence(timeout: 15))
@@ -422,6 +460,16 @@ final class WebtoonReaderUITests: XCTestCase {
     @MainActor private func showControls(_ app: XCUIApplication) {
         if !app.buttons["webtoon-close"].exists { app.scrollViews["webtoon-canvas"].tap() }
         XCTAssertTrue(app.buttons["webtoon-close"].waitForExistence(timeout: 5))
+    }
+    /// A stalled Mac holds a tap for so long that the reader takes it for a resting finger.
+    @MainActor private func hideControls(_ app: XCUIApplication) {
+        let close = app.buttons["webtoon-close"]
+        for attempt in 1...3 {
+            app.scrollViews["webtoon-canvas"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+            if close.waitForNonExistence(timeout: 4) { return }
+            print("Hiding the controls took more than \(attempt) tap")
+        }
+        XCTFail("The controls stay open\n" + app.debugDescription)
     }
     @MainActor private func capture(_ name: String, _ app: XCUIApplication) {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = "Webtoon-\(name)"; a.lifetime = .keepAlways; add(a)

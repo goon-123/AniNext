@@ -7,7 +7,7 @@ fixes it, and publishes a test build.
 |---|---|
 | Daily check (04:23 UTC, and after runtime changes on `main`) | `.github/workflows/extension-tracker.yml` |
 | Results, history and issues | `scripts/extension_tracker.py`, branch `extension-tracker-data` |
-| Page | `docs/extension-tracker/index.html`, served by GitHub Pages |
+| Page | `docs/extension-tracker/index.html`, at `extensions/` on the website. `website/` is the front page; `scripts/build-website.sh` puts both together |
 | Daily fixing session | a scheduled Claude session that follows "Fixing" below |
 | Test builds | `docs/releases/test-build.json`, `scripts/publish_test_build.py`, `.github/workflows/publish-test-build.yml` |
 

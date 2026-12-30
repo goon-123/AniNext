@@ -7,15 +7,23 @@ import AnimeCore
 struct PageDesignsSettingsView: View {
     @AppStorage(SeasonTilesLook.storageKey) private var seasons = ""
     @AppStorage(HomePictureLook.storageKey) private var picture = ""
+    @AppStorage(ReadingPageLook.storageKey) private var reading = ""
     var body: some View {
         Form {
             SourcePageLookSection()
+            Section {
+                Picker("Page style", selection: Binding(get: { ReadingPageLook(saved: reading) }, set: { reading = $0.rawValue })) {
+                    ForEach(ReadingPageLook.allCases, id: \.self) { Text($0.title).tag($0) }
+                }.accessibilityIdentifier("settings-reading-look")
+            } header: { Text("Manga & Novels in Explore") } footer: {
+                Text("Tiles starts with the formats and your sources. Spotlight starts with a large picture. Also in Explore options.")
+            }
             Section {
                 Picker("Tiles", selection: Binding(get: { SeasonTilesLook(saved: seasons) }, set: { seasons = $0.rawValue })) {
                     ForEach(SeasonTilesLook.allCases, id: \.self) { Text($0.title).tag($0) }
                 }.accessibilityIdentifier("settings-season-tiles")
             } header: { Text("Season tiles on Explore") } footer: {
-                Text("Winter, spring, summer and fall beside TV shows, movies, online and specials, on the iPhone's Anime page. Also in that page's … menu.")
+                Text("Winter, spring, summer and fall beside TV shows, movies, online and specials, on Explore's Anime page. Also in Explore options.")
             }
             Section {
                 Picker("Manga & novels", selection: Binding(get: { HomePictureLook(saved: picture) }, set: { picture = $0.rawValue })) {

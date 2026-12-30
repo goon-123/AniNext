@@ -79,37 +79,6 @@ final class ExperienceRedesignUITests: XCTestCase {
         XCTAssertTrue(app.buttons["settings-torbox"].exists)
         capture("Redesign-Sources-Directory")
     }
-    @MainActor func testSavedLibraryViewRestoresFiltersAndSurvivesRelaunch() {
-        let app = launch()
-        app.appTab("My Library").tap()
-        app.revealLibraryControl("library-saved-views").tap(); app.buttons["library-save-view"].tap()
-        // Its label goes on with what it remembers.
-        let view = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Evening queue'")).firstMatch
-        let alert = app.alerts["Save library view"]
-        XCTAssertTrue(alert.waitForExistence(timeout: 5)); alert.textFields.firstMatch.typeText("Evening queue"); alert.buttons["Save"].tap()
-        XCTAssertTrue(view.waitForExistence(timeout: 5))
-        app.navigationBars["Saved views"].buttons.firstMatch.tap(); app.closeLibraryControls()
-        if XCUIApplication.isPhone { app.openLibraryList("combined-library-status-planned") }
-        else {
-        // The statuses are a row at the bottom that scrolls sideways.
-        let planned = app.buttons["combined-library-status-planned"]
-        XCTAssertTrue(planned.waitForExistence(timeout: 10))
-        for _ in 0..<4 where !planned.isHittable {
-            let row = app.coordinate(withNormalizedOffset: .zero), y = planned.frame.midY, width = app.frame.width
-            row.withOffset(CGVector(dx: width * 0.7, dy: y)).press(forDuration: 0.05, thenDragTo: row.withOffset(CGVector(dx: width * 0.4, dy: y)),
-                                                                  withVelocity: .slow, thenHoldForDuration: 0.05)
-        }
-        planned.tap(); XCTAssertTrue(planned.isSelected)
-        }
-        app.revealLibraryControl("library-saved-views").tap(); view.tap()
-        if XCUIApplication.isPhone { XCTAssertTrue(app.navigationBars["In progress"].waitForExistence(timeout: 10), app.debugDescription) }
-        else { XCTAssertTrue(app.buttons["combined-library-status-active"].isSelected) }
-        capture("Redesign-Library-Saved-View")
-        app.terminate(); app.launchArguments.removeAll { $0 == "--ui-reset-content-preferences" }; app.launch()
-        XCTAssertTrue(app.buttons["home-customize"].waitForExistence(timeout: 15)); app.appTab("My Library").tap()
-        app.revealLibraryControl("library-saved-views").tap()
-        XCTAssertTrue(view.waitForExistence(timeout: 5))
-    }
     @MainActor func testSwitchingDestinationsKeepsSearchAndResults() {
         let app = launch()
         app.buttons["home-toolbar-search"].tap()
@@ -134,9 +103,10 @@ final class ExperienceRedesignUITests: XCTestCase {
         let covers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-picture-cover-'"))
         for _ in 0..<6 where !more.isHittable { covers.allElementsBoundByIndex.last { $0.isHittable }?.swipeLeft() }
         more.tap()
-        let search = app.openLibrarySearch("combined-library-search")
+        app.openLibrarySection("Manga & Novels")
+        let search = app.openLibrarySearch("mangabaka-library-search")
         search.tap(); search.typeText("Zinnia\n")
-        let lastPage = app.descendants(matching: .any).matching(identifier: "combined-entry-mangabaka:807").firstMatch
+        let lastPage = app.descendants(matching: .any).matching(identifier: "reading-library-title-807").firstMatch
         XCTAssertTrue(lastPage.waitForExistence(timeout: 40), "The full library must finish without tapping Continue syncing after Home's first-page request")
         capture("Redesign-Library-After-Home-Sync")
     }

@@ -20,6 +20,12 @@ public struct AnimeEpisodeMetadata: Codable, Identifiable, Hashable, Sendable {
         self.number = number; self.title = title; self.overview = overview; self.image = image; self.airDate = airDate
         self.runtime = runtime; self.rating = rating; self.filler = filler; self.recap = recap
     }
+    /// "12. The Quiet Village", or "Episode 12" when it has no title of its own.
+    public var heading: String {
+        let name = "Episode \(number)"
+        guard let title, title.caseInsensitiveCompare(name) != .orderedSame else { return name }
+        return "\(number). \(title)"
+    }
     public var dateLabel: String? {
         guard let airDate else { return nil }
         let parts = airDate.prefix(10).split(separator: "-").compactMap { Int($0) }
@@ -85,7 +91,7 @@ public enum AnimeEpisodeDecoding {
         let episodes = rows.compactMap { row -> AnimeEpisodeMetadata? in
             guard let number = integer(row["mal_id"]), (1...10_000).contains(number), seen.insert(number).inserted else { return nil }
             return AnimeEpisodeMetadata(number: number, title: text(row["title"], limit: 300) ?? text(row["title_romanji"], limit: 300),
-                airDate: text(row["aired"], limit: 40), rating: decimal(row["score"]),
+                airDate: text(row["aired"], limit: 40), rating: decimal(row["score"]).map(outOfTen),
                 filler: row["filler"] as? Bool ?? false, recap: row["recap"] as? Bool ?? false)
         }.sorted { $0.number < $1.number }
         return (episodes, (root["pagination"] as? [String: Any])?["has_next_page"] as? Bool == true)
@@ -122,6 +128,8 @@ public enum AnimeEpisodeDecoding {
         }
         return rows.values.sorted { $0.number < $1.number }
     }
+    /// MyAnimeList rates an episode from 1 to 5, every other source from 0 to 10.
+    private static func outOfTen(_ score: Double) -> Double { score <= 5 ? score * 2 : score }
     private static func episodeNumber(_ label: String) -> Int? {
         let pattern = #"(?i)^\s*(?:episode|ep\.?)\s+(\d{1,5})(?:\b|\s*[-:])"#
         guard let expression = try? NSRegularExpression(pattern: pattern),
@@ -152,6 +160,9 @@ public actor AnimeEpisodesClient {
     private var observers: [String: [UUID: AsyncThrowingStream<AnimeEpisodePage, Error>.Continuation]] = [:]
     private var nextRequest: [String: Date] = [:]
     private let interval: TimeInterval
+    public static let pageSize = 100
+    /// The page that has an episode's details.
+    public static func page(holding number: Int) -> Int { max(0, number - 1) / pageSize + 1 }
     public init(transport: any HTTPTransport = AnimeVisualsClient.publicTransport(), cache: HomeContentCache = HomeContentCache(), minimumRequestInterval: TimeInterval = 1.1) {
         self.transport = transport; self.cache = cache; interval = max(0, minimumRequestInterval)
     }
@@ -216,22 +227,22 @@ public actor AnimeEpisodesClient {
     }
 
     private func mappedPage(_ values: [AnimeEpisodeMetadata], anime: Anime, page: Int) -> AnimeEpisodePage {
-        let start = (page - 1) * 100
-        return AnimeEpisodePage(episodes: Array(values.dropFirst(start).prefix(100)), hasMore: values.count > start + 100,
+        let start = (page - 1) * Self.pageSize
+        return AnimeEpisodePage(episodes: Array(values.dropFirst(start).prefix(Self.pageSize)), hasMore: values.count > start + Self.pageSize,
             source: "ani.zip · AniDB / TVDB", sourceURL: URL(string: "https://api.ani.zip/mappings?anilist_id=\(anime.id)")!)
     }
     private func fetch(_ anime: Anime, page: Int, refresh: Bool) async throws -> AnimeEpisodePage {
         let saved = await cache.load(AnimeEpisodePage.self, key: pageKey(anime, page))
         if !refresh, let saved, Date().timeIntervalSince(saved.savedAt) < 3600 { return saved.value }
         let key = pageKey(anime, page)
-        let start = (page - 1) * 100
+        let start = (page - 1) * Self.pageSize
         let streamed = AnimeEpisodeDecoding.streaming(anime.streamingEpisodes ?? [], anime: anime)
-            .filter { $0.number > start && $0.number <= start + 100 }
+            .filter { $0.number > start && $0.number <= start + Self.pageSize }
         var mappingResult = MappingResult(values: [], stale: false)
         var listed: ([AnimeEpisodeMetadata], Bool)?
         func assembled() -> AnimeEpisodePage {
             let mapped = mappingResult.values
-            let local = Array(mapped.dropFirst(start).prefix(100))
+            let local = Array(mapped.dropFirst(start).prefix(Self.pageSize))
             var values = AnimeEpisodeDecoding.merged(primary: listed?.0 ?? [], supplement: local)
             values = AnimeEpisodeDecoding.merged(primary: values, supplement: streamed)
             var sources: [String] = []
@@ -239,7 +250,7 @@ public actor AnimeEpisodesClient {
             if listed != nil { sources.append("MyAnimeList") }
             if !streamed.isEmpty { sources.append("AniList streaming artwork") }
             let url = listed != nil ? anime.idMal.map { "https://myanimelist.net/anime/\($0)/_/episode" } : nil
-            return AnimeEpisodePage(episodes: values, hasMore: listed?.1 == true || mapped.count > start + 100,
+            return AnimeEpisodePage(episodes: values, hasMore: listed?.1 == true || mapped.count > start + Self.pageSize,
                 source: sources.joined(separator: " · "),
                 sourceURL: URL(string: url ?? (!local.isEmpty
                     ? "https://api.ani.zip/mappings?anilist_id=\(anime.id)"
@@ -267,7 +278,7 @@ public actor AnimeEpisodesClient {
             do {
                 let data = try await get(URL(string: "https://api.jikan.moe/v4/anime/\(mal)/videos/episodes?page=\(page)")!)
                 let thumbnails = try AnimeEpisodeDecoding.jikanVideos(data, anime: anime)
-                    .filter { $0.number > start && $0.number <= start + 100 }
+                    .filter { $0.number > start && $0.number <= start + Self.pageSize }
                 values = AnimeEpisodeDecoding.merged(primary: values, supplement: thumbnails)
                 if !thumbnails.isEmpty && listed == nil {
                     source = source.isEmpty ? "MyAnimeList" : source + " · MyAnimeList"

@@ -53,8 +53,12 @@ final class MangaBakaStore: ObservableObject {
     @Published private(set) var revision = UUID()
     @Published private(set) var recommendationState = MangaBakaRecommendationsState()
     @Published private(set) var recommendationCacheNotice: String?
-    @Published private(set) var library: [MangaBakaLibraryEntry] = []
-    @Published private(set) var entries: [Int: MangaBakaLibraryEntry] = [:]
+    @Published private(set) var library: [MangaBakaLibraryEntry] = [] { didSet { listsVersion += 1; libraryVersion += 1 } }
+    @Published private(set) var entries: [Int: MangaBakaLibraryEntry] = [:] { didSet { listsVersion += 1 } }
+    /// Goes up with every change of `library` and `entries`.
+    private(set) var listsVersion = 0
+    /// Goes up with every change of `library` alone.
+    private(set) var libraryVersion = 0
     @Published private(set) var loadingLibrary = false
     @Published private(set) var hasMoreLibrary = false
     @Published private(set) var libraryTotal: Int?
@@ -223,7 +227,7 @@ final class MangaBakaStore: ObservableObject {
             if id == activeAccountID { activate(next) }
             else { accounts = next; savedAccounts = next.identities }
             try? cache(for: id).clear()
-            try? FileManager.default.removeItem(at: listFile(id))
+            Self.write(MangaBakaReadingList?.none, to: listFile(id))
         } catch { accountError = error.localizedDescription }
     }
     func prepareForAppReset() {
@@ -433,7 +437,9 @@ final class MangaBakaStore: ObservableObject {
             } else {
                 library = next ? library + additions : additions
             }
-            for entry in response.items { entries[entry.id] = entry }
+            var tracked = entries
+            for entry in response.items { tracked[entry.id] = entry }
+            entries = tracked
             libraryPage = page; hasMoreLibrary = response.hasNext; libraryTotal = response.total
             if !response.hasNext { libraryCompletedAt = Date(); completedRevision = revision }
             // The whole list, every state, is the reading list as it is now.
@@ -631,7 +637,7 @@ final class MangaBakaStore: ObservableObject {
 
     /// The connected account's whole reading list as last checked, kept on
     /// this device so the library can show what is tracked without a request.
-    @Published private(set) var readingList: MangaBakaReadingList?
+    @Published private(set) var readingList: MangaBakaReadingList? { didSet { trackingVersion += 1 } }
     @Published private(set) var checkingList = false
     @Published private(set) var listCheckError: String?
     /// Set when the check stopped for the account or the connection, not this list.
@@ -640,7 +646,9 @@ final class MangaBakaStore: ObservableObject {
     @Published private(set) var listCheckLoaded = 0
     @Published private(set) var listCheckTotal: Int?
     /// The last chapter update sent for each linked series on this device.
-    @Published private(set) var syncLog = MangaBakaSyncLog()
+    @Published private(set) var syncLog = MangaBakaSyncLog() { didSet { trackingVersion += 1 } }
+    /// Goes up when what `tracking(memberIDs:byTitle:)` answers can change.
+    private(set) var trackingVersion = 0
     private var listCheck: Task<Void, Never>?
 
     /// The list for the connected account, or nil when it hasn't been checked.
@@ -737,10 +745,7 @@ final class MangaBakaStore: ObservableObject {
         if previewAccounts { return }
         #endif
         guard let id = activeAccountID else { return }
-        let file = listFile(id)
-        guard let list, let data = try? JSONEncoder().encode(list) else { try? FileManager.default.removeItem(at: file); return }
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        Self.write(list, to: listFile(id))
     }
     /// Keeps a checked list current as entries are read, saved or removed.
     /// An unchecked list stays unchecked: one entry says nothing about the rest.
@@ -758,9 +763,19 @@ final class MangaBakaStore: ObservableObject {
         #if DEBUG
         if previewAccounts { return }
         #endif
-        guard let data = try? JSONEncoder().encode(syncLog) else { return }
-        try? FileManager.default.createDirectory(at: syncLogFile.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: syncLogFile, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        Self.write(syncLog, to: syncLogFile)
+    }
+    private static let writing = DispatchQueue(label: "mangabaka.private-files", qos: .utility)
+    /// One after another, and never in the way of a scroll: the list of a large
+    /// library is written again for every page of it that loads. Nil removes the file.
+    private nonisolated static func write<Value: Encodable & Sendable>(_ value: Value?, to file: URL) {
+        let lifetime = AppDataSession()
+        writing.async {
+            guard lifetime.isCurrent else { return }
+            guard let value, let data = try? JSONEncoder().encode(value) else { try? FileManager.default.removeItem(at: file); return }
+            try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? lifetime.write(data, to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
     }
     private var privateDirectory: URL {
         cacheDirectory ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -772,7 +787,9 @@ final class MangaBakaStore: ObservableObject {
         #if DEBUG
         if previewAccounts { return nil }
         #endif
-        guard let data = try? Data(contentsOf: listFile(id)) else { return nil }
+        let file = listFile(id)
+        // After whatever is still being written.
+        guard let data = Self.writing.sync(execute: { try? Data(contentsOf: file) }) else { return nil }
         return try? JSONDecoder().decode(MangaBakaReadingList.self, from: data)
     }
 }
@@ -783,7 +800,8 @@ final class MangaBakaStore: ObservableObject {
 @MainActor
 final class MangaBakaCatalogDetails: ObservableObject {
     static let shared = MangaBakaCatalogDetails()
-    @Published private(set) var records: [Int: MangaBakaSeries] = [:]
+    @Published private(set) var records: [Int: MangaBakaSeries] = [:] { didSet { version += 1 } }
+    private(set) var version = 0
     func complete(_ series: MangaBakaSeries) -> MangaBakaSeries { records[series.id] ?? series }
     /// One change for the whole batch.
     func add(_ values: [MangaBakaSeries]) {

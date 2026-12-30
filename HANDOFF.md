@@ -1,3 +1,424 @@
+## Temple Scan: the source fetches its website's scripts itself (0.62.133, build 288)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `SourcePageAids.script` (Core) runs before a hidden page's own scripts, after the `fetch` wrapper. A failed `<script src>` of the page's own host
+  is fetched with the wrapped `fetch` (so the source's `shouldInterceptRequest` answers it, as on Android) and run from a blob file, in order.
+  Its `src` and `getAttribute('src')` give the original address: webpack and Turbopack identify chunks by it. As inline text Turbopack fails,
+  because `document.currentScript` is already null in the microtask Next.js 16 reads it in.
+- Never for `/cdn-cgi/`, a page that answered 400 or higher, or a page with a captcha: a website's check only ever runs by itself.
+- `makingRoom(in:)` adds `blob:` to the script rules of the page's Content-Security-Policy header. A policy in a `<meta>` tag isn't changed; there
+  the script runs as text.
+- `requestAnimationFrame` falls back to a 250 ms timer.
+- `SourcePageAids.facts` is part of `SourcePageProgress.details`. A failed `<script src>` raises an `error` event that doesn't bubble and has no
+  message, so the page errors collected since build 287 never showed one.
+
+---
+
+## Temple Scan loads again, feeds without an end, a calm first opening (0.62.132, build 287)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaBrowserSession`'s `fetch` wrapper lets identical GET requests in flight share one answer, and holds prefetches (`next-router-prefetch`)
+  back until nothing else is asked for. On Next.js 15.5 and 16 a menu whose value follows the address is "pressed" again by the extension's script
+  until the address has changed, and every press sent the request again: 456 in 38 s with 0.35 s per answer, none of them ever current.
+- Extensions answer other websites' scripts with an empty 200 in `shouldInterceptRequest`. WKWebView can't intercept those, so
+  `askAboutScripts()` asks the source before the page opens (observed `ask` events; `browser_compat.rs` sends the op `refused`), and
+  `OutsideScripts` (Core) quiets them in the HTML and as they are added. A website check's own script is only kept out when the source refuses it.
+- A hidden page: new windows to other websites are cancelled, and a move to another host is reported to the source as a main-frame request, so
+  Temple Scan can say that its site moved. A request alone no longer counts as progress in `SourcePageWatch`; growth of the page does.
+- `SourcePageProgress.lines` (by `MangaRuntime.sessionKey`) is what the page waits for; `SourceLoadReport` puts it together with the load's
+  `MangaRequestTrail`, including requests that are still unanswered.
+- `DiscoveryFeedPaging` and `MangaBakaQuery.onward` (Core): `/v2/series/discover/*` answers one selection without pages. After five pages that
+  bring nothing to show, the feed page stops asking until "Look further" is tapped.
+- `MangaBakaContentFilter.saved` is part of a feed's signature, of task ids and of cache keys. `JSONEncoder` writes keys in any order unless told
+  otherwise, so equal settings gave two texts and a feed's state was thrown away at random. Sort the keys of anything that is compared as text.
+- `DiscoveryFeedShown` judges each series once and returns the records as they came: pass those to cards, which complete themselves.
+  `MangaBakaCover` keeps the first address of a series, because the full record can name the same cover differently.
+- `DiscoveryFeedLibraryHold`: the library a page leaves out stands still while MangaBaka's list is loading. `DiscoveryFeedLibrary` includes the
+  reading list kept on disk.
+- `AutomaticPageFooter(ahead:)` and `CoversToCome(byWidth:)`: `MangaBakaCover` asks for pictures by width, not by height.
+- `--ui-slow-catalog` (with the tour preview) makes lists, details and covers slow and the lists' records short, as on a first opening.
+
+---
+
+## Neater My sources, feeds that open in one piece, four taps on Home (0.62.131, build 286)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- A `safeAreaInset(edge: .top)` view with a background paints over a `.large` title. `MySourcesView` uses `.inline`.
+- In an inset-grouped List, a row with zero insets is cut by the section's rounded corners. Controls get a normal row of their own.
+- `SeriesGrid` drew its first frame without a width: `SeriesCardDetail.forWidth(nil)` is `.full`, so cards were taller until measured. It now starts
+  from `SeriesGridWidths.expected(_:)`, and only a change of `density.preferred` is animated.
+- `AdultContentSwitch` (Core) remembers what it hid in `content.hiddenAdult.v1`, which syncs. `AppNavigationStore.tapped` is the tab bars' selection
+  and counts taps with `QuickTaps`; `AdultContentTaps` flips the setting and shows the note. Never let it turn on what Settings never allowed.
+- `--ui-slow-motion` runs animations at a fifth of their speed, `--ui-adult-content` starts with 18+ titles on.
+
+---
+
+## Temple Scan: its hidden page stays on the list (0.62.130, build 285)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaBrowserSession`'s `fetch` wrapper builds a `Response` for what the extension answered. Such a response has `url === ''`. Next.js 14 resolves
+  that against the origin and moves to `/`; `catalog.js` then answers null forever. The wrapper now sets `url`, keeps the website's own
+  `Content-Type` (Next.js 14 compares it to the letter) and gives 204, 205 and 304 no body.
+- Found by running the extension's own `run.js` and `catalog.js` in Chromium behind the wrapper, on a small local Next.js site: 14.2 failed,
+  15.1, 15.5, 16.0 and 16.5 didn't. Which version Temple Scan's website uses isn't known from here.
+- `MangaRuntime.run`: calls without networking (`settings`) have a queue place of their own.
+
+---
+
+## My sources with three tabs (0.62.129, build 284)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MySourcesView(tab:)` in `MySources.swift` is iPhone's page. It replaced `PhoneSourcesView`, `PhoneManageSources` and `PhoneAddSources`, at the
+  person's request ("too many menus"): no three-dot menus here. iPad and the iPad view keep `MangaHubView`.
+- A row is an extension. `SourceHealth.of` sums up its sources' last checks: verification, then failed, then read.
+- `MySourceCard` closes before it opens another page or sheet: `leave { }` runs in the sheet's `onDismiss`.
+- One `MangaSourceBatchCheck` belongs to the page, so a check goes on while tabs change and ends when the page is left.
+- `--ui-more-sources` (with `--ui-webtoon-preview`) fills the page with made-up sources in every state. `app.mangaSource(id)` in the UI tests
+  opens the card on iPhone and returns the button that opens the source.
+
+---
+
+## Smoother scrolling and reading, and sources that never load forever (0.62.128, build 283)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `DeviceSyncStore.aside` runs everything that goes through the whole library (encode, compare, merge, validate) off the main actor. `snapshot`
+  is async: only taking the stores' values happens on the main actor. `syncing` guards the journal between the awaits, also in `pause()`.
+- `DeviceSyncScheduler` has no timer any more. The person asked for sync on events only; don't bring the clock back. A default that isn't a
+  synced setting no longer starts a comparison (`comparedPreferences`, `libraryChanged`).
+- Measured with made-up libraries on Linux: 0.23 s to encode 400 series with 40 read chapters each, twice or more per pass, before on the main
+  thread every 30 s. That the person's hitches come from it is likely, not proven: it needs their check.
+- `LibraryCoverKeeper` and `SavedCatalogWorker` sit at the app's root and see every change of several stores. Their `task(id:)` compares the
+  stores' versions; the lists are made in the task, off the main actor.
+- `LinkedSeriesRecords` decodes and `MangaBakaStore.write` encodes and writes off the main actor.
+- `session_cache.rs`: one worker thread for each of the 3 kept sources (`LANES`, `lane_for`), so a source that waits holds up no other.
+- `SourcePageWatch` (Core) decides when a source's web page is given up: 12 s on a page the website moved to or answered with an error, 45 s when
+  nothing happens. `MangaRuntimeBrowser` then throws `.websiteVerification` (the page is noted for the Verify sheet) or `.websiteStalled`.
+- Temple Scan's script reads the page's `responseStatus`, which WebKit may leave out: `MangaBrowserSession.reportStatus` provides it.
+- Temple Scan's fixture is 1.6.74. Its website can't be reached from here, so which of the three ways it got stuck is not known.
+- `MangaBrowseModel.stop()`, `SourceWaiting`, and steps with a timer in `MangaSourceCheckView` and `MangaSourceBatchCheck`.
+
+---
+
+## My Library without All, and the season countdown on iPhone (0.62.127, build 282)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- The All part is removed at the person's request, with the list of everything in Anime and Manga & Novels: `CombinedLibraryView`,
+  `LibrarySavedViews`, `CombinedLibrary.swift`, `LibraryViewPresets`, `LibraryScope.combined`, `SeriesCollection.libraryAll`. Don't bring them back.
+- `LibrarySection(saved:)` reads a stored part; "all" from an earlier build or another device is Anime. `LibraryScope.openingStatus` does the
+  same for lists. All's settings are in `retiredKeys`, except `library.savedViews.v1`, which is left alone and no longer synced.
+- `LibraryPageState.looksEverywhere(_:)`: a search shows every list of Anime or Manga & Novels until a list is tapped (`wide`). A list's own
+  page on iPhone searches that list, with "Look in all" when nothing is found.
+- `ExploreRows` moved a one-line countdown that comes first above its `controls`, but drew that place only on pages with `hasPicture`, so the
+  iPhone's anime page lost it. `--ui-countdown-first` puts it there for UI tests.
+- `PhoneLocalList` (Reading now, Not started, Finished) and Local's "All" are removed; the person asked for that. Don't bring them back.
+- `SavedSeriesLibraryView.choices` is the person's categories, then "none" (Uncategorized) while a series is in no category. Without any category
+  it is the only list and called Saved series. A stored list that no longer exists opens the first one.
+- `Titles.list` is nil when the page shows everything: the shelves' first page, and Wall and Grid while a search or filter is on, until a list is
+  tapped (`wide`). A list's own page stays on its list until "Look in all series".
+- Merged main's f6e6c24 (`tracker_gap_compat.rs`), so `runtimeSince` is 282.
+
+---
+
+## A third layout for My Library: Grid (0.62.126, build 281)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `LibraryLook.grid` (`library.look.v1`, a device key). `resolved(in:)` is the layout to draw; `.matching` still means Shelves for the iPhone
+  view and Wall for the iPad view, so nobody without a choice sees a change. `LibraryStyle(_:)` turns it into the environment's style.
+- `App/LibraryGridPage.swift` holds the header (title menu, search, lists), Local's continue card and the two option groups. The page is
+  `LibraryPage.cards`, the covers are `CoverWall.cards` and `CoverWallTile.carded` (`CoverWallPlace.Look.card`).
+- `LibraryGridLook` (Core): number, titles, marks and covers per row. Its keys are the layout's own and stay on the device. The other
+  layouts' cover details and covers per row are not touched by it. Grid is always covers, also where a part is set to a list.
+- `CoverCaption.left` is the number: chapters, volumes or episodes that are out. Nil when nothing is left or when it isn't known, such as the
+  total of a show that is still airing.
+- `MangaBakaStacksShelf` takes `refreshID`; `MangaBakaReadSection.show(_:in:)` shows a likely match while other names are still tried.
+
+---
+
+## Search every source live, Explore opens with its stacks (0.62.125, build 280)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaBakaPageStyle` and the page up to build 278 are removed. `mangabaka.page.v1` is a retired key.
+- `MangaBakaDetailView` holds a `SeriesSourceFinder.Holder`, not the finder itself, so an answer never draws the whole page again.
+  `SeriesSourceSearch`, a view without a picture behind the page, runs the search for as long as the page is on screen, whichever tab is open.
+- `SeriesSourceFinder.ask` tries a source with one name after the other within its turn (`MangaBulkSearch`, four sources at once).
+  `arrived` keeps the order of the rows while the search runs.
+- `MangaBakaClient` keeps the answers that `cachedBrowse` and `cachedStacks` were asked for in `opening-pages.json` for 45 days (40 answers,
+  5 MB). Everything else stays in `catalog.json` for a day (60 answers, 6 MB). Neither takes the other's room. `saved(_:)` leaves the date out
+  of New Releases' key. Searches wait only for searches (2.1 s apart).
+- `PhoneKindCovers` also saves pictures of safe titles without the ratings in their key, for the time after a change of ratings.
+- `MangaSiteCheckSheet.present(quiet:)` is for the extensions' shared Turnstile page (`interaction-only`, `turnstileBridge`), which is empty
+  until a tap is wanted. It stays on screen as before and AniNext does nothing in it. The content rules are compiled once a launch.
+- `--ui-slow-source-search` makes Harbor Mirror answer after 20 seconds, `--ui-site-check-preview` opens an owned check.
+
+---
+
+## A tidier MangaBaka series page (0.62.124, build 279)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaBakaPageStyle` (Core, `mangabaka.page.v1`, a device key): Tidy, or the page up to build 278. Without a choice iPad's pages
+  (`PhoneDesign.wide`) keep the earlier one. `MangaBakaDetailView` picks the views of a tab by it. Both use the same data and sections.
+- `MangaBakaInfoBlock.blocks(for:)` turns the sections and order from Customize sections into the blocks of the tidy More Info.
+- `App/MangaBakaTidyPage.swift` has More Info and Similar. Tags, covers and the anime are the existing views with a tidy look
+  (`tidy`, `MangaBakaCoverGallery.Look`), so loading stays in one place.
+- `App/MangaBakaReadSection.swift` has Read. `SeriesSourceFinder` asks with the usual name, and with other names only the sources that
+  didn't know that one. It keeps an answer until the source's version or session changes (`searchRevision`). Rows are ordered by the
+  search's score once every source has answered, not by what their chapters say later.
+- The page keeps `saveRequest` itself: the Read section is gone as soon as the source is linked.
+- `--ui-series-page-preview` gives series 73 everything the page can show (`SeriesPagePreview`).
+
+---
+
+## Slim episode rows, and numbers for long anime (0.62.123, build 278)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `EpisodeLayoutPreferences` (Core): Slim rows or Cards for every anime on this device (`episodes.style.v1`, a device key), and a list of
+  anime shown as Numbers (`episodes.numbers.v1`, synced). Without a choice iPad's pages (`PhoneDesign.wide`) keep the cards.
+- `App/AnimeEpisodeLayouts.swift` has `SlimEpisodeRow` and `EpisodeNumbersView`. All three layouts take `EpisodeActions` and share `EpisodeMenu`.
+- `AnimeEpisodesSection.further` holds details by page, loaded for the episodes on screen only (`furtherPages`). The pages in order are
+  only loaded while the number of released episodes isn't known, or while searching.
+- Numbers ignores the filter, but not the search: with text in the field its results are rows.
+- MyAnimeList's episode scores go from 1 to 5 (`AnimeEpisodeDecoding.outOfTen`).
+- `--ui-long-series` gives the first library title 1,122 made-up episodes.
+
+---
+
+## Smooth zooming out, and no more empty covers in a source (0.62.122, build 277)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaCover` keeps its picture in `HeldMangaCover`, which SwiftUI doesn't watch. **Whoever finds a picture in memory after the view
+  was drawn has to draw it again** (`drewEmpty`, `arrivals`). `--ui-covers-ready-between` makes every cover arrive in that gap.
+- `WebtoonCanvas.window()` keeps as much ready while zoomed as at the normal size, around `WebtoonZoom.restingTop`, where zooming out ends.
+- A double tap's zoom is animated by `zoom(_:)`, not by the scroll view. While `isZooming`, `scheduleLayout()` puts new page sizes off and
+  auto scroll is suspended. Anything added during it goes through `UIView.performWithoutAnimation`.
+- `updateTiles(spare:)`: parts of a page on screen go on at once, the others one per frame through `tileLink`.
+- `MangaBitmap.tiles` are `UIImage`s with their own memory, made with `preparingForDisplay()`. Of a reader page `image` is only the first
+  part; use `width`, `height` and `ratio`. A cover has no tiles.
+- `WebtoonReaderModel.currentPage` lives in an `@Observable` of its own, so only views that show it follow it.
+
+---
+
+## Swipe back works on the first try (0.62.121, build 276)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `AnimeDetailView.seriesScroll` and `MangaBakaDetailView.detailScroll` are a plain `VStack`: a `LazyVStack` of a few very tall blocks
+  measured them again when a finger landed. The long lists inside stay lazy. `MangaTitleDetailView` stays lazy, it jumps to a chapter.
+- `StreamPageSpace.gone`: how far the page's own title goes up before the bar shows it. iOS 26's bar is taller and clear.
+- `animeBrowseViewportHeight` and the root GeometryReader are gone, nothing read them. On iOS 26 each change of them, a keyboard for one,
+  set every tab's `rootView` again. Don't put anything in `CompanionTabEnvironment` that follows the free room on screen.
+- On GitHub's iOS 26.0 simulator menus in some sheets don't open; on a phone with iOS 26 they do.
+
+---
+
+## No more pauses in a large library, or while you read (0.62.120, build 275)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaReadingStore.state` isn't `@Published`: it sends `objectWillChange` itself, except for `progress(_:positions:quietly: true)`, which
+  only the reader uses. `showProgress()` announces what was held back; the reader's transition calls it as it starts to leave, and the
+  reader once more after its last save. Whoever needs every change without a view listens to `changes` (`DeviceSyncStore` does).
+- The library pages keep `LibraryTitles` (order, counts, shelves) in a `LastAnswer` by a `Key`. **Anything new that decides which titles
+  show, or in what order, has to be in that `Key`.** Local's also holds its shelves and what each series is linked to.
+- Those pages reach the reading and extension stores through `\.companionSessionStores`, which doesn't follow them. They only need them to refresh.
+- `Array.ordered(by:before:)` reads each value's key once. `MangaBakaSeries.displayTitle` goes through a series' names once.
+- `MangaBakaStore.libraryVersion` counts changes of the list alone, `trackingVersion` those of the reading list and the sync log.
+- `scripts/check-simulator.sh` samples My Library's shelves right after a start as well (`Shelves-All`).
+
+---
+
+## Faster pages on Comix, and lists that scroll without lag (0.62.119, build 274)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `SourcePictureAddress` reads an address with a `#alt=host,host` note (Comix). Any other fragment is the source's own business and still
+  goes through it. `SourcePictureRequests.pagePlan` says direct, through the source, or a trial: `PageTrials` lets two of a chapter's
+  first pages go through the source while the others wait for what they show.
+- `SourcePictureLoader`: `anyHost` tries the other hosts, `RequestPace` keeps to the two pages a second such sources allow themselves.
+  A passing server error no longer sends the rest of the chapter back through the source.
+- Runtime: `HttpSource.imageRequest` includes the source's headers by default, and `source_image` adds them only for covers (`"cover"` in
+  the command). An extension that removes the Referer for its pages keeps it removed (`comix_pages_go_out_without_the_referer_it_removes`).
+- `MangaSourceConnection` keeps one `URLSession` per source (eight at most) and hands each callback to the call it belongs to.
+  `releaseKeptSources()` closes them.
+- `MangaBitmap.tileHeight` is 1,024. Reader pages go through `ScreenBitmap.ready` like covers do.
+- `CoversAhead` (App/CoversAhead.swift) is held by `CoverWall` and `SeriesGrid`; pass `ahead:` to say what a title's cover is.
+- Every page that shows titles with `LibraryEntryActions` needs `.modifier(LibraryEntryPage())` for their sheets. `LibraryPage` has it.
+- `SourceTitles` is `Equatable` by its `Key`: whatever a title on a source's page shows has to be in there.
+- `CoverTileLines` works out the height of the words under a cover instead of laying out a hidden set.
+
+---
+
+## News of new versions, and Discord (0.62.118, build 273)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `Sources/AnimeCore/AppUpdate.swift`: `AppRelease` reads `releases/latest` (drafts, prereleases and other owners are refused),
+  `AppUpdateState` (`app.update.v1`, on this device only) keeps the last answer and the ignored version. `AppLinks` holds the invite and addresses.
+- `App/AppUpdates.swift`: `AppUpdateStore.check()` runs when the app becomes active, at most every 12 hours. `HomeAppUpdateBanner`
+  and the section in About show it. Every public release announces itself: nothing to do besides publishing it with an `.ipa`.
+- The version in the tag is compared by number, so a test build newer than the release says nothing.
+- `--ui-app-update` finds version 99.0.0; other UI tests never ask GitHub.
+
+---
+
+## Find streams no longer freezes (0.62.117, build 272)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `StreamGroups` was a `LazyVStack`. One open release among short rows, and the player's line appearing above them while the page
+  was scrolled to its end, kept `LazyStack.measureEstimates` going forever (main thread at 100%, seen on the iPad simulator).
+- It is a plain `VStack` now that builds 40 rows, and 40 more each time its end comes within 1,200 points of the screen
+  (`StreamPickList.first(_:of:)`). Don't put rows of very different heights back into a lazy stack.
+- A short list of episodes is plain rows too; a long one keeps its lazy grid inside its own scroll view of a fixed height.
+- `testALongListShowsEveryRowAndKeepsAnswering` (`--ui-many-streams`) plays a file at the end of a long list.
+- `choosePlaybackEpisode` scrolls the list of episodes in place first: it opens at the episode that is on.
+
+---
+
+## Find streams, play first (0.62.116, build 271)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `Sources/AnimeCore/StreamPicks.swift`: `StreamPick` (one add-on stream or torrent release, its name read once for quality and
+  audio), `StreamPickList` (the best one, then groups by quality) and `RememberedStreams` (`playback.rememberedStreams.v1`,
+  the last 300 shows, a device key: in backups, not synced). `RememberedStream.closeness` is the order: language, nearest
+  quality, exact audio, provider, codec. `keeping` holds the best one still while add-ons answer.
+- `WatchAnimeView` keeps loading and playing. The parts are in `App/StreamPickerParts.swift`; `SeanimeSearchView` uses the same
+  rows. `StreamPickBook` works the list out once per change (`revision` of the results, filters, remembered stream).
+- What is played is remembered at once, but the page takes it only when the app becomes active again, so nothing moves while
+  the player opens.
+- The header is pulled up beside the toolbar with a negative padding of the bar's height. `HeaderPlace` shows the title in
+  the bar once its own line has scrolled away. The navigation title stays "Find streams" for VoiceOver and tests.
+- Rows are flat children of one stack with their own corners (272 replaced the lazy stack).
+- `OfflineDownloadRequest` is the download for a button or a menu item.
+- `PlaybackSourceRow` is still the row of the add-on catalogs (`AddonVideoSourcesView`).
+- Test names: `playback-episode` (button, "Episode 9"), `playback-episode-<n>`, `playback-source-<index>` also on the best one's
+  Play button, `playback-source-more-<index>`, `seanime-release-more`, `stream-search-status`. Audio and type are menus now.
+  `--ui-reset-content-preferences` also forgets the remembered streams.
+
+---
+
+## Sources open, load covers and pass website checks faster (0.62.115, build 270)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `SourceWorkQueue` (Core) replaces the runtime's `OperationQueue` and its barriers. One job per source; `waiting` (someone
+  looks at an empty page) has three places of its own, so searches and background work can't hold it up.
+- `SourcePictureLoader` downloads covers directly with the headers and cookies the extension's last requests used
+  (`SourcePictureRequests`), and falls back to the extension. A host whose picture only comes through the extension is
+  remembered. Chapter pages go direct only after their folder has twice shown that the extension hands them over
+  unchanged (`MangaPictureWitness`), so descrambled pages stay with the extension. An address with a `#` always does.
+- `AutomaticPageFooter.nearEnd` holds the page it was measured for. Before, the empty page of a new catalog counted as
+  "near the end", and page 2 was asked for before page 1's covers.
+- `SourcePageShelf` keeps the first page of each catalog and each opened series in Caches. `MangaBrowseModel.shown` is what the
+  page draws; `mangas` stays only what this visit loaded.
+- `MangaSessionKeeper` keeps website cookies with an end date, and the page of the last passed check, in the Keychain of this
+  device. Its lock comes last: never create an `AppDataSession` while holding the cookie jar's lock.
+- `MangaAutoVerifier`: `ahead` starts the check of a page that was checked before, beside the first request. The waits are in
+  `MangaWebsiteChecks`. Nothing answers a check; one that wants a person still goes to Verify.
+- Package checksums: once per launch and off the main thread (`verifyOnce`). `coverVersion` no longer changes with the session,
+  so a passed check doesn't reload covers that show.
+- Tests: `SourceLoadingTests` (Core), `SourceLoadingRuntimeTests`, `MangaBrowsingUITests` with `--ui-slow-covers` and
+  `--ui-source-shelf`.
+
+---
+
+## Home and Explore scroll without building rows, and icons in six colors (0.62.114, build 269)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `SteadyRows` replaces the `LazyVStack` of Home (`HomeView.page`) and of every `ExploreRows`: two rows
+  come with the page, the rest one every 70 ms. A lazy stack built each widget while the page was scrolled.
+- `SavedLayouts` keeps decoded `HomePreferences` and `DiscoveryFeeds` by their text. `HomeNewsSection.Page`,
+  `HomeReadingKey`, `AppStore.showsOnce` and `HomeCommunityWidget.watched` do the same for lists. A store that such a key
+  depends on counts its changes in `version` or `listsVersion`: a new input of the list needs its own entry in the key.
+- Icons: `AppIconChoice` is a design and a tint. `node Tools/AppIcons/make.cjs` draws the colored ones, their previews and
+  the list in `project.yml`. Their dark version is the same picture, so the color stays; the originals keep a dark one.
+
+---
+
+## Choices in Explore options and Edit Home open in place (0.62.113, build 268)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `OptionChoiceRow` (`HomeCustomizationView.swift`) for a choice in Explore options and Edit Home, instead of a `Picker` or
+  `Menu` row. On the iOS 26.0 simulator a tap on either left no menu on screen, and Edit Home's list jumped back to its
+  top; iOS 18.5 was fine. The cause isn't known.
+- `scripts/check-simulator.sh` `record_scrolls`: follows the newest app process and warms up `sample` for each one. Before,
+  the first page of every scroll test was recorded after its scrolling was over and showed 0%.
+
+---
+
+## Home's schedule stops working behind other pages (0.62.112, build 267)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `App/LastAnswer.swift`: a view holds one in `@State` and gets the kept answer until its key changes. `HomeReleasesKey`
+  is the key for `AiringThisWeekView` and `HomeTodayWidget` (minute, `AppStore.entriesVersion`, `ExploreDubStore.revision`,
+  when the week's schedule was loaded, signed in, adult). Anything new these lists depend on must go into the key.
+- Both views observe `AppStore`, so they are redrawn by every one of its changes, also behind another tab.
+- `settingsAnchor(…, announces: false)` for a row whose own buttons say whether they are selected.
+- `App/StoreChangeLog.swift` (debug builds): which shared lists change while a page is measured, and from where.
+
+---
+
+## Smoother scrolling, and pictures that stay (0.62.111, build 266)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `DubLookup` (Core) keeps dub history and dates by AniList and MyAnimeList ID. `ExploreDubStore.progress(for:)` uses it;
+  don't call `LibraryDubProgress(anime:snapshot:index:)` with the whole snapshot from a view. `DubLookupTests` compares both.
+- `AppStore.entry(for:)`, `MangaReadingStore.record(_:)` and `group(containing:)` use an index that is made again after
+  the list changes. Views should call these, not `state.record` or `state.group`, which go through every title.
+- `ArtworkDataClient` has a second archive, `CoverArchive.browsing` (Caches, 250 MB), for every public picture that isn't
+  in the library. It ignores the server's cache time except `no-store`; a picture older than a week shows at once and is
+  asked about behind it. `CoverArchive.shared` is still only the library's. `keep` moves a picture from one to the other.
+  `SourceCoverStore.load(browsing:)` does the same for sources' covers.
+- `DecodedImageMemory` is built on `RecentCache` (Core) instead of `NSCache`, which iOS empties when the app goes to the
+  background. It is cut to 48 MB there, and a memory warning still empties it.
+- `ScreenBitmap.ready` redraws covers in sRGB or Display P3, BGRA, off the main thread. Reader pages skip it.
+- `ArtworkImage` has either the picture or the placeholder in the tree. A `content` that needs the placeholder's size
+  must set its own frame.
+- `PhoneKindCovers` saves each tile's picture address per page and content filter, and picks a new one after a day, for
+  the next launch. `HomeArtwork.picture` is such an address. Nothing that can hold a `MangaAnimatedImage` may go in
+  `drawingGroup()`: it can't draw UIKit views.
+- `ScrollProfileUITests` now runs with `--ui-many-dubs` (6,000 dub episodes); the demo's two hid the cost above.
+
+---
+
+## Pick your app icon, and Explore on iPad (0.62.110, build 265)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `AppIconChoice` (App/AppIconPicker.swift) lists the icons by their app icon set's name; `AppIcon` is the standard
+  one, so its alternate name is nil. A new icon needs an `.appiconset` (light, dark, tinted), a small
+  `…Preview.imageset` and its name in `ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES` in project.yml. The IPA job
+  checks that the app's Info.plist lists every one.
+- `ReadingPageLook` is now `.tiles` (default everywhere) or `.spotlight`, under a new key (v2), so an iPhone or iPad
+  choice made before starts over on Tiles. Still not synced. Its surfaces keep their names: `.phoneReading` and `.reading`.
+- `.animeFormats` ("Kinds and seasons") is on `ExploreSurface.anime` too. An arranged iPad page gets it under the
+  picture, or under the countdown when that is next. `SeasonTilesLook.shownKey` starts on on iPad, off on iPhone.
+- A number with `minimumScaleFactor` also shrinks when its row is too low. `.fixedSize(horizontal: false, vertical:
+  true)` leaves only the width to do that (`ComingSoonRows`).
+- iOS keeps the choice itself. `app.icon.shown` only makes the row on Settings' first page redraw.
+- `AniNextLogo` is the bookshelf mark without a background, used by `scripts/build-launch-artwork.py`. The launch
+  background is #0B0A18 in the PDF, the storyboard and `AniNextBrand`; `check-launch-artwork.py` compares them.
+- `publish-release.yml` now checks the artifact's sha256 (`artifact_sha256` in release.json, printed by the build log's
+  upload step), as the IPA's own sum can't be read from the log.
+
+---
+
 ## Settings at a glance, and a setup guide with one question at a time (0.62.109, build 264)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
@@ -862,7 +1283,7 @@ Feed editor (`App/DiscoveryFeedEditor.swift`,
   every tab's `rootView` when the `CompanionTabEnvironment` stamp
   changes, and the stamp includes `animeBrowseViewportHeight` from the
   root GeometryReader (`App/AnimeCompanionApp.swift`), which the
-  keyboard in the tag search can change. Not changed in this build.
+  keyboard in the tag search can change. Gone since build 276.
 
 Scrolling (feeds and stacks):
 

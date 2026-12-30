@@ -1,38 +1,26 @@
 import Foundation
 
 /// Foreground sync is asynchronous work owned by the app session, rather than
-/// by a screen's task. Returning while a pass is still running queues one fresh
-/// check. Requests coalesce without running overlapping file transfers.
+/// by a screen's task. A pass runs when the app opens or returns, and when
+/// something asks for one: nothing is checked by the clock. Returning while a
+/// pass is still running queues one fresh check. Requests coalesce without
+/// running overlapping file transfers.
 @MainActor
 public final class DeviceSyncScheduler {
-    private let interval: Duration
     private let operation: @MainActor @Sendable () async -> Void
     private var active = false
     private var stopped = false
     private var requestedAgain = false
     private var running: Task<Void, Never>?
-    private var timer: Task<Void, Never>?
 
-    public init(interval: Duration = .seconds(30), operation: @escaping @MainActor @Sendable () async -> Void) {
-        self.interval = interval; self.operation = operation
-    }
+    public init(operation: @escaping @MainActor @Sendable () async -> Void) { self.operation = operation }
     public func activate() {
         guard !stopped else { return }
         active = true
         requestNow()
-        guard timer == nil else { return }
-        let interval = interval
-        timer = Task { [weak self] in
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: interval) } catch { return }
-                guard let self, self.active, !self.stopped else { return }
-                self.requestNow()
-            }
-        }
     }
     public func deactivate() {
         active = false; requestedAgain = false
-        timer?.cancel(); timer = nil;
         // Let an in-flight pass finish its journal safely. iOS may suspend the
         // process; its next activation resumes from the durable local journal.
     }

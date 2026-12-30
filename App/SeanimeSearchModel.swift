@@ -40,7 +40,9 @@ final class SeanimeSearchModel: ObservableObject {
     @Published var selected: String?
     @Published private(set) var providerID: UUID?
     @Published private(set) var providers: [SeanimeInstallation] = []
-    @Published private(set) var results: [Choice] = []
+    @Published private(set) var results: [Choice] = [] { didSet { revision += 1 } }
+    /// Counts up with every change of the results.
+    private(set) var revision = 0
     @Published private(set) var states: [UUID: ProviderState] = [:]
     @Published private(set) var warnings: [UUID: String] = [:]
     @Published private(set) var remaining = 0

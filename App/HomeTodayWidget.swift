@@ -15,9 +15,13 @@ struct HomeTodayWidget: View {
     let refreshID: Int
     @State private var now = ScheduleClock.now
     @State private var appliedRefreshID = 0
+    @State private var today = LastAnswer<HomeReleasesKey, [ReleaseEvent]>()
     private var week: ScheduleWeek { ScheduleWeek(containing: now, firstWeekday: 1) }
-    private var tracked: [LibraryEntry] { anime.isSignedIn ? HomeLibraryContent.unique(anime.visibleEntries) : [] }
+    private var tracked: [LibraryEntry] { anime.isSignedIn ? anime.showsOnce : [] }
     private var events: [ReleaseEvent] {
+        today.value(for: HomeReleasesKey(now: now, store: anime, dubs: dubs, schedule: schedule.snapshot(in: week.window))) { workedOutEvents() }
+    }
+    private func workedOutEvents() -> [ReleaseEvent] {
         let ids = Set(tracked.map(\.mediaId))
         let known = tracked.compactMap(\.media).reduce(into: [Int: Anime]()) { $0[$1.id] = $1 }
         let snapshot = schedule.snapshot(in: week.window)

@@ -56,6 +56,11 @@ struct MangaBakaDetailView: View {
     @State private var web: SeriesWebPage?
     @State private var migrating = false
     @AppStorage("series.layout.manga.v1") private var sectionOrder = ""
+    /// Looks for the series in the person's sources. It belongs to the page, not to
+    /// Read, so that it goes on while another tab is open.
+    @State private var search = SeriesSourceFinder.Holder()
+    /// Asked after a source was picked on this page, when it looks like a saved series.
+    @State private var saveRequest: SeriesSaveRequest?
     @State var series: MangaBakaSeries
     private var linkedSource: MangaSourceLink? {
         guard series.type != "novel", let target = account.sourceLinkTarget(for: series) else { return nil }
@@ -88,7 +93,6 @@ struct MangaBakaDetailView: View {
     @State private var editing = false
     @State private var signingIn = false
     @State private var expanding = false
-    @State private var linksExpanded = false
     @State private var refreshToken = 0
     @State private var preview: AnimeImagePreview?
     @State private var selectedTab = MangaTab.read
@@ -120,13 +124,10 @@ struct MangaBakaDetailView: View {
             return true
         }
     }
-    private var publishers: [MangaBakaPublisher] {
-        Array(Set(series.publishers.filter { !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }))
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-    }
     var body: some View {
-        detailScroll.seriesPosterSizing().ignoresSafeArea(.container, edges: .top)
+        detailScroll.ignoresSafeArea(.container, edges: .top)
             .stickyListSpace()
+            .background { if linkedSource == nil && series.type != "novel" { SeriesSourceSearch(finder: search.finder, series: series) } }
             .background(Theme.background).navigationTitle(series.displayTitle).navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.hidden, for: .navigationBar).companionDockHidden(hasBottomBar: true)
             .toolbar {
@@ -169,7 +170,9 @@ struct MangaBakaDetailView: View {
     private var detailScroll: some View {
         ScrollView {
             if series.isVisible(contentFilter: preferences.mangaBakaContent) {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                // As on an anime's page: four blocks of very different heights, which a
+                // lazy stack kept measuring again. The chapter list inside stays lazy.
+                VStack(alignment: .leading, spacing: 0) {
                     CinematicMangaHero(series: series) { url in
                         preview = coverGallery.first ?? AnimeImagePreview(url: url, title: series.displayTitle, source: "MangaBaka", thumbnail: series.coverURL)
                     }
@@ -187,10 +190,11 @@ struct MangaBakaDetailView: View {
             } else { ContentUnavailableView("Hidden by content settings", systemImage: "eye.slash").padding(.top, 120) }
         }.ignoresSafeArea(.container, edges: .top).contentMargins(.top, 0, for: .scrollContent)
             .accessibilityIdentifier("mangabaka-detail-scroll")
+            .seriesSaveSheet($saveRequest)
     }
     private var introduction: some View {
         VStack(alignment: .leading, spacing: 16) {
-            MangaBakaBadges(series: series)
+            MangaBakaBadges(series: series, basics: false)
             if layout.visible.contains(.synopsis) { story }
         }
     }
@@ -223,8 +227,11 @@ struct MangaBakaDetailView: View {
                     withAnimation(AppMotion.page(reduceMotion)) { selectedTab = tab }
                 } label: {
                     VStack(spacing: 14) {
-                        Text(tab == .read && linkedSource != nil ? "Chapters" : tab.rawValue).font(.subheadline.weight(selectedTab == tab ? .bold : .medium))
-                            .foregroundStyle(selectedTab == tab ? .primary : .secondary).frame(maxWidth: .infinity)
+                        HStack(spacing: 7) {
+                            Text(tab == .read && linkedSource != nil ? "Chapters" : tab.rawValue).font(.subheadline.weight(selectedTab == tab ? .bold : .medium))
+                                .foregroundStyle(selectedTab == tab ? .primary : .secondary)
+                            if tab == .read, selectedTab != .read, linkedSource == nil { SeriesSourceSearchMark(finder: search.finder) }
+                        }.frame(maxWidth: .infinity)
                         ZStack {
                             Color.clear.frame(height: 3)
                             if selectedTab == tab { Capsule().fill(Theme.accent).frame(height: 3).matchedGeometryEffect(id: "manga-tab", in: tabIndicator) }
@@ -240,10 +247,8 @@ struct MangaBakaDetailView: View {
         case .read: readingSource
         case .info:
             if visibleSections.isEmpty { Text("Sections are hidden. Use Customize sections to show more.").font(.subheadline).foregroundStyle(.secondary) }
-            ForEach(visibleSections) { section in detailSection(section).id(section.rawValue) }
-        case .similar:
-            detailSection(.related)
-            MangaBakaSeriesStacks(series: series)
+            MangaBakaTidyInfo(series: series, blocks: MangaBakaInfoBlock.blocks(for: visibleSections), refreshToken: refreshToken)
+        case .similar: MangaBakaTidySimilar(series: series, refreshToken: refreshToken)
         }
     }
     private var optionsMenu: some View {
@@ -289,84 +294,21 @@ struct MangaBakaDetailView: View {
         } label: { Image(systemName: "ellipsis").frame(width: 32, height: 32) }
             .accessibilityLabel("Series options")
     }
-    private func editEntry() { if account.connected { editing = true } else { signingIn = true } }
-    @ViewBuilder private func detailSection(_ section: SeriesDetailSection) -> some View {
-        switch section {
-        case .reading: readingSource
-        case .synopsis: story
-        case .publication:
-            DetailCard(title: "Information") {
-                metadata
-                if !series.sourceRatings.isEmpty { DisclosureGroup("Ratings across sources") { sourceRatings } }
-            }
-        case .artwork:
-            DetailCard(title: "Artwork & covers") {
-                MangaBakaCoverGallery(series: series, refreshToken: refreshToken)
-            }.accessibilityIdentifier("series-artwork")
-        case .related:
-            DetailCard(title: "Related & recommendations") {
-                ForEach(MangaBakaRelatedKind.allCases, id: \.self) { kind in
-                    MangaBakaRelatedSection(series: series, kind: kind, refreshToken: refreshToken).id(kind.rawValue)
-                }
-            }.accessibilityIdentifier("series-related")
-        case .adaptations: MangaBakaAnimeSection(series: series, refreshToken: refreshToken)
-        case .coverage: animeCoverage
-        case .tags: MangaBakaSeriesTags(series: series)
-        case .links: officialLinks
-        default: EmptyView()
-        }
+    /// Links a source found on this page, whose chapters then take its place.
+    /// Without a MangaBaka account the title opens on its own page.
+    private func read(_ title: MangaTitleReference, chapters: [SourceMangaChapter]) async {
+        guard let target = account.sourceLinkTarget(for: series) else { navigator?.open(MangaTitleRoute(title: title)); return }
+        guard await sourceLinks.setSource(title, for: target) else { return }
+        saveRequest = await reading.finishLink(.init(target: target, saves: true, joins: nil), title: title, chapters: chapters, extensions: extensions,
+                                               showMature: preferences.mangaBakaContent.allowsMatureSources)
     }
+    private func editEntry() { if account.connected { editing = true } else { signingIn = true } }
     @ViewBuilder private var story: some View {
         if !series.synopsis.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 Text("The story").font(.title3.bold())
                 Text(series.synopsis).font(.body).foregroundStyle(.secondary).lineLimit(expanding ? nil : 4)
                 Button(expanding ? "Show less" : "Read more") { expanding.toggle() }.font(.subheadline.bold())
-            }
-        }
-    }
-    private var metadata: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if !series.authors.isEmpty { LabeledContent("Story", value: series.authors.joined(separator: ", ")) }
-            if !series.artists.isEmpty { LabeledContent("Art", value: series.artists.joined(separator: ", ")) }
-            if let start = series.publishedStart { LabeledContent("Publication began", value: start) }
-            if let end = series.publishedEnd { LabeledContent("Publication ended", value: end) }
-            if !publishers.isEmpty {
-                Text("Publishers").foregroundStyle(.secondary)
-                MangaBakaFlowLayout {
-                    ForEach(publishers, id: \.self) { publisher in
-                        NavigationLink(value: MangaBakaBrowseRoute(query: .init(publisher: publisher))) {
-                            HStack(spacing: 6) { Text(publisher.name); Image(systemName: "chevron.right").font(.caption2) }
-                                .font(.subheadline.weight(.medium)).foregroundStyle(.mint)
-                                .padding(.horizontal, 12).padding(.vertical, 10)
-                                .background(Color.mint.opacity(0.1), in: Capsule())
-                        }.buttonStyle(.plain).accessibilityLabel("Browse series from " + publisher.name)
-                    }
-                }
-            }
-            if !series.titles.isEmpty { alternativeTitles }
-        }.font(.subheadline)
-    }
-    private var alternativeTitles: some View {
-        DisclosureGroup("Alternative titles (\(series.titles.count))") {
-            ForEach(Array(series.titles.enumerated()), id: \.offset) { _, title in
-                HStack(alignment: .top, spacing: 12) {
-                    Text(title.language.uppercased()).font(.caption.monospaced()).foregroundStyle(.secondary).frame(width: 62, alignment: .leading)
-                    Text(title.title).font(.subheadline).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
-                }.padding(.vertical, 4)
-            }
-        }
-    }
-    @ViewBuilder private var sourceRatings: some View {
-        if !series.sourceRatings.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Community ratings").font(.headline)
-                MangaBakaFlowLayout {
-                    ForEach(series.sourceRatings, id: \.provider) { value in
-                        Text(value.provider + " · " + value.score.formatted(.number.precision(.fractionLength(0...1))) + "%")
-                            .font(.caption).padding(9).background(Theme.surface, in: RoundedRectangle(cornerRadius: 10))
-                    }
-                }
             }
         }
     }
@@ -382,48 +324,8 @@ struct MangaBakaDetailView: View {
                 MangaTitleDetailView(title: shownTitle, linkingTo: linkedSource.library, refreshID: refreshToken,
                                      embedded: .init(model: books.model(shownTitle)) { switched = $0 })
                     .id(shownTitle.id)
-            } else { MangaBakaSourceLinkSection(series: series) }
+            } else { MangaBakaReadSection(finder: search.finder, series: series) { title, chapters in await read(title, chapters: chapters) } }
         }
-    }
-    @ViewBuilder private var animeCoverage: some View {
-        if let anime = series.animeAdaptation, anime.exists || anime.hasCoverage {
-            VStack(alignment: .leading, spacing: 14) {
-                Label("Anime chapter coverage", systemImage: "play.rectangle").font(.title3.bold())
-                if let start = anime.start { coverageNote("Anime starts at", note: start) }
-                if let end = anime.end { coverageNote("Anime ends at", note: end) }
-                if !anime.hasCoverage {
-                    Text("An anime adaptation exists, but chapter and volume coverage has not been listed yet.")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                }
-                Text("MangaBaka · MangaUpdates coverage notes").font(.caption).foregroundStyle(.secondary)
-            }.accessibilityIdentifier("mangabaka-anime-coverage")
-        }
-    }
-    private func coverageNote(_ title: String, note: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.subheadline.bold()).foregroundStyle(.mint)
-            Text(note).font(.subheadline).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-        }.frame(maxWidth: .infinity, alignment: .leading)
-    }
-    private var officialLinks: some View {
-        DisclosureGroup(isExpanded: $linksExpanded) {
-            Link(destination: series.websiteURL) { Label("View on MangaBaka", systemImage: "arrow.up.right.square") }
-                .padding(.vertical, 6)
-            ForEach(officialURLs, id: \.self) { url in
-                Link(destination: url) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(url.host ?? "Related site").font(.subheadline)
-                        Text(url.absoluteString).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                    }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 5)
-                }
-            }
-        } label: {
-            Text("Links (\(officialURLs.count + 1))").font(.headline)
-        }
-    }
-    private var officialURLs: [URL] {
-        var seen: Set<URL> = [series.websiteURL]
-        return series.links.compactMap(MangaBakaSeries.publicURL).filter { seen.insert($0).inserted }
     }
     private func reload(refresh: Bool = false) async {
         error = nil

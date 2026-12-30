@@ -110,6 +110,14 @@ def library():
     for index, item in enumerate(airing[:9]):
         out = item["nextAiringEpisode"]["episode"] - 1
         add(item, "CURRENT", max(out - [0, 1, 0, 2, 0, 0, 3, 1, 0][index], 1))
+    # A long show, for the grid of episode numbers.
+    for item in anime(1, id=21):
+        latest = (item["nextAiringEpisode"] or {}).get("episode", 1_150) - 1
+        found = next((record for record in records if record["mediaId"] == item["id"]), None)
+        if found:
+            found["progress"] = max(latest - 6, 1)
+        else:
+            add(item, "CURRENT", max(latest - 6, 1))
     known = {item["mediaId"] for item in records}
     finished = [item for item in anime(40, status="FINISHED", sort="POPULARITY_DESC") if item["id"] not in known]
     for index, item in enumerate(finished[:14]):

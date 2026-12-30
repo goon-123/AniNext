@@ -83,6 +83,7 @@ struct AppearanceSettingsView: View {
     var body: some View {
         Form {
             Section("Theme & colors") { ThemeSettingsControls().settingsAnchor(.theme) }
+            AppIconSection()
             CardTitlesSection()
             Section("Layout") {
                 row(.gridDensity, "Titles per row and cover size", id: "settings-grid-density")

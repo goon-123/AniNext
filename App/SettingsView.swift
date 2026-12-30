@@ -155,6 +155,7 @@ private struct SettingsDirectoryList: View {
     @EnvironmentObject private var reading: MangaReadingStore
     @EnvironmentObject private var sync: DeviceSyncStore
     @ObservedObject private var downloads = OfflineDownloadStore.shared
+    @ObservedObject private var updates = AppUpdateStore.shared
     @AppStorage(LibraryLook.storageKey) private var libraryLook = ""
     @AppStorage(SetupInterests.storageKey) private var interests = ""
     @AppStorage(SetupNeed.hiddenKey) private var hiddenNeeds = ""
@@ -171,6 +172,11 @@ private struct SettingsDirectoryList: View {
                 Section("Look") {
                     QuickLookControls().padding(.vertical, 6)
                     SettingsLink(route: SettingsRoute(page: .appearance)) { Text("Background, covers and pages") }.accessibilityIdentifier("settings-personalization")
+                    if UIApplication.shared.supportsAlternateIcons {
+                        SettingsLink(route: SettingsRoute(page: .appearance, anchor: .appIcon)) {
+                            HStack { Text("App icon"); Spacer(); CurrentAppIcon() }
+                        }.accessibilityIdentifier("settings-app-icon")
+                    }
                 }
             }
             Section("Watch and read") {
@@ -181,7 +187,7 @@ private struct SettingsDirectoryList: View {
             }
             Section("Pages") {
                 row(.homeExplore, id: "settings-discovery")
-                row(.library, LibraryLook(saved: libraryLook).usesShelves(in: PhoneDesign.isOn ? .phone : .tablet) ? "Shelves" : "Wall of covers", id: "settings-library")
+                row(.library, PhoneDesign.library(libraryLook).title, id: "settings-library")
                 row(.content, id: "settings-browsing")
             }
             Section("Your data") {
@@ -190,7 +196,8 @@ private struct SettingsDirectoryList: View {
             }
             Section {
                 row(.setupGuide, id: "settings-setup-guide")
-                row(.about, id: "settings-about")
+                DiscordLink().accessibilityIdentifier("settings-discord")
+                row(.about, updates.available == nil ? "" : "Update available", id: "settings-about")
             } footer: {
                 Text("AniNext \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · Build \(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")")
                     .font(.caption).frame(maxWidth: .infinity).padding(.top, 8)
@@ -431,7 +438,6 @@ extension View {
 struct TabletLayoutSettingsView: View {
     @AppStorage(TabletLayout.preferenceKey) private var layoutValue = TabletLayout.fullWidth.rawValue
     @AppStorage(DeviceView.storageKey) private var view = ""
-    @AppStorage(ReadingPageLook.storageKey) private var readingLook = ReadingPageLook.matching.rawValue
     private var layout: TabletLayout { TabletLayout(preference: layoutValue) }
     private var shown: DeviceView { DeviceView(saved: view, isTablet: PhoneDesign.onTablet) }
     private var device: String { PhoneDesign.onTablet ? "iPad" : "iPhone" }
@@ -442,15 +448,8 @@ struct TabletLayoutSettingsView: View {
                     Text("iPhone").tag(DeviceView.phone); Text("iPad").tag(DeviceView.tablet)
                 }.pickerStyle(.segmented).accessibilityIdentifier("settings-device-view")
             } header: { Text("View") } footer: {
-                Text("Home, Explore, My Library, Sources and Anime search look the way they do on that device. Only this \(device) changes, once Settings closes.")
+                Text("Home, Anime in Explore, My Library, Sources and Anime search look the way they do on that device. Only this \(device) changes, once Settings closes.")
             }
-            Section {
-                Picker("Page", selection: Binding(get: { ReadingPageLook(saved: readingLook) }, set: { readingLook = $0.rawValue })) {
-                    Text("Same as the view").tag(ReadingPageLook.matching)
-                    Text("Formats first (iPhone)").tag(ReadingPageLook.phone)
-                    Text("Picture on top (iPad)").tag(ReadingPageLook.tablet)
-                }.accessibilityIdentifier("settings-reading-look")
-            } header: { Text("Manga & Novels in Explore") } footer: { Text("Also in Explore options, as Page style.") }
             if PhoneDesign.onTablet && shown == .tablet {
                 Section {
                     Picker("Navigation", selection: Binding(get: { layout == .sidebar }, set: { left in
@@ -584,6 +583,11 @@ private struct AboutSettingsView: View {
             Section("AniNext") {
                 Text("Anime discovery, manga & novels · AniList & MangaBaka tracking")
                 Text("Broadcast times and dub dates may change. Times use your device timezone. Japanese broadcasts do not guarantee local subtitle availability.").font(.caption).foregroundStyle(.secondary)
+            }
+            AppUpdateSettingsSection()
+            Section("Community") {
+                DiscordLink().settingsAnchor(.discord).accessibilityIdentifier("about-discord")
+                Link("All versions on GitHub", destination: AppLinks.releases)
             }
             Section("Metadata & lists") {
                 Link("AniList", destination: URL(string: "https://anilist.co")!)

@@ -31,6 +31,18 @@ private struct MangaBakaNavigation: ViewModifier {
 }
 extension View { func mangaBakaNavigation() -> some View { modifier(MangaBakaNavigation()) } }
 
+/// The address a cover was first shown from. A series' full record, a moment
+/// later, can name the same picture at another address: the cover went away and
+/// came back. SwiftUI doesn't watch this.
+@MainActor private final class FirstCoverAddress {
+    private var id: Int?
+    private var url: URL?
+    func url(of series: MangaBakaSeries) -> URL? {
+        if id != series.id || url == nil { id = series.id; url = series.coverURL }
+        return url
+    }
+}
+
 struct MangaBakaCover: View {
     let series: MangaBakaSeries
     var width: CGFloat = 142
@@ -41,14 +53,13 @@ struct MangaBakaCover: View {
     var full = false
     /// Large enough on the page for the small cover to look soft.
     var sharp = false
+    @State private var first = FirstCoverAddress()
     var body: some View {
-        ArtworkImage(url: series.coverURL, pointSize: width) { image in image.resizable().scaledToFill() } placeholder: {
-            ZStack {
-                LinearGradient(colors: [Color.teal.opacity(0.3), Theme.surface], startPoint: .topLeading, endPoint: .bottomTrailing)
-                Image(systemName: series.type == "novel" ? "text.book.closed" : "book.closed").font(.largeTitle).foregroundStyle(.white.opacity(0.3))
-            }
+        let cover = first.url(of: series)
+        ArtworkImage(url: cover, pointSize: width) { image in image.resizable().scaledToFill() } placeholder: {
+            CoverPlaceholder(symbol: series.type == "novel" ? "text.book.closed" : "book.closed", waits: cover != nil)
         }.overlay {
-            if full || sharp, let url = full ? series.fullCoverURL : series.sharpCoverURL, url != series.coverURL {
+            if full || sharp, let url = full ? series.fullCoverURL : series.sharpCoverURL, url != cover {
                 ArtworkImage(url: url, pointSize: width * 1.45) { image in image.resizable().scaledToFill() } placeholder: { Color.clear }
             }
         }.frame(width: width, height: fillsHeight ? nil : width * 1.45).frame(maxHeight: fillsHeight ? .infinity : nil)

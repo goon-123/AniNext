@@ -67,7 +67,8 @@ final class SeriesPageUITests: XCTestCase {
     /// behind it. A list that fits the screen can't show that.
     @MainActor
     func testTheLastChapterOfALongListStaysAboveTheBar() {
-        let app = launch(["--ui-chapter-groups-preview"])
+        // Fresh: another test may have left the newest chapter on top.
+        let app = launch(["--ui-chapter-groups-preview", "--ui-fresh-feeds-and-chapters"])
         openSource(app)
         app.buttons["manga-title-0"].tap()
         let read = app.buttons["manga-read"], last = app.buttons["manga-chapter-126"]
@@ -165,7 +166,7 @@ final class SeriesPageUITests: XCTestCase {
     }
     @MainActor private func openSource(_ app: XCUIApplication) {
         if app.buttons["manga-title-0"].exists { return }
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); source.tap()
         XCTAssertTrue(app.buttons["manga-title-0"].waitForExistence(timeout: 20), app.debugDescription)
     }

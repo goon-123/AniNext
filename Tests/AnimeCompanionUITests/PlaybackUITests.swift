@@ -36,8 +36,7 @@ final class PlaybackUITests: XCTestCase {
         XCTAssertTrue(watch.waitForExistence(timeout: 35))
         for _ in 0..<8 where !watch.isHittable { app.contentSurface.swipeUp() }
         XCTAssertTrue(watch.isHittable); watch.tap()
-        let episode = app.textFields["playback-episode-number"]
-        XCTAssertTrue(episode.waitForExistence(timeout: 10)); XCTAssertEqual(episode.value as? String, "9")
+        app.assertPlaybackEpisode(9)
         XCTAssertTrue(app.buttons["Set up add-on & video player"].exists)
         let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = "VidHub-Episode-Picker"; screenshot.lifetime = .keepAlways; add(screenshot)
         app.buttons["Done"].tap()

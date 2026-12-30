@@ -53,6 +53,11 @@ extension MangaSourceLinkStore {
         guard let accountID else { return [] }
         return Set(state.links.values.lazy.filter { $0.library.accountID == accountID }.map(\.title.id))
     }
+    /// MangaBaka series linked to a source, for this account.
+    func linkedSeries(for account: MangaBakaStore) -> Set<Int> {
+        guard account.connected, let accountID = account.profile?.id else { return [] }
+        return Set(state.links.values.lazy.filter { $0.library.accountID == accountID }.map(\.library.seriesID))
+    }
 }
 
 /// A capsule with the link glyph and a short label, for text rows and headers.

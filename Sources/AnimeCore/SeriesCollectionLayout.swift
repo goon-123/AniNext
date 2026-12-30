@@ -11,12 +11,11 @@ public enum SeriesLayoutMode: String, CaseIterable, Sendable {
 /// source catalog doesn't change how My Library looks.
 public enum SeriesCollection: String, CaseIterable, Sendable {
     // My Library's tabs keep the raw values their titles-per-row keys always had.
-    case libraryAll = "all", libraryAnime = "anime", libraryReading = "reading"
+    case libraryAnime = "anime", libraryReading = "reading"
     case saved, animeBrowse, mangaDiscovery, feeds, sources, search, stacks
 
     public var title: String {
         switch self {
-        case .libraryAll: return "All"
         case .libraryAnime: return "Anime"
         case .libraryReading: return "Manga & Novels"
         case .saved: return "Local series"
@@ -29,7 +28,7 @@ public enum SeriesCollection: String, CaseIterable, Sendable {
         }
     }
 
-    public var isLibrary: Bool { self == .libraryAll || self == .libraryAnime || self == .libraryReading || self == .saved }
+    public var isLibrary: Bool { self == .libraryAnime || self == .libraryReading || self == .saved }
 
     /// Where the grid-or-list choice is kept.
     public var layoutKey: String { "collections.\(rawValue).layout.v1" }
@@ -37,7 +36,7 @@ public enum SeriesCollection: String, CaseIterable, Sendable {
     public var legacyLayoutKey: String? {
         switch self {
         case .libraryAnime: return "library.layout"
-        case .libraryAll, .libraryReading: return "mangabaka.library.layout"
+        case .libraryReading: return "mangabaka.library.layout"
         case .mangaDiscovery, .feeds: return "mangabaka.browseLayout"
         case .animeBrowse: return "discovery.layout"
         default: return nil
@@ -49,7 +48,7 @@ public enum SeriesCollection: String, CaseIterable, Sendable {
     public func columnsKey(regular: Bool) -> String {
         let width = regular ? "regular" : "compact"
         switch self {
-        case .libraryAll, .libraryAnime, .libraryReading: return "library.grid.\(rawValue).columns.\(width)"
+        case .libraryAnime, .libraryReading: return "library.grid.\(rawValue).columns.\(width)"
         default: return "collections.\(rawValue).columns.\(width)"
         }
     }

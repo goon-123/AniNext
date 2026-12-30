@@ -44,18 +44,6 @@ public enum TrackingStatusTone: String, CaseIterable, Sendable {
         }
     }
 
-    /// The All tab's status filter. "All" spans every tone, so it has none.
-    public init?(_ status: CombinedLibraryStatus) {
-        switch status {
-        case .all: return nil
-        case .active: self = .active
-        case .planned: self = .planned
-        case .completed: self = .completed
-        case .paused: self = .paused
-        case .dropped: self = .dropped
-        }
-    }
-
     /// Whether the series is being watched or read now, in any form.
     public var isActive: Bool { self == .active || self == .repeating }
 }

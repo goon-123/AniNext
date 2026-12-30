@@ -36,7 +36,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .mangaBaka: return "MangaBaka"
         case .switchAccount: return "Switch account"
         case .gridDensity: return "Grid density"
-        case .seriesAppearance: return "Anime series appearance"
+        case .seriesAppearance: return "Series appearance"
         case .tabletLayout: return "iPhone & iPad view"
         case .pageDesigns: return "Page designs"
         case .stremio: return "Stremio & AIOStreams"
@@ -66,12 +66,13 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
 
 /// One row that Settings can point at and highlight.
 public enum SettingsAnchor: String, Hashable, Sendable {
-    case theme, cardTitles
+    case theme, appIcon, cardTitles
     case readerDisplay, readerAnimation, readerNextChapter, readerHold, readerAutoScroll, readerAwake
     case libraryStart, saveCategories, airingCatchUp, autoComplete
     case adultAnime, mangaRatings, unrated, discussions
     case homeColumns, homeHeader
     case imageCache, savedVideos
+    case updates, discord
     case resetApp
 }
 
@@ -106,17 +107,19 @@ public enum SettingsIndex {
         .init("Theme", "Light, dark or matching your device", "appearance dark mode light mode system night colour color scheme", .appearance, .theme),
         .init("Accent color", "The color of buttons and highlights", "colour tint theme custom highlight", .appearance, .theme),
         .init("Background & cards", "The app's background style", "canvas black oled amoled surface theme color colour", .appearance, .theme),
+        .init("App icon", "The icon on your home screen", "logo home screen change alternate picture book books page symbol", .appearance, .appIcon),
         .init("Grid density", "Titles per row and cover size", "columns grid per row card cover size poster width layout compact density library explore pinch", .gridDensity),
         .init("Navigation", "Choose and reorder the tabs in the dock", "dock tab tabs bar bottom hide reorder order", .navigation),
         .init("iPhone or iPad view", "Use either device's pages on this one", "switch phone tablet layout design style mode", .tabletLayout),
-        .init("Manga & Novels page", "The iPhone's or the iPad's", "iphone ipad style design switch explore manga novels page picture formats", .tabletLayout),
+        .init("Manga & Novels page", "Tiles, or a large picture on top", "iphone ipad style design switch explore manga novels page picture formats tiles spotlight", .pageDesigns),
         .init("My Library layout", "Shelves or a wall of covers", "iphone ipad style design switch phone tablet", .library),
         .init("Airing and Dub in My Library", "On the cover, or as words under the title", "style design switch green dot dub airing badge marks rating library cover", .library),
         .init("Source page", "Source header, clean, new and popular, or the earlier page", "style design switch manga source browse toolbar search layout", .pageDesigns),
         .init("Season tiles", "Winter, spring, summer and fall on Explore", "style design switch seasons anime kinds colors covers explore tiles", .pageDesigns),
         .init("Manga on Home's picture", "A sharp cover, a cover beside the text, or full screen", "style design switch blurry spotlight cover novel home picture", .pageDesigns),
         .init("iPad navigation", "At the top or on the left, and side-by-side pages", "tablet sidebar left top split view columns tabs layout", .tabletLayout, tabletOnly: true),
-        .init("Anime series appearance", "How anime pages look", "details hero poster banner spotlight artwork layout page", .seriesAppearance),
+        .init("MangaBaka series page", "Tidy, or the earlier page", "style design switch manga novel series details more info similar read sources layout", .seriesAppearance),
+        .init("Anime series appearance", "How anime pages look", "details hero poster banner spotlight artwork layout page episodes list slim rows cards numbers", .seriesAppearance),
         // Reader
         .init("Page background", "Black, charcoal or paper", "reader colour color white dark theme webtoon manga", .reader, .readerDisplay),
         .init("Side padding", "Space at the sides of pages", "reader margin width gap border webtoon", .reader, .readerDisplay),
@@ -158,6 +161,8 @@ public enum SettingsIndex {
         .init("AniList", "Your anime account", "login sign in out connect anime tracking tracker account", .aniList),
         .init("MangaBaka", "Your manga and novel account", "login sign in out connect manga novel tracking tracker account", .mangaBaka),
         .init("Setup guide", "Connect services step by step", "onboarding tutorial help start introduction", .setupGuide),
+        .init("Updates", "Hear of new versions of AniNext and download them", "update upgrade version new latest release download ipa github notify notification check", .about, .updates),
+        .init("Discord", "Talk with other people who use AniNext", "community chat server invite join help support feedback contact", .about, .discord),
         .init("Reset app", "Erase everything on this device and start over", "delete data logout sign out factory clear erase", .about, .resetApp),
         .init("About and data sources", "Version, licenses and credits", "license credits attribution privacy version build", .about)
     ]

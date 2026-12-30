@@ -64,6 +64,7 @@ final class AppResetCoordinator: ObservableObject {
                 }
             }
             MangaSourceCookieJar.shared.clearAll()
+            MangaRuntime.pictureRequests.forgetAll()
             EpisodeReminders.shared.removeAll()
             NewsListening.shared.stop(); NewsAlertCenter.shared.turnOff()
             HTTPCookieStorage.shared.removeCookies(since: .distantPast)
@@ -72,7 +73,7 @@ final class AppResetCoordinator: ObservableObject {
                 for credential in entries.values { credentials.remove(credential, for: space) }
             }
             URLCache.shared.removeAllCachedResponses()
-            await ArtworkPipeline.shared.clearMemory()
+            await ArtworkPipeline.shared.clearBrowsing()
             await MangaImagePipeline.shared.clearMemory()
             await MangaImagePipeline.covers.clearMemory()
             await CoverArchive.shared.removeAll()

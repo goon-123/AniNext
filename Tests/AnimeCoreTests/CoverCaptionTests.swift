@@ -75,6 +75,17 @@ final class CoverCaptionTests: XCTestCase {
         XCTAssertEqual(CoverCaption.place(MangaReadingPosition(chapterURL: "/c", chapterName: "Chapter 45", pageIndex: 29, pageCount: 30, fraction: 0, completed: true)), "Chapter 45, finished")
     }
 
+    /// The number in the corner of the Grid layout's covers.
+    func testWhatIsLeft() throws {
+        func left(_ state: String = "reading", _ chapter: Double? = nil, of chapters: Double? = nil, volume: Double? = nil, volumes: Double? = nil, ongoing: Bool = true) -> Int? {
+            CoverCaption.reading(state: state, chapter: chapter, volume: volume, chapters: chapters, volumes: volumes, ongoing: ongoing).left
+        }
+        XCTAssertEqual(left("reading", 263, of: 321), 58); XCTAssertEqual(left("reading", 43.5, of: 46), 3, "Half a chapter is still one to read")
+        XCTAssertEqual(left("plan_to_read", nil, of: 58), 58); XCTAssertEqual(left("reading", volume: 3, volumes: 8), 5)
+        XCTAssertNil(left("reading", 46, of: 46)); XCTAssertNil(left("completed", 2, of: 46)); XCTAssertNil(left("reading", 12)); XCTAssertNil(left())
+        XCTAssertNil(CoverCaption("Watched", left: 0).left); XCTAssertNil(CoverCaption("Watched", left: -2).left)
+    }
+
     // MARK: Orders
 
     func testAnimeOrdersKeepMissingValuesLastBothWays() throws {

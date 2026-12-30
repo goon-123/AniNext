@@ -17,13 +17,13 @@ struct SeriesMatchPair: Identifiable {
 /// main thread; nothing is linked without the person's confirmation.
 @MainActor
 final class SavedCatalog: ObservableObject {
-    struct Item: Equatable {
+    struct Item: Equatable, Sendable {
         let title: MangaTitleReference
         let link: MangaSourceLinkTarget?
         var id: String { title.id }
         var name: String { title.manga.title }
     }
-    private struct Cache: Codable {
+    private struct Cache: Codable, Sendable {
         let identity: SavedIdentity
         let expires: Date
     }
@@ -93,19 +93,12 @@ final class SavedCatalog: ObservableObject {
     func check(_ items: [Item], linked: [String: String] = [:], filter: MangaBakaContentFilter, api: MangaBakaClient) async {
         series = linked
         self.items = items
-        var values: [String: SavedIdentity] = [:]
-        var missing: [(Item, String)] = []
-        for item in items {
-            let keyParts = [item.id, item.name, item.link?.id ?? "", filter.saved]
-            let digest = SHA256.hash(data: Data(keyParts.joined(separator: "\u{0}").utf8))
-            let key = "savedSeries.lookup." + Data(digest).base64EncodedString()
-            let cached = UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(Cache.self, from: $0) }
-            values[item.id] = cached?.identity ?? SavedIdentity(title: item.name, link: item.link)
-            if (cached?.expires ?? .distantPast) <= Date() { missing.append((item, key)) }
-        }
-        identities = values
+        let known = await Task.detached(priority: .utility) { Self.lookedUp(items, filter: filter.saved) }.value
+        guard !Task.isCancelled else { return }
+        let missing = known.missing
+        identities = known.values
         covers = await CoverFingerprints.shared.known(items.map(\.id))
-        rebuild()
+        await rebuild()
 
         // Covers already on the device, a batch at a time.
         var titles = items.map(\.title)[...]
@@ -115,7 +108,7 @@ final class SavedCatalog: ObservableObject {
             titles = titles.dropFirst(batch.examined)
             guard !batch.hashes.isEmpty else { continue }
             covers.merge(batch.hashes) { _, new in new }
-            rebuild()
+            await rebuild()
         }
 
         #if DEBUG
@@ -149,10 +142,28 @@ final class SavedCatalog: ObservableObject {
         }
     }
 
-    private func rebuild() {
-        fingerprints = Dictionary(items.map { item in
-            (item.id, SeriesFingerprint(title: item.title, identity: identities[item.id], cover: covers[item.id]))
-        }, uniquingKeysWith: { first, _ in first })
+    /// What earlier launches found for each title, and what still has to be looked up.
+    private nonisolated static func lookedUp(_ items: [Item], filter: String) -> (values: [String: SavedIdentity], missing: [(Item, String)]) {
+        var values: [String: SavedIdentity] = [:], missing: [(Item, String)] = []
+        for item in items {
+            let keyParts = [item.id, item.name, item.link?.id ?? "", filter]
+            let digest = SHA256.hash(data: Data(keyParts.joined(separator: "\u{0}").utf8))
+            let key = "savedSeries.lookup." + Data(digest).base64EncodedString()
+            let cached = UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(Cache.self, from: $0) }
+            values[item.id] = cached?.identity ?? SavedIdentity(title: item.name, link: item.link)
+            if (cached?.expires ?? .distantPast) <= Date() { missing.append((item, key)) }
+        }
+        return (values, missing)
+    }
+    private func rebuild() async {
+        let items = items, identities = identities, covers = covers
+        let prints = await Task.detached(priority: .utility) {
+            Dictionary(items.map { item in
+                (item.id, SeriesFingerprint(title: item.title, identity: identities[item.id], cover: covers[item.id]))
+            }, uniquingKeysWith: { first, _ in first })
+        }.value
+        guard !Task.isCancelled else { return }
+        fingerprints = prints
         rematch()
     }
 
@@ -189,26 +200,44 @@ struct SavedCatalogWorker: View {
     @EnvironmentObject private var account: MangaBakaStore
     @EnvironmentObject private var preferences: AppStore
     @Environment(\.scenePhase) private var phase
+    /// What the lists are made from. They are only put together when it changed:
+    /// this view is asked for every change of four stores.
     private struct Input: Equatable {
-        let items: [SavedCatalog.Item]
-        let linked: [String: String]
+        let reading: Int
+        let links: Int
+        let account: String?
         let filter: MangaBakaContentFilter
         let active: Bool
     }
+    private struct Work: Equatable {
+        let items: [SavedCatalog.Item]
+        let linked: [String: String]
+        let filter: MangaBakaContentFilter
+    }
+    /// The last one gone through to its end.
+    @State private var done: Work?
     var body: some View {
-        let filter = preferences.mangaBakaContent
-        let accountID = account.connected ? account.profile?.id : nil
-        let byTitle = Dictionary(links.state.links.values.filter { $0.library.accountID == accountID }
-            .map { ($0.title.id, $0) }, uniquingKeysWith: { $0.updatedAt > $1.updatedAt ? $0 : $1 })
-        let items = reading.state.records.filter { $0.saved && (filter.allowsMatureSources || !$0.title.source.adult) }
-            .map { SavedCatalog.Item(title: $0.title, link: byTitle[$0.id]?.library) }
-        // Sources of one series: never reported as duplicates of each other.
-        let linked = Dictionary(reading.state.linkedGroups.flatMap { group in group.members.map { ($0, group.id) } },
-                                uniquingKeysWith: { first, _ in first })
-        let input = Input(items: items, linked: linked, filter: filter, active: phase == .active && !reading.loading && !links.loading)
+        let input = Input(reading: reading.version, links: links.version, account: account.connected ? account.profile?.id : nil,
+                          filter: preferences.mangaBakaContent, active: phase == .active && !reading.loading && !links.loading)
         Color.clear.task(id: input, priority: .background) {
             guard input.active else { return }
-            await reading.catalog.check(items, linked: input.linked, filter: filter, api: account.api)
+            // Several changes in a row are one.
+            do { try await Task.sleep(for: .seconds(1)) } catch { return }
+            let state = reading.state, linked = links.state, account = account
+            let work = await Task.detached(priority: .utility) { Self.work(state, linked, account: input.account, filter: input.filter) }.value
+            guard !Task.isCancelled, work != done else { return }
+            await reading.catalog.check(work.items, linked: work.linked, filter: input.filter, api: account.api)
+            if !Task.isCancelled { done = work }
         }
+    }
+    private nonisolated static func work(_ reading: MangaReadingState, _ links: MangaSourceLinkState, account: String?, filter: MangaBakaContentFilter) -> Work {
+        let byTitle = Dictionary(links.links.values.filter { $0.library.accountID == account }
+            .map { ($0.title.id, $0) }, uniquingKeysWith: { $0.updatedAt > $1.updatedAt ? $0 : $1 })
+        let items = reading.records.filter { $0.saved && (filter.allowsMatureSources || !$0.title.source.adult) }
+            .map { SavedCatalog.Item(title: $0.title, link: byTitle[$0.id]?.library) }
+        // Sources of one series: never reported as duplicates of each other.
+        let linked = Dictionary(reading.linkedGroups.flatMap { group in group.members.map { ($0, group.id) } },
+                                uniquingKeysWith: { first, _ in first })
+        return Work(items: items, linked: linked, filter: filter)
     }
 }

@@ -8,7 +8,7 @@ struct AccountSwitcherButton: View {
     @EnvironmentObject private var reading: MangaBakaStore
     @EnvironmentObject private var navigation: AppNavigationStore
     @AppStorage(TrackingAccount.storageKey) private var saved = ""
-    @AppStorage("library.mediaSection") private var librarySection = "all"
+    @AppStorage("library.mediaSection") private var librarySection = "anime"
     @State private var presented = false
     @State private var selected: TrackingAccount?
     private var active: TrackingAccount? {
@@ -62,7 +62,7 @@ struct AccountSwitcherView: View {
     @EnvironmentObject private var anime: AppStore
     @EnvironmentObject private var reading: MangaBakaStore
     @AppStorage(TrackingAccount.storageKey) private var saved = ""
-    @AppStorage("library.mediaSection") private var librarySection = "all"
+    @AppStorage("library.mediaSection") private var librarySection = "anime"
     var showsSettings = true
     let close: () -> Void
     let select: (TrackingAccount) -> Void

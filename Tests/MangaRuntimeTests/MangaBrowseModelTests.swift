@@ -107,6 +107,57 @@ final class MangaBrowseModelTests: XCTestCase {
         XCTAssertEqual(sheet.path.count, 1, "A stack without a path of its own still opens pages")
         XCTAssertEqual(navigation.library.path.count, 4)
     }
+    func testADroppedConnectionIsAskedAgainOnce() async {
+        let client = OwnedCatalog([.failure(URLError(.networkConnectionLost)), .success(page("a", next: false))]), model = MangaBrowseModel()
+        await load(model, client, reset: true)
+        XCTAssertEqual(client.calls.map(\.page), [1, 1])
+        XCTAssertNil(model.error)
+        XCTAssertEqual(model.mangas.map(\.url), ["a"])
+    }
+    /// What "Copy report" is made of: the steps of the load that is on, not of an earlier one.
+    func testEachLoadKeepsItsOwnSteps() async {
+        let client = OwnedCatalog([.success(page("a", next: true)), .success(page("b", next: false))]), model = MangaBrowseModel()
+        client.step = "GET /popular"
+        await load(model, client, reset: true)
+        XCTAssertEqual(model.trail?.lines(from: 0), ["GET /popular"])
+        client.step = "GET /popular?page=2"
+        await load(model, client, reset: false)
+        XCTAssertEqual(model.trail?.lines(from: 0), ["GET /popular?page=2"])
+        XCTAssertNil(MangaRuntime.trail, "Nothing outside the load writes into it")
+    }
+    func testTheTitlesOfTheLastVisitShowUntilTheNewOnesAreHereAndWhenTheyCannotCome() async {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("shelf-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let first = MangaBrowseModel(shelf: SourcePageShelf(directory: folder))
+        await load(first, OwnedCatalog([.success(page("a", next: true))]), reset: true)
+        XCTAssertEqual(first.shown.map(\.url), ["a"])
+
+        let second = MangaBrowseModel(shelf: SourcePageShelf(directory: folder))
+        let client = OwnedCatalog([.failure(URLError(.timedOut)), .success(page("b", next: false))])
+        await load(second, client, reset: true)
+        for _ in 0..<100 where second.shown.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertNotNil(second.error)
+        XCTAssertEqual(second.shown.map(\.url), ["a"])
+        XCTAssertTrue(second.mangas.isEmpty, "They don't count as loaded")
+        await load(second, client, reset: true)
+        XCTAssertNil(second.error)
+        XCTAssertEqual(second.shown.map(\.url), ["b"])
+        XCTAssertEqual(second.latest.map(\.url), ["b"])
+        // A refresh keeps them on screen.
+        let started = expectation(description: "Refresh started")
+        client.holdNext = true; client.started = started
+        let refresh = Task { await load(second, client, reset: true) }
+        await fulfillment(of: [started], timeout: 10)
+        XCTAssertEqual(second.shown.map(\.url), ["b"])
+        client.finish(page("c", next: false))
+        await refresh.value
+        XCTAssertEqual(second.shown.map(\.url), ["c"])
+        // A search starts empty: it isn't what was looked at last time.
+        let search = Task { await load(second, OwnedCatalog([.success(page("d", next: false))]), reset: true, query: "owned") }
+        await search.value
+        XCTAssertEqual(second.shown.map(\.url), ["d"])
+        XCTAssertTrue(second.remembered.isEmpty)
+    }
     func testFilteredSearchesCarryTheirChoicesAndPopularNeverDoes() async {
         let client = OwnedCatalog([.success(page("a", next: false)), .success(page("b", next: false)), .success(page("c", next: false))])
         let model = MangaBrowseModel()
@@ -135,12 +186,14 @@ private final class OwnedCatalog: MangaCatalogLoading {
     struct Call { let page: Int; let query: String; var filters: [MangaSourceFilter] = [] }
     var calls: [Call] = []
     var holdNext = false
+    var step: String?
     var started: XCTestExpectation?
     private var pending: CheckedContinuation<SourceMangaPage, Error>?
     private var results: [Result<SourceMangaPage, Error>]
     init(_ results: [Result<SourceMangaPage, Error>]) { self.results = results }
     func browse(extensionID: String, sourceID: String, mode: String, query: String, page: Int, filters: [MangaSourceFilter]) async throws -> SourceMangaPage {
         calls.append(.init(page: page, query: query, filters: filters))
+        if let step { MangaRuntime.trail?.add(step) }
         if holdNext {
             holdNext = false
             return try await withCheckedThrowingContinuation { continuation in

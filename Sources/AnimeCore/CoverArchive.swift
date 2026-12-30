@@ -16,10 +16,20 @@ public actor CoverArchive {
     public static let shared = CoverArchive(directory: FileManager.default
         .urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
         .appendingPathComponent("CoverArchive", isDirectory: true))
+    /// Pictures shown while browsing: Explore, search, stacks. The system may
+    /// clear this folder when the device runs out of space.
+    public static let browsing = CoverArchive(directory: FileManager.default
+        .urls(for: .cachesDirectory, in: .userDomainMask).first!
+        .appendingPathComponent("BrowsingArtwork", isDirectory: true), limit: 250_000_000, spare: 25_000_000, recordDelay: 12)
 
     public static let maximumFileBytes = 12_000_000
     private let directory: URL
     private let limit: Int
+    /// Room made at once when the limit is passed, so a full store doesn't look
+    /// for the oldest picture again for every new one.
+    private let spare: Int
+    /// Seconds before changed records are written.
+    private let recordDelay: Double
     /// File name → last time it was shown. Loaded lazily from the directory.
     private var index: [String: Date]?
     private var sizes: [String: Int] = [:]
@@ -28,9 +38,10 @@ public actor CoverArchive {
     private var records: [String: CoverRecord]?
     private var recordsPending = false
 
-    public init(directory: URL, limit: Int = 400_000_000) {
+    public init(directory: URL, limit: Int = 400_000_000, spare: Int = 0, recordDelay: Double = 2) {
         self.directory = directory
         self.limit = limit
+        self.spare = min(max(0, spare), limit); self.recordDelay = recordDelay
     }
 
     /// The key for a public image address (AniList, MangaBaka).
@@ -161,12 +172,13 @@ public actor CoverArchive {
         guard !recordsPending else { return }
         recordsPending = true
         // One write for a burst of changes, such as a library refresh.
-        Task { try? await Task.sleep(nanoseconds: 2_000_000_000); self.flush() }
+        let delay = UInt64(recordDelay * 1_000_000_000)
+        Task { try? await Task.sleep(nanoseconds: delay); self.flush() }
     }
 
     private func trim() {
         guard total > limit, let index else { return }
-        for (name, _) in index.sorted(by: { $0.value < $1.value }) where total > limit {
+        for (name, _) in index.sorted(by: { $0.value < $1.value }) where total > limit - spare {
             try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
             forget(name)
         }

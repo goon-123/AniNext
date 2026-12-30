@@ -9,8 +9,8 @@ settings:
     SWIFT_VERSION: '5.0'
     IPHONEOS_DEPLOYMENT_TARGET: '17.0'
     TARGETED_DEVICE_FAMILY: '1,2'
-    MARKETING_VERSION: '0.62.109'
-    CURRENT_PROJECT_VERSION: '264'
+    MARKETING_VERSION: '0.62.133'
+    CURRENT_PROJECT_VERSION: '288'
 packages:
   AnimeCore:
     path: .
@@ -71,6 +71,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.animecompanion.ios
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: IconTurningPage IconTwoPages IconBooks IconVolumes IconBookshelfCream IconBookshelfRed IconBookshelfYellow IconBookshelfGreen IconBookshelfBlue IconBookshelfBlack IconTurningPageCream IconTurningPageRed IconTurningPageYellow IconTurningPageGreen IconTurningPageBlue IconTurningPageBlack IconTwoPagesCream IconTwoPagesRed IconTwoPagesYellow IconTwoPagesGreen IconTwoPagesBlue IconTwoPagesBlack IconBooksCream IconBooksRed IconBooksYellow IconBooksGreen IconBooksBlue IconBooksBlack IconVolumesCream IconVolumesRed IconVolumesYellow IconVolumesGreen IconVolumesBlue IconVolumesBlack
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: false
         CODE_SIGN_STYLE: Automatic

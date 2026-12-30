@@ -70,6 +70,53 @@ final class AppearanceNavigationUITests: XCTestCase {
         XCTAssertTrue(app.buttons["theme-accent-rose"].isSelected)
     }
 
+    @MainActor func testTheAppIconChangesOnTheHomeScreen() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-phase2-preview", "--ui-reset-content-preferences", "--ui-redesign-preview", "--ui-unified-preview"]
+        app.launch()
+        XCTAssertTrue(app.buttons["home-actions"].waitForExistence(timeout: 25))
+        app.buttons["home-actions"].tap()
+        app.buttons["Settings"].firstMatch.tap()
+        if XCUIApplication.isPhone {
+            let row = app.buttons["settings-app-icon"]
+            app.revealInContent(row); row.tap()
+        } else { openAppearance(app) }
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        // A design's own look, two colors, and back to the first icon.
+        for (design, color) in [("TurningPage", "Original"), ("Books", "Red"), ("Volumes", "Yellow"), ("Bookshelf", "Original")] {
+            let name = design + "-" + color, shape = app.buttons["app-icon-design-" + design], tint = app.buttons["app-icon-color-" + color], use = app.buttons["app-icon-use"]
+            app.revealInContent(tint); app.revealInContent(shape)
+            shape.tap(); if !tint.isSelected { tint.tap() }
+            XCTAssertTrue(shape.isSelected && tint.isSelected, name)
+            XCTAssertTrue(use.waitForExistence(timeout: 30), name)
+            use.tap()
+            // iOS says that the icon changed, over the app or on top of everything.
+            let shown = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in app.alerts.firstMatch.exists || springboard.alerts.firstMatch.exists }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 30), .completed, "iOS confirms the change to \(name)")
+            (app.alerts.firstMatch.exists ? app : springboard).alerts.firstMatch.buttons.firstMatch.tap()
+            // One look at the page can take seven seconds on a busy Mac.
+            XCTAssertTrue(app.descendants(matching: .any)["app-icon-in-use"].waitForExistence(timeout: 30), name)
+            capture("app-icon-picker-" + name)
+            guard color != "Original" || design == "Bookshelf" else { continue }
+            XCUIDevice.shared.press(.home)
+            _ = springboard.icons.firstMatch.waitForExistence(timeout: 5)
+            capture("app-icon-home-screen-" + name)
+            // A chosen color stays on a dark home screen.
+            if color == "Red" {
+                XCUIDevice.shared.appearance = .dark
+                _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Dark")], timeout: 4)
+                capture("app-icon-home-screen-dark-" + name)
+                XCUIDevice.shared.appearance = .light
+            }
+            app.activate()
+        }
+    }
+
+    @MainActor private func capture(_ name: String) {
+        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        image.name = name; image.lifetime = .keepAlways; add(image)
+    }
     @MainActor private func openAppearance(_ app: XCUIApplication) {
         let row = app.buttons["settings-personalization"]
         app.revealInContent(row); row.tap()

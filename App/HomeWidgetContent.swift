@@ -16,7 +16,7 @@ struct HomeWidgetContent: View {
     @EnvironmentObject private var extensions: MangaExtensionStore
     @State private var settings = false
     @State private var customizingShortcuts = false
-    private var preferences: HomePreferences { HomePreferences(saved: saved) }
+    private var preferences: HomePreferences { SavedLayouts.home(saved) }
     var body: some View {
         let preferences = self.preferences
         widget(preferences)

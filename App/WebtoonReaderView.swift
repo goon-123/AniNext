@@ -16,6 +16,8 @@ enum WebtoonNextChapterLoad: Equatable {
     }
 }
 
+@MainActor @Observable private final class WebtoonReaderPlace { var page = 0 }
+
 @MainActor
 final class WebtoonReaderModel: ObservableObject {
     typealias PageLoader = @MainActor (MangaExtensionStore, MangaSourceReference, SourceMangaChapter) async throws -> [SourceMangaImage]
@@ -35,7 +37,10 @@ final class WebtoonReaderModel: ObservableObject {
     }
     @Published var controls = true
     @Published var autoScroll = false
-    @Published var currentPage = 0
+    /// Followed only by what shows it: with the controls away, another page
+    /// doesn't draw the whole reader again while it scrolls.
+    private let place = WebtoonReaderPlace()
+    var currentPage: Int { get { place.page } set { place.page = newValue } }
     @Published var jump: WebtoonJump?
     private(set) var initial: MangaReadingPosition?
     private(set) var layoutID = UUID()
@@ -140,7 +145,7 @@ final class WebtoonReaderModel: ObservableObject {
         guard let reading, !unsaved.isEmpty else { return }
         let points = unsaved.values.sorted { $0.updatedAt < $1.updatedAt }
         unsaved.removeAll()
-        if !(await reading.progress(title, positions: points)) {
+        if !(await reading.progress(title, positions: points, quietly: true)) {
             for point in points where unsaved[point.chapterURL] == nil { unsaved[point.chapterURL] = point }
         }
     }
@@ -353,7 +358,7 @@ struct WebtoonReaderView: View {
             .onDisappear {
                 UIApplication.shared.isIdleTimerDisabled = originalIdleTimer
                 model.autoScroll = false; model.leave()
-                Task { await model.flush(); await savePreferences() }
+                Task { await model.flush(); reading.showProgress(); await savePreferences() }
             }
             .onChange(of: settings || chapters || website || pageJump || restarting || progressSettings) { _, presented in
                 // Auto-scroll stays on and waits: `readerInteractionAllowed` stops the page.

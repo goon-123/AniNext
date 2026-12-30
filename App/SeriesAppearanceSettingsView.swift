@@ -6,14 +6,25 @@ struct SeriesAppearanceSettingsView: View {
     @AppStorage(SeriesArtworkPreferences.logoKey) private var logo = false
     @AppStorage(SeriesArtworkPreferences.bannerKey) private var banner = false
     @AppStorage(SeriesArtworkPreferences.posterKey) private var poster = false
+    @AppStorage(EpisodeLayoutPreferences.styleKey) private var episodes = ""
+    private var episodeStyle: Binding<AnimeEpisodeLayout> {
+        Binding(get: { EpisodeLayoutPreferences.style(saved: episodes, wide: PhoneDesign.wide) }, set: { episodes = $0.rawValue })
+    }
     var body: some View {
         Form {
             Section {
                 Picker("Series view", selection: $style) {
                     ForEach(AnimeSeriesStyle.allCases) { Text($0.title).tag($0.rawValue) }
                 }.accessibilityIdentifier("series-style-picker")
-            } header: { Text("Layout") } footer: {
+            } header: { Text("Anime page") } footer: {
                 Text("Cinematic is the default. Classic AniList restores the previous header and Info-first layout. Switching layouts keeps your section settings and library progress.")
+            }
+            Section {
+                Picker("Episodes", selection: episodeStyle) {
+                    ForEach(AnimeEpisodeLayout.styles) { Text($0.title).tag($0) }
+                }.accessibilityIdentifier("series-episodes-picker")
+            } header: { Text("Episode list") } footer: {
+                Text("A long anime can also show its episodes as numbers: tap the grid button above its episodes, or choose Numbers in their filters.")
             }
             Section {
                 Toggle("Show title while logo loads", isOn: $logo).accessibilityIdentifier("series-logo-fallback")

@@ -31,6 +31,78 @@ final class MangaBrowsingUITests: XCTestCase {
         reveal(app.staticTexts["manga-catalog-end"], in: app)
         XCTAssertFalse(app.buttons["manga-catalog-retry"].exists)
     }
+    /// Covers used to stay empty until the page was scrolled: one that failed was
+    /// never asked for again, and page 2 was loaded before the covers of page 1.
+    @MainActor
+    func testCoversAppearWithoutScrollingEvenAfterAFailure() throws {
+        let app = launch(["--ui-manga-pagination", "--ui-slow-covers"])
+        openSource(app)
+        let opened = Date()
+        // Only the covers on screen count: a small iPhone shows two of them, an iPad all.
+        let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+        let visible = (0..<4).map { app.buttons["manga-title-\($0)"] }.filter { $0.exists && $0.frame.minY + $0.frame.width * 1.2 < bottom }
+        XCTAssertGreaterThanOrEqual(visible.count, 2, app.debugDescription)
+        var drawn = 0
+        while drawn < visible.count, Date().timeIntervalSince(opened) < 45 {
+            let picture = app.screenshot().image
+            drawn = visible.filter { isDrawn($0, in: picture) }.count
+        }
+        print("Covers without scrolling: \(drawn) of \(visible.count) after \(String(format: "%.1f", Date().timeIntervalSince(opened))) s")
+        capture("Covers-Without-Scrolling", app)
+        XCTAssertEqual(drawn, visible.count)
+    }
+    /// Some covers in the middle of a list used to stay empty: they got ready just
+    /// after their place was drawn, and it wasn't drawn again.
+    @MainActor
+    func testACoverThatGetsReadyJustAfterItsPlaceWasDrawnStillShows() throws {
+        let app = launch(["--ui-manga-pagination", "--ui-covers-ready-between"])
+        openSource(app)
+        let opened = Date()
+        let bottom = app.tabBars.firstMatch.exists ? app.tabBars.firstMatch.frame.minY : app.frame.maxY
+        let visible = (0..<4).map { app.buttons["manga-title-\($0)"] }.filter { $0.exists && $0.frame.minY + $0.frame.width * 1.2 < bottom }
+        XCTAssertGreaterThanOrEqual(visible.count, 2, app.debugDescription)
+        var drawn = 0
+        while drawn < visible.count, Date().timeIntervalSince(opened) < 20 {
+            let picture = app.screenshot().image
+            drawn = visible.filter { isDrawn($0, in: picture) }.count
+        }
+        print("Covers ready in between: \(drawn) of \(visible.count) after \(String(format: "%.1f", Date().timeIntervalSince(opened))) s")
+        capture("Covers-Ready-In-Between", app)
+        XCTAssertEqual(drawn, visible.count)
+    }
+    /// A source opens with the titles of the last visit, also when its website can't be reached.
+    @MainActor
+    func testASourceOpensWithItsLastTitlesWhileItsWebsiteIsAsked() {
+        let app = launch(["--ui-source-shelf"])
+        openSource(app)
+        XCTAssertFalse(app.otherElements["manga-catalog-outdated"].exists)
+        app.terminate()
+        app.launchArguments.append("--ui-catalog-offline")
+        app.launch()
+        XCTAssertTrue(app.waitForExplore(timeout: 15))
+        app.openMangaCollection("sources")
+        let source = app.mangaSource("preview-en")
+        XCTAssertTrue(source.waitForExistence(timeout: 30)); source.tap()
+        XCTAssertTrue(app.buttons["manga-title-0"].waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(app.buttons["manga-catalog-retry"].waitForExistence(timeout: 30))
+        capture("Last-Visit-Offline", app)
+    }
+    /// The drawn covers are colorful; the placeholder is a dark, dull blue.
+    @MainActor private func isDrawn(_ element: XCUIElement, in screenshot: UIImage) -> Bool {
+        guard element.exists, let whole = screenshot.cgImage else { return false }
+        let frame = element.frame, scale = CGFloat(whole.width) / max(1, screenshot.size.width)
+        guard let part = whole.cropping(to: CGRect(x: frame.minX * scale, y: frame.minY * scale, width: frame.width * scale, height: frame.width * 1.2 * scale)) else { return false }
+        let side = 24
+        var bytes = [UInt8](repeating: 0, count: side * side * 4)
+        guard let context = CGContext(data: &bytes, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+        context.draw(part, in: CGRect(x: 0, y: 0, width: side, height: side))
+        let colorful = stride(from: 0, to: bytes.count, by: 4).filter { index in
+            let color = bytes[index..<index + 3]
+            return Int(color.max()!) - Int(color.min()!) > 64
+        }.count
+        return colorful > side * side / 10
+    }
     @MainActor
     func testAnimeDetailsFromLibraryAndExploreOpenFreshEditableMangaSearch() {
         let app = launch()
@@ -94,8 +166,8 @@ final class MangaBrowsingUITests: XCTestCase {
         XCTAssertTrue(app.images[iconID].firstMatch.waitForExistence(timeout: 15))
         capture("Source-Icon", app)
         if XCUIApplication.isPhone {
-            app.buttons["manga-sources-manage"].tap()
-            XCTAssertTrue(app.navigationBars["Manage sources"].waitForExistence(timeout: 10), app.debugDescription)
+            app.buttons["manga-installed-eu.kanade.tachiyomi.extension.en.webtoonpreview"].tap()
+            XCTAssertTrue(app.buttons["my-source-close"].waitForExistence(timeout: 10), app.debugDescription)
         } else {
             app.buttons["local-reading-options"].tap()
             app.buttons["Manage sources"].tap()
@@ -166,9 +238,11 @@ final class MangaBrowsingUITests: XCTestCase {
     @MainActor
     func testCheckSourcesReadsEachListedSourceAndOffersAShareableReport() {
         let app = launch()
-        if XCUIApplication.isPhone { app.buttons["manga-sources-manage"].tap() }
-        let card = app.buttons["manga-check-sources"]
-        XCTAssertTrue(card.waitForExistence(timeout: 10)); app.revealInContent(card); card.tap()
+        if XCUIApplication.isPhone { app.buttons["my-sources-tab-health"].tap() }
+        else {
+            let card = app.buttons["manga-check-sources"]
+            XCTAssertTrue(card.waitForExistence(timeout: 10)); app.revealInContent(card); card.tap()
+        }
         let run = app.buttons["source-check-all-run"]
         XCTAssertTrue(run.waitForExistence(timeout: 10)); run.tap()
         let row = app.descendants(matching: .any)["source-check-all-preview-en"].firstMatch
@@ -178,6 +252,51 @@ final class MangaBrowsingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["source-check-all-share"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["source-check-all-run"].exists, "The run button returns when the check ends")
         capture("Check-Sources", app)
+    }
+    /// iPhone's My sources: three tabs, and everything about one source on its card.
+    @MainActor
+    func testMySourcesTabsAndTheCardOfOneSource() throws {
+        guard XCUIApplication.isPhone else { throw XCTSkip("iPad keeps the page with everything on it") }
+        let app = launch(["--ui-more-sources"])
+        func row(_ name: String) -> XCUIElement { app.buttons["manga-installed-eu.kanade.tachiyomi.extension." + name] }
+        XCTAssertTrue(row("harbortales").waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["manga-update-all"].exists)
+        XCTAssertTrue(app.buttons["my-sources-verify-eu.kanade.tachiyomi.extension.harbortales"].exists)
+        XCTAssertTrue(app.buttons["my-sources-again-eu.kanade.tachiyomi.extension.paperkite"].exists)
+        capture("My-Sources-Installed", app)
+        XCTAssertTrue(app.navigationBars["My sources"].exists)
+        XCTAssertLessThan(app.buttons["my-sources-tab-add"].frame.minY - app.navigationBars["My sources"].frame.maxY, 30, "No empty space over the tabs")
+
+        row("paperkite").tap()
+        XCTAssertTrue(app.buttons["my-source-check"].waitForExistence(timeout: 10), app.debugDescription)
+        sleep(1); capture("My-Sources-Card", app)
+        app.buttons["my-source-remove"].tap()
+        XCTAssertTrue(app.buttons["my-source-keep"].waitForExistence(timeout: 5)); app.buttons["my-source-keep"].tap()
+        XCTAssertTrue(app.buttons["my-source-remove"].waitForExistence(timeout: 5))
+        // A page opened from the card comes once the card has closed.
+        app.buttons["my-source-settings"].tap()
+        XCTAssertTrue(app.navigationBars.buttons["My sources"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.buttons["my-source-close"].exists)
+        app.navigationBars.buttons["My sources"].tap()
+
+        XCTAssertTrue(app.buttons["my-sources-tab-add"].waitForExistence(timeout: 10)); app.buttons["my-sources-tab-add"].tap()
+        XCTAssertTrue(app.buttons["manga-install-eu.kanade.tachiyomi.extension.nightferry"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(app.buttons["manga-install-eu.kanade.tachiyomi.extension.cuentosdelpuerto"].exists, "Only the phone's language to begin with")
+        app.buttons["my-sources-language-any"].tap()
+        XCTAssertTrue(app.buttons["manga-install-eu.kanade.tachiyomi.extension.cuentosdelpuerto"].waitForExistence(timeout: 5))
+        capture("My-Sources-Add", app)
+
+        app.buttons["my-sources-tab-health"].tap()
+        XCTAssertTrue(app.buttons["source-check-all-run"].waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["source-check-verify-harbortales-en"].exists)
+        XCTAssertTrue(app.buttons["source-check-all-retry"].exists)
+        capture("My-Sources-Health", app)
+
+        app.buttons["my-sources-tab-installed"].tap()
+        XCTAssertTrue(app.buttons["manga-extensions-select"].waitForExistence(timeout: 10)); app.buttons["manga-extensions-select"].tap()
+        row("harbortales").tap()
+        XCTAssertTrue(app.buttons["manga-selection-check"].waitForExistence(timeout: 5)); XCTAssertTrue(row("harbortales").isSelected)
+        capture("My-Sources-Select", app)
     }
     @MainActor private func launch(_ extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
@@ -193,11 +312,12 @@ final class MangaBrowsingUITests: XCTestCase {
             XCTAssertTrue(tabs.waitForExistence(timeout: 15))
             if !tabs.buttons.element(boundBy: 0).isSelected { tabs.buttons.element(boundBy: 0).tap() }
         }
-        XCTAssertTrue(app.buttons["manga-source-preview-en"].waitForExistence(timeout: 15))
+        let first = XCUIApplication.isPhone ? app.buttons["manga-installed-eu.kanade.tachiyomi.extension.en.webtoonpreview"] : app.buttons["manga-source-preview-en"]
+        XCTAssertTrue(first.waitForExistence(timeout: 15))
         return app
     }
     @MainActor private func openSource(_ app: XCUIApplication) {
-        app.buttons["manga-source-preview-en"].tap()
+        app.mangaSource("preview-en").tap()
         XCTAssertTrue(app.buttons["manga-title-0"].waitForExistence(timeout: 15))
     }
     @MainActor private func openMangaShortcut(_ app: XCUIApplication, expected: String) {

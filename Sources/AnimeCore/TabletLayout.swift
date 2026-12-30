@@ -16,24 +16,28 @@ public enum LibraryLook: String, CaseIterable, Sendable {
     case shelves
     /// Covers from edge to edge, as on iPad.
     case wall
+    /// Big rounded covers with the title on the picture and what is left in the corner.
+    case grid
     public static let storageKey = "library.look.v1"
     public init(saved: String?) { self = saved.flatMap(Self.init(rawValue:)) ?? .matching }
-    public func usesShelves(in view: DeviceView) -> Bool { self == .shelves || (self == .matching && view == .phone) }
+    /// The layout to draw: the chosen one, or the one that belongs to the view.
+    public func resolved(in view: DeviceView) -> LibraryLook { self != .matching ? self : view == .phone ? .shelves : .wall }
+    public func usesShelves(in view: DeviceView) -> Bool { resolved(in: view) == .shelves }
+    public var title: String {
+        switch self { case .matching: return "Same as the view"; case .shelves: return "Shelves"; case .wall: return "Wall of covers"; case .grid: return "Grid" }
+    }
 }
 
-/// Which device's Manga & Novels page Explore shows, whichever view the rest of the app uses.
+/// Explore's Manga & Novels page comes in two styles, on every device.
 public enum ReadingPageLook: String, CaseIterable, Sendable {
-    /// The one that belongs to the view.
-    case matching
     /// Formats on top, then stacks, sources, picks and MangaBaka's lists.
-    case phone
+    case tiles
     /// One large picture on top.
-    case tablet
-    public static let storageKey = "explore.reading.look.v1"
-    public init(saved: String?) { self = saved.flatMap(Self.init(rawValue:)) ?? .matching }
-    public func shown(in view: DeviceView) -> DeviceView {
-        switch self { case .matching: return view; case .phone: return .phone; case .tablet: return .tablet }
-    }
+    case spotlight
+    /// Up to build 264 (v1) each device started with a page of its own.
+    public static let storageKey = "explore.reading.look.v2"
+    public init(saved: String?) { self = saved.flatMap(Self.init(rawValue:)) ?? .tiles }
+    public var title: String { self == .tiles ? "Tiles" : "Spotlight" }
 }
 
 /// Where an iPad's navigation stands, and whether pages stand side by side.

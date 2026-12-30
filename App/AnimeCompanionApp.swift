@@ -6,7 +6,7 @@ import AnimeCore
 struct AnimeCompanionApp: App {
     @UIApplicationDelegateAdaptor(OfflineDownloadAppDelegate.self) private var downloadDelegate
     // Before any page reads the choices it changes.
-    init() { DesignUpdate.apply(.standard) }
+    init() { DesignUpdate.apply(.standard); MangaSessionKeeper.start() }
     var body: some Scene {
         WindowGroup { AppSessionHost() }
             .backgroundTask(.appRefresh(NewsAlertCenter.task)) { await NewsAlertCenter.shared.checkInBackground() }
@@ -92,6 +92,14 @@ struct AppSessionView: View {
                 .task { if !artworkPreview { await mangaReading.load() } }
                 #if DEBUG
                 .task { await MangaTrackingPreview.seed(reading: mangaReading, links: mangaSourceLinks) }
+                .task { await FrameMeter.shared.run(navigation) }
+                .task {
+                    let stores: [any ObservableObject] = [store, store.exploreDubs, discoveryFilters, playback, seanime, navigation, navigation.tabSelection, weeklySchedule,
+                                                          mangaExtensions, mangaReading, mangaReading.catalog, mangaReading.categories, mangaSourceLinks, mangaBaka, deviceSync]
+                    let shared: [any ObservableObject] = [LinkedSeriesRecords.shared, SeriesGridWidths.shared, LibraryBarPresence.shared, LibraryRefreshCenter.shared,
+                                                          ArtworkRevisions.shared, OfflineDownloadStore.shared, EpisodeReminders.shared, NewsListening.shared]
+                    StoreChangeLog.shared.watch(stores + shared)
+                }
                 #endif
                 .keepsLibraryCovers(anime: store, reading: mangaBaka, saved: mangaReading, extensions: mangaExtensions, enabled: !artworkPreview && !skipsLaunch)
                 .task {
@@ -105,6 +113,7 @@ struct AppSessionView: View {
                     OfflineDownloadStore.shared.setActive(phase == .active)
                     deviceSync.setActive(phase == .active)
                     if phase == .background {
+                        MangaSessionKeeper.shared.flush()
                         NewsAlertCenter.shared.schedule()
                         Task { await deviceSync.pause() }
                         Task { await mangaBaka.api.persistCache() }
@@ -112,6 +121,7 @@ struct AppSessionView: View {
                 }
                 .task(id: scenePhase) {
                     guard scenePhase == .active, !artworkPreview else { return }
+                    Task { await AppUpdateStore.shared.check() }
                     async let library: Void = store.refreshLibraryIfNeeded()
                     async let dubbed: Void = store.exploreDubs.keepUpdated(using: store.dubs)
                     _ = await (library, dubbed)
@@ -144,6 +154,9 @@ struct AppSessionView: View {
             if !launchFinished { LaunchLoadingView().opacity(launchRevealing ? 0 : 1).zIndex(1) }
         }.background(Theme.background.ignoresSafeArea())
             .environment(\.browseInteractionReady, launchFinished)
+            #if DEBUG
+            .task { await MangaSiteCheckPreview.run() }
+            #endif
     }
     @MainActor private func revealLaunchWhenReady() async {
         guard !launchFinished else { return }
@@ -359,6 +372,17 @@ final class AppNavigationStore: ObservableObject {
         get { tabSelection.value }
         set { tabSelection.select(newValue) }
     }
+    /// Goes up when Home is tapped four times quickly.
+    @Published private(set) var quickHomeTaps = 0
+    private var homeTaps = QuickTaps(4)
+    /// The tabs a person taps, also when that tab is open already.
+    var tapped: Binding<AppTab> {
+        Binding(get: { self.selectedTab }, set: { self.noteTap($0); self.selectedTab = $0 })
+    }
+    func noteTap(_ tab: AppTab) {
+        guard tab == .home else { homeTaps.reset(); return }
+        if homeTaps.tap(at: ProcessInfo.processInfo.systemUptime) { quickHomeTaps += 1 }
+    }
     @Published private(set) var tabPreferences = AppTabPreferences(saved: UserDefaults.standard.string(forKey: AppTabPreferences.storageKey))
     @Published var supplementary: SupplementaryDestination?
     func open(_ tab: AppTab) {
@@ -459,6 +483,37 @@ final class AppNavigationStore: ObservableObject {
     }
 }
 
+/// Four quick taps on Home hide everything 18+, and four more bring it back.
+/// The note says only "Hidden" or "Shown": someone else may be looking.
+private struct AdultContentTaps: ViewModifier {
+    let taps: Int
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown: Bool?
+    /// Tests need longer to see the note.
+    private static let pause = ProcessInfo.processInfo.arguments.contains("--ui-adult-content") ? 8 : 1.6
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .top) {
+            if let shown {
+                Label(shown ? "Shown" : "Hidden", systemImage: shown ? "eye" : "eye.slash").font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 16).frame(minHeight: 40).background(.regularMaterial, in: Capsule()).padding(.top, 8)
+                    .transition(.opacity).allowsHitTesting(false)
+                    .accessibilityElement(children: .ignore).accessibilityLabel(shown ? "Shown" : "Hidden").accessibilityIdentifier("adult-content-note")
+            }
+        }
+        .onChange(of: taps) { _, _ in
+            guard let now = store.flipAdultContent() else { return }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            UIAccessibility.post(notification: .announcement, argument: now ? "Shown" : "Hidden")
+            withAnimation(AppMotion.content(reduceMotion)) { shown = now }
+        }
+        .task(id: shown) {
+            guard shown != nil, (try? await Task.sleep(for: .seconds(Self.pause))) != nil else { return }
+            withAnimation(AppMotion.content(reduceMotion)) { shown = nil }
+        }
+    }
+}
+
 struct AppTabs: View {
     @EnvironmentObject private var store: AppStore
     @EnvironmentObject private var navigation: AppNavigationStore
@@ -466,7 +521,7 @@ struct AppTabs: View {
     @StateObject private var dock = CompanionDockPresentation()
     @State private var loadedLayout = false
     @AppStorage("app.mediaSection") private var mediaSection = "anime"
-    @AppStorage("library.mediaSection") private var librarySection = "all"
+    @AppStorage("library.mediaSection") private var librarySection = LibrarySection.anime.rawValue
     @State private var sidebarSettings = false
     /// Folded, the sidebar keeps its icons, so every area stays one tap away.
     @AppStorage("navigation.sidebarFolded.v1") private var sidebarFolded = false
@@ -486,13 +541,21 @@ struct AppTabs: View {
                 UserDefaults.standard.removeObject(forKey: TrackingAccount.storageKey)
                 for page in SeriesDetailPage.allCases { UserDefaults.standard.removeObject(forKey: page.storageKey) }
                 for surface in ExploreSurface.allCases { UserDefaults.standard.removeObject(forKey: surface.storageKey) }
+                if PerformancePreview.seedFeeds { for feed in DiscoveryFeedActions.feeds.items { DiscoveryFeedPins.setExplore(feed.id, true) } }
+                if ProcessInfo.processInfo.arguments.contains("--ui-countdown-first") {
+                    for surface in [ExploreSurface.anime, .phoneAnime] {
+                        var value = ExplorePreferences(surface: surface)
+                        for _ in value.order { value.move(ExploreBlock([.widget(.seasonCountdown)]), by: -1, feeds: []) }
+                        UserDefaults.standard.set(value.saved, forKey: surface.storageKey)
+                    }
+                }
                 UserDefaults.standard.removeObject(forKey: AnimeEpisodeFilter.storageKey)
                 UserDefaults.standard.removeObject(forKey: RecentSearches.storageKey)
                 var preferences = ProcessInfo.processInfo.arguments.contains("--ui-redesign-preview") ? AppTabPreferences() : AppTabPreferences(hidden: hidden)
                 if ProcessInfo.processInfo.arguments.contains("--ui-account-hidden-library") { preferences.setVisible(.library, false) }
                 if DesignTourPreview.active { preferences.setVisible(.downloads, true) }
                 UserDefaults.standard.set(preferences.saved, forKey: AppTabPreferences.storageKey)
-                UserDefaults.standard.set(ProcessInfo.processInfo.arguments.contains("--ui-customization-preview") ? "all" : "anime", forKey: "library.mediaSection")
+                UserDefaults.standard.set("anime", forKey: "library.mediaSection")
                 UserDefaults.standard.set("anime", forKey: "app.mediaSection")
                 // Each test starts from every page's default Grid or List and titles per row.
                 for collection in SeriesCollection.allCases {
@@ -514,7 +577,7 @@ struct AppTabs: View {
         }
     }
     private var tabs: some View {
-        navigationSurface.modifier(AppSettingsPresenter(presentation: navigation.settings, enabled: navigation.supplementary == nil))
+        navigationSurface.modifier(AdultContentTaps(taps: navigation.quickHomeTaps)).modifier(AppSettingsPresenter(presentation: navigation.settings, enabled: navigation.supplementary == nil))
             .sheet(item: $navigation.supplementary) { destination in
             AppNavigationStack {
                 supplementary(destination.kind)
@@ -537,19 +600,17 @@ struct AppTabs: View {
         }
     }
     @ViewBuilder private var navigationSurface: some View {
-        // Series change navigation-bar and bottom-dock visibility. Measure above
-        // those containers so their transitions cannot change Spotlight's height.
-        GeometryReader { viewport in
-            Group {
-                if PhoneDesign.wide && navigation.tabletLayout == .sidebar && sizeClass != .compact { sidebar }
-                else { destinationTabs(showDock: true).enlargedPhoneView() }
-            }.id(navigation.viewChanges).environment(\.animeBrowseViewportHeight, viewport.size.height + viewport.safeAreaInsets.top)
-        }
+        // Nothing here may depend on the room there is: a keyboard changes it, and
+        // on iOS 26 that built every tab again, under a sheet that was open.
+        Group {
+            if PhoneDesign.wide && navigation.tabletLayout == .sidebar && sizeClass != .compact { sidebar }
+            else { destinationTabs(showDock: true).enlargedPhoneView() }
+        }.id(navigation.viewChanges).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     @ViewBuilder private func destinationTabs(showDock: Bool) -> some View {
         if #available(iOS 26.0, *), showDock {
             CompanionNativeTabs(presentation: dock, tabs: navigation.tabPreferences.visible,
-                                selection: $navigation.selectedTab, reduceMotion: reduceMotion,
+                                selection: navigation.tapped, reduceMotion: reduceMotion,
                                 contentKey: { PhoneDesign.wide ? paneLayout($0).rawValue : "phone" }) { tab in
                 pane(tab)
             }.ignoresSafeArea()
@@ -558,7 +619,7 @@ struct AppTabs: View {
         }
     }
     private func nativeTabs(showsBar: Bool) -> some View {
-        TabView(selection: $navigation.selectedTab) {
+        TabView(selection: navigation.tapped) {
             ForEach(navigation.tabPreferences.visible) { tab in
                 pane(tab)
                     .environment(\.companionDockTab, tab)
@@ -585,7 +646,7 @@ struct AppTabs: View {
             Section {
                 ForEach(navigation.tabPreferences.visible) { tab in
                     let selected = navigation.selectedTab == tab
-                    sidebarRow(tab.title, tab.symbol, selected: selected) { navigation.open(tab) }
+                    sidebarRow(tab.title, tab.symbol, selected: selected) { navigation.noteTap(tab); navigation.open(tab) }
                         .listRowBackground(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(selected ? Theme.accent.opacity(0.14) : .clear))
                         .accessibilityAddTraits(selected ? .isSelected : [])
                         .accessibilityIdentifier("sidebar-tab-" + tab.rawValue)
@@ -625,7 +686,7 @@ struct AppTabs: View {
     private func paneLayout(_ tab: AppTab) -> TabletLayout {
         switch tab {
         case .explore: return mediaSection != "written" ? navigation.tabletLayout : .fullWidth
-        case .library: return librarySection == "anime" ? navigation.tabletLayout : .fullWidth
+        case .library: return LibrarySection(saved: librarySection) == .anime ? navigation.tabletLayout : .fullWidth
         case .schedule: return navigation.tabletLayout
         default: return .fullWidth
         }
@@ -739,12 +800,7 @@ private struct AnimeTabPane<Content: View>: View {
 
 private struct AnimeDetailContextKey: EnvironmentKey { static let defaultValue = false }
 private struct AnimeSplitPresentationKey: EnvironmentKey { static let defaultValue = false }
-private struct AnimeBrowseViewportHeightKey: EnvironmentKey { static let defaultValue: CGFloat? = nil }
 extension EnvironmentValues {
-    var animeBrowseViewportHeight: CGFloat? {
-        get { self[AnimeBrowseViewportHeightKey.self] }
-        set { self[AnimeBrowseViewportHeightKey.self] = newValue }
-    }
     var animeSplitPresentation: Bool {
         get { self[AnimeSplitPresentationKey.self] }
         set { self[AnimeSplitPresentationKey.self] = newValue }

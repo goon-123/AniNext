@@ -18,7 +18,11 @@ public struct CoverCaption: Equatable, Sendable {
     public let tone: Tone
     /// The bar along the cover's lower edge, 0 to 1. Nil leaves it out.
     public let progress: Double?
-    public init(_ text: String, long: String? = nil, afterKind: String? = nil, tone: Tone = .plain, progress: Double? = nil) {
+    /// Chapters or episodes that are out and weren't read or watched. Nil when
+    /// nothing is left, or when that isn't known.
+    public let left: Int?
+    public init(_ text: String, long: String? = nil, afterKind: String? = nil, tone: Tone = .plain, progress: Double? = nil, left: Int? = nil) {
+        self.left = left.flatMap { $0 > 0 ? $0 : nil }
         self.text = text; self.long = long ?? text; self.afterKind = afterKind ?? long ?? text; self.tone = tone
         self.progress = progress.flatMap { $0.isFinite && $0 > 0 ? min(1, $0) : nil }
     }
@@ -44,7 +48,7 @@ public struct CoverCaption: Equatable, Sendable {
             case .behind:
                 let count = airing.behindCount
                 return .init("\(count) behind", long: "\(count) behind · Episode \(watched + 1) is next",
-                             afterKind: "Episode \(watched + 1), \(count) behind", tone: .behind, progress: share)
+                             afterKind: "Episode \(watched + 1), \(count) behind", tone: .behind, progress: share, left: count)
             case .caughtUp:
                 guard let episode = airing.nextEpisode, let date = airing.nextDate else { return .init("Caught up", tone: .caughtUp, progress: share) }
                 let wait = Self.wait(until: date, now: now)
@@ -60,10 +64,12 @@ public struct CoverCaption: Equatable, Sendable {
             guard let next = anime.nextAiringEpisode, next.date > now else { return .init("Not out yet") }
             return .init("Ep \(next.episode) " + Self.wait(until: next.date, now: now), long: "Episode \(next.episode) " + Self.wait(until: next.date, now: now))
         }
-        if watched == 0 { return .init(total.map { $0 == 1 ? "1 episode" : "\($0) episodes" } ?? "Not started") }
+        // While a show is still airing, its total counts episodes that aren't out.
+        let left = anime.status == "RELEASING" ? nil : total.map { $0 - watched }
+        if watched == 0 { return .init(total.map { $0 == 1 ? "1 episode" : "\($0) episodes" } ?? "Not started", left: left) }
         guard let total else { return .init("Episode \(watched)") }
         return .init("\(watched) of \(total)", long: "\(watched) of \(total) · Episode \(watched + 1) is next",
-                     afterKind: "Episode \(watched + 1) of \(total)", progress: share(of: total))
+                     afterKind: "Episode \(watched + 1) of \(total)", progress: share(of: total), left: left)
     }
 
     /// "in 40 min", "in 5 h", "in 2 d".
@@ -87,19 +93,19 @@ public struct CoverCaption: Equatable, Sendable {
             guard let chapters else { return .init("Ch. " + number(chapter), long: "Chapter " + number(chapter)) }
             let left = chapters - chapter, share = chapter / chapters
             if left <= 0 { return done }
+            let count = Int(left.rounded(.up))
             if ongoing, left <= fewNew {
-                let count = Int(left.rounded(.up))
-                return .init("\(count) new", long: "\(count) new, chapter \(number(chapter)) of \(number(chapters))", tone: .behind, progress: share)
+                return .init("\(count) new", long: "\(count) new, chapter \(number(chapter)) of \(number(chapters))", tone: .behind, progress: share, left: count)
             }
-            return .init("Ch. \(number(chapter)) of \(number(chapters))", long: "Chapter \(number(chapter)) of \(number(chapters))", progress: share)
+            return .init("Ch. \(number(chapter)) of \(number(chapters))", long: "Chapter \(number(chapter)) of \(number(chapters))", progress: share, left: count)
         }
         if volume > 0 {
             guard let volumes else { return .init("Vol. " + number(volume), long: "Volume " + number(volume)) }
             if volume >= volumes { return done }
-            return .init("Vol. \(number(volume)) of \(number(volumes))", long: "Volume \(number(volume)) of \(number(volumes))", progress: volume / volumes)
+            return .init("Vol. \(number(volume)) of \(number(volumes))", long: "Volume \(number(volume)) of \(number(volumes))", progress: volume / volumes, left: Int((volumes - volume).rounded(.up)))
         }
-        if let chapters { return .init(chapters == 1 ? "1 chapter" : number(chapters) + " chapters") }
-        if let volumes { return .init(volumes == 1 ? "1 volume" : number(volumes) + " volumes") }
+        if let chapters { return .init(chapters == 1 ? "1 chapter" : number(chapters) + " chapters", left: Int(chapters.rounded(.up))) }
+        if let volumes { return .init(volumes == 1 ? "1 volume" : number(volumes) + " volumes", left: Int(volumes.rounded(.up))) }
         return .init("Not started")
     }
     public static func reading(_ entry: MangaBakaLibraryEntry, series: MangaBakaSeries) -> Self {
@@ -117,7 +123,7 @@ public struct CoverCaption: Equatable, Sendable {
     public static func saved(_ record: MangaReadingRecord) -> Self? {
         if let unread = record.unreadCount, let total = record.chapterURLs?.count, total > 0 {
             guard unread > 0 else { return .init("All read", tone: .caughtUp, progress: 1) }
-            return .init("\(unread) unread", progress: Double(total - unread) / Double(total))
+            return .init("\(unread) unread", progress: Double(total - unread) / Double(total), left: unread)
         }
         guard let url = record.lastChapterURL, let point = record.position(for: url) else { return nil }
         return .init(point.chapterName)

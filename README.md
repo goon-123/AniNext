@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/aninext-icon.png" width="104" alt="AniNext icon: a peach sparkle on deep plum">
+<img src="docs/assets/aninext-icon.png" width="104" alt="AniNext icon: a full bookshelf where three books make an N">
 
 # AniNext
 
@@ -8,7 +8,7 @@
 
 Discover, track, watch and read, on iPhone and iPad.
 
-[**Download**](https://github.com/goon-123/AnimeCompanion/releases/latest) · [Screenshots](#a-closer-look) · [Features](#made-for-your-daily-watch-and-read) · [Setup](#get-started) · [Report a problem](https://github.com/goon-123/AnimeCompanion/issues)
+[**Download**](https://github.com/goon-123/AnimeCompanion/releases/latest) · [Website](https://goon-123.github.io/AnimeCompanion/) · [Screenshots](#a-closer-look) · [Features](#made-for-your-daily-watch-and-read) · [Setup](#get-started) · [Discord](https://discord.gg/v3ST7Q6A5R) · [Report a problem](https://github.com/goon-123/AnimeCompanion/issues)
 
 <img src="docs/assets/screenshots/hero-0.62.jpg" width="920" alt="AniNext on an iPad and four iPhones: My Library, Home, Explore for anime, Explore for manga and an anime page">
 
@@ -29,7 +29,7 @@ Discover, track, watch and read, on iPhone and iPad.
   <tr>
     <td align="center" width="33%"><a href="docs/assets/screenshots/explore-manga-0.62.jpg"><img src="docs/assets/screenshots/explore-manga-0.62.jpg" width="230" alt="Explore for manga and novels with six formats and stacks"></a><br><strong>Manga, manhwa and novels</strong><br><sub>Formats, community stacks and feeds made for you.</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/search-0.62.jpg"><img src="docs/assets/screenshots/search-0.62.jpg" width="230" alt="Search for Frieren with manga and novel results"></a><br><strong>Search it all at once</strong><br><sub>Catalogs and your own sources in one place.</sub></td>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/library-0.62.jpg"><img src="docs/assets/screenshots/library-0.62.jpg" width="230" alt="My Library with series in progress and planned"></a><br><strong>Your shelf, your way</strong><br><sub>Anime, reading and local series together.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/library-0.62.jpg"><img src="docs/assets/screenshots/library-0.62.jpg" width="230" alt="My Library with series in progress and planned"></a><br><strong>Your shelf, your way</strong><br><sub>Shelves, a wall of covers or a grid.</sub></td>
   </tr>
   <tr>
     <td align="center" width="33%"><a href="docs/assets/screenshots/reader-0.62.jpg"><img src="docs/assets/screenshots/reader-0.62.jpg" width="230" alt="The reader showing a page of Pepper and Carrot"></a><br><strong>Read right here</strong><br><sub>Webtoon scrolling that carries on into the next chapter.</sub></td>
@@ -57,10 +57,15 @@ Discover, track, watch and read, on iPhone and iPad.
 - **Keep your place.** Track anime with AniList, and manga and novels with MangaBaka. Series you keep only on the device live in Local.
 - **Know what's next.** A weekly schedule, countdowns, English dub progress and new chapters from your sources.
 - **Read in the app.** Compatible manga sources open in a built-in reader with saved progress, webtoon scrolling and automatic next chapters.
+- **One series, however many sources.** AniNext spots duplicates by title, author and cover, suggests the likely MangaBaka match, and links several sources to one series.
+- **Find where to read.** Look in all asks every installed source at once and shows each one as it answers, with its number of chapters.
+- **Keep your sources in order.** One page to install, check and update them, with what's wrong when one doesn't work.
+- **Press play sooner.** The stream closest to what you played last is on top, in the same language and quality. The rest wait below, sorted by quality.
 - **Search once.** Anime, manga, novels and your installed sources, each from its own part of the app or all together.
 - **Stay in the conversation.** AniList discussions open only once you've seen the episode, next to headlines about your own shows.
-- **Make it yours.** Accents, backgrounds, layouts, tabs, and what Home and Explore show and in which order.
+- **Make it yours.** App icons, accents, backgrounds, three library layouts, tabs, and what Home and Explore show and in which order.
 - **iPhone and iPad.** A layout for each, daily backups, and sync between your own devices.
+- **Stay up to date.** A card on Home says when a new version is out, with the download one tap away.
 
 ## Your sources. Your player.
 
@@ -76,7 +81,7 @@ Seanime support covers a limited provider API, and Keiyoushi support does not co
 
 ### Playback, your way
 
-Choose **VidHub, Infuse or Outplayer** during setup or under **Settings → Sources & playback → Video player**. The selection applies to native Watch, add-on catalogs and TorBox files.
+Choose **VidHub, Infuse or Outplayer** during setup or under **Settings → Video player**. The selection applies to native Watch, add-on catalogs and TorBox files.
 
 | Player | Playback support |
 | --- | --- |
@@ -88,13 +93,15 @@ The selected player must be installed separately. The included Safari → VidHub
 
 ## Get started
 
+Stuck, or have an idea? Ask on [Discord](https://discord.gg/v3ST7Q6A5R).
+
 1. **Install a build.** Download the unsigned IPA from [Releases](https://github.com/goon-123/AnimeCompanion/releases/latest), then sign and install it using your preferred method. Supports iOS/iPadOS 17 or later; the optional Safari extension requires 18 or later.
 2. **Connect your libraries, if you want.** For AniList, tap Connect AniList and sign in on AniList's own page. For MangaBaka, paste an API key from your MangaBaka account. Browsing works without either.
-3. **Choose your content.** Setup asks whether to enable adult content. It stays hidden by default; enabling it applies to adult anime, mature manga/novel ratings and mature reading-source visibility. Change it later in Settings → Content preferences.
-4. **Choose your colors.** Start with the Peach accent and Classic backgrounds/cards, or choose your own accents, backgrounds and light/dark mode in Settings → Appearance & layout.
+3. **Choose your content.** Setup asks whether to enable adult content. It stays hidden by default; enabling it applies to adult anime, mature manga/novel ratings and mature reading-source visibility. Change it later in Settings → Ratings and discussions.
+4. **Choose your colors.** Start with the Peach accent and Classic backgrounds/cards, or choose your own accents, backgrounds and light/dark mode at the top of Settings.
 5. **Set up watching.** Configure AIOStreams/Stremio, or enable a Seanime torrent extension **and** connect TorBox. Install and select VidHub, Infuse or Outplayer for either route.
-6. **Set up reading.** Add Keiyoushi, then install and enable a manga source. Reopen the guided checklist anytime through Settings → Setup Guide.
-7. **Use two devices?** Open Settings → Storage & performance → Sync & backup on both and pick the same iCloud Drive folder. GitHub is there too, for devices with different Apple Accounts. Your library goes only to your own account.
+6. **Set up reading.** Add Keiyoushi, then install and enable a manga source. Go through the setup questions again anytime in Settings → Setup guide.
+7. **Use two devices?** Open Settings → Sync and backup on both and pick the same iCloud Drive folder. GitHub is there too, for devices with different Apple Accounts. Your library goes only to your own account.
 
 AniNext is a client for your configured services and sources. It does not include a streaming subscription or host anime or manga content.
 

@@ -8,7 +8,6 @@ final class SeriesCollectionLayoutTests: XCTestCase {
         let columnKeys = SeriesCollection.allCases.flatMap { [$0.columnsKey(regular: false), $0.columnsKey(regular: true)] }
         XCTAssertEqual(Set(columnKeys).count, columnKeys.count)
         // My Library's titles-per-row choices stay where they were.
-        XCTAssertEqual(SeriesCollection.libraryAll.columnsKey(regular: false), "library.grid.all.columns.compact")
         XCTAssertEqual(SeriesCollection.libraryAnime.columnsKey(regular: true), "library.grid.anime.columns.regular")
         XCTAssertEqual(SeriesCollection.libraryReading.columnsKey(regular: false), "library.grid.reading.columns.compact")
         XCTAssertEqual(SeriesCollection.sources.columnsKey(regular: false), "collections.sources.columns.compact")
@@ -33,7 +32,6 @@ final class SeriesCollectionLayoutTests: XCTestCase {
         defaults.set("grid", forKey: SeriesCollection.feeds.layoutKey)
         SeriesCollection.migrate(defaults)
         XCTAssertEqual(defaults.string(forKey: SeriesCollection.libraryAnime.layoutKey), "grid")
-        XCTAssertEqual(defaults.string(forKey: SeriesCollection.libraryAll.layoutKey), "list")
         XCTAssertEqual(defaults.string(forKey: SeriesCollection.libraryReading.layoutKey), "list")
         XCTAssertEqual(defaults.string(forKey: SeriesCollection.mangaDiscovery.layoutKey), "list")
         XCTAssertEqual(defaults.string(forKey: SeriesCollection.feeds.layoutKey), "grid", "An existing choice is kept")

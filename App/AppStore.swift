@@ -6,7 +6,14 @@ import AnimeCore
 @MainActor
 final class AppStore: ObservableObject {
     let aniList: AniListClient
-    let episodeMetadata = AnimeEpisodesClient()
+    let episodeMetadata: AnimeEpisodesClient = {
+        #if DEBUG
+        if LongSeriesPreview.active {
+            return AnimeEpisodesClient(transport: LongSeriesPreviewTransport(), cache: HomeContentCache(directory: nil), minimumRequestInterval: 0)
+        }
+        #endif
+        return AnimeEpisodesClient()
+    }()
     let seriesArtwork: SeriesArtworkClient = {
         #if DEBUG
         if SpotlightPolishPreview.active { return SeriesArtworkClient(transport: SpotlightPolishPreviewTransport(), cache: HomeContentCache(directory: nil)) }
@@ -32,7 +39,12 @@ final class AppStore: ObservableObject {
     private var lastLibraryFetch: Date?
     private var lastLibraryAttempt: Date?
     @Published var viewer: Viewer?
-    @Published var entries: [LibraryEntry] = []
+    @Published var entries: [LibraryEntry] = [] { didSet { entryPlaces = nil; entriesVersion += 1 } }
+    /// Where each show is in `entries`. Every cover asks for its own while the page scrolls.
+    private var entryPlaces: [Int: Int]?
+    /// Goes up with every change of `entries`, to tell a change without comparing them all.
+    private(set) var entriesVersion = 0
+    private var onceEach: (version: Int, adult: Bool, entries: [LibraryEntry])?
     @Published var isSignedIn = false
     @Published private(set) var restoring = true
     @Published var connecting = false
@@ -80,7 +92,7 @@ final class AppStore: ObservableObject {
            !ProcessInfo.processInfo.arguments.contains("--ui-keep-ipad-layout") {
             UserDefaults.standard.set(TabletLayout.fullWidth.rawValue, forKey: TabletLayout.preferenceKey)
             for key in [DeviceView.storageKey, LibraryLook.storageKey, ReadingPageLook.storageKey, SourcePageLook.storageKey,
-                        SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey, LibraryMarksLook.storageKey] { UserDefaults.standard.removeObject(forKey: key) }
+                        SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey, LibraryMarksLook.storageKey, EpisodeLayoutPreferences.styleKey] + LibraryGridLook.keys { UserDefaults.standard.removeObject(forKey: key) }
         }
         if ProcessInfo.processInfo.arguments.contains("--ui-ipad-split-preview") {
             UserDefaults.standard.set(TabletLayout.sideBySide.rawValue, forKey: TabletLayout.preferenceKey)
@@ -90,7 +102,6 @@ final class AppStore: ObservableObject {
                 for key in [HomePreferences.storageKey, HomeColumns.storageKey, HomePageColor.storageKey, HomeReadingWidget.sourceKey, HomeCommunityWidget.filterKey] {
                     UserDefaults.standard.removeObject(forKey: key)
                 }
-                UserDefaults.standard.removeObject(forKey: LibraryViewPresets.storageKey)
             }
             UserDefaults.standard.set(TabletLayout.sidebar.rawValue, forKey: TabletLayout.preferenceKey)
             UserDefaults.standard.set(ProcessInfo.processInfo.arguments.contains("--ui-redesign-dark") ? AppAppearance.dark.rawValue : AppAppearance.light.rawValue, forKey: AppAppearance.storageKey)
@@ -120,13 +131,15 @@ final class AppStore: ObservableObject {
                 }
             }
             UserDefaults.standard.set("list", forKey: "schedule.airing.layout")
-            includeAdult = false; automaticallyComplete = true
-            mangaBakaContent = .init()
+            let adult = ProcessInfo.processInfo.arguments.contains("--ui-adult-content")
+            includeAdult = adult; automaticallyComplete = true
+            mangaBakaContent = .init(); mangaBakaContent.setAdultContentEnabled(adult)
+            UserDefaults.standard.removeObject(forKey: AdultContentSwitch.storageKey)
             UserDefaults.standard.set(mangaBakaContent.saved, forKey: MangaBakaContentFilter.storageKey)
             for scope in LibraryScope.allCases {
                 UserDefaults.standard.removeObject(forKey: scope.defaultStatusKey)
             }
-            for key in ["library.reversed", "mangabaka.library.sort", "mangabaka.library.ascending", "combined.library.sort", "combined.library.ascending"] {
+            for key in ["library.reversed", "mangabaka.library.sort", "mangabaka.library.ascending"] {
                 UserDefaults.standard.removeObject(forKey: key)
             }
             airingProgressSource = .broadcast
@@ -140,6 +153,7 @@ final class AppStore: ObservableObject {
             UserDefaults.standard.set("list", forKey: "schedule.weekly.layout")
             UserDefaults.standard.set(StreamAudioFilter.all.rawValue, forKey: "playback.audioFilter")
             UserDefaults.standard.set(TorrentSort.seeders.rawValue, forKey: "playback.torrentSort")
+            UserDefaults.standard.removeObject(forKey: RememberedStreams.storageKey)
             UserDefaults.standard.set(TorBoxWebDAVSort.newest.rawValue, forKey: "torbox.files.sort")
         }
         if phaseTwoPreview && !ProcessInfo.processInfo.arguments.contains("--ui-phase2-keep-display") && !ProcessInfo.processInfo.arguments.contains("--ui-library-design-preview") {
@@ -162,10 +176,31 @@ final class AppStore: ObservableObject {
         includeAdult = enabled
         mangaBakaContent.setAdultContentEnabled(enabled)
     }
+    /// Hides everything 18+, or brings back what this hid. Nil when there's nothing to do.
+    func flipAdultContent() -> Bool? {
+        let defaults = UserDefaults.standard
+        guard let next = AdultContentSwitch.flipped(anime: includeAdult, reading: mangaBakaContent, saved: defaults.string(forKey: AdultContentSwitch.storageKey)) else { return nil }
+        defaults.set(next.saved, forKey: AdultContentSwitch.storageKey)
+        if includeAdult != next.anime { includeAdult = next.anime }
+        if mangaBakaContent != next.reading { mangaBakaContent = next.reading }
+        return next.shown
+    }
     func isVisible(_ anime: Anime) -> Bool { includeAdult || anime.isAdult != true }
     var visibleEntries: [LibraryEntry] { entries.filter { $0.media.map(isVisible) ?? true } }
     var watching: [LibraryEntry] { visibleEntries.filter { $0.status == .watching || $0.status == .rewatching } }
-    func entry(for mediaId: Int) -> LibraryEntry? { entries.first { $0.mediaId == mediaId } }
+    /// Every show in the library once, last changed first. Several widgets on Home count and
+    /// list from it, so it's put in order once for each change.
+    var showsOnce: [LibraryEntry] {
+        if let onceEach, onceEach.version == entriesVersion, onceEach.adult == includeAdult { return onceEach.entries }
+        let found = HomeLibraryContent.unique(visibleEntries)
+        onceEach = (entriesVersion, includeAdult, found)
+        return found
+    }
+    func entry(for mediaId: Int) -> LibraryEntry? {
+        let places = entryPlaces ?? Dictionary(entries.enumerated().map { ($1.mediaId, $0) }, uniquingKeysWith: { first, _ in first })
+        entryPlaces = places
+        return places[mediaId].map { entries[$0] }
+    }
 
     func restore() async {
         guard !restored else { return }; restored = true

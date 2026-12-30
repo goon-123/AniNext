@@ -1,6 +1,668 @@
+## Temple Scan: the source fetches its website's scripts itself (0.62.133, build 288)
+
+Everything in build 287, plus the changes below. On main since 2026-12-30. Public release v0.62.133.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52639530191/artifacts/18196101747 (expires 2027-01-29)
+UI tests: none needed; the hidden page is covered by the Swift manga runtime tests, which pass (178).
+On the phone: Temple Scan still loads without end. Its page now runs in full but has no menus, which its extension 1.6.74 waits for; see KNOWN_BUGS.md.
+
+- **Temple Scan: scripts the iPhone isn't given are fetched through the source.** The report from build 287 shows the website answering in 0.6
+  seconds with 33 pictures, and then nothing more being asked for. That is what a page looks like whose own scripts didn't load: its menus never
+  react. On Android the extension fetches those scripts itself, AniNext left them to WebKit and didn't notice when one was refused. Now it asks
+  for such a script through the source and runs it in its place. On made-up websites that refuse them: never before, about 3 seconds now. Whether
+  this is what happens on the real website can only be seen on the phone. Scripts of a website's check are left alone.
+- **Pages that go on when they are drawn also go on when nothing draws them.**
+- **"Copy report" says what became of the page:** its own scripts, its menus, whether it is drawn, and what the source's script stopped with.
+
+### Checklist
+1. Temple Scan, Popular and Latest: titles load. Open a series and read a chapter.
+2. If it still waits for 20 seconds: Copy report, and send it.
+3. MangaFire and Comix still load, search and open chapters.
+
+---
+
+## Temple Scan loads again, feeds without an end, a calm first opening (0.62.132, build 287)
+
+Everything in build 286, plus the changes below. On main since 2026-12-30.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52628724522/artifacts/18192817180 (expires 2027-01-28)
+UI tests: the feed tests pass on iOS 18.5 (52628728514) and the two filmed ones on iOS 26.0 (52628731973): a slow first opening keeps its shape, a feed goes on to its last series, a short list
+goes on with a similar one. On the phone: feeds and everything else confirmed; Temple Scan still loads without end.
+
+- **Temple Scan: two faults of AniNext's that kept it loading forever.** Its hidden page asks for the same thing again and again until an answer
+  is in; AniNext answered them one at a time, so the line only grew. The same request now shares one answer. And ads on the page could take it
+  over, because AniNext let other websites' scripts run that the source keeps out on Android. They stay out now, and the hidden page can't be
+  led away. On made-up websites built like it: never before, 2 to 7 seconds now. The real website can only be confirmed on the phone.
+- **A source that keeps you waiting says what it is waiting for,** and after 20 seconds there is "Copy report", also when it failed. The report has
+  the steps and addresses, no account and no cookies.
+- **A feed scrolls on for as long as MangaBaka has series.** The next ones are asked for a screen and a half before the end. "Rising in libraries"
+  and "Hidden gems" are lists of 20 series at most at MangaBaka: after them a feed goes on with "Trending this week" or "Highest rated", under
+  a heading of its own. At the very end it says that this was everything. On Explore, "Keep going" stands after a feed's last cover.
+- **A feed's page opens with the series Explore already has.** The same content settings were sometimes written in another order, and then the
+  page took its own series for another feed's: it opened empty and loaded everything again. Filmed in build 286 on iOS 26; it came and went.
+- **A feed's first opening is calm.** The page has its final shape from the first moment, and series fill in the places that are there. A cover no
+  longer goes away when the series' details arrive, and no longer starts as a green picture with a book. Explore gets the top of the page ready
+  before you open it. Series of your library no longer drop out of the page one by one while your list is still coming in.
+
+### Checklist
+1. Temple Scan, Popular and Latest: titles load. Open a series and read a chapter.
+2. If it still waits: read the line under the seconds, tap Copy report after 20 seconds and send it.
+3. MangaFire and Comix still load, search and open chapters.
+4. Right after installing: Explore, Manga & Novels, a feed, See all. The page doesn't jump; covers fade in where they belong.
+5. Scroll down a feed: it goes on past the first 20 to 30 series, without a stop.
+6. A feed on "Rising in libraries" or "Hidden gems": after its short list another one follows under its own heading.
+7. Four quick taps on Home: "Hidden", four more: "Shown".
+
+---
+
+## Neater My sources, feeds that open in one piece, four taps on Home (0.62.131, build 286)
+
+Everything in build 285, plus the changes below. On main since 2026-12-30.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52609106071/artifacts/18186106812 (expires 2027-01-28)
+UI tests: My sources passes on iOS 18.5 (52609110370) and 26.0 (52611046592). A feed opens without a jump with two and with three covers per
+row, filmed on iOS 18.5 with everything already loaded (52618048977). On iOS 26.0 (52621660581) the four
+taps pass; the film with three covers shows the page opening empty and filling in at once, which build 287 fixes.
+
+- **My sources on iPhone:** the empty space above the tabs is gone; the page's name stands beside the back button.
+- **"Only sources tested with AniNext"** has a row of its own, so the list's rounded corners no longer cut into the switch. The search field keeps
+  its corners and the languages fade out at the side.
+- **A feed opened with "See all"** no longer changes the size of its cards while the page slides in. This happened with three or more covers per
+  row, on every page with a grid. On iPhone its covers no longer run over the feed's name.
+- **Four quick taps on Home** hide everything marked 18+, and four more bring back exactly what was shown before. Titles without a rating hide
+  too. It isn't mentioned in the app, and it does nothing for someone who never allowed 18+ titles in Settings.
+
+### Checklist
+1. My sources: the tabs stand right under the back button on all three tabs.
+2. My sources, Add: the switch is whole and works; the languages scroll to the side.
+3. Explore, Manga & Novels, one of your feeds, See all: the page slides in without a jump. Also with three or more covers per row.
+4. The same for a list's "See all" and for a source's titles.
+5. Tap Home four times quickly: "Hidden" shows, and 18+ titles are gone from your feeds, Explore, My Library and the sources. Four more: "Shown", and all is back.
+
+---
+
+## Temple Scan: its hidden page stays on the list (0.62.130, build 285)
+
+Everything in build 284, plus the changes below. On main since 2026-12-30.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52601230589/artifacts/18179463718 (expires 2027-01-28)
+UI tests: both iPad tests pass (52601234840). Runtime tests on iOS: 169 pass, with one for Temple Scan's fix. My sources on iPhone: all 4 tests pass (52603453678).
+
+- **Temple Scan's page no longer wanders off.** AniNext handed the page its background data without saying which address it came from. Websites
+  built like this one then go to their front page, where no titles are, and the source waited for nothing. Reproduced with a made-up website:
+  nothing after 20 seconds before, all titles in about a second now. The real website has to confirm it on the phone.
+- **A source's settings open at once,** also while its list is still loading or stuck.
+
+### Checklist
+1. Temple Scan, Popular and Latest: titles load.
+2. Temple Scan: open a series and read a chapter. Search for a title.
+3. If it fails: hold Temple Scan, Check that it works, then Copy results and send them.
+4. While a source is loading its list, tap Settings: they open right away.
+5. MangaFire and Comix still load, search and open chapters.
+
+---
+
+## My sources with three tabs (0.62.129, build 284)
+
+Everything in build 283, plus the changes below. On main since 2026-12-30.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52591788626/artifacts/18177968834 (expires 2027-01-28)
+UI tests: all 4 iPhone tests pass, run with build 285 (52603453678).
+
+- **My sources on iPhone is one page with three tabs:** Installed, Add and Health. They replace Sources, Manage sources, Add sources and the
+  page that checked them. iPad keeps its page.
+- **Installed** lists each source with how it is doing, and one button when it needs something: Verify, Update or Try again. Updates are in one
+  card on top. Pinned sources stay first.
+- **Tap a source for its card:** Open, Check, Settings, Languages, Website, Pin, Turn off and Remove, as large buttons.
+- **Add** begins with your phone's language, adds with one tap and marks what was added.
+- **Health** shows how many work, checks all of them with one button and puts those that need you first, with the reason. The check goes on
+  while you look at the other tabs.
+- **Select** can now also check the chosen sources.
+
+### Checklist
+1. Explore, Manga & Novels, your sources: the page opens on Installed. The three tabs switch at once.
+2. Tap a source: its card opens. Open shows its titles; back returns to My sources.
+3. On a card: Check shows the steps right there. Settings, Languages, Website, Pin and Turn off do what they say. Remove asks first.
+4. Add: find a source by name, add it, and it is on Installed.
+5. Health, Check all: it counts through the sources; switch to Installed and back while it runs. Stop ends it.
+6. A source that needs verification: Verify opens its website, and it is checked again afterwards.
+7. Installed: type part of a source's name; type a title and tap "Search every source".
+8. Hold a source, Select, pick a few: Check, Turn off and Remove work on all of them.
+
+---
+
+## Smoother scrolling and reading, and sources that never load forever (0.62.128, build 283)
+
+Everything in build 282, plus the changes below. On main since 2026-12-30.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52588038756/artifacts/18175958058 (expires 2027-01-28)
+UI tests: 13 of 14 pass (52588044081). Restoring a backup from the Files picker didn't find the file on iPad; it passes on iPhone, and passed on
+iPad with build 285 (52601234840).
+
+- **Sync no longer interrupts scrolling and reading.** AniNext went through the whole library and every read chapter every 30 seconds, and after
+  most changes, on the thread that draws the pages. It now does that in the background.
+- **Sync runs when something happens,** not by the clock: when the app opens or returns, a moment after a change, when you leave, and with Sync
+  now. A failed sync is tried again after 1 to 15 minutes.
+- **Less work while Home opens.** Looking for duplicates, keeping covers, linked series and the reading list no longer hold up the page.
+- **Temple Scan and sources like it no longer load forever.** A page stuck on the website's check is recognized after about 12 seconds and
+  offers the verification; one where nothing happens ends after 45 seconds.
+- **One stuck source no longer holds up the others.** Each opened source has a thread of its own.
+- **A source that takes long says so:** "Waiting for the website", with the seconds, Stop and Open website.
+- **Check sources shows what it is doing** and for how long, always ends, and has a Verify button when the website wants one.
+
+### Checklist
+1. Scroll Explore, Manga & Novels up and down for a minute or two: no hitch every now and then.
+2. Read a long chapter for a few minutes, scrolling: no hitch.
+3. Close the app fully, open it and scroll Home right away.
+4. Temple Scan: titles load, or within about 15 seconds it asks for the website's verification. After verifying, titles load.
+5. While Temple Scan is waiting, open another source: it loads normally.
+6. Sources, Temple Scan, Check: it shows the step and the time, and ends. If it fails, copy the results and send them.
+7. Sync: change something on the iPhone, wait 15 seconds, then open AniNext on the iPad: it is there.
+8. Settings, Sync and backup, Sync now: ends with "Up to date."
+
+---
+
+## My Library without All, and the season countdown on iPhone (0.62.127, build 282)
+
+Everything in build 281, plus the changes below. On main since 2026-12-30.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52479078657/artifacts/18128748809 (expires 2027-01-28)
+UI tests: all pass on iPhone and iPad (52479083059 and, after correcting three tests, 52502485831): no All in Shelves, Wall and Grid, searching
+every list, Local's own categories, the countdown under the picture and what it opens, accounts, orders and saving from a source.
+
+- **All is gone from My Library.** Its parts are Anime, Manga & Novels and Local, and Anime and Manga & Novels have only their own lists, without
+  Everything. In Shelves, Wall and Grid, on iPhone and iPad. Whoever had All open starts on Anime, and on Watching or Reading.
+- **Searching Anime or Manga & Novels looks through all of its lists,** whichever is open. Tapping a list then narrows it.
+- **Saved views went with All,** where they belonged. The ones already made stay stored on the device, but nothing shows them.
+- **Next season countdown shows on iPhone** when it comes first below the picture. The page left it out exactly there.
+- **All, Reading now, Not started and Finished are gone from Local** in My Library, in Shelves, Wall and Grid. Local has the categories you made.
+- **Series without a category are in Uncategorized,** the last list. It is only there while there are such series.
+- **Search and the filters in Library options look through everything saved,** whichever category is open. Tapping a category then narrows it.
+- **Long titles on Grid's covers keep their size** instead of getting smaller.
+- Six calls that extensions ask for, found by the daily extension check, are in the app now.
+
+### Checklist
+1. My Library: only Anime, Reading (Manga & Novels) and Local, and no All or Everything list anywhere. The same in Shelves, Wall and Grid.
+2. Search in Anime for something you finished: it is found while Watching is open. The same in Manga & Novels.
+3. Explore, Anime, with Next season countdown on: it stands where Explore options has it, also right under the picture. A tap opens the next season.
+4. My Library, Local: only your categories, and Uncategorized last when something has none. The same in Shelves, Wall and Grid.
+5. Search in Local for a series from another category: it is found.
+6. Library options, Not linked: it shows every such series. Tap a category: only the ones in it. Choose All series to end it.
+7. Put a series from Uncategorized in a category: it moves there.
+8. Pull down in a category: its series are checked for new chapters.
+
+---
+
+## A third layout for My Library: Grid (0.62.126, build 281)
+
+Everything in build 280, plus the changes below. On main since 2026-12-30.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52428534251/artifacts/18105739583 (expires 2027-01-28)
+UI tests: all pass. Grid on iPad (52435585274) and iPhone (52440232090), with Local, selecting and the menu of a held cover; the layout choice on
+both (52428537873); search in another tab and new stacks on pulling down on both (52424421657). In one earlier iPhone run a held cover opened its
+series instead of the menu; the next 6 holds in Grid and 5 in Wall all showed the menu.
+
+- **My Library has three layouts to choose from** in Library options: Shelves, Wall and the new Grid. iPhone still starts with Shelves and
+  iPad with Wall, and nobody's layout changes by itself. Each device keeps its own choice.
+- **Grid:** big rounded covers, two in a row on iPhone and four on iPad, with the title on the picture. The number in the corner is how many
+  chapters or episodes are left, and is gone when nothing is. The green dot and DUB stand in the other corner.
+- **In Grid the page's title changes the part** (All, Anime, Manga & Novels, Local), and the lists are one row under it. Search opens in
+  place of the title. Local has the last chapter on top.
+- **Library options for Grid:** covers per row (also by pinching), and switches for the number, the titles and the marks.
+- **Pulling Explore down brings new stacks,** and coming back to the app after 15 minutes looks for new ones and new lists.
+- **A likely match shows at once in Look in all,** while the series' other names are still being tried.
+
+### Checklist
+1. My Library, sliders button: pick Grid, then Shelves and Wall. The page behind changes at once.
+2. Grid: tap the title to go to Anime, Manga & Novels and Local. Swipe the row of lists and tap one.
+3. The numbers in the corners fit how far you are. A show you have caught up with has none.
+4. Search in Grid, open a title, come back. Hold a cover: its menu opens.
+5. Covers per row, and each of the three switches. Pinch the covers.
+6. Local in Grid: the card on top continues reading, the check mark selects series.
+7. Close the app fully and open it: the layout is still the one you picked.
+8. Explore, Manga & Novels: pull down, new stacks come in when there are any.
+
+---
+
+## Search every source live, Explore opens with its stacks (0.62.125, build 280)
+
+Everything in build 279, plus the changes below. On main since 2026-12-30.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52411890284/artifacts/18099876977 (expires 2027-01-28)
+UI tests: 14 of 17 passed (the series page on iPhone and iPad in 52411893902; Explore, tracking and the search field in 52415592006).
+The other three were corrected and passed on both devices on the code after this build (52419686489). They showed one thing in the app, a source with
+a likely match that stays on "Looking…" while its other names are tried, fixed on the branch for the next build.
+
+- **The earlier MangaBaka series page is gone.** Only the tidy page stays, on iPhone and iPad. iPad had opened with the earlier one until now.
+- **Look in all shows every source as it answers:** the ones that have the series appear with their cover, what it is called there and how
+  many chapters it has. Below them are the sources being asked right now and how many come after. A source that only has other titles shows
+  them on a tap. The best match moves to the top once every source has answered.
+- **Each source finishes by itself.** Until now a source that didn't know the first name waited for all others before it was asked with the
+  next one.
+- **The search goes on in More Info and Similar.** A small circle beside Read says that it is still looking. It stops when you leave the
+  series, and goes on where it was when you come back.
+- **Explore's stacks and lists open with what they last had.** They were thrown away after a day, or sooner after a lot of browsing. They
+  now stay for 45 days, and no longer wait behind searches. The pictures on the six tiles are filled sooner and stay after the
+  content ratings change.
+- **A source's own site check no longer opens as a white page.** A half-height window says that the site is checking your connection, asks
+  for the tap only if one is wanted, and closes the moment the check is passed. How long the check takes is up to the website.
+- **"Best match" no longer cuts off a source's name, and the episode search field stays above the keyboard.**
+
+### Checklist
+1. A series without a source, Read, Look in all: sources appear one by one. Go to More Info while it runs, wait, come back: it went on.
+2. Tap a source that has only other titles: its titles open under it.
+3. Leave the series while it searches and come back: found sources are still there and the rest follows.
+4. Explore, Manga & Novels: open it once and let everything load. Close the app fully and open it again: stacks, lists and tiles are there
+   at once. The same tomorrow.
+5. A source with its own site check: no white page, and the window closes by itself.
+6. An anime with many episodes, search field above them: it stays visible while typing.
+
+---
+
+## A tidier MangaBaka series page (0.62.124, build 279)
+
+Everything in build 278, plus the changes below. On main since 2026-12-30.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52375714948/artifacts/18088492367 (expires 2027-01-27)
+UI tests: 36 of 37 passed; the last one was in the way of an earlier test's filter and passed when run again.
+
+- **More Info is open and in rows:** story, art, dates, publishers and other titles in one card. Publishers and other titles open their
+  full list, and a tap on a title copies it. Genres and tags are one group of chips, ratings are bars, covers a row with all of them one
+  tap away, and the anime a card with the chapters it starts and ends at. Links to other sites are named buttons.
+- **Similar is one grid with a switch:** Same tags, Readers like, In stacks. Sequels and spin-offs stand on top as cards.
+- **Read asks where you want to read:** your own sources, the most used first. Tap one and AniNext looks for the series in it, shows how
+  many chapters it has and why it thinks it's the same one, and Read here brings its chapters. Look in all asks every source at once.
+- **The top no longer says the same thing twice:** format, year and status stand beside the cover only.
+- **The earlier page stays a choice:** Page style in the page's … menu, or Settings, Series appearance. iPad's pages keep the earlier
+  page until you choose Tidy there. Customize sections works for both.
+
+### Checklist
+1. Open a MangaBaka series, More Info: tap Publishers and Other titles, open all tags, all covers and the anime.
+2. Similar: go through the three choices and open a series. Come back: the same choice is still there.
+3. A series without a source, Read: tap a source, then Read here. Its chapters show up on the page.
+4. The same with Look in all: the sources that have it, with their number of chapters.
+5. The … menu, Page style: Earlier page and back to Tidy.
+6. The … menu, Customize sections: hide one, move one. More Info follows.
+
+---
+
+## Slim episode rows, and numbers for long anime (0.62.123, build 278)
+
+Everything in build 277, plus the changes below. On main since 2026-12-30.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52358368619/artifacts/18079856646 (expires 2027-01-27)
+UI tests: passed on iPhone and iPad, after two corrections to the tests themselves.
+
+- **An anime's episodes are slim rows on iPhone:** about seven on a screen instead of three or four. Tap the picture to play. Tap the
+  words for the summary, with Play and Mark watched under it. The next one to watch has a light tint, watched ones a green check.
+- **Numbers for a long anime.** With more than 50 episodes there is a grid button above the list. It shows every episode as a number, in
+  parts of 50 or 100, green when watched. The chosen one stands on top with its picture, summary and Play. Any number can be typed. It is
+  remembered for that anime only, and also syncs to your other devices.
+- **Today's cards stay a choice:** the filter button above the episodes has Slim rows, Numbers and Cards. iPad's pages keep the cards
+  until you choose something else there.
+- **Episodes far into a long anime have their titles and pictures at once.** Until now they came only after everything before them had loaded.
+- **Ratings from MyAnimeList are now out of 10** like the others. Its episodes are rated out of 5, so 4.3 was shown as 4.3/10. It is 8.6.
+
+### Checklist
+1. Open an anime with new episodes: slim rows, the next one tinted. Tap the picture: Find streams opens. Tap the words: the summary opens.
+2. Open a long anime such as One Piece: tap the grid button above its episodes. The next episode stands on top. Tap a few numbers, type one.
+3. Go back and open it again: the numbers are still there. Another anime still has rows.
+4. The filter button above the episodes: switch to Cards and back.
+5. Hold a row or a number: Mark watched works as before.
+
+---
+
+## Smooth zooming out, and no more empty covers in a source (0.62.122, build 277)
+
+Everything in build 276, plus the changes below. On main since 2026-12-30.
+
+IPA: none, GitHub had no Mac for it. Build 278 has everything in it.
+UI tests: 19 of 19 passed on iPad and 19 of 19 on iPhone (sources and streams). The empty cover test fails without the fix. The reader's two passed on iPad (52388572417).
+
+- **Covers in the middle of a source's list no longer stay empty.** Since build 274 covers get ready before they scroll in. One that got
+  ready in the short moment after its place was drawn was put away as done, and its place wasn't drawn again. The large picture you get
+  by tapping a cover had the same gap.
+- **Double tap to zoom out moves smoothly.** The parts of the pages that come back into view were only added while the page was already
+  shrinking. They now stay ready while you are zoomed in. New pages that load during the zoom wait until it is done.
+- **Auto scroll waits for a zoom to end** instead of pulling the page away in the middle of it.
+- **New pages come in lighter.** A page that arrived put up to five large parts on screen in one go, and each was copied first. They
+  are now prepared beforehand and go on one per frame, those you see first.
+- **The page number no longer draws the whole reader again** on every page while the controls are away.
+
+### Checklist
+1. In a chapter, double tap to zoom in and double tap again: zooming out is as smooth as zooming in. Try the top and the end of a chapter too.
+2. Auto scroll through a long chapter: no hitch when new pages come in. Double tap while it runs: it zooms, then goes on.
+3. A source's list: scroll down fast, then back up. Every place gets its cover.
+4. Tap a cover on a series' page: the large picture opens.
+
+---
+
+## Swipe back works on the first try (0.62.121, build 276)
+
+Everything in build 275, plus the changes below. On main since 2026-12-30.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52349660131/artifacts/18074557679 (expires 2027-01-27)
+UI tests: swipe back passed on the anime page (52305993561) and the MangaBaka page (52330837610). Swipe back passed again on iOS 26 (52406531356), the search field in 52415592006.
+
+- **Swiping back from an anime's page no longer gets lost**, also after an episode search or a video. The page measured its parts again
+  just as the finger landed, half a second or more on a slow Mac. It now takes less than 0.02 seconds.
+- **The MangaBaka page got the same change.**
+- **Find streams shows the title once.** On iOS 26 the small title of the bar stood beside, or over, the page's own from the start.
+- **A keyboard no longer has every tab built again** behind the page that is open.
+
+### Checklist
+1. Open an anime, search an episode, play one and come back: swipe back from the left edge goes back on the first try.
+2. The same on a MangaBaka page, also after scrolling and after More Info.
+3. Find streams: one title at the top. Scroll down: the small one appears in the bar. Scroll up: it goes away.
+4. Type in a few places (library search, Find streams' magnifying glass, a filter): nothing closes or jumps.
+
+---
+
+## No more pauses in a large library, or while you read (0.62.120, build 275)
+
+Everything in build 274, plus the changes below. On main since 2026-12-30.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52275207917/artifacts/18044008925 (expires 2027-01-27)
+UI tests (52280685348): 109 passed on iPhone and iPad. Two failed because of the tests themselves (a tap lost on a busy Mac; a slider
+that passes a page that is ready); with the tests fixed both passed on iPhone and iPad (52305993561).
+Scrolling (52280674289), time the app needs per frame on GitHub's slow Macs, build 273 > 275: My Library > All with a large library right
+after opening, longest pause 4.0-4.8 s > 0.6-0.8 s; Local 7-8 ms > 1 ms; Home 13-18 ms > 11-12 ms; long grids of covers and a source's
+titles about the same.
+
+- **Reading no longer has the rest of the app work along.** The place in a chapter is kept every two seconds, and each time Home and My
+  Library, still open behind the reader, put all their lists in order again. They now hear of it once, when the reader closes.
+- **My Library puts its lists in order only when they change.** Every part of it (All, Anime, Manga & Novels, Local) did that again for
+  any change in the app: a source being used, a check that finished, a chapter that was read.
+- **Putting them in order is about four times faster.** To compare two series it looked through all the names both are known under. Each
+  name is now read once. The order itself is the same as before; tests compare the two.
+
+### Checklist
+1. Open AniNext and scroll My Library right away, also while it still loads: All, Anime, Manga & Novels, Local. No pauses.
+2. Read a long chapter for a minute: no small hitch every two seconds.
+3. Close the reader, with the button and with a swipe: the series' page, Continue on Local and Home show how far you got.
+4. My Library: change the sort order, search, and add a title from Explore. The lists and their counts are right.
+5. The checklist of build 274, below.
+
+---
+
+## Faster pages on Comix, and lists that scroll without lag (0.62.119, build 274)
+
+Everything in build 273, plus the changes below. On main since 2026-12-30.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52260965493/artifacts/18039130757 (expires 2027-01-27)
+UI tests: GitHub had no Macs for them; build 275's run covers the same pages.
+
+- **Comix loads several pages at once.** Its addresses name other servers that have the same page. AniNext sent every page like that
+  through the extension, which loads one after another. The first two of a chapter still go that way, and the rest load beside each other.
+- **A page a server doesn't have comes from the next one** the source named, and a server that failed is skipped for two minutes.
+- **Page requests go out as the extension made them.** AniNext put back a header that Comix and others take out on purpose.
+- **Connections stay open between a source's calls.** Each call used to open a new one before anything could load. This is for every source.
+- **Pages are made ready for the screen before they scroll in**, in smaller parts, and more of them are kept for scrolling back.
+- **My Library and a source's lists do less while they scroll.** The covers a few rows further load ahead. Each title used to carry its own
+  set of sheets and watch the whole library, and a source's page drew all its titles again when its search bar folded.
+- What stays: Comix allows two pages a second, and AniNext keeps to that. How fast its servers are isn't in the app's hands either.
+
+### Checklist
+1. Comix: open a chapter and scroll at your usual speed. Pages keep ahead of you, in the right order and without stutter.
+2. Read a chapter in two or three other sources: pages load as before or faster.
+3. Scroll back up in a long chapter: the pages are still there.
+4. My Library: scroll All, Anime, Manga & Novels and Local up and down. No lag, and covers are there when they come in.
+5. My Library: hold an anime. Watch, Mark next episode, Edit and Move to list all work, also in Airing now on Home.
+6. A source: scroll Popular and Latest for a few pages, then hold a title and add it to a category. The saved mark shows at once.
+
+---
+
+## News of new versions, and Discord (0.62.118, build 273)
+
+Everything in builds 265 to 272, plus the changes below. On main since 2026-12-28. Public release v0.62.118.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52253504480/artifacts/18035238806 (expires 2027-01-27)
+UI tests: the update card, Updates, Discord and the stream page passed on iPhone and iPad (52250355065, 52257500931, 52269468811). In the
+last run the long stream list passed on iPad and failed on iPhone: GitHub's Mac stalled and lost a tap on a file, and the page kept
+answering. It passed on iPhone in 52250355065, with the same stream page, and again in the repeat. In that repeat the swipe back after the
+player missed twice (known since build 262).
+
+- **AniNext tells people about a new version.** It looks at the downloads on GitHub up to twice a day while it is used. A card on top of
+  Home offers Download, What's new and Ignore. An ignored version stays away until the next one.
+- **Settings > About > Updates** has the same download, Check now, and a switch to turn the card off. The About row says "Update available".
+- **Discord:** "Join the Discord" in Settings and in About. Settings search finds it.
+
+### Checklist
+1. Settings: tap "Join the Discord". The invite opens.
+2. Settings > About > Check now: it says you have the newest version.
+3. When the next version is released: the card shows on Home. Download gets the file, Ignore hides it.
+4. The checklists of builds 272 and 271, below.
+
+---
+
+## Find streams no longer freezes (0.62.117, build 272)
+
+Everything in build 271, plus the changes below. On main since 2026-12-28.
+
+IPA: replaced by build 273 before it was built.
+UI tests: see build 273.
+
+- **Find streams could freeze** when a file of an open torrent was played while the page was scrolled down. The list of
+  streams kept measuring its rows without end. It is built in a different way now, in steps while you scroll.
+- The three dots on a row are gray, like in the mockup.
+
+### Checklist
+1. Open a torrent (cloud) further down the list, scroll to its files and play one. Come back: the page scrolls and answers.
+2. An episode with many streams: scroll to the end quickly. All rows are there, up to "Searched … places".
+3. The checklist of build 271, below.
+
+---
+
+## Find streams, play first (0.62.116, build 271)
+
+Everything in build 270, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52234951921/artifacts/18027415476 (expires 2027-01-27)
+UI tests (52234955212): 67 of 72 passed on iPhone and iPad, also the ones repeated from 270. One found a freeze in the app (fixed
+in 272). One tapped the wrong place in the list of episodes and one ran out of time (both corrected), and a busy Mac cut one short on
+each device.
+
+- **One stream on top, with a big Play button.** It is the closest to what you played last: the same language first, then the
+  nearest quality, then the same add-on. Each show remembers its own. A show without one takes the last one of all, and the
+  first English stream comes first until you have played something.
+- **The Play button says where you stopped** ("Resume at 12:40"). Below it: start from the beginning, and that holds for
+  every stream on the page. Beside it: download for offline.
+- **The rest in short rows, by quality.** What it sounds like, then size, format and add-on on one line. A play sign plays
+  right away. A cloud is a torrent, which opens in place with its TorBox files.
+- **Three dots on every row**, or hold it: play from the beginning, with subtitles, download, information.
+- **One line for the episode.** Arrows go one back or on, a tap on it shows all episodes with the watched ones dimmed.
+  Long shows also take a typed number. Discuss sits beside it.
+- **Two small menus instead of three rows of buttons:** audio, and type with the torrent sort. The magnifying glass filters.
+- **The search says how far it is on one line.** It opens to every add-on and torrent extension. When one doesn't answer, the
+  line moves up with an orange mark, and says what went wrong.
+- Look again, TorBox files, sources and options, the torrent search and help are behind the three dots on top.
+- The torrent search in Settings has the same rows. iPhone and iPad.
+
+### Checklist
+1. Open Find streams on an episode: is the right one on top? Tap Play.
+2. Play another one from the list, come back, then go to the next episode: the same kind (language, quality, add-on) is on top.
+3. Stop halfway and come back: the button says "Resume at …". "Start from the beginning" starts at 0:00.
+4. Tap "Episode …": all episodes show, the watched ones dimmed. Pick one. Try the arrows too.
+5. A long show: type a number and tap Go.
+6. Audio menu, type menu, the magnifying glass, and "Show all sources" when nothing matches.
+7. Three dots on a row, and holding a row: beginning, subtitles, download, information.
+8. Tap a torrent (cloud): it opens in place. Add to TorBox, then play a file.
+9. The line at the end ("Searched 4 places"): tap it to see each add-on.
+10. Scroll the list: smooth, and a scroll that starts on a row plays nothing.
+11. The same page on iPad.
+
+---
+
+## Sources open, load covers and pass website checks faster (0.62.115, build 270)
+
+Everything in build 269, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52224672878/artifacts/18023581527 (expires 2027-01-27)
+UI tests (52224676338): 37 of 42 passed on iPhone and iPad. Covers without scrolling: the test counted covers below the screen on
+iPhone, corrected. That one, the manga search from a series and two catalog tests a busy Mac cut short passed when repeated on 271.
+
+- **Covers in a source load without scrolling.** AniNext asked for page 2 as soon as page 1 arrived, and all covers waited
+  behind it. A cover that failed once was never asked for again until it was scrolled away and back. Both are fixed, and a
+  failed cover is tried three more times by itself.
+- **Several covers at once.** They came one after another through the source. Now up to six load side by side, straight from
+  the website, with the source's own settings. A website that wants its source to load them still gets that.
+- **A source opens with the titles of your last visit** while it asks for new ones, also without internet. A series
+  opens with its chapters the same way.
+- **What you open goes first.** Opening a page no longer waits for searches or update checks of other sources.
+- **Less work for each cover.** Every cover checked the whole source file again, on the part of the app that draws the screen.
+- **Website checks:** start sooner, are noticed as done sooner, and stay valid after closing AniNext or updating the source,
+  for as long as the website allows. Covers that already show stay while a check runs. A check that wants you still goes to
+  the Verify button.
+- **A dropped connection** is tried once more before a page shows an error.
+
+### Checklist
+1. Open a source and don't touch the screen: all covers you can see appear.
+2. Scroll down fast: the next covers come in steadily, the next page too.
+3. Leave the source and open it again: titles and covers are there at once.
+4. Close AniNext completely and open the same source: the same, and new titles replace the old ones by themselves.
+5. Open the source that showed "Verifying": how long does it take now? Close AniNext, open the source again: it shouldn't
+   verify again (unless the website's own time ran out).
+6. Open a series you opened before: its chapters are there at once. Continue Reading opens right away.
+7. Read a chapter in two or three sources: pages look right, none scrambled or missing.
+8. Airplane mode: a source you visited still shows its last titles, with Try again.
+
+---
+
+## Home and Explore scroll without building rows, and icons in six colors (0.62.114, build 269)
+
+Everything in build 268, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52201181016/artifacts/18013461926 (expires 2027-01-27)
+UI tests: every picked test passed on iPhone (52201183876) and iPad (52201183876, 52211001305, 52217902634).
+Frame times on the simulator (52217902634, two rounds each): with ready rows the longest frame while scrolling Home was 24 to 30 ms on
+iPhone, against 1,358 and 1,621 ms before.
+
+- **Home and both Explore pages** keep all their rows ready. Until now each row was built at the moment it scrolled into
+  view, which is what stuttered.
+- **Headlines on Home** went through the saved news and reading history about ten times whenever they appeared. Now once
+  for each change. The reading, library and community widgets also keep what they worked out.
+- **The picture on top** fades with a plain color fade instead of a mask made again for every frame.
+- **App icon:** each of the five designs also comes in cream, red, yellow, green, blue and black. A color stays on a dark
+  home screen; Original turns dark like before. Pick a design and a color, then tap Use this icon. When iOS is busy, AniNext
+  tries again by itself.
+
+### Checklist
+1. Open AniNext, wait two seconds, and scroll Home down and up. Smoother than 268?
+2. The same on Explore, Anime and Manga & Novels.
+3. Home still shows everything you had on it, in your order, with Edit Home at the bottom.
+4. Headlines on Home: open one, save one. It's marked right away.
+5. Settings, App icon: pick a design and a color, tap Use this icon. The home screen changes. Try three or four.
+6. The same with a dark home screen: the color stays.
+
+---
+
+## Choices in Explore options and Edit Home open in place (0.62.113, build 268)
+
+Everything in build 267, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52192103007/artifacts/18010419063 (expires 2027-01-27)
+UI tests: every picked test passed on iPhone (iOS 26) and iPad (52192105816). One iPad job is red: the scroll measurement couldn't quit the app
+on its first try and passed on its second.
+
+- **Season tiles and Page style in Explore options, and the choices in Edit Home,** unfold right below their row instead of
+  opening a menu. In the iOS 26 tests no menu stayed open there.
+
+### Checklist
+1. Explore, Anime, options at the top right: tap Season tiles. Four choices unfold; pick one, they fold up and the page has
+   changed.
+2. The same for Page style on Manga & Novels: Tiles and Spotlight.
+3. Edit Home, at the bottom: Manga on the picture (iPhone), Widgets and Artwork size (iPad).
+
+---
+
+## Home's schedule stops working behind other pages (0.62.112, build 267)
+
+Everything in build 266, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52180387542/artifacts/18005216053 (expires 2027-01-26)
+UI tests: 52180389912 and 52186538831. This week in both designs passed on both devices, the season tiles and page style
+on iPad. On iPhone (iOS 26) the menus in Explore options and Edit Home didn't open: see build 268.
+
+- **This week and Airing today on Home** went through every dub release again each time anything in your library
+  changed, also while you were scrolling My Library. They now do it once per change. On the iPad cover wall this was
+  about two thirds of AniNext's work in the measured scroll.
+- **The five app icons** are no longer all read out as selected for a moment after opening Settings, App icon.
+
+- **Season tiles and Page style in Explore options, and the choices in Edit Home,** became menus over their whole row. The
+  iOS 26 test still didn't open them.
+
+### Checklist
+1. iPad: pull down in My Library, All, and scroll the covers right away. Smooth?
+2. Home, This week and Airing today show the same shows and times as before. Tap a few days.
+3. Mark an episode watched or add a show, then go to Home: This week follows.
+
+---
+
+## Smoother scrolling, and pictures that stay (0.62.111, build 266)
+
+Everything in build 265, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52164157992/artifacts/17999096313 (expires 2027-01-26)
+UI tests: scrolling measured on Home, Explore and My Library (52170191474, iPhone on iOS 26 and iPad); the rest not run
+on this build.
+
+- **Covers find their English dub at once.** Every anime cover went through the whole list of dub releases each time it
+  was drawn. The list has thousands of episodes, so this cost the most on pages full of covers.
+- **Your own lists are looked up the same way:** whether a show is in your library, and what a saved series is linked to.
+- **Less to draw:** a cover no longer has its gray placeholder underneath, the tiles and Stacks in Explore are drawn as
+  one flat picture each, and covers are prepared for the screen before they scroll in.
+- **Pictures stay on the device.** Covers in Explore, search, stacks and sources are kept for a week or longer (up to
+  250 MB, the oldest go first) and show right away, also offline. Until now each website decided, often only minutes.
+- **Coming back to AniNext** keeps the latest pictures ready instead of loading them again.
+- **Explore's tiles open with the pictures they had last time.**
+- **Settings, Clear image cache** clears these pictures too. Covers of your library stay.
+
+### Checklist
+1. Scroll Home, Explore (Anime, and Manga & Novels), My Library and a source: smoother than before? Tell me which page
+   still stutters most, if any.
+2. Open Explore, Manga & Novels and scroll through it once. Close AniNext completely, open it and go back there: tiles,
+   Stacks and covers are there right away.
+3. Do the same in flight mode: the pictures you already saw still show.
+4. Switch to another app for a minute and come back: covers don't load again.
+5. DUB marks, ratings and "in your library" marks on covers are the same as before.
+6. The tiles in Explore look the same as before, sharp and with the turned cover.
+
+---
+
+## Pick your app icon, and Explore on iPad (0.62.110, build 265)
+
+Everything in build 264, plus the changes below. On main since 2026-12-28.
+
+IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52150391836/artifacts/17994057155 (expires 2027-01-26)
+UI tests: see builds 266 to 269.
+
+- **Five app icons to choose from:** Bookshelf (the new standard one, dark in light mode too),
+  Turning page, Two pages, Books and Volumes. Settings, App icon on iPhone; Settings, Look on iPad. Each has a light, dark and tinted version.
+- **The opening screen shows the new books** instead of the star.
+- **Coming soon:** every date is the same size. A show with a short title had a smaller number.
+- **Explore, Anime on iPad has the season tiles:** winter, spring, summer and fall under "What will you watch?", with
+  TV shows, movies, online and specials one tap away. Explore options has their designs, and can move or hide them.
+- **Explore, Manga & Novels has two styles, Tiles and Spotlight,** instead of iPhone and iPad. Every device now starts
+  with Tiles, which was the iPhone's page. Explore options, Page style; also Settings, Page designs.
+- **Settings:** the "left to set up" card lines up to the left, and on iPad row names stay on one line and the last
+  backup's time shows in full.
+
+### Checklist
+1. After installing, the home screen shows the bookshelf with the N.
+2. Settings, App icon: tap each of the five. iOS says it changed, and the home screen shows it.
+3. Dark mode, and tinted icons if you use them: the icon follows.
+4. Close AniNext completely and open it: the opening screen shows the same books, without a jump or flash.
+5. iPad, Explore, Anime: the four seasons are under the picture. Tap one, go back, then tap Kinds.
+6. iPad, Explore, Anime, Coming soon: all the dates are the same size, also beside short titles.
+7. iPad, Explore, Manga & Novels: it opens as Tiles. In Explore options, Page style, switch to Spotlight and back.
+8. iPad: close AniNext completely, open it, open a series from a source and hold a chapter for a second. You get a
+   menu, not the chapter.
+
+---
+
 ## Settings at a glance, and a setup guide with one question at a time (0.62.109, build 264)
 
-Everything in builds 227 to 263, plus the changes below. Not on main until it's approved.
+Everything in builds 227 to 263, plus the changes below. On main since 2026-12-27. Public release v0.62.109.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52085361638/artifacts/17967104996 (expires 2027-01-26)
 UI tests: all pass on iPhone and iPad (52095124381, repeats in 52100420834). The first run, 52085395012, failed on
@@ -51,7 +713,7 @@ row names over two lines and cuts off the last backup's time.
 
 ## AniList in one tap, iCloud Drive first, and the page for the release (0.62.108, build 263)
 
-Everything in builds 227 to 262, plus the changes below. Not on main until it's approved.
+Everything in builds 227 to 262, plus the changes below. On main since 2026-12-27.
 
 IPA: https://github.com/goon-123/AnimeCompanion/actions/runs/52081383101/artifacts/17966260590 (expires 2027-01-26)
 UI tests: iPhone and iPad passed (run 52078985380).

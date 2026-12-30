@@ -44,13 +44,17 @@ on:
         description: iPhone simulator to use, for example iOS-26 iPhone 17 Pro Max
         type: string
         default: ''
+      run_name:
+        description: Lets runs of one branch stand beside each other (a run replaces the one with the same name)
+        type: string
+        default: ''
   push:
     branches: [main]
   pull_request:
 permissions:
   contents: read
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && !inputs.make_ipa && '-tests' || '' }}
+  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && format('{0}{1}', !inputs.make_ipa && '-tests' || '', inputs.run_name) || '' }}
   cancel-in-progress: true
 env:
   DEVELOPER_DIR: /Applications/Xcode_26.0.1.app/Contents/Developer
@@ -476,6 +480,11 @@ jobs:
         run: |
           python3 scripts/check-safari-bundle.py build/Build/Products/Release-iphoneos/AnimeCompanion.app
           python3 scripts/check-release-privacy.py build/Build/Products/Release-iphoneos/AnimeCompanion.app
+          # Settings offers these; one that's missing here can't be picked.
+          for icon in $(sed -n 's/.*ALTERNATE_APPICON_NAMES: //p' project.yml); do
+            /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:$icon:CFBundleIconName" build/Build/Products/Release-iphoneos/AnimeCompanion.app/Info.plist
+          done
+          du -h build/Build/Products/Release-iphoneos/AnimeCompanion.app/Assets.car
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/AnimeCompanion.app Payload/
           ditto -c -k --sequesterRsrc --keepParent Payload AniNext-unsigned.ipa

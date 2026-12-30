@@ -114,6 +114,7 @@ final class ChapterListToolbarUITests: XCTestCase {
         app.revealInContent(arrow)
         XCTAssertEqual(arrow.value as? String, "Oldest first")
         XCTAssertTrue(element(app, "chapter-toolbar-counts").label.contains("episodes"), element(app, "chapter-toolbar-counts").label)
+        XCTAssertFalse(app.buttons["episode-layout-switch"].exists, "A short series needs no numbers")
         arrow.tap()
         wait(arrow, valueIs: "Newest first", app)
 
@@ -155,7 +156,7 @@ final class ChapterListToolbarUITests: XCTestCase {
         return app
     }
     @MainActor private func openTitle(_ app: XCUIApplication) {
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); source.tap()
         let title = app.buttons["manga-title-0"]
         XCTAssertTrue(title.waitForExistence(timeout: 20), app.debugDescription); title.tap()

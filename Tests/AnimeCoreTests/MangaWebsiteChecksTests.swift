@@ -12,28 +12,30 @@ final class MangaWebsiteChecksTests: XCTestCase {
     }
 
     func testACheckThatClearsItselfPassesOnceTheWebsiteStays() {
-        XCTAssertEqual(verdict([.loading, .challenge, .challenge, .clear, .clear]).0, .passed)
-        // One clear glance between two checks is the page reloading.
-        XCTAssertEqual(verdict([.challenge, .clear, .challenge, .clear]).0, .waiting)
+        let (result, glances) = verdict([.loading, .challenge, .challenge] + Array(repeating: .clear, count: 10))
+        XCTAssertEqual(result, .passed)
+        XCTAssertEqual(Double(glances - 3) * MangaWebsiteCheckWatch.interval, 1, "A second of the website itself")
+        // A clear moment between two checks is the page reloading.
+        XCTAssertEqual(verdict([.challenge, .clear, .clear, .challenge, .clear, .clear, .clear]).0, .waiting)
     }
 
     func testAWebsiteThatOpensWithoutACheckPassesAfterAWhile() {
         let (result, glances) = verdict(Array(repeating: .clear, count: 10))
         XCTAssertEqual(result, .passed)
-        XCTAssertEqual(glances, 5, "Long enough for a check to show up first")
+        XCTAssertEqual(glances, 7, "Long enough for a check to show up first")
     }
 
     func testACheckThatWaitsForATapGoesToThePerson() {
-        let (result, glances) = verdict(Array(repeating: .challenge, count: 60))
+        let (result, glances) = verdict(Array(repeating: .challenge, count: 200))
         XCTAssertEqual(result, .needsPerson)
-        XCTAssertEqual(Double(glances) * MangaWebsiteCheckWatch.interval, 15.4, accuracy: 0.01)
+        XCTAssertEqual(Double(glances) * MangaWebsiteCheckWatch.interval, 15, accuracy: 0.01)
     }
 
     func testABlockedOrSilentWebsiteGoesToThePerson() {
-        XCTAssertEqual(verdict([.loading, .blocked, .blocked, .blocked]).0, .needsPerson)
-        let (result, glances) = verdict(Array(repeating: .loading, count: 60))
+        XCTAssertEqual(verdict([.loading] + Array(repeating: .blocked, count: 8)).0, .needsPerson)
+        let (result, glances) = verdict(Array(repeating: .loading, count: 200))
         XCTAssertEqual(result, .needsPerson)
-        XCTAssertEqual(glances, 43)
+        XCTAssertEqual(Double(glances) * MangaWebsiteCheckWatch.interval, 30, accuracy: 0.01)
     }
 
     func testANewPassFromTheWebsiteCountsEvenWhereAWidgetStays() {
@@ -42,6 +44,26 @@ final class MangaWebsiteChecksTests: XCTestCase {
         XCTAssertEqual(watch.read(.challenge, cleared: true), .passed)
         var blocked = MangaWebsiteCheckWatch()
         XCTAssertEqual(blocked.read(.blocked, cleared: true), .waiting)
+    }
+
+    /// Temple Scan's page stayed on its website's check, and the source asked it
+    /// for titles for two minutes.
+    func testAPageThatGoesNowhereIsGivenUp() {
+        func seconds(until verdict: SourcePageWatch.Verdict, onCheck: Bool, step: Double = 1, moves: (Int) -> Bool = { _ in false }) -> Int? {
+            var watch = SourcePageWatch()
+            return (1...300).first { watch.look(after: step, onCheck: onCheck, moved: moves($0)) == verdict }
+        }
+        XCTAssertEqual(seconds(until: .check, onCheck: true), 12)
+        XCTAssertEqual(seconds(until: .check, onCheck: true, moves: { _ in true }), 12, "A check keeps loading things")
+        XCTAssertEqual(seconds(until: .stalled, onCheck: false), 45)
+        XCTAssertNil(seconds(until: .stalled, onCheck: false, moves: { $0 % 40 == 0 }), "A slow page that does something is waited for")
+        // Away for an hour: that look counts for two seconds.
+        XCTAssertEqual(seconds(until: .stalled, onCheck: false, step: 3_600), 23)
+        // The check let the browser through by itself.
+        var passed = SourcePageWatch()
+        for _ in 0..<11 { XCTAssertEqual(passed.look(after: 1, onCheck: true, moved: false), .waiting) }
+        XCTAssertEqual(passed.look(after: 1, onCheck: false, moved: true), .waiting)
+        for _ in 0..<11 { XCTAssertEqual(passed.look(after: 1, onCheck: true, moved: false), .waiting) }
     }
 
     func testSourcesOnOneWebsiteShareAVisit() {
@@ -68,7 +90,10 @@ final class MangaWebsiteChecksTests: XCTestCase {
         XCTAssertFalse(attempts.justPassed("owned.example", now: start))
         attempts.passed("owned.example", now: start)
         XCTAssertTrue(attempts.justPassed("owned.example", now: start.addingTimeInterval(60)))
+        XCTAssertFalse(attempts.justPassed("owned.example", within: 20, now: start.addingTimeInterval(60)))
         attempts.began("owned.example", now: start.addingTimeInterval(700))
         XCTAssertFalse(attempts.justPassed("owned.example", now: start.addingTimeInterval(701)), "A new visit starts over")
+        attempts.forgot("owned.example")
+        XCTAssertTrue(attempts.mayTry("owned.example", now: start.addingTimeInterval(702)), "It wasn't needed after all")
     }
 }

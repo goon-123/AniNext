@@ -183,6 +183,10 @@ final class MangaSourceCheckTests: XCTestCase {
         XCTAssertNil(MangaRequestTrail.title(Data("{\"title\":\"x\"}".utf8), type: "application/json"))
         XCTAssertEqual(MangaRequestTrail.reason(URLError(.timedOut)), "URLError -1001")
         XCTAssertEqual(MangaRequestTrail.reason(MangaExtensionError.timeLimit), "MangaExtensionError.timeLimit")
+        let slow = MangaRequestTrail()
+        slow.asked("GET /one"); slow.asked("GET /two"); slow.add("GET /one → 200", answering: "GET /one")
+        XCTAssertEqual(slow.lines(from: 0), ["GET /one → 200"])
+        XCTAssertEqual(slow.unanswered, ["GET /two, asked 0 s ago"])
     }
 
     func testPassesEveryStepReadingTheOldestChapterAndItsFirstPage() async {

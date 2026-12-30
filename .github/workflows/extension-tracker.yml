@@ -143,7 +143,7 @@ jobs:
             echo '::notice::GitHub Pages is off. Set Settings > Pages > Source to "GitHub Actions" to publish the page.'
           fi
       - if: steps.pages.outputs.enabled == 'true'
-        run: mkdir build/pages && cp build/site/index.html build/site/data.json build/pages/
+        run: bash scripts/build-website.sh "$PWD/build/site" "$PWD/build/pages"
       - if: steps.pages.outputs.enabled == 'true'
         uses: actions/upload-pages-artifact@v3
         with:

@@ -211,8 +211,12 @@ final class WebtoonImageTests: XCTestCase {
         let key = MangaImageKey(source: "owned", version: "one", page: SourceMangaImage(index: 0, imageURL: "https://example.invalid/strip"))
         let bitmap = try await MangaImagePipeline().image(key: key, width: 1600) { data }
         XCTAssertEqual(bitmap.ratio, 12, accuracy: 0.03)
-        XCTAssertLessThanOrEqual(bitmap.image.width * bitmap.image.height, 8_100_000)
-        XCTAssertGreaterThan(bitmap.image.width, 750, "A long strip should not become a cover-sized thumbnail")
+        XCTAssertLessThanOrEqual(bitmap.width * bitmap.height, 8_100_000)
+        XCTAssertGreaterThan(bitmap.width, 750, "A long strip should not become a cover-sized thumbnail")
+        // Its parts are what goes on screen: full width, and together the whole page.
+        XCTAssertEqual(bitmap.tiles.count, (bitmap.height + MangaBitmap.tileHeight - 1) / MangaBitmap.tileHeight)
+        XCTAssertEqual(bitmap.tiles.reduce(0) { $0 + Int($1.size.height) }, bitmap.height)
+        XCTAssertTrue(bitmap.tiles.allSatisfy { Int($0.size.width) == bitmap.width })
     }
     @MainActor
     func testHTMLIsRejectedAndExplicitRetryCanLoadTheCorrectImage() async throws {

@@ -100,6 +100,8 @@ final class BrowserExtensionRuntimeTests: XCTestCase {
         var intercepted = false, received = false
         for _ in 0..<100 {
             let event = await session.next()
+            // Asked first: whether the source keeps other websites' scripts out.
+            if event["ask"] as? Bool == true { continue }
             if event["type"] as? String == "request" {
                 XCTAssertEqual(event["url"] as? String, "https://owned.example/data")
                 let response = MangaBrowserResponse(mimeType: "text/plain", encoding: "utf-8", status: 200, headers: [], bodyBase64: Data("Owned response".utf8).base64EncodedString())
@@ -116,6 +118,140 @@ final class BrowserExtensionRuntimeTests: XCTestCase {
         await session.close()
         let ended = await session.next()
         XCTAssertEqual(ended["type"] as? String, "error")
+        MangaWebsiteProfiles.stores[key] = nil
+    }
+    /// A page that asks the same again before it has its answer, as Temple
+    /// Scan's does with every press of its menus, is answered once for all.
+    /// What it asks for in advance waits for that.
+    @MainActor
+    func testAPageThatAsksTheSameAgainGetsOneAnswer() async throws {
+        let key = "owned-same-" + UUID().uuidString
+        let url = try XCTUnwrap(URL(string: "https://owned.example/comics"))
+        let command = MangaBrowserCommand(op: "load", id: 1, url: url.absoluteString,
+            html: """
+            <html><script>
+            const text = path => fetch(path).then(r => r.text());
+            fetch('/comic/one', {headers: {'Next-Router-Prefetch': '1'}});
+            Promise.all([...Array(40)].map(() => text('/comics?order=views')).concat(text('/comics?order=latest'))).then(all => android.post(all.join('')));
+            </script></html>
+            """, bridges: ["android"])
+        let session = try MangaBrowserSession(sourceKey: key, command: command, url: url)
+        var asked: [String] = [], received = ""
+        for _ in 0..<100 where asked.count < 3 || received.isEmpty {
+            let event = await session.next()
+            if event["type"] as? String == "request", let id = event["requestID"] as? Int, id >= 10 {
+                asked.append(try XCTUnwrap(event["url"] as? String))
+                let response = MangaBrowserResponse(mimeType: "text/plain", encoding: "utf-8", status: 200, headers: [], bodyBase64: Data("\(asked.count)".utf8).base64EncodedString())
+                try await session.decide(MangaBrowserCommand(op: "decision", id: 1, requestID: id, allow: false, response: response))
+            }
+            if event["type"] as? String == "message" { received = event["message"] as? String ?? "" }
+        }
+        XCTAssertEqual(asked, ["https://owned.example/comics?order=views", "https://owned.example/comics?order=latest", "https://owned.example/comic/one"])
+        XCTAssertEqual(received, String(repeating: "1", count: 40) + "2")
+        await session.close()
+        MangaWebsiteProfiles.stores[key] = nil
+    }
+    /// The source is asked about the scripts of other websites before its page
+    /// opens. Those it refuses count as loaded and do nothing.
+    @MainActor
+    func testScriptsTheSourceRefusesNeverRun() async throws {
+        let key = "owned-outside-" + UUID().uuidString
+        let url = try XCTUnwrap(URL(string: "https://owned.example/comics"))
+        let command = MangaBrowserCommand(op: "load", id: 1, url: url.absoluteString,
+            html: """
+            <html><head><script async src="https://ads.owned.example/tag.js" onload="android.post('quiet')" onerror="android.post('wall')"></script></head><body><script>
+            const late = document.createElement('script');
+            late.onload = () => android.post('late'); late.onerror = () => android.post('late wall');
+            late.src = 'https://later.owned.example/pop.js'; document.head.appendChild(late);
+            </script></body></html>
+            """, bridges: ["android"])
+        let session = try MangaBrowserSession(sourceKey: key, command: command, url: url)
+        var asked: [String] = [], messages: [String] = []
+        for _ in 0..<60 where messages.count < 2 {
+            let event = await session.next()
+            if event["ask"] as? Bool == true, let address = event["url"] as? String {
+                XCTAssertNil(session.web.url, "Asked before the page opens")
+                asked.append(address); session.keepOut(address)
+            }
+            if event["type"] as? String == "message", let text = event["message"] as? String { messages.append(text) }
+        }
+        XCTAssertEqual(asked, ["https://scripts.example.com/a.js", "https://ads.owned.example/tag.js", "https://later.owned.example/pop.js"])
+        XCTAssertEqual(Set(messages), ["quiet", "late"])
+        await session.close()
+        MangaWebsiteProfiles.stores[key] = nil
+    }
+    /// On Android the source itself fetches the website's own scripts. One that
+    /// WebKit isn't given is asked for there, and still knows its own address.
+    @MainActor
+    func testTheWebsitesOwnScriptIsAskedForThroughTheSourceWhenItDoesntLoad() async throws {
+        let key = "owned-refused-" + UUID().uuidString
+        let url = try XCTUnwrap(URL(string: "https://owned.example/comics"))
+        let command = MangaBrowserCommand(op: "load", id: 1, url: url.absoluteString,
+            html: """
+            <html><head><script async src="/app.js" onload="android.post('loaded')" onerror="android.post('failed')"></script>
+            <script async src="/cdn-cgi/check.js" onerror="android.post('check left alone')"></script></head><body><select></select></body></html>
+            """, bridges: ["android"])
+        let session = try MangaBrowserSession(sourceKey: key, command: command, url: url)
+        let code = "Promise.resolve().then(() => android.post(document.currentScript.getAttribute('src') + ' ' + document.currentScript.src));"
+        var asked: [String] = [], messages: [String] = []
+        for _ in 0..<100 where messages.count < 3 {
+            let event = await session.next()
+            if event["type"] as? String == "request", let id = event["requestID"] as? Int, id >= 10 {
+                asked.append(try XCTUnwrap(event["url"] as? String))
+                let response = MangaBrowserResponse(mimeType: "text/javascript", encoding: "utf-8", status: 200, headers: [], bodyBase64: Data(code.utf8).base64EncodedString())
+                try await session.decide(MangaBrowserCommand(op: "decision", id: 1, requestID: id, allow: false, response: response))
+            }
+            if event["type"] as? String == "message", let text = event["message"] as? String { messages.append(text) }
+        }
+        XCTAssertEqual(asked, ["https://owned.example/app.js"])
+        XCTAssertEqual(Set(messages), ["/app.js https://owned.example/app.js", "loaded", "check left alone"])
+        let facts = try await session.web.evaluateJavaScript(SourcePageAids.facts) as? String
+        XCTAssertTrue(facts?.contains("1 refused, 1 of those run by the source; 1 menus (0 ready") == true, facts ?? "none")
+        await session.close()
+        MangaWebsiteProfiles.stores[key] = nil
+    }
+    /// Pages that go on when they are drawn go on behind the app, and also where nothing draws them.
+    @MainActor
+    func testAnUnseenPageGoesOnWithWhatWaitsToBeDrawn() async throws {
+        for behindApp in [true, false] {
+            let key = "owned-unseen-" + UUID().uuidString
+            let url = try XCTUnwrap(URL(string: "https://owned.example/comics"))
+            let command = MangaBrowserCommand(op: "load", id: 1, url: url.absoluteString, html: """
+                <html><script>let left = 8; const step = () => --left ? requestAnimationFrame(step) : android.post('done'); requestAnimationFrame(step);</script></html>
+                """, bridges: ["android"])
+            let session = try MangaBrowserSession(sourceKey: key, command: command, url: url)
+            if behindApp { session.runBehindApp() }
+            var done = false
+            for _ in 0..<150 where !done { done = await session.next()["message"] as? String == "done" }
+            XCTAssertTrue(done, behindApp ? "Behind the app" : "Outside any window")
+            print("UNSEEN PAGE behind the app: \(behindApp):", (try? await session.web.evaluateJavaScript(SourcePageAids.facts)) as? String ?? "no answer")
+            await session.close()
+            MangaWebsiteProfiles.stores[key] = nil
+        }
+    }
+    /// Temple Scan's website looks where its page's answers came from. One
+    /// without an address sent the page to the front page, where its source
+    /// waited for titles that never came.
+    @MainActor
+    func testAnAnswerFromTheSourceKeepsItsAddressAndKind() async throws {
+        let key = "owned-answer-" + UUID().uuidString
+        let url = try XCTUnwrap(URL(string: "https://owned.example/comics"))
+        let command = MangaBrowserCommand(op: "load", id: 1, url: url.absoluteString,
+            html: "<html><script>(async () => { const r = await fetch('/comics?order=views#top', {headers: {RSC: '1'}}); const e = await fetch('/empty'); android.post([r.url, r.headers.get('content-type'), e.status, e.url].join(' ')); })();</script></html>", bridges: ["android"])
+        let session = try MangaBrowserSession(sourceKey: key, command: command, url: url)
+        var heard: String?
+        for _ in 0..<100 where heard == nil {
+            let event = await session.next()
+            if event["type"] as? String == "request", let id = event["requestID"] as? Int, id >= 10 {
+                let empty = (event["url"] as? String)?.hasSuffix("/empty") == true
+                let response = MangaBrowserResponse(mimeType: empty ? "" : "text/x-component", encoding: "utf-8", status: empty ? 204 : 200,
+                    headers: empty ? [] : [["Content-Type", "text/x-component"]], bodyBase64: "")
+                try await session.decide(MangaBrowserCommand(op: "decision", id: 1, requestID: id, allow: false, response: response))
+            }
+            if event["type"] as? String == "message" { heard = event["message"] as? String }
+        }
+        XCTAssertEqual(heard, "https://owned.example/comics?order=views text/x-component 204 https://owned.example/empty")
+        await session.close()
         MangaWebsiteProfiles.stores[key] = nil
     }
     func testRealBrowserExtensionsReturnCatalogsThroughWebKitAndTheCBridge() async throws {
@@ -244,6 +380,55 @@ final class BrowserExtensionRuntimeTests: XCTestCase {
         await session.close()
         MangaWebsiteProfiles.stores[key] = nil
     }
+    /// Temple Scan's website sent its source to a check that its source didn't
+    /// recognize, and the source asked that page for titles for two minutes.
+    @MainActor
+    func testAPageThatStaysOnTheWebsitesCheckIsGivenUp() async throws {
+        let key = "owned-stuck-" + UUID().uuidString
+        let notes = OwnedNotes()
+        let browser = MangaRuntimeBrowser(sourceKey: key, documentLoader: { web, home in
+            web.loadSimulatedRequest(URLRequest(url: home), responseHTML: "<html><head><title>Owned check</title></head><body><script>history.pushState({}, '', '/challenge')</script></body></html>")
+        }, onGivenUp: { notes.add($0) })
+        func command(_ parts: [String: Any]) throws -> Data { try JSONSerialization.data(withJSONObject: parts.merging(["id": 1]) { one, _ in one }) }
+        let load = try command(["op": "load", "url": "https://owned.example/comics"]), next = try command(["op": "next"])
+        let allow = try command(["op": "decision", "requestID": 1, "allow": true])
+        let began = Date()
+        let error = await Task.detached { () -> Error? in
+            do {
+                _ = try browser.request(load, remaining: 60)
+                _ = try browser.request(next, remaining: 60)
+                _ = try browser.request(allow, remaining: 60)
+                while Date().timeIntervalSince(began) < 40 { _ = try browser.request(next, remaining: 60) }
+                return nil
+            } catch { return error }
+        }.value
+        XCTAssertEqual(error as? MangaExtensionError, .websiteVerification)
+        XCTAssertGreaterThan(Date().timeIntervalSince(began), 10, "The check first gets a chance to pass by itself")
+        XCTAssertEqual(MangaWebsiteCheck.challengedURL(source: key)?.absoluteString, "https://owned.example/challenge")
+        XCTAssertTrue(notes.all.first?.contains("website check") == true && notes.all.first?.contains("owned.example/challenge") == true, "\(notes.all)")
+        MangaWebsiteCheck.clearChallenge(source: key)
+        browser.finish()
+        MangaWebsiteProfiles.stores[key] = nil
+    }
+    /// A source asks its page how the website answered. WebKit may not say, and
+    /// an error page was then asked for its titles until the time was up.
+    @MainActor
+    func testAnErrorPageSaysThatItIsOne() async throws {
+        let url = try XCTUnwrap(URL(string: "https://owned.example/comics"))
+        let question = "String((performance.getEntriesByType('navigation')[0] || {}).responseStatus || 200)"
+        for status in [200, 503] {
+            let key = "owned-status-" + UUID().uuidString
+            let session = try MangaBrowserSession(sourceKey: key, command: MangaBrowserCommand(op: "load", id: 1, url: url.absoluteString), url: url)
+            _ = await session.next()
+            try await session.decide(MangaBrowserCommand(op: "decision", id: 1, requestID: 1, allow: false, response:
+                MangaBrowserResponse(mimeType: "text/html", encoding: "utf-8", status: status, headers: [], bodyBase64: Data("<html><body>Owned</body></html>".utf8).base64EncodedString())))
+            try await waitForFinish(session)
+            let answer = try await session.evaluate(question)
+            XCTAssertEqual(answer["value"] as? String, "\"\(status)\"")
+            await session.close()
+            MangaWebsiteProfiles.stores[key] = nil
+        }
+    }
     @MainActor private func waitForFinish(_ session: MangaBrowserSession) async throws {
         for _ in 0..<100 {
             let event = await session.next()
@@ -252,6 +437,13 @@ final class BrowserExtensionRuntimeTests: XCTestCase {
         }
         XCTFail("Owned browser load timed out")
     }
+}
+
+private final class OwnedNotes: @unchecked Sendable {
+    private let lock = NSLock()
+    private var kept: [String] = []
+    var all: [String] { lock.lock(); defer { lock.unlock() }; return kept }
+    func add(_ note: String) { lock.lock(); kept.append(note); lock.unlock() }
 }
 
 /// Actual APK + actual WebKit; only the test page/API content is owned data.

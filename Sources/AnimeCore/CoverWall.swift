@@ -72,7 +72,6 @@ public struct CoverDetails: Equatable, Sendable {
     public static func key(_ collection: SeriesCollection) -> String { "library.wall.\(collection.rawValue).details.v1" }
     public static func offered(_ collection: SeriesCollection) -> [CoverDetail] {
         switch collection {
-        case .libraryAll: return [.title, .status, .progress, .kind, .dub, .score]
         case .libraryAnime: return [.title, .status, .progress, .dub, .score, .genres]
         case .libraryReading: return [.title, .status, .progress, .kind, .score]
         case .saved: return [.title, .status, .progress, .source]
@@ -93,7 +92,7 @@ public struct CoverDetails: Equatable, Sendable {
             default: return "What's next"
             }
         case .progress: return "Progress"
-        case .kind: return collection == .libraryAll ? "Anime or manga" : "Format"
+        case .kind: return "Format"
         case .dub: return "Dub"
         case .score: return "Score"
         case .genres: return "Genres"

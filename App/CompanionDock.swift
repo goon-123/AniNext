@@ -29,6 +29,11 @@ struct CompanionSessionStores {
             .environmentObject(mangaBaka).environmentObject(reset).environmentObject(deviceSync)
     }
 }
+/// They are made together, so one of them says whether it's the same session. The app
+/// hands them out again whenever any of them changes, which is no change to these.
+extension CompanionSessionStores: Equatable {
+    static func == (first: Self, second: Self) -> Bool { first.reading === second.reading && first.app === second.app }
+}
 private struct CompanionSessionStoresKey: EnvironmentKey {
     static let defaultValue: CompanionSessionStores? = nil
 }
@@ -174,7 +179,6 @@ private struct CompanionTabEnvironment: Equatable {
     let legibility: String
     let contrast: String
     let differentiateColors: Bool
-    let viewport: CGFloat?
     let reduceTransparency: Bool
     let reduceMotion: Bool
     let interactionReady: Bool
@@ -187,7 +191,6 @@ private struct CompanionTabEnvironment: Equatable {
         legibility = String(describing: environment.legibilityWeight)
         contrast = String(describing: environment.colorSchemeContrast)
         differentiateColors = environment.accessibilityDifferentiateWithoutColor
-        viewport = environment.animeBrowseViewportHeight
         reduceTransparency = environment.accessibilityReduceTransparency
         reduceMotion = environment.accessibilityReduceMotion
         // Launch initially hides accessibility and interaction. Refresh the
@@ -274,7 +277,6 @@ struct CompanionNativeTabs<Content: View>: UIViewControllerRepresentable {
                     .environment(\.locale, inheritedEnvironment.locale)
                     .environment(\.calendar, inheritedEnvironment.calendar)
                     .environment(\.timeZone, inheritedEnvironment.timeZone)
-                    .environment(\.animeBrowseViewportHeight, inheritedEnvironment.animeBrowseViewportHeight)
                     .environment(\.browseInteractionReady, inheritedEnvironment.browseInteractionReady)
                     .environment(\.companionDockPresentation, presentation)
                     .environment(\.companionDockTab, tab))

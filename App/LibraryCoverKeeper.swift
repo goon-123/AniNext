@@ -17,42 +17,51 @@ struct LibraryCoverKeeper: ViewModifier {
     /// this many, so a large library catches up over a few launches.
     private static let savedPerLaunch = 60
 
-    private var urls: [URL] {
-        var seen = Set<URL>(), result: [URL] = []
-        let animeCovers = anime.isSignedIn ? anime.entries.compactMap { $0.media?.coverURL } : []
-        let readingCovers = reading.connected ? reading.library.compactMap { $0.series?.coverURL } : []
-        for url in animeCovers + readingCovers where seen.insert(url).inserted { result.append(url) }
-        return result
-    }
-
-    /// Saved series whose source is installed, grouped by source so each
-    /// extension is started once.
-    private var savedTitles: [MangaTitleReference] {
-        guard !saved.loading else { return [] }
-        return saved.state.records.filter { $0.saved && extensions.canRead($0.title) && !$0.title.manga.thumbnailURL.isEmpty }
-            .map(\.title).sorted { $0.source.id == $1.source.id ? $0.id < $1.id : $0.source.id < $1.source.id }
-    }
+    /// The libraries, by their versions: this view is asked for every change of
+    /// three stores, and putting the lists together each time cost a frame.
+    private struct Library: Equatable { let anime: Int?, reading: Int? }
+    private struct Saved: Equatable { let version: Int, loading: Bool, sources: Int }
+    /// What was last gone through to the end, so a change of something else does nothing.
+    @MainActor private final class Done { var covers: [URL] = []; var titles: [String] = [] }
+    @State private var done = Done()
 
     func body(content: Content) -> some View {
-        content.task(id: enabled ? urls : []) {
-            let wanted = enabled ? urls : []
-            guard !wanted.isEmpty else { return }
+        let library = enabled ? Library(anime: anime.isSignedIn ? anime.entriesVersion : nil, reading: reading.connected ? reading.libraryVersion : nil) : nil
+        let titles = enabled ? Saved(version: saved.version, loading: saved.loading, sources: extensions.version) : nil
+        content.task(id: library) {
+            guard let library else { return }
             // Let the first screen finish loading before background downloads.
-            try? await Task.sleep(for: .seconds(4))
-            guard !Task.isCancelled, await LibraryNetwork.unmetered() else { return }
+            do { try await Task.sleep(for: .seconds(4)) } catch { return }
+            let shows = library.anime == nil ? [] : anime.entries, books = library.reading == nil ? [] : reading.library
+            let wanted = await Task.detached(priority: .utility) { Self.covers(shows, books) }.value
+            guard !wanted.isEmpty, wanted != done.covers, !Task.isCancelled, await LibraryNetwork.unmetered() else { return }
             await ArtworkPipeline.shared.keep(wanted)
             guard !Task.isCancelled else { return }
             let changed = await ArtworkPipeline.shared.revalidate(wanted, olderThan: 7 * 86_400)
             ArtworkRevisions.shared.changed(changed)
+            if !Task.isCancelled { done.covers = wanted }
         }
-        .task(id: enabled ? savedTitles.map(\.id) : []) {
-            let titles = enabled ? savedTitles : []
-            guard !titles.isEmpty else { return }
+        .task(id: titles) {
+            guard let titles, !titles.loading else { return }
             // After the library covers, and only while the app is otherwise quiet.
-            try? await Task.sleep(for: .seconds(10))
-            guard !Task.isCancelled, await LibraryNetwork.unmetered() else { return }
-            await Self.keepSaved(titles, extensions: extensions)
+            do { try await Task.sleep(for: .seconds(10)) } catch { return }
+            let state = saved.state
+            let listed = await Task.detached(priority: .utility) { Self.titles(state) }.value
+            let found = listed.filter { extensions.canRead($0) }
+            let ids = found.map(\.id)
+            guard !found.isEmpty, ids != done.titles, !Task.isCancelled, await LibraryNetwork.unmetered() else { return }
+            await Self.keepSaved(found, extensions: extensions)
+            if !Task.isCancelled { done.titles = ids }
         }
+    }
+    private nonisolated static func covers(_ anime: [LibraryEntry], _ reading: [MangaBakaLibraryEntry]) -> [URL] {
+        var seen = Set<URL>()
+        return (anime.compactMap { $0.media?.coverURL } + reading.compactMap { $0.series?.coverURL }).filter { seen.insert($0).inserted }
+    }
+    /// Saved series, grouped by source so each extension is started once.
+    private nonisolated static func titles(_ state: MangaReadingState) -> [MangaTitleReference] {
+        state.records.filter { $0.saved && !$0.title.manga.thumbnailURL.isEmpty }
+            .map(\.title).sorted { $0.source.id == $1.source.id ? $0.id < $1.id : $0.source.id < $1.source.id }
     }
 
     /// Two covers at a time, quietly: a source that needs website verification
@@ -71,9 +80,7 @@ struct LibraryCoverKeeper: ViewModifier {
             func next() -> (@Sendable () async -> Void)? {
                 guard let (title, cover, image) = pending.popFirst() else { return nil }
                 let source = title.source
-                return { _ = try? await cover.load(keep: true) {
-                    try await MangaRuntime.$quietSourceLoad.withValue(true) { try await extensions.imageData(source, image: image) }
-                } }
+                return { _ = try? await cover.load(keep: true) { try await extensions.coverData(source, image: image) } }
             }
             for _ in 0..<2 { if let work = next() { group.addTask(operation: work) } }
             while await group.next() != nil {

@@ -13,6 +13,9 @@ const PAGES: &str = r#"{"status":200,"result":{"id":7,"pages":{"baseUrl":"https:
 const IMAGE: &[u8] = &[0, 255, 23, 128];
 
 fn run(command: Value, locale: &str) -> Value {
+    run_noting(command, locale, |_| {})
+}
+fn run_noting(command: Value, locale: &str, note: impl Fn(&HttpData) + 'static) -> Value {
     let dir = std::env::var("MANGA_TEST_APK_DIR").expect("Run test-manga-runtime.sh");
     let apk = std::fs::read(format!("{dir}/{APK}")).unwrap();
     let mut command = command;
@@ -49,6 +52,7 @@ fn run(command: Value, locale: &str) -> Value {
                 };
                 return HttpResp::ok(answer.to_string());
             }
+            note(request);
             let body = match request.url.as_str() {
                 url if url.contains("/chapters/7?") => PAGES,
                 url if url.contains("/chapters?") => CHAPTERS,
@@ -127,4 +131,29 @@ fn comix_lists_a_chapters_pages() {
     let image = run(json!({"op":"image","image":pages[0]}), "en_US");
     let bytes = image["bodyBase64"].as_str().unwrap();
     assert_eq!(STANDARD.decode(bytes).unwrap(), IMAGE);
+}
+
+/// Comix takes the Referer out for its pages' hosts. Its covers are asked for
+/// by the app, with every header of the source.
+#[test]
+fn comix_pages_go_out_without_the_referer_it_removes() {
+    for (cover, expected) in [(false, None), (true, Some(true))] {
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let requests = seen.clone();
+        let image =
+            json!({"index":0,"url":"","imageURL":"https://images.example/1.webp","cover":cover});
+        let command = json!({"op":"image","image":image});
+        run_noting(command, "en_US", move |request| {
+            if !request.url.contains("images.example") {
+                return;
+            }
+            let referer = request
+                .headers
+                .iter()
+                .find(|(name, _)| name.eq_ignore_ascii_case("referer"))
+                .map(|(_, value)| value.starts_with("https://comix"));
+            requests.lock().unwrap().push(referer);
+        });
+        assert_eq!(*seen.lock().unwrap(), [expected], "cover: {cover}");
+    }
 }

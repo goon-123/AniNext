@@ -15,7 +15,7 @@ struct HomeBannerWidget: View {
     @State private var attempt = UUID()
     @State private var retry = 0
     private var watching: [Anime] {
-        HomeLibraryContent.unique(store.visibleEntries).filter { $0.status == .watching || $0.status == .rewatching }
+        store.showsOnce.filter { $0.status == .watching || $0.status == .rewatching }
             .sorted { ($0.updatedAt ?? 0) > ($1.updatedAt ?? 0) }.compactMap(\.media)
     }
     private func items(at date: Date) -> [Anime] {

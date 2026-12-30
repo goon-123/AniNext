@@ -12,4 +12,6 @@ It tracks with **AniList** and **MangaBaka**. Video uses **AIOStreams/Stremio ad
 
 **Screenshots:** https://github.com/goon-123/AnimeCompanion
 
+**Discord:** https://discord.gg/v3ST7Q6A5R
+
 **Download (unsigned IPA, you sign and sideload it):** https://github.com/goon-123/AnimeCompanion/releases/latest

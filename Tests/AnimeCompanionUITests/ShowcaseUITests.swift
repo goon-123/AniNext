@@ -35,7 +35,7 @@ final class ShowcaseUITests: XCTestCase {
     @MainActor private func openLibrary(_ app: XCUIApplication, _ section: String) {
         if XCUIApplication.isPhone { app.openLibrarySection(section); return }
         app.librarySection.tap(); wait(1)
-        let choice = app.buttons["library-section-" + (["All": "all", "Anime": "anime", "Local": "saved"][section] ?? "written")]
+        let choice = app.buttons["library-section-" + (["Anime": "anime", "Local": "saved"][section] ?? "written")].firstMatch
         if choice.waitForExistence(timeout: 5) { choice.tap() }
     }
 
@@ -79,11 +79,18 @@ final class ShowcaseUITests: XCTestCase {
         for (index, part) in ["fri", "eren"].enumerated() { field.typeText(part); wait(8); capture("Search-Typing-\(index + 1)") }
         field.typeText("\n"); wait(12); capture("Search")
     }
-    @MainActor func testLibrary() throws {
-        let app = try launch()
+    /// The third layout: big covers with what is left in the corner.
+    @MainActor func testLibraryGrid() throws {
+        let app = try launch(["-library.look.v1", "grid"])
         app.appTab("My Library").tap()
-        XCTAssertTrue(app.librarySection.waitForExistence(timeout: 30), app.debugDescription)
-        openLibrary(app, "All"); scroll(app, "Library-All", steps: 4, settle: 12)
+        let part = app.buttons["library-section"]
+        XCTAssertTrue(part.waitForExistence(timeout: 30), app.debugDescription)
+        for (id, name) in [("anime", "Anime"), ("written", "Manga"), ("saved", "Local")] {
+            part.tap(); wait(1)
+            let choice = app.buttons["library-section-" + id].firstMatch
+            if choice.waitForExistence(timeout: 5) { choice.tap() }
+            scroll(app, "Grid-" + name, steps: id == "anime" ? 3 : 1, settle: 12)
+        }
     }
     @MainActor func testLibrarySections() throws {
         let app = try launch()
@@ -99,10 +106,10 @@ final class ShowcaseUITests: XCTestCase {
         app.appTab("My Library").tap()
         XCTAssertTrue(app.librarySection.waitForExistence(timeout: 30), app.debugDescription)
         openLibrary(app, "Local"); wait(5)
-        if XCUIApplication.isPhone { app.openLibraryList("saved-category-all"); wait(3) }
-        capture("Local-All")
-        let linked = app.buttons["manga-saved-title-0"], comic = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'manga-saved-title-' AND label BEGINSWITH 'Pepper'")).firstMatch
-        XCTAssertTrue(linked.waitForExistence(timeout: 15), app.debugDescription)
+        // It is in none of the made-up categories.
+        app.openLibraryList("saved-category-none"); wait(3)
+        let comic = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'manga-saved-title-' AND label BEGINSWITH 'Pepper'")).firstMatch
+        XCTAssertTrue(comic.waitForExistence(timeout: 15), app.debugDescription)
         app.revealInContent(comic); comic.tap()
         XCTAssertTrue(app.buttons["manga-read"].waitForExistence(timeout: 20), app.debugDescription)
         scroll(app, "Series", steps: 2)
@@ -111,13 +118,52 @@ final class ShowcaseUITests: XCTestCase {
     }
     @MainActor func testMangaPage() throws {
         let app = try launch()
+        openLocal(app)
+        openSaved(app, 0)
+        scroll(app, "Manga-Page", steps: 4, settle: 12)
+        for (tab, name) in [("More Info", "Manga-Info"), ("Similar", "Manga-Similar")] {
+            let button = app.buttons["mangabaka-tab-" + tab]
+            app.revealInContent(button, upward: false); button.tap()
+            scroll(app, name, steps: 3, settle: 10)
+        }
+    }
+    /// A series without a source asks every installed one.
+    @MainActor func testLookInAll() throws {
+        let app = try launch(["--ui-showcase-copies"])
+        openLocal(app); openSaved(app, 1); wait(6)
+        app.openSourcesSheet()
+        app.revealSourcesRow("manga-remove-source-link").tap()
+        let confirm = app.buttons["Remove link"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), app.debugDescription); confirm.tap()
+        let everywhere = app.buttons["manga-find-source-link"]
+        XCTAssertTrue(everywhere.waitForExistence(timeout: 20), app.debugDescription)
+        app.revealInContent(everywhere); wait(3); capture("Read-Sources")
+        everywhere.tap(); wait(2); capture("Read-Looking"); wait(12); capture("Read-All")
+    }
+    /// My sources and its three tabs.
+    @MainActor func testSources() throws {
+        guard XCUIApplication.isPhone else { throw XCTSkip("iPad keeps its page") }
+        let app = try launch(["--ui-showcase-copies", "--ui-more-sources"])
+        app.openMangaCollection("sources")
+        XCTAssertTrue(app.buttons["my-sources-tab-add"].waitForExistence(timeout: 20), app.debugDescription)
+        wait(5); capture("Sources")
+        app.buttons["my-sources-tab-add"].tap(); wait(4); capture("Sources-Add")
+        app.buttons["my-sources-tab-health"].tap(); wait(4); capture("Sources-Health")
+    }
+    /// One Piece: slim rows, then every episode as a number.
+    @MainActor func testEpisodes() throws {
+        let app = try launch()
         app.appTab("My Library").tap()
         XCTAssertTrue(app.librarySection.waitForExistence(timeout: 30), app.debugDescription)
-        openLibrary(app, "Local"); wait(3)
-        if XCUIApplication.isPhone { app.openLibraryList("saved-category-all"); wait(3) }
-        let linked = app.buttons["manga-saved-title-0"]
-        XCTAssertTrue(linked.waitForExistence(timeout: 15), app.debugDescription); app.revealInContent(linked); linked.tap()
-        scroll(app, "Manga-Page", steps: 4, settle: 12)
+        openLibrary(app, "Anime"); wait(8)
+        let title = app.buttons["library-entry-21"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 20), app.debugDescription); app.revealInContent(title); title.tap()
+        let numbers = app.buttons["episode-layout-switch"]
+        XCTAssertTrue(numbers.waitForExistence(timeout: 60), app.debugDescription); wait(12)
+        app.revealInContent(numbers); wait(4); capture("Episodes-Rows")
+        numbers.tap(); wait(8); capture("Episodes-Numbers")
+        let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.7)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.45))
+        from.press(forDuration: 0.05, thenDragTo: to, withVelocity: 400, thenHoldForDuration: 0.6); wait(3); capture("Episodes-Numbers-Further")
     }
     /// What the Mac collected about a title saved from a source.
     @MainActor private func local(_ index: Int, _ key: String = "title") -> String {
@@ -129,7 +175,10 @@ final class ShowcaseUITests: XCTestCase {
         app.appTab("My Library").tap()
         XCTAssertTrue(app.librarySection.waitForExistence(timeout: 30), app.debugDescription)
         openLibrary(app, "Local"); wait(4)
-        if XCUIApplication.isPhone { app.openLibraryList("saved-category-all"); wait(4) }
+    }
+    @MainActor private func openSaved(_ app: XCUIApplication, _ index: Int) {
+        let title = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'manga-saved-title-' AND label CONTAINS %@", local(index))).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 15), app.debugDescription); app.revealInContent(title); title.tap()
     }
     @MainActor private func openCopy(_ app: XCUIApplication, _ index: Int) {
         app.openMangaCollection("sources")
@@ -144,8 +193,7 @@ final class ShowcaseUITests: XCTestCase {
     @MainActor func testLinkedSources() throws {
         let app = try launch(["--ui-showcase-copies"])
         openLocal(app); capture("Local-Linked")
-        let title = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'manga-saved-title-' AND label CONTAINS %@", local(0))).firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 15), app.debugDescription); app.revealInContent(title); title.tap()
+        openSaved(app, 0)
         scroll(app, "Linked-Series", steps: 1, settle: 12)
         app.openSourcesSheet(); wait(8); capture("Linked-Sources-Half")
         let bar = app.navigationBars["Sources"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))

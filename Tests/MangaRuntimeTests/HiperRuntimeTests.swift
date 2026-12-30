@@ -9,24 +9,25 @@ final class HiperRuntimeTests: XCTestCase {
         started.expectedFulfillmentCount = 2
         let firstSourceFinished = expectation(description: "First call to source A finished")
         let sameSourceFinished = expectation(description: "Second call to source A finished")
-        let foreground = expectation(description: "Foreground call follows bulk searches")
+        let opened = expectation(description: "What someone opened doesn't wait for other sources")
         let gate = DispatchSemaphore(value: 0)
-        MangaRuntime.schedule(bulkSource: "a") {
+        MangaRuntime.schedule(source: "a", urgency: .search) {
             started.fulfill()
             XCTAssertEqual(gate.wait(timeout: .now() + 60), .success)
             firstSourceFinished.fulfill()
         }
-        MangaRuntime.schedule(bulkSource: "a") { sameSourceFinished.fulfill() }
-        MangaRuntime.schedule(bulkSource: "b") {
+        MangaRuntime.schedule(source: "a", urgency: .search) { sameSourceFinished.fulfill() }
+        MangaRuntime.schedule(source: "b", urgency: .search) {
             started.fulfill()
             XCTAssertEqual(gate.wait(timeout: .now() + 60), .success)
         }
-        MangaRuntime.schedule(bulkSource: nil) { foreground.fulfill() }
         // Only the order matters; a busy test Mac can take seconds to start a thread.
         wait(for: [started], timeout: 45)
+        MangaRuntime.schedule(source: "c", urgency: .waiting) { opened.fulfill() }
+        wait(for: [opened], timeout: 45)
         gate.signal()
         gate.signal()
-        wait(for: [firstSourceFinished, sameSourceFinished, foreground], timeout: 45, enforceOrder: true)
+        wait(for: [firstSourceFinished, sameSourceFinished], timeout: 45, enforceOrder: true)
     }
 
     func testFractionalChapterRPCDoesNotExpandFloatRoundingError() throws {

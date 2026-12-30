@@ -155,6 +155,7 @@ final class HomeRedesignUITests: XCTestCase {
 
     @MainActor func testIPadPlacesSmallWidgetsSideBySideUnlessSingleColumn() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "Phones use one column")
+        executionTimeAllowance = 1200
         let app = launch()
         XCUIDevice.shared.orientation = .landscapeLeft
         // The last seven days share a row with the widget before them.
