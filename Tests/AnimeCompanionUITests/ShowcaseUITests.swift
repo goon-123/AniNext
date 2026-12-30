@@ -11,6 +11,9 @@ final class ShowcaseUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-reset-content-preferences", "--ui-phase2-preview", "--ui-customization-preview", "--ui-unified-preview", "--ui-redesign-preview",
                                "--ui-news-preview", "--ui-community-preview", "--ui-webtoon-preview", "--ui-tracking-preview", "--ui-tour-preview", "--ui-redesign-dark", "--ui-showcase"] + extra
+        // The status bar says 9:41, so the app should say good morning: a zone where it is about that time now.
+        let hours = (9 - Calendar(identifier: .gregorian).dateComponents(in: .gmt, from: .now).hour! + 36) % 24 - 12
+        app.launchEnvironment["TZ"] = "Etc/GMT" + (hours > 0 ? "-\(hours)" : "+\(-hours)")
         app.launch()
         XCTAssertTrue(app.buttons["home-customize"].waitForExistence(timeout: 60), app.debugDescription)
         return app
