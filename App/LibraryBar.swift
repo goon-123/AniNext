@@ -140,23 +140,10 @@ struct LibraryBarGround: View {
 
 /// The part of the library being shown. Opens the others with how much each holds.
 struct LibrarySectionMenu: View {
-    @EnvironmentObject private var anime: AppStore
-    @EnvironmentObject private var books: MangaBakaStore
-    @EnvironmentObject private var reading: MangaReadingStore
-    @AppStorage(LibrarySection.storageKey) private var mode = LibrarySection.all.rawValue
-    private var section: LibrarySection { LibrarySection(rawValue: mode) ?? .all }
+    @AppStorage(LibrarySection.storageKey) private var mode = LibrarySection.anime.rawValue
+    private var section: LibrarySection { LibrarySection(saved: mode) }
     var body: some View {
-        Menu {
-            ForEach(LibrarySection.allCases) { value in
-                Button { mode = value.rawValue } label: {
-                    Text(value.title)
-                    if let count = count(value) { Text(count == 1 ? "1 title" : "\(count) titles") }
-                    if value == section { Image(systemName: "checkmark") }
-                }
-                .accessibilityLabel(value == .saved ? "Local, saved on this device" : value.title)
-                .accessibilityIdentifier("library-section-" + value.rawValue)
-            }
-        } label: {
+        Menu { LibrarySectionChoices() } label: {
             HStack(spacing: 8) {
                 Text(section.shortTitle).lineLimit(1)
                 Image(systemName: "chevron.up").font(.caption.weight(.heavy)).accessibilityHidden(true)
@@ -166,11 +153,29 @@ struct LibrarySectionMenu: View {
         .menuOrder(.fixed).buttonStyle(.plain)
         .accessibilityLabel("Library section").accessibilityValue(section.title).accessibilityIdentifier("library-section")
     }
+}
+
+/// The library's parts in a menu, each with how much it holds.
+struct LibrarySectionChoices: View {
+    @EnvironmentObject private var anime: AppStore
+    @EnvironmentObject private var books: MangaBakaStore
+    @EnvironmentObject private var reading: MangaReadingStore
+    @AppStorage(LibrarySection.storageKey) private var mode = LibrarySection.anime.rawValue
+    var body: some View {
+        ForEach(LibrarySection.allCases) { value in
+            Button { mode = value.rawValue } label: {
+                Text(value.title)
+                if let count = count(value) { Text(count == 1 ? "1 title" : "\(count) titles") }
+                if value == LibrarySection(saved: mode) { Image(systemName: "checkmark") }
+            }
+            .accessibilityLabel(value == .saved ? "Local, saved on this device" : value.title)
+            .accessibilityIdentifier("library-section-" + value.rawValue)
+        }
+    }
     private var animeCount: Int? { anime.isSignedIn ? anime.visibleEntries.count : nil }
     private var bookCount: Int? { books.connected ? books.readingList?.entries.count ?? (books.library.isEmpty ? nil : books.library.count) : nil }
     private func count(_ section: LibrarySection) -> Int? {
         switch section {
-        case .all: return animeCount == nil && bookCount == nil ? nil : (animeCount ?? 0) + (bookCount ?? 0)
         case .anime: return animeCount
         case .written: return bookCount
         case .saved: return reading.loading ? nil : reading.libraryEntries(showMature: anime.mangaBakaContent.allowsMatureSources).count

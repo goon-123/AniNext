@@ -28,6 +28,18 @@ final class InstalledMangaSearchModel: ObservableObject {
         cache[key] = (Date(), page)
         if cache.count > 300, let oldest = cache.min(by: { $0.value.stored < $1.value.stored })?.key { cache[oldest] = nil }
     }
+    /// One source's first page for a title, from the same memory as a search.
+    static func page(_ query: String, from source: MangaSourceReference, extensions: MangaExtensionStore) async throws -> SourceMangaPage {
+        let key = cacheKey(source, query, extensions)
+        if let hit = cache[key], Date().timeIntervalSince(hit.stored) < cacheLifetime { return hit.page }
+        let page = try await MangaRuntime.$bulkSearch.withValue(true) {
+            try await MangaRuntime.$quietSourceLoad.withValue(true) {
+                try await extensions.browse(extensionID: source.extensionID, sourceID: source.sourceID, mode: "search", query: query, page: 1)
+            }
+        }
+        if key == cacheKey(source, query, extensions) { remember(page, for: key) }
+        return page
+    }
     /// Stops searches in flight but keeps what was found.
     func stop() { generation = UUID(); loading = []; queued = [] }
     func cancel() { stop(); results = [:]; errors = [:]; verificationRequired = [] }

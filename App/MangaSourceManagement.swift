@@ -337,6 +337,8 @@ struct MangaExtensionSelectionBar: View {
     @Binding var selected: Set<String>
     /// The installed extensions currently listed, for Select all.
     let visible: [String]
+    /// Checks the chosen ones, where the page can show it.
+    var check: (([InstalledMangaExtension]) -> Void)? = nil
     @State private var confirmingRemove = false
     private var entries: [InstalledMangaExtension] { store.state.installations.filter { selected.contains($0.id) } }
 
@@ -360,6 +362,7 @@ struct MangaExtensionSelectionBar: View {
                         Task { await store.updateAll(includeAdult: contentPreferences.mangaBakaContent.allowsMatureSources, only: ids) }
                     }
                 }
+                if let check { action("Check", "waveform.path.ecg") { check(entries) }.disabled(!anyOn).accessibilityIdentifier("manga-selection-check") }
                 action(anyOn ? "Turn off" : "Turn on", anyOn ? "pause.circle" : "play.circle") {
                     let ids = entries.map(\.id)
                     Task { await store.setEnabled(ids, !anyOn) }

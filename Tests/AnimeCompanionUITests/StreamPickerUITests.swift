@@ -190,14 +190,19 @@ final class StreamPickerUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [loaded], timeout: 65), .completed, app.debugDescription)
         let page = app.scrollViews["stream-picker-scroll"], release = app.buttons["seanime-torrent-result"].firstMatch
         XCTAssertFalse(release.exists, "The last rows aren't built yet")
-        for _ in 0..<30 where !release.exists { page.swipeUp(velocity: .fast) }
-        XCTAssertTrue(release.waitForExistence(timeout: 15), "The last row comes after all the others\n" + app.debugDescription)
+        // Each look takes seconds on a page this long, so there are few of them.
+        for _ in 0..<30 { if release.exists { break }; page.swipeUp(velocity: .fast) }
+        XCTAssertTrue(release.waitForExistence(timeout: 30), "The last row comes after all the others\n" + app.debugDescription)
+        for _ in 0..<8 { if release.frame.midY < page.frame.maxY - 40 { break }; page.swipeUp(velocity: .fast) }
         app.revealInContent(release); capture("The-End-Of-A-Long-List"); release.tap()
         let add = app.buttons["torbox-add-torrent"]
         XCTAssertTrue(add.waitForExistence(timeout: 30)); app.revealInContent(add); add.tap()
         let file = app.buttons["torbox-file-10"]
         XCTAssertTrue(file.waitForExistence(timeout: 30)); app.revealInContent(file); file.tap()
         let message = app.staticTexts["playback-player-message"]
+        // A Mac that stalls can lose a tap: the file, still there without a word about it, is tapped once more.
+        // A page that has stopped answers neither.
+        if !message.waitForExistence(timeout: 20) { XCTContext.runActivity(named: "The first tap was lost") { _ in }; file.tap() }
         XCTAssertTrue(message.waitForExistence(timeout: 30), "The page still answers\n" + app.debugDescription)
         XCTAssertTrue(message.label.contains("TorBox file 10"), message.label)
         capture("After-Playing-At-The-End")

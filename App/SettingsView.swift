@@ -187,7 +187,7 @@ private struct SettingsDirectoryList: View {
             }
             Section("Pages") {
                 row(.homeExplore, id: "settings-discovery")
-                row(.library, LibraryLook(saved: libraryLook).usesShelves(in: PhoneDesign.isOn ? .phone : .tablet) ? "Shelves" : "Wall of covers", id: "settings-library")
+                row(.library, PhoneDesign.library(libraryLook).title, id: "settings-library")
                 row(.content, id: "settings-browsing")
             }
             Section("Your data") {

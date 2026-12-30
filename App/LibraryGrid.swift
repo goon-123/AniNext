@@ -94,7 +94,19 @@ final class SeriesGridWidths: ObservableObject {
     @Published private(set) var widths: [SeriesCollection: CGFloat] = [:]
     func set(_ width: CGFloat, for collection: SeriesCollection) {
         guard width > 0, abs((widths[collection] ?? 0) - width) > 0.5 else { return }
-        widths[collection] = width
+        widths[collection] = width; windows[collection] = Self.window
+    }
+    /// The width a grid will most likely get, for its first moment on screen. Cards
+    /// drawn before that is known came out taller and shrank while the page slid in.
+    func expected(_ collection: SeriesCollection) -> CGFloat {
+        let window = Self.window
+        if let width = widths[collection], windows[collection] == window { return width }
+        return max(0, min(1180, window) - Spotlight.margin * 2)
+    }
+    private var windows: [SeriesCollection: CGFloat] = [:]
+    private static var window: CGFloat {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return (scenes.first { $0.activationState == .foregroundActive } ?? scenes.first)?.keyWindow?.bounds.width ?? 0
     }
 }
 
@@ -177,13 +189,18 @@ struct SeriesGrid<Items: RandomAccessCollection, Cell: View>: View where Items.E
     private let collection: SeriesCollection
     private var density: SeriesGridDensity
     private let identifier: String
+    private let ahead: CoversToCome<Items.Element>?
     private let cell: (Items.Element) -> Cell
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
     @State private var width: CGFloat = 0
     @State private var pinch: CGFloat = 1
+    @State private var coversAhead = CoversAhead()
 
-    init(_ items: Items, collection: SeriesCollection, identifier: String, @ViewBuilder cell: @escaping (Items.Element) -> Cell) {
+    init(_ items: Items, collection: SeriesCollection, identifier: String, ahead: CoversToCome<Items.Element>? = nil,
+         @ViewBuilder cell: @escaping (Items.Element) -> Cell) {
         self.items = items
+        self.ahead = ahead
         self.collection = collection
         density = SeriesGridDensity(collection)
         self.identifier = identifier
@@ -191,13 +208,20 @@ struct SeriesGrid<Items: RandomAccessCollection, Cell: View>: View where Items.E
     }
 
     var body: some View {
-        let count = density.columns(width: width)
-        let cardWidth = CGFloat(SeriesGridLayout.cardWidth(width: Double(width), columns: count))
+        let room = width > 0 ? width : SeriesGridWidths.shared.expected(collection)
+        let count = density.columns(width: room)
+        let cardWidth = CGFloat(SeriesGridLayout.cardWidth(width: Double(room), columns: count))
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SeriesCardStyle.columnSpacing, alignment: .top), count: count),
                   alignment: .leading, spacing: SeriesCardStyle.rowSpacing) {
-            ForEach(items) { item in cell(item) }
+            ForEach(items) { item in
+                cell(item).onAppear {
+                    guard let ahead, width > 0 else { return }
+                    coversAhead.reached(item.id, in: items, count: count * 4, size: CGSize(width: cardWidth, height: cardWidth * 1.45), scale: displayScale, ahead)
+                }
+            }
         }
-        .environment(\.libraryCardWidth, width > 0 ? cardWidth : nil)
+        .onDisappear { coversAhead.stop() }
+        .environment(\.libraryCardWidth, room > 0 ? cardWidth : nil)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { value in
             width = max(0, value)
             SeriesGridWidths.shared.set(width, for: collection)
@@ -215,7 +239,8 @@ struct SeriesGrid<Items: RandomAccessCollection, Cell: View>: View where Items.E
                     }
                 }
         )
-        .animation(.snappy(duration: reduceMotion ? 0.12 : 0.32), value: count)
+        // Only the person's own change moves the cards, not the first measuring.
+        .animation(.snappy(duration: reduceMotion ? 0.12 : 0.32), value: density.preferred)
         .sensoryFeedback(.selection, trigger: density.preferred)
         .accessibilityIdentifier(identifier)
     }

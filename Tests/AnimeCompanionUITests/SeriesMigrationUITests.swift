@@ -262,7 +262,7 @@ final class SeriesMigrationUITests: XCTestCase {
         return app
     }
     @MainActor private func openTitle(_ app: XCUIApplication, source id: String) {
-        let source = app.buttons["manga-source-" + id]
+        let source = app.mangaSource(id)
         XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); source.tap()
         let title = app.buttons["manga-title-0"]
         XCTAssertTrue(title.waitForExistence(timeout: 20), app.debugDescription); title.tap()

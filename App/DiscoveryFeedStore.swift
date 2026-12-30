@@ -190,6 +190,8 @@ enum DiscoveryFeedLibrary {
         let saved = reading.state.records.filter(\.saved)
         let savedIDs = Set(saved.map(\.id))
         var ids = Set(account.library.compactMap { $0.seriesID ?? $0.series?.id })
+        // The whole list as it was last, known before MangaBaka has answered.
+        if let list = account.readingList { ids.formUnion(list.entries.keys) }
         for link in links.state.links.values where savedIDs.contains(link.title.id) { ids.insert(link.library.seriesID) }
         let titles = saved.map(\.title.manga.title)
         if let last, last.ids == ids, last.titles == titles { return last.value }

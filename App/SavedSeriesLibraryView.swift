@@ -9,6 +9,7 @@ import AnimeCore
     /// Saved source ID → its MangaBaka link for the connected account.
     private let links: [String: MangaSourceLink]
     private let standing: [String: SeriesTracking]
+    private let notInList: Int
     init(reading: MangaReadingStore, account: MangaBakaStore, links store: MangaSourceLinkStore, showMature: Bool) {
         let entries = reading.libraryEntries(showMature: showMature), byTitle = store.linksByTitle
         self.entries = entries
@@ -18,6 +19,7 @@ import AnimeCore
         } else { links = [:] }
         standing = byTitle.isEmpty ? [:] : Dictionary(entries.map { ($0.id, account.tracking(memberIDs: $0.memberIDs, byTitle: byTitle)) },
                                                       uniquingKeysWith: { first, _ in first })
+        notInList = standing.values.reduce(0) { $0 + ($1.state == .notInList ? 1 : 0) }
     }
     /// The MangaBaka link of any of the series' sources, the open source's first.
     func link(_ entry: MangaLibraryEntry) -> MangaSourceLink? { entry.memberIDs.lazy.compactMap { links[$0] }.first }
@@ -32,7 +34,9 @@ import AnimeCore
         case .unlinked: return link(entry) == nil
         }
     }
-    func count(_ filter: SavedSeriesFilter) -> Int { filter == .all ? entries.count : entries.filter { includes($0, filter) }.count }
+    func count(_ filter: SavedSeriesFilter) -> Int {
+        filter == .all ? entries.count : filter == .notInList ? notInList : entries.reduce(0) { $0 + (includes($1, filter) ? 1 : 0) }
+    }
 }
 
 extension SavedSeriesFilter {
@@ -71,10 +75,17 @@ struct SavedSeriesLibraryView: View {
     @Environment(\.libraryStyle) private var style
     /// On iPhone each list has a page of its own, and the first page holds them all.
     private var categoryID: String {
-        get { switch style { case .wall: return storedCategory; case .shelves: return ""; case .list: return page.saved } }
+        get { switch style { case .wall: return storedCategory; case .shelves: return ""; case .list, .grid: return page.saved } }
         nonmutating set { if style == .wall { storedCategory = newValue } else { page.saved = newValue } }
     }
+    /// The Grid layout is always covers; the others can be a list.
+    private var showsCovers: Bool { layout.isGrid || style == .grid }
     private var showsShelves: Bool { style == .shelves && query.isEmpty && filter == .all && !selecting }
+    /// The list of what is in none of the person's categories.
+    private static let uncategorized = "none"
+    /// Whether a search or filter looks through everything saved. Nil until a list is tapped or "Look in all series" is.
+    @State private var wide: Bool?
+    private var looksEverywhere: Bool { (!query.isEmpty || filter != .all) && (wide ?? (style != .list)) }
     @AppStorage(CoverDetails.key(.saved)) private var savedDetails = ""
     private var layout = SeriesLayoutChoice(.saved)
     private var posters = PosterPreferences(.library)
@@ -119,9 +130,37 @@ struct SavedSeriesLibraryView: View {
 
     private var query: String { page.query.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var showMature: Bool { contentPreferences.mangaBakaContent.allowsMatureSources }
-    private var library: SavedLibrary { SavedLibrary(reading: reading, account: account, links: links, showMature: showMature) }
-    private var progressList: PhoneLocalList? { style == .list ? PhoneLocalList(rawValue: categoryID) : nil }
-    private var selectedCategory: SavedCategory? { categories.categories.first { $0.id.uuidString == categoryID } }
+    /// What the page shows, worked out when something in it changes and not every time it is drawn.
+    private struct Titles {
+        let library: SavedLibrary
+        /// The list on the page. Nil shows everything saved: on the shelves, and while a search or filter looks through it all.
+        let list: String?
+        let shown: [MangaLibraryEntry]
+        let recent: [MangaReadingRecord]
+        let choices: [LibraryBarChoice]
+        let shelves: [LibraryShelf<IndexedEntry>]
+    }
+    private struct Key: Equatable {
+        let versions: [Int], account: String?, mature: Bool, categories: SavedCategories
+        let filter: SavedSeriesFilter, order: SavedSeriesOrder, reversed: Bool, list: String, style: LibraryStyle, everywhere: Bool
+    }
+    @State private var worked = LastAnswer<Key, Titles>()
+    private var titles: Titles {
+        func make() -> Titles {
+            let library = SavedLibrary(reading: reading, account: account, links: links, showMature: showMature), assigned = categories.value.assignments
+            let places = Dictionary(library.entries.map { entry in (entry.id, entry.memberIDs.reduce(into: Set<UUID>()) { $0.formUnion(assigned[$1] ?? []) }) },
+                                    uniquingKeysWith: { first, _ in first })
+            let choices = choices(places)
+            let list = style == .shelves || looksEverywhere ? nil : (choices.first { $0.id == categoryID } ?? choices.first)?.id
+            let shown = visible(library, list: list, places: places)
+            return Titles(library: library, list: list, shown: shown, recent: recent, choices: choices, shelves: style == .shelves && query.isEmpty && filter == .all ? shelves(shown, choices: choices, places: places) : [])
+        }
+        // A search also goes by the other names a series is known under, which come in one by one.
+        guard query.isEmpty else { return make() }
+        let key = Key(versions: [reading.version, links.version, account.trackingVersion], account: account.connected ? account.profile?.id : nil, mature: showMature,
+                      categories: categories.value, filter: filter, order: order, reversed: reversed, list: categoryID, style: style, everywhere: looksEverywhere)
+        return worked.value(for: key) { make() }
+    }
     /// The last chapter read of each series, newest first.
     private var recent: [MangaReadingRecord] {
         guard query.isEmpty, filter != .duplicates else { return [] }
@@ -130,13 +169,13 @@ struct SavedSeriesLibraryView: View {
     }
 
     var body: some View {
-        let library = library, shown = visible(library), recent = recent
-        let covers = layout.isGrid && filter != .duplicates && (reading.loading || !recent.isEmpty || !shown.isEmpty)
-        let lists = LibraryLists(choices: choices(library), chosen: selectedCategory == nil && progressList == nil ? "" : categoryID, choose: { categoryID = $0 }, action: editCategories,
+        let titles = titles, library = titles.library, shown = titles.shown, recent = titles.recent
+        let covers = showsCovers && filter != .duplicates && (reading.loading || !recent.isEmpty || !shown.isEmpty)
+        let lists = LibraryLists(choices: titles.choices, chosen: titles.list ?? "", choose: { categoryID = $0; wide = false }, action: editCategories,
                                  searchIdentifier: "saved-series-search", searchPrompt: "Find a saved series")
         LibraryPage(page: page, collection: .saved, startsWithCovers: covers, identifier: "manga-library", list: categoryID + filter.rawValue, lists: lists, selecting: selectButton(library),
                     refresh: { refreshSources(shown) }) { viewport in
-            content(library, lists: lists, shown: shown, recent: recent, viewport: viewport)
+            content(titles, viewport: viewport)
         } bar: {
             if selecting { selectionBar(shown).transition(.opacity) }
             else {
@@ -147,9 +186,13 @@ struct SavedSeriesLibraryView: View {
         .animation(AppMotion.content(reduceMotion), value: selecting)
         .sensoryFeedback(.selection, trigger: selection)
         .onChange(of: categories.categories) { _, value in
-            if !categoryID.isEmpty, progressList == nil, !value.contains(where: { $0.id.uuidString == categoryID }) { categoryID = "" }
+            if !categoryID.isEmpty, categoryID != Self.uncategorized, !value.contains(where: { $0.id.uuidString == categoryID }) { categoryID = "" }
         }
-        .onChange(of: filter) { _, value in if value == .duplicates { endSelection() } }
+        .onChange(of: filter) { _, value in
+            if value != .all { wide = nil }
+            if value == .duplicates { endSelection() }
+        }
+        .onChange(of: query.isEmpty) { wide = nil }
         .onChange(of: page.request, initial: true) { _, request in if let request { answer(request) } }
         .task {
             async let saved: Void = reading.load()
@@ -238,31 +281,33 @@ struct SavedSeriesLibraryView: View {
             catalog.identities[id]?.titles.contains { SavedIdentity.normalize($0).contains(key) } ?? false
         }
     }
-    private func inCategory(_ entry: MangaLibraryEntry, _ category: SavedCategory) -> Bool {
-        entry.memberIDs.contains { categories.value.contains($0, in: category.id) }
+    /// Whether a series in these categories stands in the list.
+    private static func holder(_ list: String) -> (Set<UUID>) -> Bool {
+        guard list != uncategorized else { return { $0.isEmpty } }
+        guard let id = UUID(uuidString: list) else { return { _ in false } }
+        return { $0.contains(id) }
     }
-    private func visible(_ library: SavedLibrary) -> [MangaLibraryEntry] {
-        let category = selectedCategory, progress = progressList
+    private func visible(_ library: SavedLibrary, list: String?, places: [String: Set<UUID>]) -> [MangaLibraryEntry] {
+        let holds = list.map(Self.holder)
         return order.sorted(library.entries.filter { entry in
-            if let category, !inCategory(entry, category) { return false }
-            if let progress, PhoneLocalList.of(entry) != progress { return false }
+            if let holds, !holds(places[entry.id] ?? []) { return false }
             return matches(entry) && library.includes(entry, filter)
         }, reversed: reversed)
     }
 
     // MARK: Bar
 
-    private func choices(_ library: SavedLibrary) -> [LibraryBarChoice] {
-        [LibraryBarChoice(id: "", title: style == .wall ? "All" : "All series", count: library.entries.count, identifier: "saved-category-all")] + progressChoices(library) + categories.categories.map { category in
-            LibraryBarChoice(id: category.id.uuidString, title: category.name, count: library.entries.filter { inCategory($0, category) }.count,
-                             identifier: "saved-category-" + category.id.uuidString)
+    /// The person's own categories, and what is in none of them while there is any. Without categories that is everything saved.
+    private func choices(_ places: [String: Set<UUID>]) -> [LibraryBarChoice] {
+        let own = categories.categories
+        func count(_ list: String) -> Int { places.values.filter(Self.holder(list)).count }
+        var all = own.map { LibraryBarChoice(id: $0.id.uuidString, title: $0.name, count: count($0.id.uuidString), identifier: "saved-category-" + $0.id.uuidString) }
+        let rest = count(Self.uncategorized)
+        // Its own page stays when the last series there gets a category.
+        if rest > 0 || own.isEmpty || (style == .list && categoryID == Self.uncategorized) {
+            all.append(LibraryBarChoice(id: Self.uncategorized, title: own.isEmpty ? "Saved series" : "Uncategorized", count: rest, identifier: "saved-category-none"))
         }
-    }
-    /// The iPhone also sorts what is saved by how far it was read.
-    private func progressChoices(_ library: SavedLibrary) -> [LibraryBarChoice] {
-        guard style != .wall else { return [] }
-        let counts = Dictionary(grouping: library.entries, by: PhoneLocalList.of).mapValues(\.count)
-        return PhoneLocalList.allCases.map { LibraryBarChoice(id: $0.rawValue, title: $0.title, count: counts[$0] ?? 0, identifier: "saved-progress-" + $0.rawValue) }
+        return all
     }
     private var editCategories: LibraryBarAction {
         let none = categories.categories.isEmpty
@@ -286,7 +331,7 @@ struct SavedSeriesLibraryView: View {
     }
     private func selectButton(_ library: SavedLibrary) -> LibrarySelecting? {
         guard !library.entries.isEmpty, filter != .duplicates else { return nil }
-        return LibrarySelecting(title: selecting ? "Done" : "Select") {
+        return LibrarySelecting(title: selecting ? "Done" : "Select", active: selecting) {
             withAnimation(AppMotion.content(reduceMotion)) { if selecting { endSelection() } else { selecting = true } }
         }
     }
@@ -294,42 +339,42 @@ struct SavedSeriesLibraryView: View {
     // MARK: Content
 
     @ViewBuilder
-    private func content(_ library: SavedLibrary, lists: LibraryLists, shown: [MangaLibraryEntry], recent: [MangaReadingRecord], viewport: SpotlightViewport) -> some View {
+    private func content(_ titles: Titles, viewport: SpotlightViewport) -> some View {
+        let library = titles.library, shown = titles.shown, recent = titles.recent
         if reading.loading {
-            if layout.isGrid { CoverWallPlaceholder(collection: .saved, viewport: viewport, leads: false) }
+            if showsCovers { CoverWallPlaceholder(collection: .saved, viewport: viewport, leads: false) }
             else { ProgressView().frame(maxWidth: .infinity).padding(.vertical, 60) }
         } else {
             if style != .wall { activeFilter.padding(.top, 14) }
             if style == .shelves {
                 if let last = recent.first, !selecting { PhoneContinueReading(record: last) }
+            } else if style == .grid {
+                if let last = recent.first, !selecting { LibraryGridContinue(record: last) }
             } else if style == .wall, !recent.isEmpty {
                 // Dimmed, not removed, while selecting: nothing below it moves.
-                SavedContinueRow(records: recent, viewport: viewport, underHeader: layout.isGrid, showsSource: CoverDetails(.saved, saved: savedDetails).shows(.source))
+                SavedContinueRow(records: recent, viewport: viewport, underHeader: showsCovers, showsSource: CoverDetails(.saved, saved: savedDetails).shows(.source))
                     .disabled(selecting).opacity(selecting ? 0.4 : 1).padding(.bottom, CGFloat(CoverWallLayout.gap))
             }
             if filter == .duplicates { LibraryColumn { comparisons(library) }.padding(.top, 14) }
-            else if shown.isEmpty { emptyState(library) }
-            else if showsShelves { shelves(shown, library: library, lists: lists) }
-            else if layout.isGrid { wall(shown, library: library, width: viewport.width, underHeader: recent.isEmpty) }
+            else if shown.isEmpty { emptyState(titles) }
+            else if showsShelves { shelves(titles) }
+            else if showsCovers { wall(shown, library: library, width: viewport.width, underHeader: recent.isEmpty) }
             else { rows(shown, library: library, width: min(viewport.width, 1040) - Spotlight.margin * 2) }
         }
     }
-    /// Reading now, the person's own categories, then what is new or finished.
-    private func shelves(_ shown: [MangaLibraryEntry], library: SavedLibrary, lists: LibraryLists) -> some View {
-        let items = shown.enumerated().map { IndexedEntry(index: $0.offset, entry: $0.element) }, details = CoverDetails(.saved, saved: savedDetails)
-        let groups = Dictionary(grouping: items) { PhoneLocalList.of($0.entry) }, own = categories.categories
-        func shelf(_ id: String, _ values: [IndexedEntry]) -> LibraryShelf<IndexedEntry>? {
-            guard !values.isEmpty, let choice = lists.choices.first(where: { $0.id == id }) else { return nil }
-            return LibraryShelf(id: id, title: choice.title, items: values, identifier: choice.identifier)
+    /// A shelf for each list that holds something.
+    private func shelves(_ shown: [MangaLibraryEntry], choices: [LibraryBarChoice], places: [String: Set<UUID>]) -> [LibraryShelf<IndexedEntry>] {
+        let items = shown.enumerated().map { IndexedEntry(index: $0.offset, entry: $0.element) }
+        return choices.compactMap { choice in
+            let holds = Self.holder(choice.id), values = items.filter { holds(places[$0.entry.id] ?? []) }
+            return values.isEmpty ? nil : LibraryShelf(id: choice.id, title: choice.title, items: values, identifier: choice.identifier)
         }
-        var all: [LibraryShelf<IndexedEntry>?] = [shelf("reading", groups[.reading] ?? [])]
-        for category in own { all.append(shelf(category.id.uuidString, items.filter { inCategory($0.entry, category) })) }
-        all.append(shelf("unread", groups[.unread] ?? []))
-        all.append(shelf("finished", groups[.finished] ?? []))
-        let shelves = all.compactMap { $0 }
+    }
+    private func shelves(_ titles: Titles) -> some View {
+        let library = titles.library, details = CoverDetails(.saved, saved: savedDetails)
         return VStack(alignment: .leading, spacing: 0) {
             if let missing = missing(library) { notice(missing).padding(.horizontal, Spotlight.margin).padding(.top, 18) }
-            LibraryShelves(shelves: shelves, section: .saved, everything: lists.choices.first) { item, place in
+            LibraryShelves(shelves: titles.shelves, section: .saved) { item, place in
                 cell(item.entry, library: library) {
                     SavedSeriesTile(record: item.entry.primary, tracking: library.tracking(item.entry), sources: item.entry.sources.count, place: place, details: details,
                                     selecting: false, selected: false)
@@ -348,7 +393,8 @@ struct SavedSeriesLibraryView: View {
     private func wall(_ shown: [MangaLibraryEntry], library: SavedLibrary, width: CGFloat, underHeader: Bool) -> some View {
         let missing = missing(library), details = CoverDetails(.saved, saved: savedDetails)
         return CoverWall(shown.enumerated().map { IndexedEntry(index: $0.offset, entry: $0.element) }, collection: .saved, width: width, leads: false,
-                         underHeader: underHeader, identifier: "saved-series-grid", extraIndex: missing == nil ? nil : 5) { item, place in
+                         underHeader: underHeader, identifier: "saved-series-grid", extraIndex: missing == nil ? nil : 5,
+                         ahead: CoversToCome(extensions: extensions) { .source($0.entry.primary.title) }) { item, place in
             cell(item.entry, library: library) {
                 SavedSeriesTile(record: item.entry.primary, tracking: library.tracking(item.entry), sources: item.entry.sources.count, place: place, details: details,
                                 selecting: selecting, selected: selection.contains(item.entry.id))
@@ -434,8 +480,8 @@ struct SavedSeriesLibraryView: View {
         Button("Remove from saved", systemImage: "bookmark.slash", role: .destructive) { removal = [entry] }
     }
 
-    @ViewBuilder private func emptyState(_ library: SavedLibrary) -> some View {
-        if library.entries.isEmpty {
+    @ViewBuilder private func emptyState(_ titles: Titles) -> some View {
+        if titles.library.entries.isEmpty {
             LibraryEmpty(title: "Your next story belongs here", symbol: "books.vertical",
                          detail: "Save series from a source to keep their covers and reading progress together, or bring your library over from Tachimanga.") {
                 NavigationLink("Browse sources", value: MangaReadingDestination.sources).buttonStyle(.borderedProminent).foregroundStyle(Theme.onAccent)
@@ -444,20 +490,22 @@ struct SavedSeriesLibraryView: View {
             }
         } else if !query.isEmpty {
             LibraryEmpty(title: "No results for “\(query)”", symbol: "magnifyingglass", detail: "Check the spelling or try another title.") {
-                if selectedCategory != nil || filter != .all { LibraryLookWider(title: "Look in all series") { categoryID = ""; filter = .all } }
+                if titles.list != nil || filter != .all {
+                    LibraryLookWider(title: "Look in all series") { filter = .all; wide = true }
+                }
             }
-        } else if let category = selectedCategory, filter == .all {
-            LibraryEmpty(title: "Nothing in \(category.name) yet", symbol: "folder", detail: "Touch and hold a series, or tap Select, to add series to this category.") {
-                Button("Show all series") { categoryID = "" }.buttonStyle(.bordered)
-            }
+        } else if let category = categories.categories.first(where: { $0.id.uuidString == titles.list }), filter == .all {
+            LibraryEmpty(title: "Nothing in \(category.name) yet", symbol: "folder", detail: "Touch and hold a series, or tap Select, to add series to this category.") {}
+        } else if filter == .all {
+            LibraryEmpty(title: "Nothing here now", symbol: "tray", detail: "Every saved series is in a category.") {}
         } else if filter == .several {
             LibraryEmpty(title: "No series with several sources", symbol: "square.stack",
                          detail: "When you save a series you already have from another source, choose Link to read both from one entry. You can also select series here and tap Link.") {
-                Button("Show all series") { filter = .all; categoryID = "" }.buttonStyle(.bordered)
+                Button("Clear filter") { filter = .all }.buttonStyle(.bordered)
             }
         } else {
             LibraryEmpty(title: "No series here", symbol: filter.symbol, detail: "No saved series match “\(filter.rawValue)”.") {
-                Button("Show all series") { filter = .all; categoryID = "" }.buttonStyle(.bordered)
+                Button("Clear filter") { filter = .all }.buttonStyle(.bordered)
             }
         }
     }

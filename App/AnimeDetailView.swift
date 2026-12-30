@@ -98,7 +98,9 @@ struct AnimeDetailView: View {
     }
     private var seriesScroll: some View {
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                // A few blocks of very different heights: a lazy stack kept measuring them
+                // again, also when a finger landed. The long lists inside stay lazy.
+                VStack(alignment: .leading, spacing: 0) {
                     if anime == nil, let knownPreview {
                         if style == .classic {
                             ClassicAnimeDetailHero(anime: knownPreview) { imagePreview = AnimeImagePreview(url: $0, title: knownPreview.displayTitle) }

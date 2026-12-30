@@ -84,7 +84,9 @@ private struct MangaBakaExploreContent: View {
             await account.loadRecommendations(contentFilter: preferences.mangaBakaContent)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await account.loadRecommendations(contentFilter: preferences.mangaBakaContent) } }
+            guard phase == .active else { return }
+            Task { await model.load(api: account.api, contentFilter: preferences.mangaBakaContent) }
+            Task { await account.loadRecommendations(contentFilter: preferences.mangaBakaContent) }
         }
         .task { await account.loadTaxonomy() }
         .refreshable {
@@ -166,7 +168,7 @@ private struct MangaBakaExploreContent: View {
                 ReadingFormatsAndGenres(formats: rows.contains(.formats), genres: rows.contains(.genres))
             } else {
                 switch rows.first {
-                case .stacks?: MangaBakaStacksShelf()
+                case .stacks?: MangaBakaStacksShelf(refreshID: widgetRefreshID)
                 default: EmptyView()
                 }
             }

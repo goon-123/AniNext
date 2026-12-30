@@ -8,9 +8,9 @@ struct MangaBakaLibraryView: View {
     @EnvironmentObject private var account: MangaBakaStore
     @EnvironmentObject private var preferences: AppStore
     @EnvironmentObject private var links: MangaSourceLinkStore
-    @EnvironmentObject private var reading: MangaReadingStore
-    @EnvironmentObject private var extensions: MangaExtensionStore
     @EnvironmentObject private var navigation: AppNavigationStore
+    /// Only for pull to refresh. Following them here would work the page out again for every change in a source or a chapter.
+    @Environment(\.companionSessionStores) private var stores
     private var layout = SeriesLayoutChoice(.libraryReading)
     private var posterWidth = SeriesListPosterWidth()
     @AppStorage("mangabaka.library.sort") private var sortValue = ReadingLibrarySort.updated.rawValue
@@ -20,8 +20,10 @@ struct MangaBakaLibraryView: View {
     init(page: LibraryPageState) { self.page = page }
 
     @Environment(\.libraryStyle) private var style
-    /// The iPhone's shelves hold every list.
-    private var list: String { style == .shelves ? "all" : page.reading }
+    /// The list on the page. Nil shows them all: on the iPhone's shelves, and while a search looks through them.
+    private var list: String? { style == .shelves || page.looksEverywhere(style) ? nil : page.reading }
+    /// The Grid layout is always covers; the others can be a list.
+    private var showsCovers: Bool { layout.isGrid || style == .grid }
     private var showsShelves: Bool { style == .shelves && page.query.isEmpty }
     /// Everything the content ratings allow.
     private var visible: [MangaBakaLibraryEntry] {
@@ -30,21 +32,33 @@ struct MangaBakaLibraryView: View {
     private func shown(_ all: [MangaBakaLibraryEntry]) -> [MangaBakaLibraryEntry] {
         let text = page.query.trimmingCharacters(in: .whitespacesAndNewlines)
         let values = all.filter { entry in
-            guard list == "all" || entry.state == list, let series = entry.series else { return false }
+            guard list == nil || entry.state == list, let series = entry.series else { return false }
             return text.isEmpty || series.searchTitles.contains { $0.localizedCaseInsensitiveContains(text) }
         }
         return (ReadingLibrarySort(rawValue: sortValue) ?? .updated).sorted(values, ascending: ascending)
     }
+    /// What the titles and the counts depend on.
+    private struct Key: Equatable {
+        let library: Int, connected: Bool, content: MangaBakaContentFilter, query: String, list: String?, sort: String, ascending: Bool
+    }
+    @State private var worked = LastAnswer<Key, LibraryTitles<MangaBakaLibraryEntry>>()
+    private var titles: LibraryTitles<MangaBakaLibraryEntry> {
+        let key = Key(library: account.libraryVersion, connected: account.connected, content: preferences.mangaBakaContent, query: page.query, list: list, sort: sortValue, ascending: ascending)
+        return worked.value(for: key) {
+            let all = account.connected ? visible : []
+            return LibraryTitles(shown: shown(all), choices: account.connected ? choices(all) : []) { $0.state }
+        }
+    }
 
     var body: some View {
-        let all = account.connected ? visible : []
-        let entries = shown(all)
+        let titles = titles, entries = titles.shown
         let firstLoad = account.connected && account.loadingLibrary && entries.isEmpty && page.query.isEmpty
-        let covers = layout.isGrid && account.connected && account.libraryError == nil && (firstLoad || !entries.isEmpty)
-        let lists = LibraryLists(choices: account.connected ? choices(all) : [], chosen: list, choose: { page.reading = $0 }, searchIdentifier: "mangabaka-library-search")
-        LibraryPage(page: page, collection: .libraryReading, startsWithCovers: covers, identifier: "mangabaka-library", list: list, lists: lists,
+        let covers = showsCovers && account.connected && account.libraryError == nil && (firstLoad || !entries.isEmpty)
+        let lists = LibraryLists(choices: titles.choices, chosen: list ?? "", choose: { page.reading = $0; page.wide = false },
+                                 searchIdentifier: "mangabaka-library-search", searchPrompt: "Search your manga and novels")
+        LibraryPage(page: page, collection: .libraryReading, startsWithCovers: covers, identifier: "mangabaka-library", list: page.reading, lists: lists,
                     loading: account.connected && account.loadingLibrary && !firstLoad, refresh: pull) { viewport in
-            if account.connected { content(entries, lists: lists, firstLoad: firstLoad, viewport: viewport) }
+            if account.connected { content(titles, lists: lists, firstLoad: firstLoad, viewport: viewport) }
             else {
                 LibraryEmpty(title: "Your reading life, together", symbol: "books.vertical",
                              detail: "Connect MangaBaka to keep manga, manhwa, novels and more in My Library. You can explore without signing in.") {
@@ -54,7 +68,7 @@ struct MangaBakaLibraryView: View {
         } bar: {
             LibraryBar(page: page, lists: lists) { EmptyView() }
         }
-        .environment(\.showsListStatus, list == "all" && !showsShelves)
+        .environment(\.showsListStatus, list == nil && !showsShelves)
         .onChange(of: page.request, initial: true) { _, request in
             guard request == .sync else { return }
             page.request = nil
@@ -68,22 +82,22 @@ struct MangaBakaLibraryView: View {
     private func choices(_ all: [MangaBakaLibraryEntry]) -> [LibraryBarChoice] {
         let counts = Dictionary(grouping: all, by: \.state).mapValues(\.count)
         return Self.statuses.map { LibraryBarChoice(id: $0.rawValue, title: $0.label, count: counts[$0.rawValue] ?? 0, identifier: "mangabaka-library-status-" + $0.rawValue) }
-            + [LibraryBarChoice(id: "all", title: "Everything", count: all.count, identifier: "mangabaka-library-status-all")]
     }
 
-    @ViewBuilder private func content(_ entries: [MangaBakaLibraryEntry], lists: LibraryLists, firstLoad: Bool, viewport: SpotlightViewport) -> some View {
+    @ViewBuilder private func content(_ titles: LibraryTitles<MangaBakaLibraryEntry>, lists: LibraryLists, firstLoad: Bool, viewport: SpotlightViewport) -> some View {
+        let entries = titles.shown
+        let details = CoverDetails(.libraryReading, saved: savedDetails), linked = links.linkedSeries(for: account)
         if let error = account.libraryError {
             LibraryColumn { NoticeView(message: error) { Task { await account.loadCompleteLibrary(state: nil, refresh: true) } } }.padding(.vertical, 14)
         }
-        if firstLoad && layout.isGrid { CoverWallPlaceholder(collection: .libraryReading, viewport: viewport) }
+        if firstLoad && showsCovers { CoverWallPlaceholder(collection: .libraryReading, viewport: viewport) }
         else if firstLoad { ProgressView("Loading your library…").frame(maxWidth: .infinity).padding(.vertical, 60) }
         else if entries.isEmpty { if account.libraryError == nil && !account.loadingLibrary { empty } }
         else if showsShelves {
-            let groups = Dictionary(grouping: entries, by: \.state)
-            LibraryShelves(shelves: lists.shelves(first: page.reading) { $0 == "all" ? entries : groups[$0] ?? [] }, section: .written,
-                           everything: page.reading == "all" ? nil : lists.choices.last) { entry, place in cover(entry, place: place) }
-        } else if layout.isGrid {
-            CoverWall(entries, collection: .libraryReading, width: viewport.width, underHeader: account.libraryError == nil, identifier: "mangabaka-library-grid") { entry, place in cover(entry, place: place) }
+            LibraryShelves(shelves: lists.shelves(first: page.reading) { titles.groups[$0] ?? [] }, section: .written) { entry, place in cover(entry, place: place, details: details, linked: linked) }
+        } else if showsCovers {
+            CoverWall(entries, collection: .libraryReading, width: viewport.width, underHeader: account.libraryError == nil, identifier: "mangabaka-library-grid",
+                      ahead: CoversToCome { .address($0.series?.coverURL) }) { entry, place in cover(entry, place: place, details: details, linked: linked) }
         } else {
             LibraryColumn {
                 SeriesList(items: entries, identifier: "mangabaka-library-list") { entry in
@@ -110,9 +124,9 @@ struct MangaBakaLibraryView: View {
             }
         }
     }
-    @ViewBuilder private func cover(_ entry: MangaBakaLibraryEntry, place: CoverWallPlace) -> some View {
+    @ViewBuilder private func cover(_ entry: MangaBakaLibraryEntry, place: CoverWallPlace, details: CoverDetails, linked: Set<Int>) -> some View {
         if let series = entry.series {
-            LibraryReadingCover(entry: entry, series: series, place: place, details: CoverDetails(.libraryReading, saved: savedDetails),
+            LibraryReadingCover(account: account, linked: linked.contains(series.id), entry: entry, series: series, place: place, details: details,
                                 identifier: "reading-library-title-\(series.id)")
         }
     }
@@ -123,7 +137,7 @@ struct MangaBakaLibraryView: View {
             }
         } else {
             LibraryEmpty(title: "No matching titles", symbol: "magnifyingglass", detail: "Try another title or list.") {
-                if list != "all" { LibraryLookWider(title: "Look in Everything") { page.reading = "all" } }
+                if list != nil { LibraryLookWider(title: "Look in all your manga and novels") { page.wide = true } }
             }
         }
     }
@@ -136,12 +150,12 @@ struct MangaBakaLibraryView: View {
     /// linked reading sources and covers are checked.
     private func refreshLibrary() async {
         await account.loadCompleteLibrary(state: nil, refresh: true)
-        guard !Task.isCancelled else { return }
-        let shown = shown(visible).compactMap(\.series)
+        guard !Task.isCancelled, let stores else { return }
+        let shown = titles.shown.compactMap(\.series)
         LibraryRefreshCenter.shared.check(
-            sources: LibraryRefreshCenter.sources(for: shown, account: account, links: links, reading: reading),
+            sources: LibraryRefreshCenter.sources(for: shown, account: account, links: links, reading: stores.reading),
             covers: shown.compactMap(\.coverURL), listFailed: account.libraryError != nil,
-            extensions: extensions, reading: reading)
+            extensions: stores.extensions, reading: stores.reading)
     }
 }
 

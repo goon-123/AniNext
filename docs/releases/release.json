@@ -1,10 +1,10 @@
 {
-  "tag": "v0.62.118",
-  "version": "0.62.118",
-  "build": "273",
-  "title": "AniNext 0.62.118 (build 273) \u2014 Streams picked for you, faster sources",
-  "run_id": 52253504480,
-  "source_sha": "c19607da6b1b899aea76b26c2f52ca8b1e08616f",
+  "tag": "v0.62.133",
+  "version": "0.62.133",
+  "build": "288",
+  "title": "AniNext 0.62.133 (build 288) \u2014 New series pages, a third library layout, smoother scrolling",
+  "run_id": 52639530191,
+  "source_sha": "58c6b673212266270766b5250860ae7dc4d6f5a6",
   "artifact_name": "AniNext-unsigned-IPA",
-  "artifact_sha256": "ba15f5e395b331059cc651687f4f327f81e1122974febe1798d5e8a956e5b7a5"
+  "artifact_sha256": "3e765167a9947c226f46f7399c19c0cade92013b002e7419172e41b4038bf5a2"
 }

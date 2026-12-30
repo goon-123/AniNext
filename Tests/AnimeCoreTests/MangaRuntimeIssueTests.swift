@@ -60,6 +60,8 @@ final class MangaRuntimeIssueTests: XCTestCase {
         XCTAssertFalse(said.searchNotOffered)
         XCTAssertFalse(MangaRuntimeIssue(kind: "runtimeGap", api: "java.lang.UnsupportedOperationException").searchNotOffered)
         XCTAssertEqual(MangaFailureOrigin.of(MangaExtensionError.websiteVerification), .website)
+        XCTAssertEqual(MangaFailureOrigin.of(MangaExtensionError.websiteStalled), .website)
+        XCTAssertFalse(MangaExtensionError.needsWebsiteVerification(MangaExtensionError.websiteStalled))
         XCTAssertEqual(MangaFailureOrigin.of(MangaExtensionError.runtimeFailure), .unknown)
         XCTAssertEqual(MangaFailureOrigin.of(MangaExtensionError.privateAddress), .source)
         XCTAssertTrue(MangaExtensionError.privateAddress.localizedDescription.contains("extension settings"))

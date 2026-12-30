@@ -6,6 +6,8 @@ final class DiscoveryPaginationTests: XCTestCase {
         XCTAssertFalse(DiscoveryPaginationPolicy.isNearEnd(offset: 0, viewport: 800, content: 16_000))
         XCTAssertFalse(DiscoveryPaginationPolicy.isNearEnd(offset: 14_799, viewport: 800, content: 16_000))
         XCTAssertTrue(DiscoveryPaginationPolicy.isNearEnd(offset: 14_800, viewport: 800, content: 16_000))
+        XCTAssertTrue(DiscoveryPaginationPolicy.isNearEnd(offset: 14_300, viewport: 800, content: 16_000, ahead: 900))
+        XCTAssertFalse(DiscoveryPaginationPolicy.isNearEnd(offset: 14_299, viewport: 800, content: 16_000, ahead: 900))
         XCTAssertTrue(DiscoveryPaginationPolicy.isNearEnd(offset: 15_200, viewport: 800, content: 16_000))
         // Appending results moves the real bottom away, stopping further prefetch.
         XCTAssertFalse(DiscoveryPaginationPolicy.isNearEnd(offset: 15_200, viewport: 800, content: 30_000))

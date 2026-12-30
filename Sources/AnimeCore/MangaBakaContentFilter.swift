@@ -32,9 +32,12 @@ public struct MangaBakaContentFilter: Hashable, Sendable {
         }
         self.init(ratings: Set(value.ratings.compactMap(MangaBakaContentRating.init(rawValue:))), includeUnrated: value.includeUnrated)
     }
+    /// Always the same text for the same settings: feeds, lists and their saved
+    /// copies are recognized by it.
     public var saved: String {
+        let encoder = JSONEncoder(); encoder.outputFormatting = .sortedKeys
         let value = Saved(ratings: MangaBakaContentRating.allCases.filter(ratings.contains).map(\.rawValue), includeUnrated: includeUnrated)
-        return String(decoding: try! JSONEncoder().encode(value), as: UTF8.self)
+        return String(decoding: try! encoder.encode(value), as: UTF8.self)
     }
     public var summary: String {
         let labels = MangaBakaContentRating.allCases.filter(ratings.contains).map(\.label) + (includeUnrated ? ["Unrated"] : [])

@@ -377,6 +377,39 @@ final class MangaBakaTests: XCTestCase {
         XCTAssertNil(stacks)
         let requests = await transport.recorded(); XCTAssertTrue(requests.isEmpty)
     }
+    /// Explore's lists open with what the last visit had, however long ago that was
+    /// and however much was looked at since.
+    func testOpeningPagesOutliveADayAndEverythingLookedAtSince() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let first = client(MBTestTransport(Array(repeating: .json(page(record)), count: 82)), directory: directory)
+        let nothing = await first.cachedBrowse(.init(shelf: .newReleases), limit: 16, contentFilter: .init())
+        XCTAssertNil(nothing)
+        _ = try await first.browse(.init(shelf: .newReleases), limit: 16, contentFilter: .init())
+        for number in 1...80 { _ = try await first.browse(.init(text: "Title \(number)"), includeAdult: false) }
+        await first.persistCache()
+        // Ten days later.
+        let file = directory.appendingPathComponent("opening-pages.json")
+        let saved = try JSONDecoder().decode([MBCachedPayload].self, from: Data(contentsOf: file))
+        XCTAssertEqual(saved.count, 1); XCTAssertFalse(saved[0].url.absoluteString.contains("published_start_date_lower"), "The date in its address changes every day")
+        try JSONEncoder().encode(saved.map { MBCachedPayload(url: $0.url, date: Date().addingTimeInterval(-10 * 86400), data: $0.data) }).write(to: file)
+        let later = client(MBTestTransport([]), directory: directory)
+        let shown = await later.cachedBrowse(.init(shelf: .newReleases), limit: 16, contentFilter: .init())
+        XCTAssertEqual(shown?.items.map(\.id), [81])
+        let old = try savedCatalog(page(record), for: MangaBakaClient.browseURL(.init(text: "Paper"), page: 1, limit: 24, includeAdult: false), age: 2 * 86400)
+        defer { try? FileManager.default.removeItem(at: old) }
+        let other = await client(MBTestTransport([]), directory: old).cachedBrowse(.init(text: "Paper"), limit: 24, contentFilter: .legacy(includeAdult: false))
+        XCTAssertNil(other, "Anything else still goes after a day")
+    }
+    /// MangaBaka's searches go two seconds apart. A list that is no search doesn't wait for them.
+    func testStacksDontWaitForSearches() async throws {
+        let api = MangaBakaClient(transport: MBAnyTransport(body: page("")), directory: nil, minimumRequestInterval: 0.01), started = Date()
+        let searches = [MangaBakaShelf.popular, .trending, .topRated, .recentlyAdded].map { shelf in Task { try await api.browse(.init(shelf: shelf), includeAdult: false) } }
+        try await Task.sleep(for: .milliseconds(150))
+        _ = try await api.stacks(.featured, contentFilter: .init())
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1.5)
+        searches.forEach { $0.cancel() }
+    }
     func testCatalogWritesAreBatchedAndFlushedOnRequest() async throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -604,6 +637,12 @@ final class MangaBakaTests: XCTestCase {
     }
 }
 
+private struct MBAnyTransport: HTTPTransport {
+    let body: String
+    func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+}
 private actor MBTestTransport: HTTPTransport {
     struct Response: Sendable {
         let body: String

@@ -99,7 +99,9 @@ private final class BackSwipeController: UIViewController, UIGestureRecognizerDe
     #if DEBUG
     @objc private func nativeMoved(_ gesture: UIGestureRecognizer) {
         guard gesture.state != .changed, let navigation = host as? UINavigationController else { return }
-        SwipeRecorder.note("iOS \(SwipeRecorder.name(gesture.state)) at \(Int(gesture.location(in: navigation.view).x))", in: navigation.view)
+        let pan = gesture as? UIPanGestureRecognizer
+        let speed = pan.map { ", moved \(Int($0.translation(in: navigation.view).x)), speed \(Int($0.velocity(in: navigation.view).x))" } ?? ""
+        SwipeRecorder.note("iOS \(SwipeRecorder.name(gesture.state)) at \(Int(gesture.location(in: navigation.view).x))\(speed)", in: navigation.view)
         guard gesture.state == .began else { return }
         let count = navigation.viewControllers.count
         SwipeRecorder.note("pages \(count), moving \(navigation.transitionCoordinator != nil)", in: navigation.view)

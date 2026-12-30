@@ -115,7 +115,7 @@ final class SettingsAndLinkingUITests: XCTestCase {
     func testGenresStayCompactAndARawTitleLinksToItsMangaBakaEntry() {
         let app = launch()
         app.openMangaCollection("sources")
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); source.tap()
         let card = app.buttons["manga-title-3"]
         XCTAssertTrue(card.waitForExistence(timeout: 20), app.debugDescription); app.revealInContent(card); card.tap()

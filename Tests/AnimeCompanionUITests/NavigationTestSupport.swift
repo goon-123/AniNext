@@ -1,19 +1,19 @@
 import XCTest
 import UIKit
 
-/// Launch arguments that open Saved Series unfiltered. The filter and category a
+/// Launch arguments that open Saved Series unfiltered, on what is in no category. The filter and category a
 /// person last used are remembered, so one test's choice would otherwise hide the
 /// series the next test saved. Don't use them where a test changes that choice.
 enum SavedSeriesView {
     static let everySeries = ["-savedSeries.filter", "All series"]
-    static let everyCategory = ["-savedSeries.category", ""]
+    static let everyCategory = ["-savedSeries.category", "none"]
 }
 
 extension XCUIApplication {
     /// Goes back until a tab's first page shows `root`. A slow simulator draws
     /// the tab late, so wait before each step; on the first page itself the
     /// bar's first button is the account button, not a way back.
-    @MainActor private func leavePages(until root: XCUIElement) {
+    @MainActor func leavePages(until root: XCUIElement) {
         for _ in 0..<8 where !root.waitForExistence(timeout: 2) {
             let back = navigationBars.buttons.firstMatch
             guard back.exists, back.isHittable, back.identifier != "account-switcher" else { break }
@@ -60,7 +60,7 @@ extension XCUIApplication {
     @MainActor static var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
     /// The words over iPhone's shelves, or the button that starts iPad's bar.
     @MainActor var librarySection: XCUIElement { Self.isPhone ? segmentedControls["library-section"] : buttons["library-section"] }
-    /// "All", "Anime", "Manga & Novels" or "Local".
+    /// "Anime", "Manga & Novels" or "Local".
     @MainActor func openLibrarySection(_ title: String) {
         let menu = librarySection
         leavePages(until: menu)
@@ -72,7 +72,7 @@ extension XCUIApplication {
             assertLibrarySection(title); return
         }
         if menu.value as? String == title { return }
-        let ids = ["All": "all", "Anime": "anime", "Manga & Novels": "written", "Local": "saved"]
+        let ids = ["Anime": "anime", "Manga & Novels": "written", "Local": "saved"]
         menu.tap()
         let choice = buttons["library-section-" + (ids[title] ?? title)].firstMatch
         XCTAssertTrue(choice.waitForExistence(timeout: 10), debugDescription); choice.tap()
@@ -116,7 +116,9 @@ extension XCUIApplication {
     @MainActor private func openFirstListOnPhone() {
         guard Self.isPhone, librarySection.exists else { return }
         let local = librarySection.buttons["Local"].isSelected
-        let first = local ? buttons["saved-category-all"].firstMatch : buttons.matching(NSPredicate(format: "label BEGINSWITH 'See all, '")).firstMatch
+        // What a test saved without a category, where there is any.
+        let loose = buttons["saved-category-none"].firstMatch
+        let first = local && loose.waitForExistence(timeout: 5) ? loose : buttons.matching(NSPredicate(format: "label BEGINSWITH 'See all, '")).firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 15), debugDescription)
         openLibraryList(first.identifier)
     }
@@ -303,6 +305,18 @@ extension XCUIApplication {
         let sources = segmentedControls["manga-sources-tab"].buttons["Sources"]
         if collection == "sources", sources.waitForExistence(timeout: 10), !sources.isSelected { sources.tap() }
     }
+    /// The button that opens an installed source. On iPhone it is on the source's card.
+    @MainActor func mangaSource(_ id: String) -> XCUIElement {
+        guard Self.isPhone else { return buttons["manga-source-" + id] }
+        let open = buttons.matching(NSPredicate(format: "identifier IN %@", ["manga-source-" + id, "my-source-list-" + id])).firstMatch
+        if open.exists { return open }
+        let row = buttons["manga-installed-eu.kanade.tachiyomi.extension.en.webtoonpreview"]
+        XCTAssertTrue(row.waitForExistence(timeout: 30), debugDescription)
+        row.tap()
+        // A slow Mac can lose the first tap.
+        if !open.waitForExistence(timeout: 10), row.isHittable { row.tap() }
+        return open
+    }
     @MainActor func openReadingHistory() {
         openMangaCollection("saved")
         revealLibraryControl("saved-series-history").tap()
@@ -446,8 +460,17 @@ extension XCUIApplication {
         openExploreOptions()
         let picker = descendants(matching: .any).matching(identifier: id).firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 10), debugDescription)
-        openChoices(picker, choice)
-        tapMenuItem(choice); closeExploreOptions()
+        pickChoice(picker, choice); closeExploreOptions()
+    }
+    /// Picks a choice of a row in Explore options or Edit Home, which then names it.
+    /// A Mac that stalls can lose the tap, so it's repeated once.
+    @MainActor func pickChoice(_ row: XCUIElement, _ choice: String) {
+        openChoices(row, choice); tapMenuItem(choice)
+        let picked = NSPredicate(format: "label CONTAINS %@", choice)
+        if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: picked, object: row)], timeout: 5) == .completed { return }
+        tapMenuItem(choice)
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: picked, object: row)], timeout: 10), .completed,
+                       "\(choice) wasn't picked\n" + debugDescription)
     }
     /// Unfolds the choices of a row in Explore options or Edit Home.
     @MainActor func openChoices(_ row: XCUIElement, _ choice: String) {
@@ -486,6 +509,13 @@ extension XCUIApplication {
             Thread.sleep(forTimeInterval: 0.5)
         }
         XCTFail("No menu item \(label)\n" + debugDescription, file: file, line: line)
+    }
+    /// From the very edge and slowly, like a thumb: a fast drag that starts further in isn't an edge swipe.
+    @MainActor func swipeFromTheEdge() {
+        let origin = coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: 1, dy: frame.height * 0.5))
+            .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: frame.width * 0.8, dy: frame.height * 0.5)),
+                   withVelocity: .slow, thenHoldForDuration: 0.1)
     }
     /// Settings from My Library's controls.
     @MainActor func openLibrarySettings() {
@@ -585,7 +615,7 @@ extension XCUIApplication {
             let scroll = scrollViews[id]
             if scroll.exists { return scroll }
         }
-        for id in ["library-controls-page", "manga-sources", "manga-manage", "manga-add"] {
+        for id in ["library-controls-page", "my-sources-installed", "my-sources-add", "my-sources-health"] {
             let list = collectionViews[id]
             if list.exists { return list }
         }

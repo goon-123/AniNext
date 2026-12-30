@@ -1,21 +1,30 @@
 import Foundation
 
+extension Array {
+    /// Put in order by what `key` reads from each value. It is read once, where
+    /// sorting the values themselves reads it again for every comparison: some
+    /// twenty times for each title of a long library.
+    func ordered<Key>(by key: (Element) -> Key, before: (Key, Key) -> Bool) -> [Element] {
+        let keys = map(key)
+        return indices.sorted { before(keys[$0], keys[$1]) }.map { self[$0] }
+    }
+}
+
 public enum LibraryScope: String, CaseIterable, Identifiable, Sendable {
-    case anime, reading, combined
+    case anime, reading
     public var id: String { rawValue }
     public var label: String {
-        switch self { case .anime: return "Anime"; case .reading: return "MangaBaka"; case .combined: return "All stories" }
+        switch self { case .anime: return "Anime"; case .reading: return "MangaBaka" }
     }
     public var defaultStatusKey: String { "library.\(rawValue).defaultStatus" }
     public var initialStatus: String {
-        switch self { case .anime: return LibraryStatus.watching.rawValue; case .reading: return "reading"; case .combined: return "active" }
+        switch self { case .anime: return LibraryStatus.watching.rawValue; case .reading: return "reading" }
     }
     public struct Status: Identifiable, Sendable { public let id: String; public let label: String }
     public var statuses: [Status] {
         switch self {
-        case .anime: return [.init(id: "all", label: "All")] + LibraryStatus.allCases.map { .init(id: $0.rawValue, label: $0.label) }
-        case .reading: return [.init(id: "all", label: "All")] + MangaBakaReadingStatus.allCases.map { .init(id: $0.rawValue, label: $0.label) }
-        case .combined: return CombinedLibraryStatus.allCases.map { .init(id: $0.rawValue, label: $0.label) }
+        case .anime: return LibraryStatus.allCases.map { .init(id: $0.rawValue, label: $0.label) }
+        case .reading: return MangaBakaReadingStatus.allCases.map { .init(id: $0.rawValue, label: $0.label) }
         }
     }
     public func openingStatus(in defaults: UserDefaults = .standard) -> String {
@@ -37,57 +46,38 @@ public enum ReadingLibrarySort: String, CaseIterable, Identifiable, Sendable {
         default: return ascending ? "Lowest first" : "Highest first"
         }
     }
-    public func sorted(_ values: [CombinedLibraryItem], ascending: Bool) -> [CombinedLibraryItem] {
-        let numbers = Dictionary(values.compactMap { item in number(item).map { (item.id, $0) } }, uniquingKeysWith: { first, _ in first })
-        return values.sorted { first, second in
+    public func sorted(_ values: [MangaBakaLibraryEntry], ascending: Bool) -> [MangaBakaLibraryEntry] {
+        values.ordered { (id: "\($0.id)", title: $0.series?.displayTitle ?? "Untitled series", number: number($0)) } before: { first, second in
             if self != .title {
-                let a = numbers[first.id], b = numbers[second.id]
-                if (a == nil) != (b == nil) { return a != nil }
-                if let a, let b, a != b { return ascending ? a < b : a > b }
+                if (first.number == nil) != (second.number == nil) { return first.number != nil }
+                if let a = first.number, let b = second.number, a != b { return ascending ? a < b : a > b }
             }
             let order = first.title.localizedStandardCompare(second.title)
             if order == .orderedSame { return first.id < second.id }
             return self == .title && !ascending ? order == .orderedDescending : order == .orderedAscending
         }
     }
-    public func sorted(_ values: [MangaBakaLibraryEntry], ascending: Bool) -> [MangaBakaLibraryEntry] {
-        sorted(values.map(CombinedLibraryItem.reading), ascending: ascending).compactMap {
-            if case .reading(let value) = $0 { return value }; return nil
-        }
-    }
-    private func number(_ item: CombinedLibraryItem) -> Double? {
-        switch item {
-        case .anime(let entry):
-            switch self {
-            case .updated: return entry.updatedAt.map(Double.init)
-            case .score: return entry.score.flatMap { $0 > 0 ? $0 : nil }
-            case .rating: return entry.media?.averageScore.map(Double.init)
-            case .progress: return Double(entry.progressValue)
-            case .volumes: return nil
-            case .year: return entry.media?.seasonYear.map(Double.init)
-            case .completion: return entry.media?.episodes.flatMap { $0 > 0 ? min(1, Double(entry.progressValue) / Double($0)) : nil }
-            case .title: return nil
-            }
-        case .reading(let entry):
-            switch self {
-            case .updated: return entry.updatedAt.flatMap(Self.timestamp)
-            case .score: return entry.rating.flatMap { $0 > 0 ? Double($0) : nil }
-            case .rating: return entry.series?.rating
-            case .progress: return entry.chapter
-            case .volumes: return entry.volume
-            case .year: return entry.series?.year.map(Double.init)
-            case .completion: return entry.series?.totalChapters.flatMap { $0 > 0 ? min(1, max(0, entry.chapter ?? 0) / $0) : nil }
-            case .title: return nil
-            }
+    private func number(_ entry: MangaBakaLibraryEntry) -> Double? {
+        switch self {
+        case .updated: return entry.updatedAt.flatMap(Self.timestamp)
+        case .score: return entry.rating.flatMap { $0 > 0 ? Double($0) : nil }
+        case .rating: return entry.series?.rating
+        case .progress: return entry.chapter
+        case .volumes: return entry.volume
+        case .year: return entry.series?.year.map(Double.init)
+        case .completion: return entry.series?.totalChapters.flatMap { $0 > 0 ? min(1, max(0, entry.chapter ?? 0) / $0) : nil }
+        case .title: return nil
         }
     }
     private static func timestamp(_ value: String) -> Double? {
         if let numeric = Double(value), numeric.isFinite { return numeric }
-        let format = ISO8601DateFormatter()
-        format.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = format.date(from: value) { return date.timeIntervalSince1970 }
-        format.formatOptions = [.withInternetDateTime]
-        return format.date(from: value)?.timeIntervalSince1970
+        return (exact.date(from: value) ?? whole.date(from: value))?.timeIntervalSince1970
+    }
+    // Setting one up costs far more than reading a date with it, and a list asks once for every title.
+    nonisolated(unsafe) private static let exact = formatter([.withInternetDateTime, .withFractionalSeconds])
+    nonisolated(unsafe) private static let whole = formatter([.withInternetDateTime])
+    private static func formatter(_ options: ISO8601DateFormatter.Options) -> ISO8601DateFormatter {
+        let value = ISO8601DateFormatter(); value.formatOptions = options; return value
     }
 }
 
@@ -110,16 +100,14 @@ public enum AnimeLibrarySort: String, CaseIterable, Identifiable, Sendable {
     }
     /// A title without the value sorted by stays last either way, and equal ones go by name.
     public func sorted(_ entries: [LibraryEntry], reversed: Bool = false, behind: (LibraryEntry) -> Int = { _ in 0 }) -> [LibraryEntry] {
-        let numbers = Dictionary(entries.compactMap { entry in number(entry, behind: behind).map { (entry.mediaId, $0) } }, uniquingKeysWith: { first, _ in first })
         let ascending = self == .airing ? !reversed : reversed
-        return entries.sorted { first, second in
+        return entries.ordered { (id: $0.mediaId, title: $0.media?.displayTitle ?? "", number: number($0, behind: behind)) } before: { first, second in
             if self != .title {
-                let a = numbers[first.mediaId], b = numbers[second.mediaId]
-                if (a == nil) != (b == nil) { return a != nil }
-                if let a, let b, a != b { return ascending ? a < b : a > b }
+                if (first.number == nil) != (second.number == nil) { return first.number != nil }
+                if let a = first.number, let b = second.number, a != b { return ascending ? a < b : a > b }
             }
-            let order = (first.media?.displayTitle ?? "").localizedStandardCompare(second.media?.displayTitle ?? "")
-            if order == .orderedSame { return first.mediaId < second.mediaId }
+            let order = first.title.localizedStandardCompare(second.title)
+            if order == .orderedSame { return first.id < second.id }
             return self == .title && reversed ? order == .orderedDescending : order == .orderedAscending
         }
     }
@@ -164,15 +152,13 @@ public enum SavedSeriesOrder: String, CaseIterable, Identifiable, Sendable {
     /// Series never read, or whose chapters weren't loaded yet, stay last either
     /// way; equal ones go by when they were saved, newest first.
     public func sorted(_ entries: [MangaLibraryEntry], reversed: Bool = false) -> [MangaLibraryEntry] {
-        let numbers = Dictionary(entries.compactMap { entry in number(entry).map { (entry.id, $0) } }, uniquingKeysWith: { first, _ in first })
-        return entries.sorted { first, second in
+        entries.ordered { (id: $0.id, title: $0.primary.title.manga.title, savedAt: $0.savedAt, number: number($0)) } before: { first, second in
             if self == .title {
-                let order = first.primary.title.manga.title.localizedStandardCompare(second.primary.title.manga.title)
+                let order = first.title.localizedStandardCompare(second.title)
                 if order != .orderedSame { return reversed ? order == .orderedDescending : order == .orderedAscending }
             } else {
-                let a = numbers[first.id], b = numbers[second.id]
-                if (a == nil) != (b == nil) { return a != nil }
-                if let a, let b, a != b { return reversed ? a < b : a > b }
+                if (first.number == nil) != (second.number == nil) { return first.number != nil }
+                if let a = first.number, let b = second.number, a != b { return reversed ? a < b : a > b }
             }
             return first.savedAt == second.savedAt ? first.id < second.id : first.savedAt > second.savedAt
         }

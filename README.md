@@ -29,7 +29,7 @@ Discover, track, watch and read, on iPhone and iPad.
   <tr>
     <td align="center" width="33%"><a href="docs/assets/screenshots/explore-manga-0.62.jpg"><img src="docs/assets/screenshots/explore-manga-0.62.jpg" width="230" alt="Explore for manga and novels with six formats and stacks"></a><br><strong>Manga, manhwa and novels</strong><br><sub>Formats, community stacks and feeds made for you.</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/search-0.62.jpg"><img src="docs/assets/screenshots/search-0.62.jpg" width="230" alt="Search for Frieren with manga and novel results"></a><br><strong>Search it all at once</strong><br><sub>Catalogs and your own sources in one place.</sub></td>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/library-0.62.jpg"><img src="docs/assets/screenshots/library-0.62.jpg" width="230" alt="My Library with series in progress and planned"></a><br><strong>Your shelf, your way</strong><br><sub>Anime, reading and local series together.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/library-0.62.jpg"><img src="docs/assets/screenshots/library-0.62.jpg" width="230" alt="My Library with series in progress and planned"></a><br><strong>Your shelf, your way</strong><br><sub>Shelves, a wall of covers or a grid.</sub></td>
   </tr>
   <tr>
     <td align="center" width="33%"><a href="docs/assets/screenshots/reader-0.62.jpg"><img src="docs/assets/screenshots/reader-0.62.jpg" width="230" alt="The reader showing a page of Pepper and Carrot"></a><br><strong>Read right here</strong><br><sub>Webtoon scrolling that carries on into the next chapter.</sub></td>
@@ -58,10 +58,12 @@ Discover, track, watch and read, on iPhone and iPad.
 - **Know what's next.** A weekly schedule, countdowns, English dub progress and new chapters from your sources.
 - **Read in the app.** Compatible manga sources open in a built-in reader with saved progress, webtoon scrolling and automatic next chapters.
 - **One series, however many sources.** AniNext spots duplicates by title, author and cover, suggests the likely MangaBaka match, and links several sources to one series.
+- **Find where to read.** Look in all asks every installed source at once and shows each one as it answers, with its number of chapters.
+- **Keep your sources in order.** One page to install, check and update them, with what's wrong when one doesn't work.
 - **Press play sooner.** The stream closest to what you played last is on top, in the same language and quality. The rest wait below, sorted by quality.
 - **Search once.** Anime, manga, novels and your installed sources, each from its own part of the app or all together.
 - **Stay in the conversation.** AniList discussions open only once you've seen the episode, next to headlines about your own shows.
-- **Make it yours.** App icons, accents, backgrounds, layouts, tabs, and what Home and Explore show and in which order.
+- **Make it yours.** App icons, accents, backgrounds, three library layouts, tabs, and what Home and Explore show and in which order.
 - **iPhone and iPad.** A layout for each, daily backups, and sync between your own devices.
 - **Stay up to date.** A card on Home says when a new version is out, with the download one tap away.
 

@@ -11,6 +11,10 @@ final class SourcePictureLoader: NSObject, URLSessionTaskDelegate, @unchecked Se
     private let jar: MangaSourceCookieJar
     private let lock = NSLock()
     private var owned: URLSession?
+    private var trials = PageTrials()
+    private var paces: [String: RequestPace] = [:]
+    /// Hosts that failed a moment ago, by when.
+    private var failing: [String: Date] = [:]
     /// Sources by task, for the cookies of a redirect.
     private var sources: [Int: String] = [:]
     private let configuration: URLSessionConfiguration
@@ -33,35 +37,108 @@ final class SourcePictureLoader: NSObject, URLSessionTaskDelegate, @unchecked Se
     }
 
     func data(source: String, address: String, kind: SourcePictureRequests.Kind, through load: @Sendable () async throws -> Data) async throws -> Data {
-        guard let url = MangaRuntime.publicAddress(address),
-              let headers = kind == .page ? requests.pageHeaders(source: source, url: url) : requests.headers(source: source, url: url) else {
-            return try await load()
+        guard let picture = SourcePictureAddress(address), let url = MangaRuntime.publicAddress(picture.url.absoluteString) else { return try await load() }
+        guard kind == .page else {
+            guard let headers = requests.headers(source: source, url: url) else { return try await load() }
+            return try await data(source: source, picture: picture, url: url, headers: headers, kind: kind, through: load)
         }
-        do { return try await direct(source: source, url: url, headers: headers) }
+        let urgent = !MangaRuntime.quietSourceLoad
+        while true {
+            switch requests.pagePlan(source: source, url: url) {
+            case .source: return try await load()
+            case .direct(let headers): return try await data(source: source, picture: picture, url: url, headers: headers, kind: kind, through: load)
+            case .trial(let chapter, let seen):
+                if begin(chapter, seen: seen, urgent: urgent) {
+                    defer { end(chapter, urgent: urgent) }
+                    return try await load()
+                }
+                // The first pages show in a moment whether this one can come beside them.
+                try await Task.sleep(for: .milliseconds(50))
+            }
+        }
+    }
+    private func begin(_ chapter: String, seen: Int, urgent: Bool) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return trials.begin(chapter, seen: seen, urgent: urgent)
+    }
+    private func end(_ chapter: String, urgent: Bool) {
+        lock.lock(); defer { lock.unlock() }
+        trials.end(chapter, urgent: urgent)
+    }
+
+    private func data(source: String, picture: SourcePictureAddress, url: URL, headers: [SourcePictureRequests.Header],
+                      kind: SourcePictureRequests.Kind, through load: @Sendable () async throws -> Data) async throws -> Data {
+        do {
+            if !picture.others.isEmpty { try await waitForTurn(source) }
+            return try await anyHost(source: source, picture: picture, headers: headers)
+        }
         catch is CancellationError { throw CancellationError() }
         catch let error where MangaExtensionError.needsWebsiteVerification(error) { throw error }
         catch let error as URLError where error.code == .cancelled { throw CancellationError() }
         // The connection, not the way it was asked.
         catch let error as URLError where [.notConnectedToInternet, .networkConnectionLost, .timedOut, .dataNotAllowed].contains(error.code) { throw error }
+        // The source would ask the same hosts again, one after another.
+        catch let error where !picture.others.isEmpty && (error is URLError || SourceRetry.passes(error)) { throw error }
         catch {
             try Task.checkCancellation()
             // The website wants to be asked in the source's own way.
             let data = try await load()
-            // One missing picture says nothing about the others.
-            if PictureBytes.isPicture(data) { requests.onlySource(source, url: url, kind: kind) }
+            // One missing picture says nothing about the others, and neither
+            // does a server that stumbled.
+            if PictureBytes.isPicture(data), !SourceRetry.passes(error) { requests.onlySource(source, url: url, kind: kind) }
             return data
         }
     }
+    /// The sources that name other hosts ask for two pages a second at most, and
+    /// so does the app. What someone is looking at goes first.
+    private func waitForTurn(_ source: String) async throws {
+        let quiet = MangaRuntime.quietSourceLoad
+        while let wait = nextTurn(source) { try await Task.sleep(for: .seconds(wait + (quiet ? 0.05 : 0))) }
+    }
+    private func nextTurn(_ source: String) -> TimeInterval? {
+        lock.lock(); defer { lock.unlock() }
+        if paces.count > 40 { paces = [:] }
+        return paces[source, default: RequestPace(permits: 2)].wait(now: ProcessInfo.processInfo.systemUptime)
+    }
+    private func anyHost(source: String, picture: SourcePictureAddress, headers: [SourcePictureRequests.Header]) async throws -> Data {
+        let candidates = picture.candidates(avoiding: failingHosts()).compactMap { MangaRuntime.publicAddress($0.absoluteString) }
+        var tries = 0
+        while true {
+            // The same address once more, when it is the only one.
+            let url = candidates[min(tries, candidates.count - 1)]
+            tries += 1
+            do { return try await direct(source: source, url: url, headers: headers, patience: candidates.count > tries ? 10 : nil) }
+            catch {
+                try Task.checkCancellation()
+                let hosts = candidates.count
+                if hosts > 1 { avoid(url.host) }
+                guard hosts > 1 ? tries < hosts : tries < 2 && SourceRetry.passes(error) else { throw error }
+                if hosts == 1 { try await Task.sleep(for: .seconds(1)) }
+            }
+        }
+    }
+    private func failingHosts() -> Set<String> {
+        lock.lock(); defer { lock.unlock() }
+        failing = failing.filter { Date().timeIntervalSince($0.value) < 120 }
+        return Set(failing.keys)
+    }
+    private func avoid(_ host: String?) {
+        guard let host = host?.lowercased() else { return }
+        lock.lock(); failing[host] = Date(); lock.unlock()
+    }
 
-    private func direct(source: String, url: URL, headers: [SourcePictureRequests.Header]) async throws -> Data {
+    /// `patience` is how long to wait for a host that isn't the only one.
+    private func direct(source: String, url: URL, headers: [SourcePictureRequests.Header], patience: TimeInterval? = nil) async throws -> Data {
         let lifetime = AppDataSession()
         try lifetime.check()
         var request = URLRequest(url: url)
+        if let patience { request.timeoutInterval = patience }
         request.setValue(MangaSourceCookieJar.browserUserAgent, forHTTPHeaderField: "User-Agent")
         request.setValue("image/avif,image/webp,image/*;q=0.9,*/*;q=0.5", forHTTPHeaderField: "Accept")
         for header in headers { request.setValue(header.value, forHTTPHeaderField: header.name) }
         addCookies(to: &request, source: source)
-        var waits = [2.0, 5.0]
+        // Another host is worth more than waiting for this one.
+        var waits = patience == nil ? [2.0, 5.0] : []
         while true {
             let (data, response) = try await answer(request, source: source, lifetime: lifetime)
             if (200..<300).contains(response.statusCode) {

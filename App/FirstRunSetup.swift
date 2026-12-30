@@ -21,7 +21,8 @@ final class FirstRunSetupState: ObservableObject {
         // without this flag checks that what they saved is still there.
         if arguments.contains("--ui-fresh-feeds-and-chapters") {
             for key in [DiscoveryFeeds.storageKey, ChapterListPreferences.storageKey, ChapterListPreferences.legacyNewestFirstKey,
-                        EpisodeOrderPreferences.storageKey, HomePreferences.storageKey] {
+                        EpisodeOrderPreferences.storageKey, EpisodeLayoutPreferences.styleKey, EpisodeLayoutPreferences.numbersKey,
+                        HomePreferences.storageKey] {
                 defaults.removeObject(forKey: key)
             }
         }

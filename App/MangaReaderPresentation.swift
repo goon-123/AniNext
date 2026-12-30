@@ -30,6 +30,7 @@ struct MangaReaderPresentation: UIViewControllerRepresentable {
                 anchor?.reader = nil
                 if selection.wrappedValue?.id == route.id { selection.wrappedValue = nil }
             }
+            anchor.transition.closing = { [weak store = self.reading] in store?.showProgress() }
             anchor.reader = reader
             anchor.transition.attach(to: reader)
             presenter.present(reader, animated: !reduceMotion)
@@ -66,6 +67,8 @@ struct MangaReaderPresentation: UIViewControllerRepresentable {
 private final class ReaderTransition: NSObject, UIViewControllerTransitioningDelegate, UIGestureRecognizerDelegate {
     weak var reader: UIViewController?
     var finished: (() -> Void)?
+    /// As the reader starts to leave, by its button or a swipe.
+    var closing: (() -> Void)?
     private var interaction: UIPercentDrivenInteractiveTransition?
 
     func attach(to reader: UIViewController) {
@@ -151,7 +154,9 @@ private final class ReaderTransition: NSObject, UIViewControllerTransitioningDel
     }
 
     func animationController(forDismissed dismissed: UIViewController) -> UIViewControllerAnimatedTransitioning? {
-        ReaderSlide(presenting: false)
+        // The page underneath comes into sight now, with how far it was read.
+        closing?()
+        return ReaderSlide(presenting: false)
     }
 
     func interactionControllerForDismissal(using animator: UIViewControllerAnimatedTransitioning) -> UIViewControllerInteractiveTransitioning? {

@@ -71,13 +71,16 @@ enum MangaReaderPreview {
         let inspection = MangaExtensionInspectionPreview.make(package: package, sources: runtimeSources)
         var value = MangaExtensionState()
         value.repositoryAdded = true
-        value.installations = [try! InstalledMangaExtension(descriptor: descriptor, inspection: inspection)]
+        value.installations = [try! InstalledMangaExtension(descriptor: descriptor, inspection: inspection)] + (moreActive ? MoreSourcesPreview.installed() : [])
         return value
     }
+    /// `--ui-more-sources` fills My sources: made-up sources in every state,
+    /// an update and a few to add. Only the first one can be opened.
+    static var moreActive: Bool { ProcessInfo.processInfo.arguments.contains("--ui-more-sources") }
     static var catalog: MangaExtensionCatalog {
         let entry = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(descriptor))
         return try! JSONDecoder().decode(MangaExtensionCatalog.self, from: JSONSerialization.data(withJSONObject: [
-            "name": "Owned preview", "signingKey": "owned", "extensions": [entry]
+            "name": "Owned preview", "signingKey": "owned", "extensions": [entry] + (moreActive ? MoreSourcesPreview.offered : [])
         ]))
     }
     static let iconPipeline: ArtworkPipeline = {
@@ -91,7 +94,7 @@ enum MangaReaderPreview {
         }
         return ArtworkPipeline(data: ArtworkDataClient(transport: MangaPreviewIconTransport(data: data)))
     }()
-    static let titles = DesignTourPreview.active ? (0..<14).map(DesignTourPreview.savedTitle)
+    static let titles = DesignTourPreview.active ? (0..<DesignTourPreview.sourceCount).map(DesignTourPreview.savedTitle)
         : ["The Glass Harbor", "Orbit Runner", "Lanterns After Rain", "A Map of Tomorrow", "Silent Tide", "Blue Hour"].enumerated().map { index, title in
             if detailsActive, index == 3 { return detailedTitle }
             // The last one has no author or status, like many sources' titles.
@@ -147,6 +150,15 @@ enum MangaReaderPreview {
         try await Task.sleep(for: .milliseconds(150))
         return filterSheet
     }
+    /// `--ui-slow-source-search`: Harbor Mirror takes twenty seconds, or the number that
+    /// follows, and has only other titles for the series that is in no source.
+    static func slowSearch(sourceID: String, query: String) async throws -> SourceMangaPage? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard sourceID == mirrorSource.id, let flag = arguments.firstIndex(of: "--ui-slow-source-search") else { return nil }
+        try await Task.sleep(for: .seconds(arguments.dropFirst(flag + 1).first.flatMap { Int($0) } ?? 20))
+        guard query.contains("Paper Moon") else { return nil }
+        return SourceMangaPage(mangas: titles.suffix(3), hasNext: false)
+    }
     static func browse(query: String, page: Int, filters: [MangaSourceFilter]) async throws -> SourceMangaPage {
         guard !filters.isEmpty else { return try await browse(query: query, page: page) }
         // "Completed" keeps the even titles; sorting by title, ascending, reverses them.
@@ -169,9 +181,13 @@ enum MangaReaderPreview {
             let batch = page == 3 ? 2 : page
             let entries = titles.enumerated().map { index, manga in
                 SourceManga(url: "/catalog/\(batch)/\(index)", title: manga.title + " · \(batch)",
-                            thumbnailURL: slowCovers ? "https://webtoon-preview.invalid/cover/\(launch)-\(batch)/\(index)" : manga.thumbnailURL)
+                            thumbnailURL: slowCovers || coversGetReadyBetween ? "https://webtoon-preview.invalid/cover/\(launch)-\(batch)/\(index)" : manga.thumbnailURL)
             }
             return SourceMangaPage(mangas: entries, hasNext: args.contains("--ui-manga-pagination-error") ? page < 2 : page < 4)
+        }
+        if DesignTourPreview.long, query.isEmpty {
+            try await Task.sleep(for: .milliseconds(300))
+            return SourceMangaPage(mangas: Array(titles.dropFirst((page - 1) * 40).prefix(40)), hasNext: page * 40 < titles.count)
         }
         return SourceMangaPage(mangas: page == 1 ? titles.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) } : [], hasNext: false)
     }
@@ -220,6 +236,13 @@ enum MangaReaderPreview {
         guard slowCovers else { return }
         try await Task.sleep(for: .milliseconds(300))
         if stumbled.insert(image.imageURL).inserted { throw URLError(.networkConnectionLost) }
+    }
+    /// `--ui-covers-ready-between`: every cover gets ready right after its place
+    /// was drawn empty and before it asks for it, as covers made ready ahead of a
+    /// fast scroll sometimes do.
+    private static var coversGetReadyBetween: Bool { ProcessInfo.processInfo.arguments.contains("--ui-covers-ready-between") }
+    static func finishBetween(_ work: () async -> Void) async {
+        if coversGetReadyBetween { await work() }
     }
     private static var failed = Set<String>()
     static func image(_ image: SourceMangaImage) throws -> Data {
@@ -272,11 +295,44 @@ private struct MangaPreviewIconTransport: HTTPTransport {
     }
 }
 
+@MainActor
+private enum MoreSourcesPreview {
+    private static func entry(_ name: String, _ languages: [String], version: Int = 1) -> [String: Any] {
+        let key = name.lowercased().filter(\.isLetter)
+        return ["name": name, "packageName": "eu.kanade.tachiyomi.extension." + key, "apiVersion": "1.6", "versionCode": version, "versionName": "1.6.\(version)",
+                "apkURL": "https://webtoon-preview.invalid/\(key).apk", "contentWarning": 0, "sha256": String(repeating: "a", count: 64),
+                "iconURL": "https://webtoon-preview.invalid/\(key).png",
+                "sources": languages.map { ["id": key + "-" + $0, "name": name, "language": $0, "homeURL": "https://webtoon-preview.invalid"] }]
+    }
+    static var offered: [[String: Any]] {
+        [entry("Lantern Comics", ["en"], version: 2), entry("Night Ferry", ["en"]), entry("Driftwood", ["en", "es", "fr"]), entry("Cuentos del Puerto", ["es"])]
+    }
+    static func installed() -> [InstalledMangaExtension] {
+        let results: [(String, [String], MangaSourceCheckRecord.Result?)] = [
+            ("Lantern Comics", ["en"], .read), ("Harbor Tales", ["en"], .verification), ("Paper Kite", ["en", "es"], .failed), ("Quiet Moon", ["fr"], nil)]
+        return results.map { name, languages, result in
+            let value = try! JSONDecoder().decode(MangaExtensionDescriptor.self, from: JSONSerialization.data(withJSONObject: entry(name, languages)))
+            let sources = value.sources.enumerated().map { index, source in
+                MangaRuntimeSource(index: index, id: source.id, name: source.name, language: source.language, homeURL: "https://webtoon-preview.invalid", supportsLatest: true)
+            }
+            var installed = try! InstalledMangaExtension(descriptor: value, inspection: MangaExtensionInspectionPreview.make(package: value.packageName, version: value.versionName, sources: sources))
+            if result == nil { installed.enabled = false }
+            for source in installed.references {
+                guard let result else { continue }
+                MangaSourceCheckHistory().save(.init(result: result, stage: result == .read ? nil : MangaSourceCheck.Stage.pages.title,
+                                                     detail: result == .read ? "" : "The website answered 503.", extensionVersion: "1.6.1",
+                                                     checkedAt: Date().addingTimeInterval(-7200), origin: result == .read ? nil : .website), for: source.id)
+            }
+            return installed
+        }
+    }
+}
+
 private enum MangaExtensionInspectionPreview {
-    static func make(package: String, sources: [MangaRuntimeSource]) -> MangaExtensionInspection {
+    static func make(package: String, version: String = "1.6.0", sources: [MangaRuntimeSource]) -> MangaExtensionInspection {
         let items = sources.map { try! JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) }
         return try! JSONDecoder().decode(MangaExtensionInspection.self, from:
-            JSONSerialization.data(withJSONObject: ["packageName": package, "versionName": "1.6.0", "sources": items]))
+            JSONSerialization.data(withJSONObject: ["packageName": package, "versionName": version, "sources": items]))
     }
 }
 #endif

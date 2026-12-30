@@ -357,7 +357,8 @@ private struct SourceCoverPicture<Content: View>: View {
         .task(id: id) {
             let requested = id
             guard loaded?.id != requested else { return }
-            if MangaImagePipeline.covers.remembered(requested.key, width: requested.width) != nil { return }
+            // Kept as loaded, so the page is drawn again if it got ready only just now.
+            if let ready = MangaImagePipeline.covers.remembered(requested.key, width: requested.width) { loaded = (requested, ready); return }
             let request = image, source = title.source, store = extensions
             guard !request.imageURL.isEmpty else { failed = requested; return }
             let cover = SourceCoverStore(source: source.id, title: title.manga.url, address: request.imageURL)

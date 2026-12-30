@@ -199,11 +199,13 @@ struct MangaBakaFilterSheet: View {
 
 struct MangaBakaBadges: View {
     let series: MangaBakaSeries
+    /// Off where the format, year and status already stand beside the cover.
+    var basics = true
     var body: some View {
         MangaBakaFlowLayout(spacing: 7) {
-            badge(series.formatLabel, symbol: "book.closed")
-            badge(series.publicationStatus.label, symbol: series.publicationStatus.symbol)
-            if let year = series.year { badge(String(year), symbol: "calendar") }
+            if basics { badge(series.formatLabel, symbol: "book.closed") }
+            if basics { badge(series.publicationStatus.label, symbol: series.publicationStatus.symbol) }
+            if basics, let year = series.year { badge(String(year), symbol: "calendar") }
             if let rating = series.contentRating { badge(rating.capitalized, symbol: "eye") }
             if let count = series.totalChapters { badge(count.formatted() + " ch.", symbol: "list.number") }
             if let count = series.finalVolume { badge(count.formatted() + " vol.", symbol: "books.vertical") }

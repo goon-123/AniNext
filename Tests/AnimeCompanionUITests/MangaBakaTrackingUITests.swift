@@ -6,15 +6,18 @@ import UIKit
 /// Glass Harbor is Reading and Orbit Runner Completed in the preview list;
 /// Lanterns After Rain is linked but not in it.
 final class MangaBakaTrackingUITests: XCTestCase {
-    @MainActor private func launch() -> XCUIApplication {
+    @MainActor private func launch(_ extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["--ui-reset-content-preferences", "--ui-phase2-preview", "--ui-customization-preview",
-                               "--ui-webtoon-preview", "--ui-tracking-preview", "--ui-webtoon-session", UUID().uuidString]
+                               "--ui-webtoon-preview", "--ui-tracking-preview", "--ui-webtoon-session", UUID().uuidString] + extra
         app.launch()
         XCTAssertTrue(app.appTab("My Library").waitForExistence(timeout: 25))
         app.openMangaCollection("saved")
+        // The library remembers its filter, so an earlier test's can still be on.
+        let filter = app.buttons["saved-filter-clear"]
+        if filter.waitForExistence(timeout: 2) { filter.tap(); _ = filter.waitForNonExistence(timeout: 10) }
         return app
     }
     @MainActor private func card(_ app: XCUIApplication, _ title: String) -> XCUIElement {
@@ -135,7 +138,7 @@ final class MangaBakaTrackingUITests: XCTestCase {
         app.openMangaCollection("sources")
         let first = app.buttons["manga-title-0"]
         if !first.waitForExistence(timeout: 3) {
-            let source = app.buttons["manga-source-preview-en"]
+            let source = app.mangaSource("preview-en")
             XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); source.tap()
         }
         XCTAssertTrue(first.waitForExistence(timeout: 20), app.debugDescription)
@@ -182,6 +185,31 @@ final class MangaBakaTrackingUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Sources"].waitForExistence(timeout: 10), app.debugDescription)
         app.buttons["linked-sources-done"].tap()
         XCTAssertTrue(read.waitForExistence(timeout: 10)); XCTAssertTrue(read.isHittable)
+    }
+
+    /// The left edge swipe goes back every time, also right after a tab changed or
+    /// the page scrolled. The log says how long the app was busy when the finger landed.
+    @MainActor func testSwipeBackFromALinkedSeries() throws {
+        guard XCUIApplication.isPhone else { throw XCTSkip("iPad's page has its own way back") }
+        let app = launch(["--ui-swipe-recorder"]), harbor = card(app, "The Glass Harbor")
+        let recorder = app.descendants(matching: .any).matching(identifier: "swipe-recorder").firstMatch
+        var missed: [Int] = []
+        for round in 1...3 {
+            XCTAssertTrue(harbor.waitForExistence(timeout: 20), app.debugDescription); harbor.tap()
+            let series = app.scrollViews["mangabaka-detail-scroll"]
+            XCTAssertTrue(series.waitForExistence(timeout: 20), app.debugDescription)
+            if round > 1 {
+                let info = app.buttons["mangabaka-tab-More Info"]
+                app.revealInContent(info); info.tap()
+            }
+            if round > 2 { app.swipeUp() }
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Settle")], timeout: 2)
+            app.swipeFromTheEdge()
+            let back = series.waitForNonExistence(timeout: 8)
+            print("Swipe \(round) \(back ? "went back" : "MISSED"): \(recorder.exists ? recorder.label : "nothing recorded")")
+            if !back { missed.append(round); capture("Swipe-Back-Missed-\(round)", app); app.navigationBars.buttons.firstMatch.tap() }
+        }
+        XCTAssertEqual(missed, [], "The left edge swipe goes back every time")
     }
 
     /// Linking is enough: a finished chapter reaches MangaBaka with nothing to

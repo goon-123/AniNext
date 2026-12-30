@@ -1,5 +1,87 @@
 import Foundation
 
+/// Where a picture is, from the address a source hands over. Comix writes after
+/// a # which other hosts of its website have the same picture. Anything else
+/// there is about the picture itself, such as how to put its pieces back in
+/// order, and only the source knows what to do with it: no address, then.
+public struct SourcePictureAddress: Equatable, Sendable {
+    public let url: URL
+    /// The same picture on the website's other hosts, in the order to try them.
+    public let others: [URL]
+
+    public init?(_ text: String) {
+        guard var parts = URLComponents(string: text) else { return nil }
+        let note = parts.fragment
+        parts.fragment = nil
+        guard let url = parts.url else { return nil }
+        self.url = url
+        guard let note else { others = []; return }
+        guard note.hasPrefix("alt=") else { return nil }
+        let hosts = note.dropFirst(4).lowercased().split(separator: ",").map(String.init)
+        guard !hosts.isEmpty, hosts.count <= 8, hosts.allSatisfy(Self.isHost) else { return nil }
+        let query = parts.percentEncodedQuery
+        others = hosts.enumerated().compactMap { index, host in
+            parts.host = host
+            // Says which try it is, as the source itself does.
+            parts.percentEncodedQuery = [query, "r=\(index + 1)"].compactMap { $0 }.joined(separator: "&")
+            return parts.url
+        }
+    }
+    /// All of them, those that failed a moment ago last.
+    public func candidates(avoiding failing: Set<String>) -> [URL] {
+        let all = [url] + others
+        return all.filter { !failing.contains($0.host?.lowercased() ?? "") } + all.filter { failing.contains($0.host?.lowercased() ?? "") }
+    }
+    private static func isHost(_ text: String) -> Bool {
+        let labels = text.split(separator: ".", omittingEmptySubsequences: false)
+        return labels.count >= 2 && labels.allSatisfy { label in
+            !label.isEmpty && label.utf8.count <= 63 && label.utf8.allSatisfy { (97...122).contains($0) || (48...57).contains($0) || $0 == 45 }
+        }
+    }
+}
+
+/// Keeps to so many requests in a while, for a website whose source does.
+public struct RequestPace: Sendable {
+    private let permits: Int
+    private let period: TimeInterval
+    private var starts: [TimeInterval] = []
+    public init(permits: Int, period: TimeInterval = 1) { self.permits = max(1, permits); self.period = period }
+    /// Nil when a request may start now, which counts it. Otherwise how long until one may.
+    public mutating func wait(now: TimeInterval) -> TimeInterval? {
+        starts.removeAll { now - $0 >= period || $0 > now }
+        guard starts.count >= permits else { starts.append(now); return nil }
+        return max(0.01, period - (now - starts[0]))
+    }
+}
+
+/// Lets a source load the first pages of a chapter itself, which shows whether
+/// they come whole. The others wait for that instead of standing in line for the
+/// source, which loads one after another.
+public struct PageTrials: Sendable {
+    private struct Trial { var urgent = 0, quiet = 0, done = 0 }
+    private var trials: [String: Trial] = [:]
+    public init() {}
+    /// Whether the source should load this page now. `end` has to follow a yes.
+    public mutating func begin(_ chapter: String, seen: Int, urgent: Bool) -> Bool {
+        if trials.count > 60 { trials = trials.filter { $0.value.urgent + $0.value.quiet > 0 } }
+        var trial = trials[chapter] ?? Trial()
+        // Nothing to learn here: a source that never shows what it does.
+        let unclear = trial.done >= 3
+        // Someone looking at a page doesn't wait for one further down.
+        let ahead = seen + trial.urgent + (urgent ? 0 : trial.quiet)
+        guard unclear || ahead < SourcePictureRequests.pagesToTrust else { return false }
+        if urgent { trial.urgent += 1 } else { trial.quiet += 1 }
+        trials[chapter] = trial
+        return true
+    }
+    public mutating func end(_ chapter: String, urgent: Bool) {
+        guard var trial = trials[chapter] else { return }
+        if urgent { trial.urgent = max(0, trial.urgent - 1) } else { trial.quiet = max(0, trial.quiet - 1) }
+        trial.done += 1
+        trials[chapter] = trial
+    }
+}
+
 /// How a source asks its website for things, noted from its own requests, so
 /// the app can load covers itself, many at once, the way the source would.
 /// Loading them through the source means one after another.
@@ -81,11 +163,24 @@ public final class SourcePictureRequests: @unchecked Sendable {
     /// in order themselves, so the chapter's folder has to have shown twice that
     /// its pages come whole.
     public func pageHeaders(source: String, url: URL) -> [Header]? {
-        guard url.fragment == nil, url.host != nil else { return nil }
+        if case .direct(let headers) = pagePlan(source: source, url: url) { return headers }
+        return nil
+    }
+    /// How many of a chapter's pages have to come whole first.
+    public static let pagesToTrust = 2
+    public enum PagePlan: Equatable, Sendable {
+        case direct([Header])
+        case source
+        /// The source hasn't shown enough of this chapter's pages yet, only this many.
+        case trial(chapter: String, seen: Int)
+    }
+    public func pagePlan(source: String, url: URL) -> PagePlan {
+        guard url.fragment == nil, url.host != nil else { return .source }
         lock.lock(); defer { lock.unlock() }
         let place = Self.place(source, Self.folder(url))
-        guard !closed.contains(place), let known = folders[place], known.count >= 2 else { return nil }
-        return known.headers
+        guard !closed.contains(place) else { return .source }
+        guard let known = folders[place], known.count >= Self.pagesToTrust else { return .trial(chapter: place, seen: folders[place]?.count ?? 0) }
+        return .direct(known.headers)
     }
     /// The source changes these pictures, or could load one the app couldn't.
     public func onlySource(_ source: String, url: URL, kind: Kind) {

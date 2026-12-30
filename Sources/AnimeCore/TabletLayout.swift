@@ -16,9 +16,16 @@ public enum LibraryLook: String, CaseIterable, Sendable {
     case shelves
     /// Covers from edge to edge, as on iPad.
     case wall
+    /// Big rounded covers with the title on the picture and what is left in the corner.
+    case grid
     public static let storageKey = "library.look.v1"
     public init(saved: String?) { self = saved.flatMap(Self.init(rawValue:)) ?? .matching }
-    public func usesShelves(in view: DeviceView) -> Bool { self == .shelves || (self == .matching && view == .phone) }
+    /// The layout to draw: the chosen one, or the one that belongs to the view.
+    public func resolved(in view: DeviceView) -> LibraryLook { self != .matching ? self : view == .phone ? .shelves : .wall }
+    public func usesShelves(in view: DeviceView) -> Bool { resolved(in: view) == .shelves }
+    public var title: String {
+        switch self { case .matching: return "Same as the view"; case .shelves: return "Shelves"; case .wall: return "Wall of covers"; case .grid: return "Grid" }
+    }
 }
 
 /// Explore's Manga & Novels page comes in two styles, on every device.

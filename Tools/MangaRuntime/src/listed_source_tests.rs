@@ -112,7 +112,7 @@ fn a_redirected_page_moves_the_web_view_on() {
     let (log, page) = (sent.clone(), moved.clone());
     let events = RefCell::new(VecDeque::<Value>::new());
     let result = execute(
-        &apk("tachiyomi-en.templescan-v1.6.73.apk"),
+        &apk("tachiyomi-en.templescan-v1.6.74.apk"),
         serde_json::from_value(json!({"op":"popular","page":1,"modern":true,"source":0})).unwrap(),
         move |request: &HttpData| {
             if request.method != "AC_BROWSER" {
@@ -162,4 +162,116 @@ fn a_redirected_page_moves_the_web_view_on() {
         page.contains("0;url=https://templecomic.com/challenge?next=/comics"),
         "{page}"
     );
+}
+
+/// Temple Scan asks its website's check page for titles over and over when it
+/// doesn't recognize the check. Once the app gives that page up, the call must
+/// end there and then, and the source must be ready for the next one.
+#[test]
+fn a_page_the_app_gives_up_ends_the_call_at_once() {
+    let bytes = apk("tachiyomi-en.templescan-v1.6.74.apk");
+    let mut sessions = session_cache::Sessions::default();
+    let titles = json!({"cards":["<main><div><img src='https://media.templetoons.com/a.webp'><span>Manga</span><a href='/comic/one'><h2>Owned story</h2></a></div></main>"]});
+    for on_check in [true, false, true, false] {
+        let events = RefCell::new(VecDeque::<Value>::new());
+        let titles = titles.to_string();
+        let asked = std::rc::Rc::new(RefCell::new(0));
+        let count = asked.clone();
+        let result = session_cache::execute(
+            &mut sessions,
+            &bytes,
+            serde_json::from_value(json!({"op":"popular","page":1,"modern":true,"source":0,"timeZoneID":"UTC","keepSession":true})).unwrap(),
+            move |request: &HttpData| {
+                if request.method != "AC_BROWSER" {
+                    return HttpResp::ok("<html></html>");
+                }
+                let input: Value = serde_json::from_str(request.body.as_deref().unwrap()).unwrap();
+                // As the app answers from the moment it gave the page up.
+                if on_check && *count.borrow() >= 3 {
+                    return HttpResp { code: 599, message: String::new(), headers: vec![], body: Some(vec![]) };
+                }
+                let answer = match input["op"].as_str().unwrap() {
+                    "load" => {
+                        let url = input["url"].as_str().unwrap();
+                        events.borrow_mut().extend([
+                            json!({"type":"request","requestID":1,"url":url,"method":"GET","headers":[["Accept","text/html"]],"mainFrame":true}),
+                            json!({"type":"finished","url":url}),
+                        ]);
+                        json!({})
+                    }
+                    "next" => events.borrow_mut().pop_front().unwrap_or_else(|| {
+                        std::thread::sleep(std::time::Duration::from_millis(10));
+                        json!({"type":"idle"})
+                    }),
+                    "evaluate" => {
+                        *count.borrow_mut() += 1;
+                        let value = if on_check { "{\"check\":true}" } else { &titles };
+                        json!({"value": json!(value).to_string()})
+                    }
+                    _ => json!({}),
+                };
+                HttpResp::ok(answer.to_string())
+            },
+        );
+        if on_check {
+            assert!(result.unwrap_err().contains("Browser operation failed"));
+            assert_eq!(*asked.borrow(), 3, "It asked on after the page was gone");
+        } else {
+            assert_eq!(result.unwrap()["mangas"][0]["title"], "Owned story");
+        }
+    }
+}
+
+/// On Android, Temple Scan answers the scripts of every other website with
+/// nothing. WebKit doesn't ask, so the app does before it opens the page. The
+/// website's own check is never kept out, and a page that is sent to another
+/// address ends the call in the extension's own words.
+#[test]
+fn scripts_of_other_websites_are_refused_before_the_page_opens() {
+    let refused = std::rc::Rc::new(RefCell::new(Vec::<String>::new()));
+    let log = refused.clone();
+    let events = RefCell::new(VecDeque::<Value>::new());
+    let result = execute(
+        &apk("tachiyomi-en.templescan-v1.6.74.apk"),
+        serde_json::from_value(json!({"op":"popular","page":1,"modern":true,"source":0})).unwrap(),
+        move |request: &HttpData| {
+            if request.method != "AC_BROWSER" {
+                assert_eq!(request.url, "https://templecomic.com/comics");
+                return HttpResp::ok("<html></html>");
+            }
+            let input: Value = serde_json::from_str(request.body.as_deref().unwrap()).unwrap();
+            HttpResp::ok(
+                match input["op"].as_str().unwrap() {
+                    "load" => {
+                        let ask = |url: &str| json!({"type":"request","requestID":0,"observed":true,"ask":true,"url":url,"method":"GET","headers":[["Accept","*/*"]],"mainFrame":false});
+                        events.borrow_mut().extend([
+                            json!({"type":"request","requestID":1,"url":input["url"],"method":"GET","headers":[["Accept","text/html"]],"mainFrame":true}),
+                            ask("https://scripts.example.com/a.js"),
+                            ask("https://challenges.cloudflare.com/turnstile/v0/api.js"),
+                            ask("https://templecomic.com/_next/static/a.js"),
+                            ask("https://ads.example.net/tag.js"),
+                            json!({"type":"request","requestID":0,"observed":true,"url":"https://elsewhere.example.org/","method":"GET","headers":[["Accept","text/html"]],"mainFrame":true}),
+                        ]);
+                        json!({})
+                    }
+                    "refused" => {
+                        log.borrow_mut().push(input["url"].as_str().unwrap().into());
+                        json!({})
+                    }
+                    "next" => events.borrow_mut().pop_front().unwrap_or(json!({"type":"idle"})),
+                    _ => json!({}),
+                }
+                .to_string(),
+            )
+        },
+    );
+    assert_eq!(
+        *refused.borrow(),
+        [
+            "https://scripts.example.com/a.js",
+            "https://ads.example.net/tag.js"
+        ]
+    );
+    let error = result.unwrap_err().to_string();
+    assert!(error.contains("moved to elsewhere.example.org"), "{error}");
 }

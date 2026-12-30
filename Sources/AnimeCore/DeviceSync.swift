@@ -7,13 +7,13 @@ public enum DeviceSyncPreferences {
         "appearance.scheme.v1", "appearance.theme.v1", "home.sections.v1", "home.ipadArtworkSize.v1", "home.columns.v1", "home.headerArtwork.v1", "home.reading.showsSource.v1", "home.community.filter.v1", "navigation.tabs.v1",
         TabletLayout.preferenceKey, "explore.layout.anime.v1", "explore.layout.reading.v1",
         "explore.layout.phoneAnime.v1", "explore.layout.phoneReading.v1",
-        "library.savedViews.v1", "discovery.feeds.v1", "chapters.preferences.v1", "episodes.newestFirst.v1", "library.layout", "library.sort", "library.reversed",
-        "library.anime.defaultStatus", "library.reading.defaultStatus", "library.combined.defaultStatus",
+        "discovery.feeds.v1", "chapters.preferences.v1", "episodes.newestFirst.v1", EpisodeLayoutPreferences.numbersKey, "library.layout", "library.sort", "library.reversed",
+        "library.anime.defaultStatus", "library.reading.defaultStatus",
         "library.shared.grid.minimum.v1", "library.airingProgressSource", "library.mediaSection",
         "mangabaka.library.layout", "mangabaka.library.sort", "mangabaka.library.ascending",
-        "mangabaka.browseLayout", "mangabaka.contentFilter.v1", "combined.library.sort", "combined.library.ascending", "manga.search.pinnedOnly.v1",
+        "mangabaka.browseLayout", "mangabaka.contentFilter.v1", "manga.search.pinnedOnly.v1",
         "discovery.layout", "discovery.dub.preferences.v1", "app.mediaSection",
-        "content.includeAdult", "tracking.automaticallyComplete", "episodes.defaultFilter.v1",
+        "content.includeAdult", AdultContentSwitch.storageKey, "tracking.automaticallyComplete", "episodes.defaultFilter.v1",
         "series.appearance.style.v1", "series.more-info.layout.v1", "series.layout.anime.v1",
         "series.layout.manga.v1", "series.layout.reader.v1", "series.artwork.anilist-logo-fallback.v1",
         "series.artwork.anilist-banner-fallback.v1", "series.artwork.anilist-poster-fallback.v1",
@@ -32,16 +32,20 @@ public enum DeviceSyncPreferences {
 
     /// Saved by earlier builds and read by nothing now. Removed when the app opens.
     public static let retiredKeys = ["library.columns", "discovery.columns", "explore.poster.grid", "library.poster.grid", "library.poster.shelf",
-                                     "library.poster.featured", "manga.showMatureSources", "manga.search.sources.v1", "metadata.source", "schedule.page"]
+                                     "library.poster.featured", "manga.showMatureSources", "manga.search.sources.v1", "metadata.source", "schedule.page",
+                                     "mangabaka.page.v1",
+                                     // My Library's All page, up to build 281. Its saved views stay on the device, in case it comes back.
+                                     "library.combined.defaultStatus", "combined.library.sort", "combined.library.ascending",
+                                     "collections.all.layout.v1", "library.wall.all.details.v1"]
 
     /// Choices each device makes for itself. Sync leaves them alone, because an
     /// iPhone and an iPad would undo each other. A backup keeps them, and gives
     /// them back only to the same kind of device.
-    public static let deviceKeys: Set<String> = [
+    public static let deviceKeys: Set<String> = Set([
         DeviceView.storageKey, LibraryLook.storageKey, ReadingPageLook.storageKey, SourcePageLook.storageKey,
         SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey, LibraryMarksLook.storageKey,
-        "navigation.sidebarFolded.v1", "phone.animeBrowse.layout.v1", RememberedStreams.storageKey
-    ]
+        "navigation.sidebarFolded.v1", "phone.animeBrowse.layout.v1", RememberedStreams.storageKey, EpisodeLayoutPreferences.styleKey
+    ]).union(LibraryGridLook.keys)
 }
 
 public enum DeviceSyncPreference: Codable, Equatable, Sendable {
@@ -265,11 +269,14 @@ public struct DeviceSyncPayload: Sendable {
         }
         return values
     }
+    public static func preferenceValues(_ preferences: [String: DeviceSyncPreference]) throws -> [String: Data] {
+        try Dictionary(uniqueKeysWithValues: preferences.map { ("preference." + $0.key, try DeviceSyncCoding.encode($0.value)) })
+    }
     public func encodedValues() throws -> [String: Data] {
         var values = try Self.readingValues(reading)
         values.merge(try Self.categoryValues(categories)) { _, new in new }
         values.merge(try Self.linkValues(links)) { _, new in new }
-        for (key, value) in preferences { values["preference." + key] = try DeviceSyncCoding.encode(value) }
+        values.merge(try Self.preferenceValues(preferences)) { _, new in new }
         values["extensions.repository"] = try DeviceSyncCoding.encode(repositoryAdded)
         for (id, value) in extensions { values["extension." + DeviceSyncCoding.component(id)] = try DeviceSyncCoding.encode(value) }
         for (id, value) in playback { values["playback." + DeviceSyncCoding.component(id)] = try DeviceSyncCoding.encode(value) }

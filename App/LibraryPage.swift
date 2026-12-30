@@ -19,26 +19,26 @@ enum LibraryRequest: Equatable {
     var pending: LibraryRequest?
     @Published var query = ""
     @Published var searching = false
-    @Published var anime = LibraryStatus(rawValue: LibraryScope.anime.openingStatus())
-    /// A MangaBaka state, or "all".
+    @Published var anime = LibraryStatus(rawValue: LibraryScope.anime.openingStatus()) ?? .watching
+    /// A MangaBaka state.
     @Published var reading = LibraryScope.reading.openingStatus()
-    @Published var combined = CombinedLibraryStatus(rawValue: LibraryScope.combined.openingStatus()) ?? .active
-    /// Local's list on iPhone: a category, how far it was read, or empty for all.
+    /// Local's list in Grid and on its own page: a category, or empty for the first.
     @Published var saved = ""
+    /// Whether a search looks through every list of Anime or Manga & Novels. Nil until a list is tapped or "Look in all" is.
+    @Published var wide: Bool?
     /// One list opened from its shelf, on iPhone.
     let isList: Bool
-    /// A saved view chosen in the options, which opens as a list once they closed.
-    var opens: (list: String, query: String)?
     init() { isList = false }
     init(section: LibrarySection, list: String, query: String) {
         isList = true; self.query = query
         switch section {
-        case .all: combined = CombinedLibraryStatus(rawValue: list) ?? .all
-        case .anime: anime = LibraryStatus(rawValue: list)
+        case .anime: anime = LibraryStatus(rawValue: list) ?? .watching
         case .written: reading = list
         case .saved: saved = list
         }
     }
+    /// A search goes through all of a part, except on one list's own page.
+    func looksEverywhere(_ style: LibraryStyle) -> Bool { !query.isEmpty && (wide ?? (style != .list)) }
     func endSearch() {
         if !query.isEmpty { query = "" }
         if searching { searching = false }
@@ -58,7 +58,7 @@ enum LibraryRequest: Equatable {
 }
 
 /// "Select" among the page's buttons, or "Done" while selecting.
-struct LibrarySelecting { let title: String; let action: () -> Void }
+struct LibrarySelecting { let title: String; var active = false; let action: () -> Void }
 
 struct LibraryPage<Content: View, Bar: View>: View {
     @ObservedObject var page: LibraryPageState
@@ -79,6 +79,9 @@ struct LibraryPage<Content: View, Bar: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.libraryStyle) private var style
     @AppStorage(LibraryMarksLook.storageKey) private var marks = ""
+    @AppStorage(LibraryGridLook.countKey) private var gridCount = true
+    @AppStorage(LibraryGridLook.titlesKey) private var gridTitles = true
+    @AppStorage(LibraryGridLook.marksKey) private var gridMarks = true
     @State private var refreshing = false
     @State private var id = UUID()
 
@@ -88,8 +91,9 @@ struct LibraryPage<Content: View, Bar: View>: View {
             case .wall: wall
             case .shelves: shelves
             case .list: onePage
+            case .grid: cards
             }
-        }.environment(\.libraryMarks, LibraryMarksLook(saved: marks))
+        }.environment(\.libraryMarks, LibraryMarksLook(saved: marks)).environment(\.libraryGridLook, LibraryGridLook(count: gridCount, titles: gridTitles, marks: gridMarks)).modifier(LibraryEntryPage())
     }
 
     // MARK: iPhone
@@ -128,6 +132,19 @@ struct LibraryPage<Content: View, Bar: View>: View {
                 Button("Library options", systemImage: "slider.horizontal.3") { page.controls = true }.accessibilityIdentifier("library-controls")
             }
         }
+    }
+
+    // MARK: Grid
+
+    private var cards: some View {
+        GeometryReader { geometry in
+            ZStack { scroll(SpotlightViewport(geometry)).id(list).transition(.opacity) }
+                .animation(AppMotion.catalogSwitch(reduceMotion), value: list).libraryRefreshStatus()
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { bar() }
+        .safeAreaInset(edge: .top, spacing: 0) { LibraryGridHeader(page: page, lists: lists, refreshing: refreshing || loading, selecting: selecting) }
+        .background(Theme.background.ignoresSafeArea())
+        .navigationTitle("My Library").navigationBarTitleDisplayMode(.inline).toolbar(.hidden, for: .navigationBar)
     }
 
     // MARK: iPad

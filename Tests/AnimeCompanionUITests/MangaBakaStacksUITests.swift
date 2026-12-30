@@ -46,6 +46,9 @@ final class MangaBakaStacksUITests: XCTestCase {
         let similar = app.buttons["mangabaka-tab-Similar"]
         if similar.waitForExistence(timeout: 5) {
             scroll(app.scrollViews["mangabaka-detail-scroll"], to: similar, app); similar.tap()
+            // iPhone's page has the stacks behind a switch, iPad's under the lists.
+            let stacks = app.segmentedControls["series-similar-picker"].buttons["In stacks"]
+            if stacks.waitForExistence(timeout: 5) { stacks.tap() }
             let shelf = app.descendants(matching: .any)["series-stacks"]
             XCTAssertTrue(shelf.waitForExistence(timeout: 15), "A series page lists the stacks it's in\n" + app.debugDescription)
             XCTAssertTrue(app.buttons["series-stack-901"].exists)
@@ -103,6 +106,23 @@ final class MangaBakaStacksUITests: XCTestCase {
         scroll(app.scrollViews["manga-explore-scroll"], to: seeAll, app); seeAll.tap()
         XCTAssertTrue(app.segmentedControls["stacks-layout"].waitForExistence(timeout: 15))
         XCTAssertTrue(app.showsLayout("List", in: "stacks-layout"), "The layout is remembered")
+    }
+
+    /// Pulling the page down asks for the stacks again too, not only for the lists.
+    @MainActor func testPullingDownBringsNewStacks() {
+        let app = launch(extra: ["--ui-stacks-change"])
+        app.openMangaExplore()
+        let page = app.scrollViews["manga-explore-scroll"], card = app.buttons["stack-card-901"]
+        scroll(page, to: card, app)
+        XCTAssertTrue(card.label.contains("Quiet harbors"), "Opening the page asks once: \(card.label)")
+        // To the top, then once more.
+        for _ in 0..<4 {
+            page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).press(forDuration: 0.05, thenDragTo: page.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)))
+        }
+        scroll(page, to: card, app)
+        let renewed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'Newer harbors'"), object: card)
+        XCTAssertEqual(XCTWaiter.wait(for: [renewed], timeout: 20), .completed, card.label)
+        capture("Explore-Pulled", app)
     }
 
     /// Without a connection the shelf says so and offers a retry, and Explore still works.

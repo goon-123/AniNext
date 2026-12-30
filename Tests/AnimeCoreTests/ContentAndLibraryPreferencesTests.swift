@@ -67,12 +67,10 @@ final class ContentAndLibraryPreferencesTests: XCTestCase {
         XCTAssertNil(state.begin(account: account, contentFilter: .init(ratings: []), now: date.addingTimeInterval(20)))
         XCTAssertTrue(state.items.isEmpty); XCTAssertEqual(state.fetchedAt, date)
     }
-    func testCombinedAndExploreApplyMangaBakaSettingsIndependentlyOfAnime() throws {
+    func testExploreAppliesMangaBakaSettingsIndependentlyOfAnime() throws {
         let adult = try JSONDecoder().decode(LibraryEntry.self, from: Data(#"{"id":1,"mediaId":1,"status":"CURRENT","media":{"id":1,"isAdult":true,"title":{"english":"Owned anime"}}}"#.utf8))
         let books = try [book(1, content: "erotica"), book(2, content: "pornographic"), book(3, content: "safe")]
         let filter = MangaBakaContentFilter(ratings: [.erotica])
-        XCTAssertEqual(CombinedLibraryItem.merge(anime: [adult], reading: books, includeAdult: false, contentFilter: filter).map(\.id), ["mangabaka:1"])
-        XCTAssertEqual(Set(CombinedLibraryItem.merge(anime: [adult], reading: books, includeAdult: true, contentFilter: filter).map(\.id)), ["anilist:1", "mangabaka:1"])
         let stories = ExploreStory.mix(anime: [try XCTUnwrap(adult.media)], reading: books.compactMap(\.series), includeAdult: false, contentFilter: filter)
         XCTAssertEqual(stories.map(\.id), ["mangabaka:1"])
     }
@@ -81,13 +79,16 @@ final class ContentAndLibraryPreferencesTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name)); defer { defaults.removePersistentDomain(forName: name) }
         XCTAssertEqual(LibraryScope.anime.openingStatus(in: defaults), "CURRENT")
         XCTAssertEqual(LibraryScope.reading.openingStatus(in: defaults), "reading")
-        XCTAssertEqual(LibraryScope.combined.openingStatus(in: defaults), "active")
         defaults.set("completed", forKey: LibraryScope.reading.defaultStatusKey)
-        defaults.set("all", forKey: LibraryScope.combined.defaultStatusKey)
         XCTAssertEqual(LibraryScope.reading.openingStatus(in: defaults), "completed")
-        XCTAssertEqual(LibraryScope.combined.openingStatus(in: defaults), "all")
         defaults.set("retired-status", forKey: LibraryScope.anime.defaultStatusKey)
         XCTAssertEqual(LibraryScope.anime.openingStatus(in: defaults), "CURRENT")
+        // The list with everything in it, up to build 281.
+        for scope in LibraryScope.allCases {
+            defaults.set("all", forKey: scope.defaultStatusKey)
+            XCTAssertEqual(scope.openingStatus(in: defaults), scope.initialStatus)
+            XCTAssertFalse(scope.statuses.contains { $0.id == "all" })
+        }
     }
     func testSortDirectionAndMissingValuesRemainStable() throws {
         let values = try [book(1, title: "Zulu", rating: 20), book(2, title: "Alpha", rating: 90), book(3, title: "Bravo")]
@@ -101,10 +102,9 @@ final class ContentAndLibraryPreferencesTests: XCTestCase {
         XCTAssertEqual(ReadingLibrarySort.updated.sorted(values, ascending: false).map(\.id), [2, 1, 3])
         XCTAssertEqual(ReadingLibrarySort.updated.sorted(values, ascending: true).map(\.id), [1, 2, 3])
     }
-    func testCombinedCompletionUsesFractionsInsteadOfComparingChaptersWithEpisodes() throws {
-        let anime = try JSONDecoder().decode(LibraryEntry.self, from: Data(#"{"id":1,"mediaId":1,"status":"CURRENT","progress":6,"media":{"id":1,"episodes":12,"title":{"english":"Anime"}}}"#.utf8))
-        let values: [CombinedLibraryItem] = try [.anime(anime), .reading(book(2, chapter: 40, total: 100)), .reading(book(3, chapter: 10, total: nil))]
-        XCTAssertEqual(ReadingLibrarySort.completion.sorted(values, ascending: false).map(\.id), ["anilist:1", "mangabaka:2", "mangabaka:3"])
-        XCTAssertEqual(ReadingLibrarySort.completion.sorted(values, ascending: true).map(\.id), ["mangabaka:2", "anilist:1", "mangabaka:3"])
+    func testCompletionComparesTheShareReadAndPutsUnknownLast() throws {
+        let values = try [book(1, chapter: 30, total: 50), book(2, chapter: 40, total: 100), book(3, chapter: 10, total: nil)]
+        XCTAssertEqual(ReadingLibrarySort.completion.sorted(values, ascending: false).map(\.id), [1, 2, 3])
+        XCTAssertEqual(ReadingLibrarySort.completion.sorted(values, ascending: true).map(\.id), [2, 1, 3])
     }
 }

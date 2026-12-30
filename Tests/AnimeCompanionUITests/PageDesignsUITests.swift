@@ -159,8 +159,7 @@ final class PageDesignsUITests: XCTestCase {
         app.buttons["home-customize"].tap()
         let picker = element(app, "home-picture-look")
         app.revealInContent(picker)
-        app.openChoices(picker, style)
-        app.tapMenuItem(style); app.buttons["home-finish-editing"].tap()
+        app.pickChoice(picker, style); app.buttons["home-finish-editing"].tap()
         XCTAssertTrue(app.buttons["home-actions"].waitForExistence(timeout: 10))
     }
     @MainActor private func chooseSeasons(_ style: String, _ app: XCUIApplication) {
@@ -180,7 +179,7 @@ final class PageDesignsUITests: XCTestCase {
                          "--ui-webtoon-session", UUID().uuidString])
         XCTAssertTrue(app.waitForExplore(timeout: 20))
         app.openMangaCollection("sources")
-        let source = app.buttons["manga-source-preview-en"]
+        let source = app.mangaSource("preview-en")
         XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); source.tap()
         XCTAssertTrue(app.buttons["manga-title-0"].waitForExistence(timeout: 20), app.debugDescription)
         return app

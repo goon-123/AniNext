@@ -414,28 +414,52 @@ record_scrolls() {
     touch "$signals/$name.done"
   done
 }
-# Times every frame while AniNext scrolls its own pages, with its rows ready and
-# with rows built on the way, twice each. Needs no test, so it goes ahead of them.
+# Times every frame while AniNext scrolls its own pages, twice each: those of
+# the made-up account, and the long lists of a large library and a source.
+# Needs no test, so it goes ahead of them.
 measure_frames() {
-  local app="$simulator_products/AnimeCompanion.app" out=/tmp/aninext-frames round way bundle
+  local app="$simulator_products/AnimeCompanion.app" out=/tmp/aninext-frames round way bundle host_pid
   local look=(--ui-reset-content-preferences --ui-phase2-preview --ui-customization-preview --ui-unified-preview --ui-classic-explore
     --ui-redesign-preview --ui-news-preview --ui-webtoon-preview --ui-tracking-preview --ui-tour-preview --ui-redesign-dark --ui-many-dubs)
   rm -rf "$out"; mkdir -p "$out"
   bundle="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")"
   xcrun simctl install "$simulator_id" "$app"
   for round in 1 2; do
-    for way in ready lazy; do
+    for way in long usual; do
       xcrun simctl terminate "$simulator_id" "$bundle" 2>/dev/null || true
       SIMCTL_CHILD_DYLD_LIBRARY_PATH="$PWD/$simulator_products" SIMCTL_CHILD_DYLD_FRAMEWORK_PATH="$PWD/$simulator_products" \
-        xcrun simctl launch "$simulator_id" "$bundle" "${look[@]}" $([[ "$way" == lazy ]] && echo --ui-lazy-rows) \
+        xcrun simctl launch "$simulator_id" "$bundle" "${look[@]}" $([[ "$way" == long ]] && echo --ui-long-lists) \
         --ui-measure-frames "$out/$way-$round.txt"
-      for _ in $(seq 1 240); do [[ -s "$out/$way-$round.txt" ]] && break; sleep 1; done
-      echo "Frame times, rows $way, round $round:"
+      if [[ "$way-$round" == long-2 ]]; then
+        # What the main thread is busy with on each of them. The app names the page it scrolls.
+        host_pid="$(pgrep -n -f '/AnimeCompanion\.app/AnimeCompanion( |$)' || true)"
+        for page in Shelves-All Anime Reading All Local Source; do
+          for _ in $(seq 1 240); do [[ -e "$out/long-2.txt.$page" ]] && break; sleep 0.5; done
+          sample "$host_pid" 14 5 -mayDie -file "build/scroll-$page.txt" > /dev/null 2>&1 || true
+          python3 scripts/scroll-profile.py "build/scroll-$page.txt" "$page" || true
+        done
+      fi
+      for _ in $(seq 1 600); do [[ -s "$out/$way-$round.txt" ]] && break; sleep 1; done
+      echo "Frame times, $way lists, round $round:"
       cat "$out/$way-$round.txt" || echo "No answer from the app"
     done
   done
   xcrun simctl terminate "$simulator_id" "$bundle" 2>/dev/null || true
 }
+# A simulator that has just started sets up its own apps and widgets for
+# minutes, with a load of 300 to 500 on a hosted Mac. A tap can time out then
+# although AniNext is idle, so the first test waits for that to pass, four
+# minutes at most.
+wait_for_a_calm_mac() {
+  local left=48 load
+  while true; do
+    load="$(sysctl -n vm.loadavg 2>/dev/null | tr -d '{}' | awk '{print int($1)}' || true)"
+    if [[ "${load:-0}" -lt 40 || "$left" -le 0 ]]; then break; fi
+    sleep 5; left=$((left - 1))
+  done
+  echo "Load before the first test: ${load:-unknown}, after $(((48 - left) * 5)) seconds"
+}
+if [[ "${PREBUILT_TESTS:-}" == 1 ]]; then wait_for_a_calm_mac; fi
 if [[ "${UI_TESTS:-}" == *ScrollProfileUITests/testFrames* && "${PREBUILT_TESTS:-}" == 1 ]]; then measure_frames || true; fi
 run_tests() {
 # PREBUILT_TESTS=1 runs what the "Build simulator tests" job compiled.

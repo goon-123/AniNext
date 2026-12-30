@@ -36,7 +36,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .mangaBaka: return "MangaBaka"
         case .switchAccount: return "Switch account"
         case .gridDensity: return "Grid density"
-        case .seriesAppearance: return "Anime series appearance"
+        case .seriesAppearance: return "Series appearance"
         case .tabletLayout: return "iPhone & iPad view"
         case .pageDesigns: return "Page designs"
         case .stremio: return "Stremio & AIOStreams"
@@ -118,7 +118,8 @@ public enum SettingsIndex {
         .init("Season tiles", "Winter, spring, summer and fall on Explore", "style design switch seasons anime kinds colors covers explore tiles", .pageDesigns),
         .init("Manga on Home's picture", "A sharp cover, a cover beside the text, or full screen", "style design switch blurry spotlight cover novel home picture", .pageDesigns),
         .init("iPad navigation", "At the top or on the left, and side-by-side pages", "tablet sidebar left top split view columns tabs layout", .tabletLayout, tabletOnly: true),
-        .init("Anime series appearance", "How anime pages look", "details hero poster banner spotlight artwork layout page", .seriesAppearance),
+        .init("MangaBaka series page", "Tidy, or the earlier page", "style design switch manga novel series details more info similar read sources layout", .seriesAppearance),
+        .init("Anime series appearance", "How anime pages look", "details hero poster banner spotlight artwork layout page episodes list slim rows cards numbers", .seriesAppearance),
         // Reader
         .init("Page background", "Black, charcoal or paper", "reader colour color white dark theme webtoon manga", .reader, .readerDisplay),
         .init("Side padding", "Space at the sides of pages", "reader margin width gap border webtoon", .reader, .readerDisplay),

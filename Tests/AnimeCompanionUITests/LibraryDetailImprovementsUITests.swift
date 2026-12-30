@@ -88,7 +88,7 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
         }
     }
     @MainActor func testSwipeBackAfterScrollingAndThePlayer() throws {
-        try swipesBack { app in
+        try swipesBack(rounds: 4) { app in
             app.openAnimeInfo(); app.revealInContent(app.descendants(matching: .any).matching(identifier: "detail-episodes-aired").firstMatch)
             self.openAndClosePlayer(app)
         }
@@ -117,7 +117,7 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
             XCTAssertTrue(app.buttons["detail-options"].waitForExistence(timeout: 15))
             steps(app)
             _ = XCTWaiter.wait(for: [XCTestExpectation(description: "Settle")], timeout: 2)
-            swipeFromTheEdge(app)
+            app.swipeFromTheEdge()
             let back = app.buttons["library-controls"].waitForExistence(timeout: 8)
             print("Swipe \(round) \(back ? "went back" : "MISSED"): \(recorder.exists ? recorder.label : "nothing recorded")")
             if sampled { print("BUSY after round \(round)\n\(sampler.exists ? sampler.label : "nothing sampled")\nEND BUSY") }
@@ -126,14 +126,6 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
         }
         XCTAssertEqual(missed, [], "The left edge swipe goes back every time")
     }
-    /// From the very edge and slowly, like a thumb: a fast drag that starts further in isn't an edge swipe.
-    @MainActor private func swipeFromTheEdge(_ app: XCUIApplication) {
-        let origin = app.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: 1, dy: app.frame.height * 0.5))
-            .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: app.frame.width * 0.8, dy: app.frame.height * 0.5)),
-                   withVelocity: .slow, thenHoldForDuration: 0.1)
-    }
-
     @MainActor func testInlineTrackingTabsToolbarEditingPlaybackAndSwipeBack() {
         let app = launch(extra: ["--ui-swipe-recorder"])
         let entry = app.buttons["library-entry-1"]
@@ -152,9 +144,13 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
         let field = app.textFields["anime-episode-search"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         if app.keyboards.firstMatch.waitForExistence(timeout: 5) {
-            // The page moves up after the keyboard has come in.
+            // The page moves up after the keyboard has come in. iOS 26.0's simulator can give
+            // the keyboard's window at a third of its size: as wide as the screen is the true one.
             let clear = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                !app.keyboards.firstMatch.exists || field.frame.maxY <= app.keyboards.firstMatch.frame.minY
+                let keyboard = app.keyboards.firstMatch
+                guard keyboard.exists else { return true }
+                let frame = keyboard.frame, scale = frame.width > 0 ? max(1, app.frame.width / frame.width) : 1
+                return field.frame.maxY <= frame.minY * scale
             }, object: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [clear], timeout: 15), .completed, "The keyboard leaves the search in view\n" + app.debugDescription)
         }
@@ -193,7 +189,7 @@ final class LibraryDetailImprovementsUITests: XCTestCase {
             // A slow Mac can miss the first edge touch, so one more is allowed; the log says which one worked.
             let recorder = app.descendants(matching: .any).matching(identifier: "swipe-recorder").firstMatch
             for attempt in 1...2 {
-                swipeFromTheEdge(app)
+                app.swipeFromTheEdge()
                 if app.buttons["library-controls"].waitForExistence(timeout: 10) { print("Swipe back worked on attempt \(attempt): \(recorder.exists ? recorder.label : "nothing recorded")"); break }
                 print("Swipe \(attempt) MISSED: \(recorder.exists ? recorder.label : "nothing recorded")")
                 capture("Detail-After-Swipe-\(attempt)")

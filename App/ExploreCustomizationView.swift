@@ -330,7 +330,8 @@ struct ExploreRows<Controls: View, Content: View>: View {
     var body: some View {
         let feeds = SavedLayouts.feeds(savedFeeds), preferences = self.preferences
         let blocks = self.blocks(preferences, feeds)
-        let leads = blocks.first?.rows == [.widget(.seasonCountdown)] && preferences.widgetOptions.layout(for: .seasonCountdown) == .compact
+        // Only pages with a picture have that place. Anywhere else the countdown is a row like the others.
+        let leads = surface.hasPicture && blocks.first?.rows == [.widget(.seasonCountdown)] && preferences.widgetOptions.layout(for: .seasonCountdown) == .compact
         let spacing: CGFloat = surface.hasPicture || surface.isPhone ? Spotlight.gap : 26
         // Every row stays laid out. A lazy stack built each one while the page was scrolled,
         // and on iPad kept adding and dropping the one at the edge of the screen until the app froze.

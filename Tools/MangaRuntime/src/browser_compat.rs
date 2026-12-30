@@ -7,6 +7,7 @@ use dexvm::vm::object::Native;
 use dexvm::vm::{NatErr, NativeEntry, Vm};
 use dexvm::JValue;
 use serde_json::{json, Value};
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -261,6 +262,15 @@ fn resource_response(vm: &mut Vm, args: &[JValue]) -> R {
 fn resource_status(vm: &mut Vm, args: &[JValue]) -> R {
     Ok(field(vm, args[0], 2))
 }
+/// A `WebResourceResponse` without anything in it.
+fn empty_response(vm: &Vm, response: JValue) -> bool {
+    let data = field(vm, response, 4);
+    match vm.payload_of(data) {
+        Some(Native::ByteArrayInputStream { bytes, pos }) => bytes.len() <= pos,
+        Some(Native::OkioBuf { bytes, pos }) => bytes.len() <= pos,
+        _ => data.is_null(),
+    }
+}
 fn unanswered() -> HttpResp {
     HttpResp {
         code: 599,
@@ -301,7 +311,14 @@ fn intercept(vm: &mut Vm, web: JValue, event: &Value) -> Result<(), NatErr> {
     // for it: an extension that sends pages' requests through its own client
     // would download every script a second time.
     let observed = event["observed"].as_bool().unwrap_or(false);
-    let network = observed.then(|| vm.http.replace(Rc::new(|_: &HttpData| unanswered())));
+    let wanted = Rc::new(Cell::new(false));
+    let network = observed.then(|| {
+        let wanted = wanted.clone();
+        vm.http.replace(Rc::new(move |_: &HttpData| {
+            wanted.set(true);
+            unanswered()
+        }))
+    });
     let answer = if client.is_null_ref() {
         Ok(JValue::Null)
     } else {
@@ -312,6 +329,17 @@ fn intercept(vm: &mut Vm, web: JValue, event: &Value) -> Result<(), NatErr> {
     }
     let response = answer?;
     if observed {
+        // Asked before the page opens: whether the extension answers such a
+        // script with nothing, which keeps it out of the page. One it would
+        // have asked the website for is wanted.
+        if event["ask"].as_bool().unwrap_or(false)
+            && !response.is_null_ref()
+            && !wanted.get()
+            && empty_response(vm, response)
+        {
+            let id = field(vm, web, 0).as_int();
+            host(vm, json!({"op":"refused","id":id,"url":event["url"]}))?;
+        }
         return Ok(());
     }
     let mut output = json!({"op":"decision","id":field(vm,web,0).as_int(),"requestID":event["requestID"],"allow":response.is_null_ref()});

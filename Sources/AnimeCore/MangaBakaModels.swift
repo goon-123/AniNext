@@ -290,12 +290,17 @@ public struct MangaBakaSeries: Decodable, Hashable, Identifiable, Sendable {
         popularityRank = global?.mbInt(.current) ?? popularity?.mbInt(.global)
     }
     public var displayTitle: String {
-        for language in ["en", "ja-Latn", "ja", "ko-Latn", "ko", "zh-Latn", "zh"] {
-            let candidates = titles.filter { $0.language == language && !$0.title.isEmpty }
-            if let best = candidates.first(where: \.primary) ?? candidates.first(where: { $0.traits.contains("official") }) ?? candidates.first { return best.title }
+        // One look through the titles: a series can have dozens, and lists ask for this all the time.
+        var best: (rank: Int, title: String)?
+        for value in titles where !value.title.isEmpty {
+            guard let language = Self.titleLanguages.firstIndex(of: value.language) else { continue }
+            let rank = language * 3 + (value.primary ? 0 : value.traits.contains("official") ? 1 : 2)
+            if rank < best?.rank ?? .max { best = (rank, value.title) }
+            if rank == 0 { break }
         }
-        return !title.isEmpty ? title : titles.first?.title ?? "Untitled series"
+        return best?.title ?? (!title.isEmpty ? title : titles.first?.title ?? "Untitled series")
     }
+    private static let titleLanguages = ["en", "ja-Latn", "ja", "ko-Latn", "ko", "zh-Latn", "zh"]
     public var formatLabel: String { MangaBakaFormat(rawValue: type)?.label ?? type.capitalized }
     /// Publication status for people, or nil when MangaBaka didn't send one.
     public var statusLabel: String? { publicationStatus.isKnown ? publicationStatus.label : nil }

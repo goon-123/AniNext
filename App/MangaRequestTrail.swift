@@ -9,11 +9,28 @@ final class MangaRequestTrail: @unchecked Sendable {
     static let limit = 300
     private let lock = NSLock()
     private var stored: [String] = []
+    private var open: [(request: String, since: Date)] = []
 
     var count: Int { lock.lock(); defer { lock.unlock() }; return stored.count }
     func add(_ line: String) {
         lock.lock(); defer { lock.unlock() }
         if stored.count < Self.limit { stored.append(line) }
+    }
+    /// A request went out. It is `unanswered` until its line is added.
+    func asked(_ request: String) {
+        lock.lock(); defer { lock.unlock() }
+        if open.count < 20 { open.append((request, Date())) }
+    }
+    func add(_ line: String, answering request: String) {
+        lock.lock()
+        if let place = open.firstIndex(where: { $0.request == request }) { open.remove(at: place) }
+        lock.unlock()
+        add(line)
+    }
+    /// Requests that no website has answered so far, with how long ago they went out.
+    var unanswered: [String] {
+        lock.lock(); defer { lock.unlock() }
+        return open.map { "\($0.request), asked \(Int(Date().timeIntervalSince($0.since))) s ago" }
     }
     /// The lines from `start` on: the last `last` of them, after a line
     /// counting any left out.

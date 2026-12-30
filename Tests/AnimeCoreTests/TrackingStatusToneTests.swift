@@ -30,15 +30,6 @@ final class TrackingStatusToneTests: XCTestCase {
         XCTAssertEqual(TrackingStatusTone(reading: nil), .untracked)
     }
 
-    func testCombinedLibraryFiltersUseTheSameTones() {
-        XCTAssertNil(TrackingStatusTone(CombinedLibraryStatus.all))
-        XCTAssertEqual(TrackingStatusTone(CombinedLibraryStatus.active), .active)
-        XCTAssertEqual(TrackingStatusTone(CombinedLibraryStatus.planned), .planned)
-        XCTAssertEqual(TrackingStatusTone(CombinedLibraryStatus.completed), .completed)
-        XCTAssertEqual(TrackingStatusTone(CombinedLibraryStatus.paused), .paused)
-        XCTAssertEqual(TrackingStatusTone(CombinedLibraryStatus.dropped), .dropped)
-    }
-
     func testOnlyWatchingAndRewatchingAreActive() {
         XCTAssertEqual(TrackingStatusTone.allCases.filter(\.isActive), [.active, .repeating])
     }

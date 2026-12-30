@@ -23,7 +23,104 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 - Lead: its reader keeps one web page open for the whole chapter, while AniNext
   closes an extension's pages after each request.
 
+### Temple Scan never shows its titles
+
+- Reported: 29 December 2026, on iPhone with builds 283 to 288.
+- Seen in the report from build 288: the website answers, its own scripts all load and run, but its comics page has no `<select>` menus and only
+  5 headings. Version 1.6.74 of the extension (`catalog.js`) waits for those menus and never goes on without them. Nothing in AniNext can finish
+  that: the extension needs an update for the page as it is now.
+- Not known: whether Android phones get the same page. No report at keiyoushi/extensions-source since the fix of 23 December (looked on
+  30 December 2026), so the website may show iPhones another page.
+- Look again when a version after 1.6.74 is out. Builds 285 to 288 fixed faults on AniNext's side that were found on the way.
+
 ## Fixed
+
+### Build 287 (0.62.132) — confirmed on iPhone, 29 December 2026
+
+### A feed stops after its first series
+
+- Reported: 29 December 2026, on iPhone with build 286.
+- Cause found in the code: "Rising in libraries" and "Hidden gems" are one selection of at most 20 series at MangaBaka, without a second page.
+
+### A feed's page flashes the first time it is opened after installing
+
+- Reported: 29 December 2026, on iPhone with build 286.
+- Cause, seen on film: the page sometimes threw away the series Explore had already loaded, because equal content settings were written in two
+  different orders and then counted as another feed. It opened empty and filled in at once.
+- Also found in the code: covers, details and the reading list arrived one after another. Each redrew the page; covers changed their address and started again
+  from a green picture, and controls and lines were added above the series, which moved them.
+
+### Build 286 (0.62.131) — confirmed on iPhone, 29 December 2026
+
+### My sources: empty space at the top and a cut-off switch
+
+- Reported: 29 December 2026, on iPhone with build 285, with pictures of Installed and Add.
+- Cause: the tabs' background was painted over the page's large title, and the list's rounded corners cut the row the switch was in.
+
+### A feed's page stutters while it opens with "See all"
+
+- Reported: 29 December 2026, on iPhone with build 285.
+- Cause found in the code: cards were drawn at full size until the grid was measured, then shrank to fit three or more per row.
+
+### Build 285 (0.62.130) — awaiting phone confirmation
+
+### Temple Scan opens its website's page and nothing comes of it
+
+- Reported: 29 December 2026, on iPhone with build 283: stopped after 55 seconds, also after Try again and after opening the website.
+- Cause (reproduced with a made-up website): what the page asked for came back without its address, and the page moved to the front page.
+- A source's settings also waited for its stuck list.
+
+### Build 283 (0.62.128) — awaiting phone confirmation
+
+### Temple Scan loads forever, and its health check never ends
+
+- Reported: 29 December 2026, on iPhone with build 282, with pictures of "Loading titles…" and "Checking 1 of 1".
+- Cause: a page stuck on the website's check, or an error page, was asked for titles for up to 110 seconds without a word, and every other opened
+  source waited behind it.
+
+### Scrolling hitches now and then
+
+- Reported: 29 December 2026, on iPhone with build 282: Explore's Manga & Novels sometimes, the reader sometimes, Home after the app is opened.
+- Cause (likely): sync went through the whole library on the thread that draws the pages, every 30 seconds.
+
+### Build 282 (0.62.127) — awaiting phone confirmation
+
+### Next season countdown is on but not on the page
+
+- Reported: 29 December 2026, on iPhone with build 281, on Explore's Anime page.
+- Cause: a countdown right under the picture was put in a place that only iPad's page draws.
+
+### Build 280 (0.62.125) — awaiting phone confirmation
+
+### Explore's stacks and tile pictures aren't kept
+
+- Reported: 28 December 2026, on iPhone with build 279, with a picture of empty stacks and six tiles without pictures.
+- Cause: saved answers were dropped after a day or when others needed the room, and stacks waited in line behind every search.
+
+### A source search stops when another tab of the series page is opened
+
+- Reported: 28 December 2026, on iPhone with build 279.
+
+### The site check window is white for a long time
+
+- Reported: 28 December 2026, on iPhone with build 279. Most of the wait is the website's own check. The window now says so.
+
+### Build 277 (0.62.122) — awaiting phone confirmation
+
+### Some covers in a source's list stay empty
+
+- Reported: 28 December 2026, on iPhone with build 275, with pictures of two sources: one row without covers in the middle of the list.
+- Cause: a cover that got ready right after its place was drawn, and before that place asked for it, was never drawn.
+
+### The reader stutters when a double tap zooms out
+
+- Reported: 28 December 2026, on iPhone. Zooming in was fine.
+- Cause: parts of the pages were added while the page was already shrinking.
+
+### Auto scroll hitches now and then
+
+- Reported: 28 December 2026, on iPhone: rarely, and very little.
+- Lead: a page that loads put all its large parts on screen in one frame. Not measured on a phone.
 
 ### Build 270 (0.62.115) — awaiting phone confirmation
 

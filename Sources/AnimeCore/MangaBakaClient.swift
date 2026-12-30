@@ -42,6 +42,13 @@ public actor MangaBakaClient {
     private let spacing: Double
     private let cacheFile: URL?
     private var cache: [URL: MBCachedPayload] = [:]
+    /// The answers pages open with (Explore's lists and stacks): whatever was asked for
+    /// with `cachedBrowse` or `cachedStacks`. They have a file of their own and stay for
+    /// weeks, so that neither a day away nor a lot of browsing leaves those pages empty.
+    private var openers = Set<URL>()
+    private let openersFile: URL?
+    private var openersChanged = false
+    static let openerAge: TimeInterval = 45 * 86_400
     /// The saved catalog is read on first use, on the client's own executor,
     /// not by whoever creates the client (the app does that on the main thread at launch).
     private var diskLoaded = false
@@ -58,6 +65,7 @@ public actor MangaBakaClient {
     public init(transport: (any HTTPTransport)? = nil, directory: URL? = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("MangaBaka", isDirectory: true), minimumRequestInterval: Double = 0.35) {
         self.transport = transport ?? URLSessionTransport(session: Self.publicSession())
         spacing = max(0, minimumRequestInterval); cacheFile = directory?.appendingPathComponent("catalog.json")
+        openersFile = directory?.appendingPathComponent("opening-pages.json")
     }
     private func loadDiskCacheIfNeeded() {
         guard !diskLoaded else { return }
@@ -69,6 +77,21 @@ public actor MangaBakaClient {
                 if cache[record.url] == nil { cache[record.url] = record }
             }
         }
+        if let file = openersFile, let bytes = try? Data(contentsOf: file), bytes.count <= 9_000_000,
+           let records = try? JSONDecoder().decode([MBCachedPayload].self, from: bytes) {
+            for record in records.prefix(40) where record.url.host == "api.mangabaka.org" && !record.url.path.contains("/my/") && Date().timeIntervalSince(record.date) < Self.openerAge {
+                openers.insert(record.url)
+                if cache[record.url].map({ $0.date < record.date }) ?? true { cache[record.url] = record }
+            }
+        }
+    }
+    /// The address an answer is saved under. "New releases" asks for the year up to today:
+    /// with its date in the address, yesterday's copy would never be found again.
+    private static func saved(_ url: URL) -> URL {
+        guard url.query?.contains("published_start_date_lower=") == true,
+              var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return url }
+        parts.queryItems?.removeAll { $0.name == "published_start_date_lower" }
+        return parts.url ?? url
     }
     public static func browseURL(_ query: MangaBakaQuery, page: Int, limit: Int, includeAdult: Bool, now: Date = Date()) -> URL {
         browseURL(query, page: page, limit: limit, contentFilter: .legacy(includeAdult: includeAdult), now: now)
@@ -150,12 +173,12 @@ public actor MangaBakaClient {
             if responseURL != url {
                 // A validated recovery should not repeat the failed request on
                 // every visit. Reuse the normal bounded public-cache lifetime.
-                cache[url] = MBCachedPayload(url: url, date: Date(), data: data); trimCache()
+                store(data, for: Self.saved(url)); trimCache()
             }
             guard discovery else { return result }
             var seen = Set<Int>()
             return .init(selection: result.items.filter { query.includes($0, contentFilter: contentFilter) && seen.insert($0.id).inserted })
-        } catch { cache[url] = nil; cache[responseURL] = nil; trimCache(); throw error }
+        } catch { cache[Self.saved(url)] = nil; cache[Self.saved(responseURL)] = nil; trimCache(); throw error }
     }
     /// The saved copy of a catalog page, without a request: what a page shows
     /// on its first frame while `browse` checks for something newer.
@@ -173,7 +196,7 @@ public actor MangaBakaClient {
     /// its own longer-lived copy. The response is nil if it was not kept.
     public func feedPage(_ query: MangaBakaQuery, limit: Int, contentFilter: MangaBakaContentFilter, refresh: Bool = false) async throws -> (items: [MangaBakaSeries], data: Data?) {
         let page = try await browse(query, page: 1, limit: limit, contentFilter: contentFilter, refresh: refresh)
-        return (page.items, cache[Self.browseURL(query, page: 1, limit: limit, contentFilter: contentFilter)]?.data)
+        return (page.items, cache[Self.saved(Self.browseURL(query, page: 1, limit: limit, contentFilter: contentFilter))]?.data)
     }
     public func genres(refresh: Bool = false) async throws -> [MangaBakaGenre] {
         let bytes = try await publicData(api("/v1/genres"), refresh: refresh)
@@ -419,7 +442,8 @@ public actor MangaBakaClient {
     private func publicData(_ url: URL, refresh: Bool) async throws -> Data {
         try Task.checkCancellation()
         loadDiskCacheIfNeeded()
-        if !refresh, let record = cache[url], Date().timeIntervalSince(record.date) < 900 { return record.data }
+        let key = Self.saved(url)
+        if !refresh, let record = cache[key], Date().timeIntervalSince(record.date) < 900 { return record.data }
         if let task = pending[url] { return try await task.value }
         let task = Task { try await self.request(url) }; pending[url] = task
         defer { pending[url] = nil }
@@ -427,25 +451,41 @@ public actor MangaBakaClient {
             let data = try await task.value
             // Keep only successful, bounded catalog JSON. Account data never uses this path.
             guard (try? JSONSerialization.jsonObject(with: data)) != nil else { throw MangaBakaError.invalidResponse }
-            cache[url] = MBCachedPayload(url: url, date: Date(), data: data)
+            store(data, for: key)
             trimCache(); return data
         } catch {
-            // An ordinary visit keeps working on the saved copy (up to a day
-            // old) when the network fails. Pull to refresh still reports the
+            // An ordinary visit keeps working on the saved copy when the
+            // network fails. Pull to refresh still reports the
             // failure; callers keep what they show.
-            if !refresh, !(error is CancellationError), let record = cache[url] { return record.data }
+            if !refresh, !(error is CancellationError), let record = cache[key] { return record.data }
             throw error
         }
     }
+    private func store(_ data: Data, for key: URL) {
+        cache[key] = MBCachedPayload(url: key, date: Date(), data: data)
+        if openers.contains(key) { openersChanged = true }
+    }
     /// The saved copy of a public response, of any age the cache keeps, without a request.
+    /// A page that asks for it opens with it, so its next answer is kept for weeks.
     private func cachedPublicData(_ url: URL) -> Data? {
         loadDiskCacheIfNeeded()
-        return cache[url]?.data
+        let key = Self.saved(url)
+        if openers.insert(key).inserted, cache[key] != nil { openersChanged = true; schedulePersist() }
+        return cache[key]?.data
     }
     private func trimCache() {
-        var kept: [URL: MBCachedPayload] = [:], size = 0
-        for record in cache.values.sorted(by: { $0.date > $1.date }) where Date().timeIntervalSince(record.date) < 86400 {
-            if kept.count < 60 && size + record.data.count <= 6_000_000 { kept[record.url] = record; size += record.data.count }
+        var kept: [URL: MBCachedPayload] = [:], size = 0, count = 0, opening = 0, openingSize = 0
+        for record in cache.values.sorted(by: { $0.date > $1.date }) {
+            let age = Date().timeIntervalSince(record.date)
+            // Neither kind takes the other's room.
+            if openers.contains(record.url) {
+                guard age < Self.openerAge, opening < 40, openingSize + record.data.count <= 5_000_000 else { continue }
+                opening += 1; openingSize += record.data.count
+            } else {
+                guard age < 86400, count < 60, size + record.data.count <= 6_000_000 else { continue }
+                count += 1; size += record.data.count
+            }
+            kept[record.url] = record
         }
         cache = kept
         schedulePersist()
@@ -462,19 +502,23 @@ public actor MangaBakaClient {
     /// Writes the public catalog cache now. The app also calls this when it goes to the background.
     public func persistCache() {
         persistTask?.cancel(); persistTask = nil
-        guard let file = cacheFile, diskLoaded, let data = try? JSONEncoder().encode(Array(cache.values)) else { return }
+        guard let file = cacheFile, let openersFile, diskLoaded, let data = try? JSONEncoder().encode(cache.values.filter { !openers.contains($0.url) }) else { return }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? persistence.write(data, to: file, options: .atomic)
+        guard openersChanged, let opening = try? JSONEncoder().encode(cache.values.filter { openers.contains($0.url) }.sorted { $0.date > $1.date }) else { return }
+        do { try persistence.write(opening, to: openersFile, options: .atomic); openersChanged = false } catch {}
     }
     private func request(_ url: URL, method: String = "GET", body: Data? = nil, form: Bool = false, credential: MangaBakaCredential? = nil, isAllowed: (@Sendable () async -> Bool)? = nil) async throws -> Data {
         let now = Date()
         if blockedUntil > now { throw MangaBakaError.rateLimited(max(1, Int(ceil(blockedUntil.timeIntervalSince(now))))) }
         let searching = url.path.hasSuffix("/series/search")
-        let start = max(now, nextRequest, searching ? nextSearch : .distantPast)
+        // Searches wait for each other, two seconds apart. Everything else has a line of
+        // its own: Explore's stacks used to stand behind every search asked for before them.
+        let start = max(now, searching ? nextSearch : nextRequest)
         let wait = start.timeIntervalSince(now)
         guard wait <= 30 else { throw MangaBakaError.rateLimited(Int(ceil(wait))) }
-        nextRequest = start.addingTimeInterval(spacing)
         if searching { nextSearch = start.addingTimeInterval(spacing == 0 ? 0 : 2.1) }
+        else { nextRequest = start.addingTimeInterval(spacing) }
         if wait > 0 { try await Task.sleep(for: .seconds(wait)) }
         try Task.checkCancellation()
         if blockedUntil > Date() { throw MangaBakaError.rateLimited(max(1, Int(ceil(blockedUntil.timeIntervalSinceNow)))) }
@@ -502,7 +546,7 @@ public actor MangaBakaClient {
     }
 }
 
-private extension MangaBakaQuery {
+extension MangaBakaQuery {
     var discoveryPath: String? {
         guard text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               format == nil, status == nil, !hasFacets else { return nil }
