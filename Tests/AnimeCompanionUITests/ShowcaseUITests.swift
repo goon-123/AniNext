@@ -153,11 +153,10 @@ final class ShowcaseUITests: XCTestCase {
     /// One Piece: slim rows, then every episode as a number.
     @MainActor func testEpisodes() throws {
         let app = try launch()
-        app.appTab("My Library").tap()
-        XCTAssertTrue(app.librarySection.waitForExistence(timeout: 30), app.debugDescription)
-        openLibrary(app, "Anime"); wait(8)
-        let title = app.buttons["library-entry-21"].firstMatch
-        XCTAssertTrue(title.waitForExistence(timeout: 20), app.debugDescription); app.revealInContent(title); title.tap()
+        // The most popular show right now leads the page.
+        wait(20); app.appTab("Explore").tap()
+        let title = app.anyPictureTitle
+        XCTAssertTrue(title.waitForExistence(timeout: 40), app.debugDescription); wait(6); title.tap()
         let numbers = app.buttons["episode-layout-switch"]
         XCTAssertTrue(numbers.waitForExistence(timeout: 60), app.debugDescription); wait(12)
         app.revealInContent(numbers); wait(4); capture("Episodes-Rows")
@@ -182,7 +181,11 @@ final class ShowcaseUITests: XCTestCase {
     }
     @MainActor private func openCopy(_ app: XCUIApplication, _ index: Int) {
         app.openMangaCollection("sources")
-        let source = app.buttons["manga-source-preview-harbor"]
+        let source = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["manga-source-preview-harbor", "my-source-list-preview-harbor"])).firstMatch
+        let row = app.buttons["manga-installed-eu.kanade.tachiyomi.extension.en.webtoonpreview.harbor"]
+        if XCUIApplication.isPhone {
+            XCTAssertTrue(row.waitForExistence(timeout: 20), app.debugDescription); wait(2); row.tap()
+        }
         XCTAssertTrue(source.waitForExistence(timeout: 20), app.debugDescription); app.revealInContent(source); source.tap()
         let card = app.buttons["manga-title-\(index)"]
         XCTAssertTrue(card.waitForExistence(timeout: 20), app.debugDescription); app.revealInContent(card); wait(3)
