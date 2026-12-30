@@ -1,12 +1,12 @@
 {
-"appBuild": 273,
-"appVersion": "0.62.118",
-"catalogRef": "0b3727fba05d99041013116fa60d21324434b713",
-"checkedAt": "2026-12-29T12:51:57Z",
+"appBuild": 288,
+"appVersion": "0.62.133",
+"catalogRef": "465892bb658c5a71df7fdef21832d8439ecf9e12",
+"checkedAt": "2026-12-30T12:06:59Z",
 "counts": {
 "broken": 2,
-"clean": 1835,
-"total": 1839,
+"clean": 1836,
+"total": 1840,
 "unchecked": 2
 },
 "extensions": [
@@ -1142,7 +1142,7 @@
 "package": "eu.kanade.tachiyomi.extension.en.batcave",
 "sources": 1,
 "status": "clean",
-"version": "1.6.16"
+"version": "1.6.17"
 },
 {
 "adult": false,
@@ -2722,11 +2722,20 @@
 {
 "adult": false,
 "missing": {},
+"name": "Devil Scan",
+"package": "eu.kanade.tachiyomi.extension.fr.rimuscans",
+"sources": 1,
+"status": "clean",
+"version": "1.6.6"
+},
+{
+"adult": false,
+"missing": {},
 "name": "DGManga",
 "package": "eu.kanade.tachiyomi.extension.uk.dgmanga",
 "sources": 1,
 "status": "clean",
-"version": "1.6.6"
+"version": "1.6.7"
 },
 {
 "adult": false,
@@ -5205,7 +5214,7 @@
 "package": "eu.kanade.tachiyomi.extension.uk.honeymanga",
 "sources": 1,
 "status": "clean",
-"version": "1.6.14"
+"version": "1.6.15"
 },
 {
 "adult": false,
@@ -7356,7 +7365,7 @@
 "package": "eu.kanade.tachiyomi.extension.vi.lxhentai",
 "sources": 1,
 "status": "clean",
-"version": "1.6.50"
+"version": "1.6.51"
 },
 {
 "adult": true,
@@ -11091,7 +11100,7 @@
 "package": "eu.kanade.tachiyomi.extension.ja.nicomanga",
 "sources": 1,
 "status": "clean",
-"version": "1.6.18"
+"version": "1.6.19"
 },
 {
 "adult": false,
@@ -13022,15 +13031,6 @@
 {
 "adult": false,
 "missing": {},
-"name": "Rimu Scans",
-"package": "eu.kanade.tachiyomi.extension.fr.rimuscans",
-"sources": 1,
-"status": "clean",
-"version": "1.6.5"
-},
-{
-"adult": false,
-"missing": {},
 "name": "Rinko Comics",
 "package": "eu.kanade.tachiyomi.extension.en.rinkocomics",
 "sources": 1,
@@ -13921,7 +13921,7 @@
 "package": "eu.kanade.tachiyomi.extension.id.softkomik",
 "sources": 1,
 "status": "clean",
-"version": "1.6.8"
+"version": "1.6.9"
 },
 {
 "adult": false,
@@ -14353,7 +14353,7 @@
 "package": "eu.kanade.tachiyomi.extension.all.tappytoon",
 "sources": 3,
 "status": "clean",
-"version": "1.6.7"
+"version": "1.6.8"
 },
 {
 "adult": false,
@@ -15931,6 +15931,15 @@
 "version": "1.6.61"
 },
 {
+"adult": false,
+"missing": {},
+"name": "X/Twitter",
+"package": "eu.kanade.tachiyomi.extension.all.twitter",
+"sources": 1,
+"status": "clean",
+"version": "1.6.0"
+},
+{
 "adult": true,
 "missing": {},
 "name": "XArt Hunter",
@@ -16468,7 +16477,7 @@
 "package": "eu.kanade.tachiyomi.extension.uk.zenko",
 "sources": 1,
 "status": "clean",
-"version": "1.6.11"
+"version": "1.6.12"
 },
 {
 "adult": false,
@@ -16776,8 +16785,14 @@
 "broken": 2,
 "build": 273,
 "total": 1839
+},
+{
+"at": "2026-12-30T12:06:59Z",
+"broken": 2,
+"build": 288,
+"total": 1840
 }
 ],
-"runtimeRevision": "f6e6c240d290af91285bcdf7149dc1372c8ee00b",
+"runtimeRevision": "ab605322e367fd407997b707b52760e4120ffe8a",
 "schemaVersion": 1
 }

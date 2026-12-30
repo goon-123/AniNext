@@ -1,8 +1,8 @@
 # AniNext extension tracker
 
-Checked 2026-12-29 with the code of AniNext 0.62.118 (build 273).
+Checked 2026-12-30 with the code of AniNext 0.62.133 (build 288).
 
-**2 of 1839** extensions stop on something AniNext is missing.
+**2 of 1840** extensions stop on something AniNext is missing.
 
 | Missing in AniNext | Extensions | Since | Issue |
 |---|---|---|---|
