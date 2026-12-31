@@ -11,7 +11,7 @@ It isn't in the Play Store, so it is installed from its APK file:
 
 1. On the TV, install an app that can fetch a file from an address, for example Downloader.
 2. Allow that app to install unknown apps: Settings → Apps → Security & restrictions → Unknown sources. Some TVs name it differently.
-3. Open the address of the APK, install it and open **AniNext TV**.
+3. Type `github.com/goon-123/AniNext/releases/download/tv1/tv.apk` there, install it and open **AniNext TV**.
 
 ## Connect
 
@@ -33,6 +33,8 @@ Play on TV, and type the six characters once.
 
 `./gradlew assembleRelease` with JDK 17 and the Android SDK, or the "AniNext TV" workflow. `./gradlew testDebugUnitTest` runs the tests
 without a TV; `./gradlew connectedDebugAndroidTest` plays a made-up video on an emulator. [PROTOCOL.md](PROTOCOL.md) describes the connection.
+
+Pushing the tag `tv<versionCode>` publishes a test download, with `releases/tv<versionCode>.md` as its text. Change the address above with it.
 
 An APK only updates one that was signed with the same key. Give the workflow the secrets `ANINEXT_TV_KEYSTORE_BASE64`,
 `ANINEXT_TV_KEYSTORE_PASSWORD` and `ANINEXT_TV_KEY_ALIAS` to use the project's own; without them each build has another.
