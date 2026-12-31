@@ -13,7 +13,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
     case gridDensity, seriesAppearance, tabletLayout, pageDesigns
     case stremio, torrentExtensions, torBox, safari
     case homeSections, explore, navigation
-    case importLibrary, downloads
+    case importLibrary, exportLibrary, downloads
 
     public static let categories: [SettingsPage] = allCases.filter { $0.category == nil }
 
@@ -46,7 +46,8 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .homeSections: return "Home sections"
         case .explore: return "Explore settings"
         case .navigation: return "Navigation"
-        case .importLibrary: return "Import from Tachimanga"
+        case .importLibrary: return "Import library"
+        case .exportLibrary: return "Export library"
         case .downloads: return "How downloads work"
         }
     }
@@ -58,7 +59,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .gridDensity, .seriesAppearance, .tabletLayout, .pageDesigns: return .appearance
         case .stremio, .torrentExtensions, .torBox, .safari: return .videoSources
         case .homeSections, .explore, .navigation: return .homeExplore
-        case .importLibrary: return .sync
+        case .importLibrary, .exportLibrary: return .sync
         case .downloads: return .storage
         }
     }
@@ -155,7 +156,8 @@ public enum SettingsIndex {
         .init("How downloads work", "File types, background transfers and what stays on this device", "offline downloads help mp4 mkv", .downloads),
         .init("Clear image cache", "Frees space used by covers and pages you've viewed", "storage memory space covers pages cache performance slow", .storage, .imageCache),
         .init("Sync and backup", "Backups on this device and sync between devices", "icloud github gist export import restore device transfer save copy file daily automatic", .sync),
-        .init("Import from Tachimanga", "Library, progress and categories from a backup", "tachibk tmb mihon tachiyomi backup restore migrate", .importLibrary),
+        .init("Import library", "From Mihon, Tachimanga, Aidoku, Paperback, a list or a tracker", "tachibk tmb aib pas4 mihon tachimanga tachiyomi aidoku paperback anilist myanimelist mal text json list backup restore migrate", .importLibrary),
+        .init("Export library", "A file for Mihon, Tachimanga, Aidoku, Paperback or a list", "tachibk aib pas4 mihon tachimanga tachiyomi aidoku paperback text json list backup save share move", .exportLibrary),
         // Accounts, setup and about
         .init("Switch account", "Your connected libraries", "profile login user anilist mangabaka", .switchAccount),
         .init("AniList", "Your anime account", "login sign in out connect anime tracking tracker account", .aniList),

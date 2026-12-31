@@ -350,6 +350,13 @@ final class AppStore: ObservableObject {
         guard let communityToken else { throw ServiceError.message("Connect AniList to like and reply.") }
         return communityToken
     }
+    /// Someone's manga list on AniList, to import. The person's own also has what they keep private there.
+    func mangaList(of name: String) async throws -> LibraryBackup {
+        let own = viewer.map { $0.name.caseInsensitiveCompare(name) == .orderedSame } ?? false
+        do { return try await aniList.mangaList(userName: name, token: own ? try? validToken().accessToken : nil) }
+        catch LibraryBackupError.empty { throw ServiceError.message("This AniList account has no manga in its list, or keeps its list private.") }
+        catch ServiceError.http(404) { throw ServiceError.message("AniList has no account called “\(name)”.") }
+    }
     private func validToken() throws -> OAuthToken {
         guard let token, !token.isExpired else { throw ServiceError.unauthorized }
         return token

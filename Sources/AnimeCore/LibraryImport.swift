@@ -40,6 +40,21 @@ public struct LibraryImportSources: Sendable {
     public init(installed: [String: MangaSourceReference] = [:], available: [String: Available] = [:]) {
         self.installed = installed; self.available = available
     }
+
+    /// The MangaDex source for a language: the installed one first, English when there is none in it.
+    func mangaDex(language: String?) -> String? {
+        let active = installed.filter { $0.value.name == "MangaDex" && inactive[$0.value.extensionID]?.contains($0.key) != true }
+        let wanted = (language ?? "en").lowercased()
+        let base = String(wanted.prefix { $0 != "-" && $0 != "_" })
+        for choices in [active.mapValues(\.language), available.filter { $0.value.reference.name == "MangaDex" }.mapValues(\.reference.language)] {
+            let ordered = choices.sorted { $0.key < $1.key }
+            for language in [wanted, base, "en"] {
+                if let match = ordered.first(where: { $0.value.lowercased() == language }) { return match.key }
+            }
+            if let first = ordered.first { return first.key }
+        }
+        return nil
+    }
 }
 
 /// What importing a backup would change, worked out before anything is written.
@@ -57,7 +72,7 @@ public struct LibraryImportPlan: Sendable {
     }
 
     public struct Item: Identifiable, Sendable {
-        public let series: TachimangaBackup.Series
+        public let series: LibraryBackup.Series
         public let title: MangaTitleReference?
         public let action: Action
         /// The AniNext record merged into, or the saved series it duplicates.
@@ -68,6 +83,8 @@ public struct LibraryImportPlan: Sendable {
         public let newProgress: Int
         /// The earlier backup series this one duplicates, when the match is inside the backup.
         public var twinID: String? = nil
+        /// Kept as the other app had it: nothing in AniNext reads it until it gets a source.
+        public var needsMatch = false
         public var id: String { series.id }
     }
 
@@ -78,6 +95,8 @@ public struct LibraryImportPlan: Sendable {
             case languageOff(extensionID: String, language: String)
             case installable(extensionID: String, extensionName: String, adult: Bool)
             case unavailable
+            /// Another app's source, or none: its series are kept and get a source in AniNext afterwards.
+            case needsMatch
         }
         public let id: String
         public let name: String
@@ -100,16 +119,17 @@ public struct LibraryImportPlan: Sendable {
         public var id: String { backupID }
     }
 
-    public let format: TachimangaBackup.Format
+    public let format: LibraryBackup.Format
     public let createdAt: Date?
     public let items: [Item]
     public let sources: [Source]
-    /// Backup categories in their Tachimanga order, and whether AniNext already has each.
+    /// Backup categories in their order there, and whether AniNext already has each.
     public let categories: [CategoryPreview]
     public let links: [Link]
 
-    public init(backup: TachimangaBackup, records: [MangaReadingRecord], categories saved: SavedCategories,
+    public init(backup: LibraryBackup, records: [MangaReadingRecord], categories saved: SavedCategories,
                 sources resolver: LibraryImportSources) {
+        let backup = LibrarySourceBridge.incoming(backup, sources: resolver)
         format = backup.format
         createdAt = backup.createdAt
         let byID = Dictionary(records.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -123,29 +143,43 @@ public struct LibraryImportPlan: Sendable {
             let installed = resolver.installed[series.sourceID]
             let available = resolver.available[series.sourceID]
             let sourceName = installed?.name ?? available?.reference.name ?? backupSource?.name ?? "Unknown source"
-            guard let reference = installed ?? available?.reference else {
+            let foreign = installed == nil && available == nil ? Self.placeholder(series, name: sourceName, format: backup.format) : nil
+            guard let reference = installed ?? available?.reference ?? foreign else {
                 items.append(Item(series: series, title: nil, action: .unavailable, existingID: nil, sourceName: sourceName,
                                   needsInstall: false, newProgress: 0))
                 continue
             }
             let title = MangaTitleReference(source: reference, manga: Self.manga(series))
             let existing = byID[title.id]
-            let progress = series.chapters.filter { chapter in
+            var progress = series.chapters.filter { chapter in
                 guard chapter.read || chapter.lastPageRead > 0 else { return false }
                 guard let position = existing?.position(for: chapter.url) else { return true }
                 return chapter.read && !position.completed
             }.count
+            if let through = series.readThrough { progress += max(0, Int(through) - Int(existing?.readThrough ?? 0)) }
             let action: Action
             var match: String? = existing?.id
-            if existing != nil {
+            let other = series.inLibrary ? MangaDuplicateFinder.keys(series.title).lazy.compactMap({ savedTitles[$0] }).first : nil
+            // One that already got a source here isn't brought back without one.
+            let moved = foreign != nil && existing?.saved == false && other != nil
+            if existing != nil && !moved {
                 action = .update
-            } else if series.inLibrary, let other = MangaDuplicateFinder.keys(series.title).lazy.compactMap({ savedTitles[$0] }).first {
+            } else if let other {
                 action = .duplicate; match = other
             } else {
                 action = .add
             }
             items.append(Item(series: series, title: title, action: action, existingID: match, sourceName: sourceName,
-                              needsInstall: installed == nil, newProgress: progress))
+                              needsInstall: installed == nil && foreign == nil, newProgress: progress, needsMatch: foreign != nil))
+        }
+        // Sources the other app keeps as one series. One AniNext can read leads, so the series opens.
+        let places = Dictionary(items.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for group in backup.linked {
+            let members = group.compactMap { places[$0] }.filter { items[$0].title != nil }
+            guard let lead = members.first(where: { items[$0].action != .duplicate && !items[$0].needsMatch }) ?? members.first else { continue }
+            for index in members where index != lead && items[index].action == .add && items[index].series.inLibrary {
+                items[index] = items[index].twin(of: items[lead].id)
+            }
         }
         // The same series saved from two sources in the backup: the first is added, later ones are duplicates of it.
         var anchors: [String: Item] = [:]
@@ -154,9 +188,7 @@ public struct LibraryImportPlan: Sendable {
             let keys = MangaDuplicateFinder.keys(item.series.title)
             if let anchor = keys.lazy.compactMap({ anchors[$0] }).first {
                 guard anchor.title?.id != item.title?.id else { continue }
-                items[index] = Item(series: item.series, title: item.title, action: .duplicate, existingID: nil,
-                                    sourceName: item.sourceName, needsInstall: item.needsInstall,
-                                    newProgress: item.newProgress, twinID: anchor.id)
+                items[index] = item.twin(of: anchor.id)
             } else {
                 for key in keys where anchors[key] == nil { anchors[key] = item }
             }
@@ -173,6 +205,8 @@ public struct LibraryImportPlan: Sendable {
                     ? .languageOff(extensionID: reference.extensionID, language: reference.language) : .installed
             } else if let available = resolver.available[id] {
                 state = .installable(extensionID: available.reference.extensionID, extensionName: available.extensionName, adult: available.adult)
+            } else if backup.format.origin != nil, Int64(id) == nil {
+                state = .needsMatch
             } else {
                 state = .unavailable
             }
@@ -206,6 +240,10 @@ public struct LibraryImportPlan: Sendable {
     public func entries(_ action: Action) -> [Item] { items.filter { $0.action == action } }
     public var library: [Item] { items.filter(\.series.inLibrary) }
     public var historyOnly: [Item] { items.filter { !$0.series.inLibrary && $0.action != .unavailable } }
+    /// Series that get a source in AniNext after the import.
+    public var needsMatch: [Item] { items.filter { $0.needsMatch && $0.action != .duplicate } }
+    /// Linking adds a source, and a list has none.
+    public var canLink: Bool { format.origin != .list }
     public var installable: [Source] { sources.filter { if case .installable = $0.state { return true }; return false } }
 
     public func selected(_ options: LibraryImportOptions) -> [Item] {
@@ -253,7 +291,15 @@ public struct LibraryImportPlan: Sendable {
             } else if record.lastChapterURL == nil, let url = series.resumeChapterURL {
                 record.lastChapterURL = url
             }
-            if record.chapterURLs == nil, let urls = series.chapterURLs, !urls.isEmpty { record.chapterURLs = urls }
+            if record.chapterURLs == nil, let urls = series.chapterURLs, !urls.isEmpty {
+                record.chapterURLs = urls
+                if let numbers = series.chapterNumbers, numbers.count == urls.count { record.chapterNumbers = numbers }
+            }
+            if let through = series.readThrough, through > (record.readThrough ?? 0) {
+                record.positions.removeAll { $0.chapterURL == MangaReadingPosition.throughURL }
+                record.positions.append(.through(through, at: series.lastReadAt ?? series.addedAt ?? now))
+                result.progress += 1
+            }
             for chapter in series.chapters {
                 let fallback = chapter.lastReadAt ?? series.lastReadAt ?? series.addedAt ?? createdAt ?? Date(timeIntervalSince1970: 0)
                 if chapter.read || chapter.lastPageRead > 0 {
@@ -274,7 +320,7 @@ public struct LibraryImportPlan: Sendable {
         }
         // Duplicates the person chose to link join the series they match.
         let chosenIDs = Set(chosen.map(\.id))
-        for item in chosen where item.action == .duplicate && options.choice(for: item.id) == .link {
+        for item in chosen where canLink && item.action == .duplicate && options.choice(for: item.id) == .link {
             guard let title = item.title else { continue }
             var anchor = item.existingID
             if anchor == nil, let twin = item.twinID, chosenIDs.contains(twin) {
@@ -283,6 +329,12 @@ public struct LibraryImportPlan: Sendable {
             guard let anchor, anchor != title.id else { continue }
             result.sourceLinks.append([anchor, title.id])
             if state.link([anchor, title.id], now: now) != nil { result.joined += 1 }
+        }
+        let origins = Dictionary(state.records.map { ($0.id, $0.title.source.origin) }, uniquingKeysWith: { first, _ in first })
+        let saved = Set(state.records.filter(\.saved).map(\.id))
+        result.needsMatch = result.imported.filter { id in
+            guard saved.contains(id) else { return false }
+            return (state.group(containing: id)?.members ?? [id]).allSatisfy { (origins[$0] ?? nil) != nil }
         }
         return result
     }
@@ -312,24 +364,32 @@ public struct LibraryImportPlan: Sendable {
         categories.categories.first { $0.name.compare(name, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }?.id
     }
 
-    static func manga(_ series: TachimangaBackup.Series) -> SourceManga {
+    /// Stands in for another app's source. Nil when an extension could read it, so there is one to look for instead.
+    static func placeholder(_ series: LibraryBackup.Series, name: String, format: LibraryBackup.Format) -> MangaSourceReference? {
+        guard let origin = format.origin, Int64(series.sourceID) == nil else { return nil }
+        return MangaSourceReference(extensionID: origin.extensionID, sourceID: series.sourceID,
+                                    name: origin == .list ? origin.name : name + " · " + origin.name,
+                                    language: series.language ?? "", homeURL: "", adult: series.adult)
+    }
+
+    static func manga(_ series: LibraryBackup.Series) -> SourceManga {
         SourceManga(url: series.url, title: series.title, author: series.author, artist: series.artist,
                     description: series.description, genre: series.genres.joined(separator: ", "), status: series.status,
-                    thumbnailURL: series.thumbnailURL)
+                    thumbnailURL: series.thumbnailURL, memo: series.memo)
     }
 
     /// Keeps AniNext's details and only fills in what's blank.
-    static func fill(_ manga: SourceManga, from series: TachimangaBackup.Series) -> SourceManga {
+    static func fill(_ manga: SourceManga, from series: LibraryBackup.Series) -> SourceManga {
         SourceManga(url: manga.url, title: manga.title.isEmpty ? series.title : manga.title,
                     author: manga.author.isEmpty ? series.author : manga.author,
                     artist: manga.artist.isEmpty ? series.artist : manga.artist,
                     description: manga.description.isEmpty ? series.description : manga.description,
                     genre: manga.genre.isEmpty ? series.genres.joined(separator: ", ") : manga.genre,
                     status: manga.status == 0 ? series.status : manga.status,
-                    thumbnailURL: manga.thumbnailURL.isEmpty ? series.thumbnailURL : manga.thumbnailURL, memo: manga.memo)
+                    thumbnailURL: manga.thumbnailURL.isEmpty ? series.thumbnailURL : manga.thumbnailURL, memo: manga.memo ?? series.memo)
     }
 
-    static func position(_ chapter: TachimangaBackup.Chapter, updatedAt: Date) -> MangaReadingPosition {
+    static func position(_ chapter: LibraryBackup.Chapter, updatedAt: Date) -> MangaReadingPosition {
         // Without a page count, resume on the saved page and let the reader correct the count.
         let count = chapter.pageCount ?? (chapter.lastPageRead + 1)
         return MangaReadingPosition(chapterURL: chapter.url, chapterName: chapter.name, pageIndex: chapter.lastPageRead,
@@ -348,6 +408,14 @@ public struct LibraryImportPlan: Sendable {
     }
 }
 
+extension LibraryImportPlan.Item {
+    /// The same item as another source of an earlier one.
+    fileprivate func twin(of id: String) -> Self {
+        Self(series: series, title: title, action: .duplicate, existingID: nil, sourceName: sourceName,
+             needsInstall: needsInstall, newProgress: newProgress, twinID: id, needsMatch: needsMatch)
+    }
+}
+
 public struct LibraryImportOptions: Equatable, Sendable {
     /// What to do with a backup series that matches one AniNext already has.
     public enum DuplicateChoice: String, CaseIterable, Sendable {
@@ -358,18 +426,20 @@ public struct LibraryImportOptions: Equatable, Sendable {
         /// Leave it out.
         case skip
     }
-    /// Series only in reading history, not in the Tachimanga library.
+    /// Series only in reading history, not in the other app's library.
     public var includeHistory = true
     /// The choice for every duplicate the person hasn't decided one by one.
     public var duplicates = DuplicateChoice.link
     /// Choices made for single duplicates, by backup series ID.
     public var duplicateChoices: [String: DuplicateChoice] = [:]
     public var categories = true
-    /// Link MangaBaka entries tracked in Tachimanga to the imported series.
+    /// Link MangaBaka entries tracked in the other app to the imported series.
     public var links = true
     /// Backup series the person left out.
     public var excluded: Set<String> = []
     public init() {}
+    /// What fits a kind of backup: a series from a list adds nothing to one already here.
+    public init(format: LibraryBackup.Format) { if format.origin == .list { duplicates = .skip } }
     public func choice(for id: String) -> DuplicateChoice { duplicateChoices[id] ?? duplicates }
 }
 
@@ -389,5 +459,7 @@ public struct LibraryImportResult: Equatable, Sendable {
     public var joined = 0
     /// Record IDs touched by the import.
     public var imported: [String] = []
+    /// Saved series that can't be read until they get a source in AniNext.
+    public var needsMatch: [String] = []
     public init() {}
 }

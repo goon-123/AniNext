@@ -103,7 +103,7 @@ struct SavedSeriesLibraryView: View {
     init(page: LibraryPageState) { self.page = page }
 
     private enum Sheet: Identifiable {
-        case importing, checkingList, editingCategories
+        case importing, exporting, checkingList, editingCategories
         case choosingCategories([String])
         /// A series' sources side by side, by its open source.
         case comparing(String)
@@ -113,6 +113,7 @@ struct SavedSeriesLibraryView: View {
         var id: String {
             switch self {
             case .importing: return "import"
+            case .exporting: return "export"
             case .checkingList: return "list"
             case .editingCategories: return "categories"
             case .choosingCategories(let ids): return "choose-" + ids.joined(separator: "|")
@@ -235,6 +236,7 @@ struct SavedSeriesLibraryView: View {
     @ViewBuilder private func sheetPage(_ sheet: Sheet, library: SavedLibrary) -> some View {
         switch sheet {
         case .importing: LibraryImportSheet()
+        case .exporting: AppNavigationStack { LibraryExportView() }
         case .checkingList: MangaBakaTrackingCheckView()
         case .editingCategories:
             AppNavigationStack { SavedCategoryEditor(savedIDs: Set(library.entries.map(\.primary.id))) }.presentationDetents([.medium, .large])
@@ -265,6 +267,7 @@ struct SavedSeriesLibraryView: View {
         case .checkList: sheet = .checkingList
         case .migrate: sheet = .migrating([], searching: false)
         case .importLibrary: sheet = .importing
+        case .exportLibrary: sheet = .exporting
         default: return
         }
         page.request = nil
@@ -483,9 +486,9 @@ struct SavedSeriesLibraryView: View {
     @ViewBuilder private func emptyState(_ titles: Titles) -> some View {
         if titles.library.entries.isEmpty {
             LibraryEmpty(title: "Your next story belongs here", symbol: "books.vertical",
-                         detail: "Save series from a source to keep their covers and reading progress together, or bring your library over from Tachimanga.") {
+                         detail: "Save series from a source to keep their covers and reading progress together, or bring your library over from another app.") {
                 NavigationLink("Browse sources", value: MangaReadingDestination.sources).buttonStyle(.borderedProminent).foregroundStyle(Theme.onAccent)
-                Button("Import from Tachimanga", systemImage: "tray.and.arrow.down") { sheet = .importing }.buttonStyle(.bordered)
+                Button("Import library", systemImage: "tray.and.arrow.down") { sheet = .importing }.buttonStyle(.bordered)
                     .accessibilityIdentifier("saved-series-import")
             }
         } else if !query.isEmpty {

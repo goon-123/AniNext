@@ -223,6 +223,10 @@ Bugs the user has reported, such as the reader bugs, are in
 | Coomer | creator list may be over the 32 MB response cap | Swift + Rust limits together |
 | Doro Toons | about 20 s per step; not investigated | |
 
+- **Later, asked for by the user:** running Aidoku's and Paperback's own
+  extensions. Series imported from those apps already keep their source and
+  title IDs for it (`LibraryOrigin`).
+
 ## 9. Rules
 
 - **Never bypass Cloudflare, Turnstile or captchas.** Since build 235 a website's
@@ -239,6 +243,8 @@ Bugs the user has reported, such as the reader bugs, are in
   `SyncState` tables in a `.tmb`). The importer never reads them. Don't add
   them to `TachimangaDatabase.Table`, don't open the person's backups
   outside the app, and only use the made-up fixtures in tests.
+- **An Aidoku backup can hold settings and sign-ins too.** `AidokuBackup` doesn't
+  declare them, so they are never read. Keep it so.
 - Don't put AI model names or IDs in commits or files.
 - Be honest about what was verified: "checked offline with stand-in pages" is
   not "works on the site".

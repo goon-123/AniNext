@@ -484,7 +484,8 @@ private struct LibraryMoreControls: View {
         readingRows
         row("Check MangaBaka list", .checkList, value: missing > 0 ? "\(missing) missing" : nil).accessibilityIdentifier("saved-series-check-list")
         row("Move to another source", .migrate).accessibilityIdentifier("saved-series-migrate")
-        row("Import from Tachimanga", .importLibrary).accessibilityIdentifier("saved-series-import-tool")
+        row("Import library", .importLibrary).accessibilityIdentifier("saved-series-import-tool")
+        row("Export library", .exportLibrary).accessibilityIdentifier("saved-series-export-tool")
     }
     /// Searching and managing sources are on the page of installed sources.
     @ViewBuilder private var readingRows: some View {

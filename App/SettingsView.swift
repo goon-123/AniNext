@@ -339,6 +339,7 @@ private struct SettingsPageContent: View {
         case .explore: ExploreOptionsSettingsView()
         case .navigation: TabCustomizationView()
         case .importLibrary: LibraryImportView(presented: false)
+        case .exportLibrary: LibraryExportView(presented: false)
         case .downloads: DownloadsSettingsView()
         }
     }

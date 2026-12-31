@@ -733,7 +733,24 @@ private struct MangaTitleDetailContent: View {
               let chapter = readingAction?.chapter else { return }
         resumed = true; open(chapter)
     }
-    private var unavailableSource: some View {
+    @ViewBuilder private var unavailableSource: some View {
+        if let origin = title.source.origin { imported(origin) } else { missingSource }
+    }
+    /// From another app or a list: it's kept as it came until it gets a source here.
+    private func imported(_ origin: LibraryOrigin) -> some View {
+        let through = reading.record(title.id)?.readThrough
+        return ContentUnavailableView {
+            Label("Choose where to read it", systemImage: "tray.and.arrow.down")
+        } description: {
+            Text((origin == .list ? "This title came from a list." : "This title came from \(origin.name).")
+                 + " Find it on one of your sources to read it here."
+                 + (through.map { " You read up to chapter \($0.formatted()), and that comes along." } ?? " What you read comes along."))
+        } actions: {
+            Button("Find a source") { migrating = true }.buttonStyle(.borderedProminent).accessibilityIdentifier("title-find-source")
+            Button("Manage extensions") { manageExtensions = true }
+        }
+    }
+    private var missingSource: some View {
         ContentUnavailableView {
             Label(installed?.enabled == false ? "Reading source disabled" : "Reading source unavailable", systemImage: "puzzlepiece.extension")
         } description: {

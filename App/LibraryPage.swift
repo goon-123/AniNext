@@ -8,7 +8,7 @@ import AnimeCore
 enum LibraryRequest: Equatable {
     case sync, torBox, settings, connectReading, history, sources
     /// Local answers these itself.
-    case categories, checkList, migrate, importLibrary
+    case categories, checkList, migrate, importLibrary, exportLibrary
 }
 
 /// The open controls, the search, and the list each part shows.

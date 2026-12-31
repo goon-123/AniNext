@@ -603,6 +603,11 @@ public actor AniListClient {
         var seen = Set<Int>()
         return entries.filter { seen.insert($0.mediaId).inserted }
     }
+    /// A person's manga list, to import. With a token also what they keep private.
+    public func mangaList(userName: String, token: String? = nil) async throws -> LibraryBackup {
+        let result: AniListMangaList.Response = try await request(AniListMangaList.query, variables: ["name": .string(userName)], token: token)
+        return try AniListMangaList.backup(result)
+    }
     public func save(mediaId: Int, entryId: Int?, progress: Int, status: LibraryStatus, token: String,
                      scoreRaw: Int? = nil, notes: String? = nil, repeatCount: Int? = nil) async throws -> LibraryEntry {
         var vars: [String: QueryValue] = ["mediaId": .int(mediaId), "progress": .int(max(0, progress)), "status": .string(status.rawValue)]

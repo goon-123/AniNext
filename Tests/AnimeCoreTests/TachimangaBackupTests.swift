@@ -11,7 +11,7 @@ final class TachimangaBackupTests: XCTestCase {
     }
 
     func testReadsPortableTachibkBackup() throws {
-        let backup = try TachimangaBackupReader.read(fixture("tachibk"))
+        let backup = try LibraryBackupReader.read(fixture("tachibk"))
         XCTAssertEqual(backup.format, .tachibk)
         XCTAssertEqual(backup.series.count, 5)
         XCTAssertEqual(Set(backup.sources.map(\.id)), ["1001", "2002", "-3003"], "Signed source IDs keep their sign")
@@ -46,7 +46,7 @@ final class TachimangaBackupTests: XCTestCase {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: scratch) }
 
-        let backup = try TachimangaBackupReader.read(fixture("tmb"), temporaryDirectory: scratch)
+        let backup = try LibraryBackupReader.read(fixture("tmb"), temporaryDirectory: scratch)
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: scratch.path), [],
                        "The extracted database holds the Tachimanga account and must not be left behind")
         XCTAssertEqual(backup.format, .tmb)
@@ -88,27 +88,27 @@ final class TachimangaBackupTests: XCTestCase {
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: scratch) }
 
-        let text = scratch.appendingPathComponent("notes.txt")
-        try Data("just some text".utf8).write(to: text)
-        XCTAssertThrowsError(try TachimangaBackupReader.read(text)) { XCTAssertEqual($0 as? LibraryBackupError, .unsupported) }
+        let text = scratch.appendingPathComponent("picture.png")
+        try Data([0x89, 0x50, 0x4E, 0x47, 0, 1, 2, 3]).write(to: text)
+        XCTAssertThrowsError(try LibraryBackupReader.read(text)) { XCTAssertEqual($0 as? LibraryBackupError, .unsupported) }
 
         let full = try Data(contentsOf: fixture("tmb"))
         let cut = scratch.appendingPathComponent("cut.tmb")
         try full.prefix(full.count / 2).write(to: cut)
-        XCTAssertThrowsError(try TachimangaBackupReader.read(cut, temporaryDirectory: scratch)) { XCTAssertNotNil($0 as? LibraryBackupError) }
+        XCTAssertThrowsError(try LibraryBackupReader.read(cut, temporaryDirectory: scratch)) { XCTAssertNotNil($0 as? LibraryBackupError) }
 
         var flipped = try Data(contentsOf: fixture("tachibk"))
         flipped[flipped.count / 2] ^= 0xFF
         let bad = scratch.appendingPathComponent("bad.tachibk")
         try flipped.write(to: bad)
-        XCTAssertThrowsError(try TachimangaBackupReader.read(bad)) { XCTAssertNotNil($0 as? LibraryBackupError) }
+        XCTAssertThrowsError(try LibraryBackupReader.read(bad)) { XCTAssertNotNil($0 as? LibraryBackupError) }
     }
 
     func testTimestampsInSecondsOrMilliseconds() {
-        XCTAssertEqual(TachimangaBackup.date(1_780_000_000), base)
-        XCTAssertEqual(TachimangaBackup.date(1_780_000_000_000), base)
-        XCTAssertNil(TachimangaBackup.date(0))
-        XCTAssertNil(TachimangaBackup.date(nil))
+        XCTAssertEqual(LibraryBackup.date(1_780_000_000), base)
+        XCTAssertEqual(LibraryBackup.date(1_780_000_000_000), base)
+        XCTAssertNil(LibraryBackup.date(0))
+        XCTAssertNil(LibraryBackup.date(nil))
     }
 }
 
@@ -119,8 +119,8 @@ final class LibraryImportTests: XCTestCase {
     private let beta = MangaSourceReference(extensionID: "ext.beta", sourceID: "2002", name: "Beta Comics", language: "es", homeURL: "https://beta.example")
     private let other = MangaSourceReference(extensionID: "ext.other", sourceID: "9", name: "Other", language: "en", homeURL: "https://other.example")
 
-    private func backup() throws -> TachimangaBackup {
-        try TachimangaBackupReader.read(XCTUnwrap(Bundle.module.url(forResource: "tachimanga-sample", withExtension: "tmb")))
+    private func backup() throws -> LibraryBackup {
+        try LibraryBackupReader.read(XCTUnwrap(Bundle.module.url(forResource: "tachimanga-sample", withExtension: "tmb")))
     }
     private var resolver: LibraryImportSources {
         LibraryImportSources(installed: ["1001": alpha],
@@ -261,9 +261,9 @@ final class LibraryImportTests: XCTestCase {
     }
 
     func testSameSeriesFromTwoSourcesInOneBackup() throws {
-        let one = TachimangaBackup.Series(sourceID: "1001", url: "/a", title: "Twin Peaks Academy")
-        let two = TachimangaBackup.Series(sourceID: "2002", url: "/b", title: "Twin Peaks Academy (Official)")
-        let backup = TachimangaBackup(format: .tachibk, sources: [], categories: [], series: [one, two])
+        let one = LibraryBackup.Series(sourceID: "1001", url: "/a", title: "Twin Peaks Academy")
+        let two = LibraryBackup.Series(sourceID: "2002", url: "/b", title: "Twin Peaks Academy (Official)")
+        let backup = LibraryBackup(format: .tachibk, sources: [], categories: [], series: [one, two])
         let plan = LibraryImportPlan(backup: backup, records: [], categories: SavedCategories(), sources: resolver)
         XCTAssertEqual(plan.items.map(\.action), [.add, .duplicate])
         XCTAssertEqual(plan.items[1].twinID, one.id)

@@ -1,0 +1,97 @@
+import XCTest
+
+/// Bringing a library in from a list, giving its series a source, and taking it out again.
+/// The sources are the preview package's own; nothing leaves the simulator.
+final class LibraryExchangeUITests: XCTestCase {
+    @MainActor
+    func testAListedTitleGetsASourceAndCanBeExported() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-phase2-preview", "--ui-webtoon-preview", "--ui-migration-preview",
+                               "--ui-webtoon-session", UUID().uuidString] + SavedSeriesView.everySeries + SavedSeriesView.everyCategory
+        app.launch()
+        XCTAssertTrue(app.waitForExplore(timeout: 15))
+        app.openMangaCollection("saved")
+        app.revealLibraryControl("saved-series-import-tool").tap()
+
+        // The same ways in as other apps have.
+        for id in ["mihon", "tachimanga", "aidoku", "paperback", "list", "tracker"] {
+            XCTAssertTrue(app.buttons["library-import-" + id].waitForExistence(timeout: 15), id + "\n" + app.debugDescription)
+        }
+        capture("Import", app)
+        let tracker = app.buttons["library-import-tracker"]
+        reveal(tracker, app); tracker.tap()
+        XCTAssertTrue(app.textFields["library-import-anilist-name"].waitForExistence(timeout: 10), app.debugDescription)
+        capture("Tracker", app)
+        app.buttons["Cancel"].firstMatch.tap()
+
+        let list = app.buttons["library-import-list"]
+        XCTAssertTrue(list.waitForExistence(timeout: 10)); reveal(list, app); list.tap()
+        let text = app.textViews["library-import-text"]
+        XCTAssertTrue(text.waitForExistence(timeout: 10), app.debugDescription)
+        text.tap(); text.typeText("The Glass Harbor | 2\nNowhere To Be Found")
+        let go = app.buttons["library-import-text-continue"]
+        for _ in 0..<4 where !go.isHittable { app.swipeUp() }
+        go.tap()
+
+        let confirm = app.buttons["library-import-confirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(confirm.label.contains("2 series"), confirm.label)
+        XCTAssertTrue(element(app, "library-import-needs-source").exists, app.debugDescription)
+        capture("Preview", app)
+        confirm.tap()
+        let really = app.buttons["Import 2 series"].allElementsBoundByIndex.last
+        XCTAssertNotNil(really); really?.tap()
+        let choose = app.buttons["library-import-choose-sources"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 30), app.debugDescription)
+        capture("Imported", app)
+        reveal(choose, app); choose.tap()
+
+        // The one the preview sources have is found; the other stays as it is.
+        let apply = app.buttons["migration-apply"]
+        XCTAssertTrue(apply.waitForExistence(timeout: 20), app.debugDescription)
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: apply)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 60), .completed, app.debugDescription)
+        capture("Sources", app)
+        apply.tap()
+        let move = app.buttons["Migrate series"]
+        XCTAssertTrue(move.waitForExistence(timeout: 10), app.debugDescription); move.tap()
+        let summary = element(app, "migration-summary")
+        XCTAssertTrue(summary.waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertTrue(summary.label.contains("1 series moved"), summary.label)
+        app.buttons["migration-close"].tap()
+        XCTAssertTrue(app.staticTexts["1 series need a source"].waitForExistence(timeout: 15), app.debugDescription)
+        app.buttons["Done"].firstMatch.tap()
+
+        // Out again: Mihon takes the one with a source, a list takes both.
+        app.revealLibraryControl("saved-series-export-tool").tap()
+        let count = element(app, "library-export-count")
+        XCTAssertTrue(count.waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertEqual(count.label, "1 saved series")
+        capture("Export-Mihon", app)
+        let left = element(app, "library-export-left-out")
+        reveal(left, app)
+        XCTAssertTrue(left.label.contains("Nowhere To Be Found"), left.label)
+        capture("Export-Left-Out", app)
+        let plain = app.buttons["library-export-text"]
+        for _ in 0..<5 where !plain.isHittable { app.swipeDown(velocity: .slow) }
+        plain.tap()
+        let both = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '2 saved series'"), object: count)
+        XCTAssertEqual(XCTWaiter.wait(for: [both], timeout: 15), .completed, app.debugDescription)
+        let save = app.buttons["library-export-save"]
+        XCTAssertTrue(save.isEnabled); save.tap()
+        let named = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'AniNext-library_' OR value CONTAINS 'AniNext-library_'")).firstMatch
+        XCTAssertTrue(named.waitForExistence(timeout: 30), "Files must offer to save it\n" + app.debugDescription)
+        XCTAssertFalse(element(app, "library-export-error").exists)
+        capture("Export-Save", app)
+    }
+
+    @MainActor private func reveal(_ element: XCUIElement, _ app: XCUIApplication) {
+        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(element.exists, app.debugDescription)
+    }
+    @MainActor private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+    @MainActor private func capture(_ name: String, _ app: XCUIApplication) {
+        let a = XCTAttachment(screenshot: app.screenshot()); a.name = "Exchange-\(name)"; a.lifetime = .keepAlways; add(a)
+    }
+}

@@ -1,3 +1,26 @@
+## Library import and export (0.62.134, build 289)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `LibraryBackup` (was `TachimangaBackup`) is the one model everything goes through. `LibraryBackupReader.read` goes by a file's content.
+  `AidokuBackup`, `PaperbackBackup`, `LibraryList` (text, JSON, MyAnimeList XML, AniList) each read into it; `MihonBackupWriter` and the first two write it.
+- `LibraryExportPlan` turns `MangaReadingState` into a `LibraryBackup` for a target, and lists what is left out. `MangaReadingRecord.sharing` merges linked
+  sources by chapter number, only where `MangaChapterNumbering.compatible` says so and the group shares progress.
+- `LibraryOrigin`: a series nothing in AniNext reads keeps the other app's source and title IDs under the extension ID `import.aidoku`,
+  `import.paperback` or `import.list`. No extension has such an ID. It goes back to its app unchanged. **For Aidoku or Paperback extension support later:**
+  read these records with the runtime of their origin; saved series then open without another import.
+- `LibrarySourceBridge`: MangaDex has the same IDs everywhere (`multi.mangadex` in Aidoku, `MangaDex` in Paperback). Any other source of AniNext's is
+  written as `aninext.<language>.<name>.<source ID>`, which those apps show as a missing source and AniNext knows again on the way back.
+- A list's "read up to 45" is one position, `aninext:read-through`. `MangaMigration.transfer` marks every chapter up to it on the new source. A list is
+  always replaced, never linked.
+- Mihon: a chapter's name and address are required even when empty; `dateFetch` is the date the series was added, or every chapter shows up in Updates.
+  Trackers aren't written: a guess would let the other app change the person's list.
+- Aidoku: whole numbers of a chapter's order and progress are 16 bits, and it stops on a larger one; they are clamped. Restoring replaces its library.
+- Paperback: it refuses a backup with a missing or empty value, so every field is written. Not tried in the app.
+- An `.aib` can hold Aidoku's settings and sign-ins. They aren't declared in `AidokuBackup`, so they are never decoded. Keep it so.
+
+---
+
 ## Temple Scan: the source fetches its website's scripts itself (0.62.133, build 288)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

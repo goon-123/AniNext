@@ -5,43 +5,51 @@ import AnimeCore
 
 // MARK: Model
 
-/// Choose a Tachimanga backup, preview what it adds, import it, and undo if needed.
+/// Choose another app's backup or a list, preview what it adds, import it, and undo if needed.
 @MainActor
 final class LibraryImportModel: ObservableObject {
     enum Phase: Equatable { case choosing, reading, preview, importing, done, failed(String) }
 
     static let contentTypes: [UTType] = [UTType(filenameExtension: "tachibk"), UTType(filenameExtension: "tmb"),
-                                         .gzip, .zip, .archive, .data, .content].compactMap { $0 }
+                                         UTType(filenameExtension: "aib"), UTType(filenameExtension: "pas4"), .json, .plainText, .xml, .gzip, .zip, .archive, .data, .content].compactMap { $0 }
 
     @Published var phase = Phase.choosing
     @Published var options = LibraryImportOptions()
     @Published private(set) var fileName = ""
-    @Published private(set) var backup: TachimangaBackup?
+    @Published private(set) var backup: LibraryBackup?
     @Published private(set) var plan: LibraryImportPlan?
     @Published private(set) var undo: LibraryImportUndo?
     @Published private(set) var undone = false
 
     /// `copied` files were copied into AniNext by the picker and are deleted once read.
     func open(_ url: URL, copied: Bool = false, reading: MangaReadingStore, categories: SavedCategoryStore, extensions: MangaExtensionStore) async {
-        fileName = url.lastPathComponent
-        phase = .reading
-        undone = false
         let access = url.startAccessingSecurityScopedResource()
         defer {
             if access { url.stopAccessingSecurityScopedResource() }
             if copied { try? FileManager.default.removeItem(at: url) }
         }
+        await load(url.lastPathComponent, reading: reading, categories: categories, extensions: extensions) {
+            try await Task.detached(priority: .userInitiated) { try LibraryBackupReader.read(url) }.value
+        }
+    }
+
+    /// `name` stands for what is read: a file's name, or where a list is from.
+    func load(_ name: String, reading: MangaReadingStore, categories: SavedCategoryStore, extensions: MangaExtensionStore,
+              from work: () async throws -> LibraryBackup) async {
+        fileName = name
+        phase = .reading
+        undone = false
         do {
-            let backup = try await Task.detached(priority: .userInitiated) { try TachimangaBackupReader.read(url) }.value
+            let backup = try await work()
             await reading.load()
             await extensions.load(refreshCatalog: false)
             if extensions.catalog == nil, extensions.state.repositoryAdded { await extensions.refresh(quiet: true) }
             self.backup = backup
-            options = LibraryImportOptions()
+            options = LibraryImportOptions(format: backup.format)
             rebuild(reading: reading, categories: categories, extensions: extensions)
             phase = .preview
         } catch {
-            phase = .failed((error as? LocalizedError)?.errorDescription ?? "This backup couldn't be read. Export it again from Tachimanga and try once more.")
+            phase = .failed((error as? LocalizedError)?.errorDescription ?? "This couldn't be read. Make a new backup in the other app and try once more.")
         }
     }
 
@@ -132,14 +140,18 @@ struct LibraryImportView: View {
     @EnvironmentObject private var extensions: MangaExtensionStore
     @EnvironmentObject private var links: MangaSourceLinkStore
     @EnvironmentObject private var account: MangaBakaStore
+    @EnvironmentObject private var anime: AppStore
     @StateObject private var model = LibraryImportModel()
+    @State private var asking: LibraryImportAsk?
+    /// What a sheet was closed with, started once it is gone.
+    @State private var answer: LibraryImportAsk.Answer?
 
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
             switch model.phase {
-            case .choosing: LibraryImportIntro { choose() }.transition(.opacity)
-            case .reading: working("Reading your backup…", detail: model.fileName)
+            case .choosing: LibraryImportIntro(choose: choose) { asking = $0 }.transition(.opacity)
+            case .reading: working("Reading your library…", detail: model.fileName)
             case .preview:
                 if let plan = model.plan {
                     LibraryImportPreview(model: model, plan: plan, choose: { choose() }) {
@@ -157,7 +169,7 @@ struct LibraryImportView: View {
             }
         }
         .animation(AppMotion.content(reduceMotion), value: model.phase)
-        .navigationTitle("Import from Tachimanga")
+        .navigationTitle(SettingsPage.importLibrary.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if presented {
@@ -175,6 +187,14 @@ struct LibraryImportView: View {
             guard let file, model.phase == .choosing else { return }
             await model.open(file, copied: true, reading: reading, categories: categories, extensions: extensions)
         }
+        .sheet(item: $asking, onDismiss: start) { ask in
+            AppNavigationStack {
+                switch ask {
+                case .list: LibraryImportListPage { answer = $0; asking = nil }
+                case .tracker: LibraryImportTrackerPage(name: anime.viewer?.name ?? "") { answer = $0; asking = nil }
+                }
+            }
+        }
         .accessibilityIdentifier("library-import")
     }
 
@@ -184,6 +204,23 @@ struct LibraryImportView: View {
         BackupFilePicker.shared.present(types: LibraryImportModel.contentTypes) { url in
             guard let url else { return }
             Task { await model.open(url, copied: true, reading: reading, categories: categories, extensions: extensions) }
+        }
+    }
+
+    private func start() {
+        guard let answer else { return }
+        self.answer = nil
+        Task {
+            switch answer {
+            case .file(let url):
+                await model.open(url, copied: true, reading: reading, categories: categories, extensions: extensions)
+            case .text(let text):
+                await model.load("Your list", reading: reading, categories: categories, extensions: extensions) {
+                    try await Task.detached(priority: .userInitiated) { try LibraryList.read(text) }.value
+                }
+            case .aniList(let name):
+                await model.load(name, reading: reading, categories: categories, extensions: extensions) { try await anime.mangaList(of: name) }
+            }
         }
     }
 
@@ -197,11 +234,11 @@ struct LibraryImportView: View {
 
     private func failure(_ message: String) -> some View {
         ContentUnavailableView {
-            Label("Couldn't read this backup", systemImage: "exclamationmark.triangle")
+            Label("Couldn't read this library", systemImage: "exclamationmark.triangle")
         } description: {
             Text(message)
         } actions: {
-            Button("Choose another file") { model.reset(); choose() }.buttonStyle(.borderedProminent)
+            Button("Try again") { model.reset() }.buttonStyle(.borderedProminent)
         }
     }
 }
@@ -261,49 +298,130 @@ struct LibraryImportSheet: View {
 
 private struct LibraryImportIntro: View {
     let choose: () -> Void
+    let ask: (LibraryImportAsk) -> Void
     var body: some View {
         ScrollView {
-            VStack(spacing: 22) {
-                VStack(spacing: 12) {
-                    Image(systemName: "tray.and.arrow.down.fill")
-                        .font(.system(size: 30, weight: .semibold)).foregroundStyle(.white)
-                        .frame(width: 74, height: 74)
-                        .background(LinearGradient(colors: [Theme.accent, Theme.accent.opacity(0.65)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                    in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                        .shadow(color: Theme.accent.opacity(0.3), radius: 14, y: 6)
-                        .accessibilityHidden(true)
-                    Text("Bring your Tachimanga library").font(.title2.bold()).multilineTextAlignment(.center)
-                    Text("Saved series, reading progress, categories and bookmarks join what's already in AniNext. You'll see everything before it's imported.")
-                        .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                }.padding(.top, 12)
-
-                VStack(spacing: 0) {
-                    format("doc.zipper", "Full backup (.tmb)", "From Tachimanga's Backup & restore. Includes full chapter lists, history and tracking.")
-                    Divider().padding(.leading, 60)
-                    format("doc", "Library backup (.tachibk)", "The portable format Tachimanga also exports. Includes progress and categories.")
-                }.libraryImportCard()
-
-                Button(action: choose) {
-                    Label("Choose backup file", systemImage: "folder").font(.headline).frame(maxWidth: .infinity).frame(minHeight: 50)
-                }.buttonStyle(.borderedProminent).accessibilityIdentifier("library-import-choose")
-
-                Label {
-                    Text("AniNext reads only your library. A .tmb also holds your Tachimanga account; it's never read, and the copy AniNext makes is deleted right after. Keep backup files private.")
-                } icon: { Image(systemName: "lock.shield").foregroundStyle(.green) }
-                    .font(.caption).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 24) {
+                Text("Saved series, progress and categories join what's already in AniNext. You see everything before it's imported.")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                group("From an app backup") {
+                    row("Mihon and forks", ".tachibk or .proto.gz", "book.closed", "mihon", action: choose)
+                    divider
+                    row("Tachimanga", ".tmb or .tachibk", "books.vertical", "tachimanga", action: choose)
+                    divider
+                    row("Aidoku", ".aib", "text.book.closed", "aidoku", action: choose)
+                    divider
+                    row("Paperback", ".pas4", "book.pages", "paperback", action: choose)
+                }
+                group("No backup?") {
+                    row("Text or JSON list", "Paste your titles or choose a file", "list.bullet", "list") { ask(.list) }
+                    divider
+                    row("Tracker", "AniList or MyAnimeList", "chart.line.uptrend.xyaxis", "tracker") { ask(.tracker) }
+                }
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Series from Mihon and Tachimanga open as soon as their source is installed, and so do MangaDex series from Aidoku and Paperback. Other series are saved with their progress, and you choose where to read them after the import.")
+                    Label("AniNext reads only your library. Accounts and settings in a backup are never read, and the copy AniNext makes is deleted right after.",
+                          systemImage: "lock.shield")
+                }.font(.caption).foregroundStyle(.secondary)
             }.padding(20).frame(maxWidth: 560).frame(maxWidth: .infinity)
         }
     }
-    private func format(_ symbol: String, _ title: String, _ detail: String) -> some View {
-        HStack(alignment: .top, spacing: 14) {
+    private var divider: some View { Divider().padding(.leading, 60) }
+    private func group(_ title: String, @ViewBuilder rows: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            VStack(spacing: 0) { rows() }.libraryImportCard()
+        }
+    }
+    private func row(_ title: String, _ detail: String, _ symbol: String, _ id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { LibraryImportRow(title: title, detail: detail, symbol: symbol) }
+            .buttonStyle(.plain).accessibilityIdentifier("library-import-" + id)
+    }
+}
+
+/// A row that leads somewhere, on the import and export pages.
+struct LibraryImportRow: View {
+    let title: String
+    let detail: String
+    let symbol: String
+    var trailing = "chevron.right"
+    var highlighted = false
+    var body: some View {
+        HStack(spacing: 14) {
             Image(systemName: symbol).font(.body.weight(.semibold)).foregroundStyle(Theme.accent)
                 .frame(width: 32, height: 32).background(Theme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.subheadline.weight(.semibold))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                 Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            Spacer(minLength: 0)
-        }.padding(14)
+            Spacer(minLength: 8)
+            Image(systemName: trailing).font(highlighted ? .title3 : .caption.weight(.semibold))
+                .foregroundStyle(highlighted ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(.tertiary))
+        }.padding(14).contentShape(Rectangle())
+    }
+}
+
+/// The ways in that need more than a file.
+enum LibraryImportAsk: String, Identifiable {
+    case list, tracker
+    var id: String { rawValue }
+    enum Answer { case file(URL), text(String), aniList(String) }
+}
+
+private struct LibraryImportListPage: View {
+    let done: (LibraryImportAsk.Answer) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @FocusState private var typing: Bool
+    private var empty: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    var body: some View {
+        Form {
+            Section {
+                TextEditor(text: $text).frame(minHeight: 220).focused($typing).autocorrectionDisabled()
+                    .accessibilityLabel("Your titles").accessibilityIdentifier("library-import-text")
+            } header: { Text("Your titles") } footer: {
+                Text("One title on each line. Add “ | 45” after a title when you read up to chapter 45. JSON works too.")
+            }
+            Section {
+                Button("Continue") { done(.text(text)) }.disabled(empty).accessibilityIdentifier("library-import-text-continue")
+                Button("Choose a file instead", systemImage: "folder") {
+                    typing = false
+                    BackupFilePicker.shared.present(types: LibraryImportModel.contentTypes) { if let url = $0 { done(.file(url)) } }
+                }
+            }
+        }
+        .navigationTitle("Text or JSON list").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .interactiveDismissDisabled(!empty)
+    }
+}
+
+private struct LibraryImportTrackerPage: View {
+    @State var name: String
+    let done: (LibraryImportAsk.Answer) -> Void
+    @Environment(\.dismiss) private var dismiss
+    private var trimmed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    var body: some View {
+        Form {
+            Section {
+                TextField("AniList username", text: $name).textInputAutocapitalization(.never).autocorrectionDisabled()
+                    .submitLabel(.go).onSubmit { if !trimmed.isEmpty { done(.aniList(trimmed)) } }
+                    .accessibilityIdentifier("library-import-anilist-name")
+                Button("Get my manga list") { done(.aniList(trimmed)) }.disabled(trimmed.isEmpty)
+                    .accessibilityIdentifier("library-import-anilist")
+            } header: { Text("AniList") } footer: { Text("Works for any public list, without signing in. Novels are left out.") }
+            Section {
+                if let page = URL(string: "https://myanimelist.net/panel.php?go=export") {
+                    Link(destination: page) { Label("Open the export page", systemImage: "safari") }
+                }
+                Button("Choose the exported file", systemImage: "folder") {
+                    BackupFilePicker.shared.present(types: LibraryImportModel.contentTypes) { if let url = $0 { done(.file(url)) } }
+                }
+            } header: { Text("MyAnimeList") } footer: { Text("Sign in on its export page, choose Manga List and save the file. Then choose it here.") }
+            Section {} footer: { Text("Your MangaBaka list is already in My Library once you connect MangaBaka.") }
+        }
+        .navigationTitle("Tracker").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
     }
 }
 
@@ -321,9 +439,10 @@ private struct LibraryImportPreview: View {
     private var chosen: [LibraryImportPlan.Item] { plan.selected(model.options) }
     private var newCount: Int { chosen.filter { $0.action != .update && !links($0) }.count }
     private var linkCount: Int { chosen.filter(links).count }
-    private func links(_ item: LibraryImportPlan.Item) -> Bool { item.action == .duplicate && model.options.choice(for: item.id) == .link }
+    private func links(_ item: LibraryImportPlan.Item) -> Bool { plan.canLink && item.action == .duplicate && model.options.choice(for: item.id) == .link }
     private var updateCount: Int { chosen.filter { $0.action == .update }.count }
     private var readCount: Int { chosen.reduce(0) { $0 + $1.series.readCount } }
+    private var needsMatch: Int { chosen.filter { $0.needsMatch && $0.series.inLibrary && !links($0) }.count }
     private var newCategories: Int { plan.categories.filter { !$0.exists }.count }
     private var hiddenMature: Int {
         guard !contentPreferences.mangaBakaContent.allowsMatureSources else { return 0 }
@@ -341,6 +460,12 @@ private struct LibraryImportPreview: View {
                 }
                 header
                 stats
+                if needsMatch > 0 {
+                    Label("\(needsMatch) series need a source in AniNext. They come over with what you read, and you choose where to read them after the import.",
+                          systemImage: "tray.and.arrow.down").font(.subheadline)
+                        .padding(14).frame(maxWidth: .infinity, alignment: .leading).libraryImportCard()
+                        .accessibilityIdentifier("library-import-needs-source")
+                }
                 options
                 LibraryImportSourcesCard(plan: plan)
                 NavigationLink { LibraryImportReview(model: model, plan: plan) } label: {
@@ -380,7 +505,7 @@ private struct LibraryImportPreview: View {
 
     private var header: some View {
         HStack(spacing: 14) {
-            Image(systemName: plan.format == .tmb ? "doc.zipper" : "doc.fill")
+            Image(systemName: plan.format.origin == .list ? "list.bullet" : "doc.fill")
                 .font(.title3.weight(.semibold)).foregroundStyle(.white)
                 .frame(width: 52, height: 52)
                 .background(LinearGradient(colors: [Theme.accent, Theme.accent.opacity(0.65)], startPoint: .topLeading, endPoint: .bottomTrailing),
@@ -412,7 +537,7 @@ private struct LibraryImportPreview: View {
             Text("What to bring over").font(.headline)
             VStack(spacing: 0) {
                 LibraryImportToggle(title: "Categories", symbol: "folder", tint: .orange,
-                                    detail: plan.categories.isEmpty ? "This backup has no categories"
+                                    detail: plan.categories.isEmpty ? "There are no categories in it"
                                         : plan.categories.map(\.name).prefix(4).joined(separator: ", ") + (plan.categories.count > 4 ? "…" : ""),
                                     isOn: $model.options.categories).disabled(plan.categories.isEmpty)
                 if history > 0 {
@@ -534,6 +659,8 @@ private struct LibraryImportSourcesCard: View {
             }
         case .unavailable:
             Text("Unavailable").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        case .needsMatch:
+            Text("Choose after import").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
         }
     }
 
@@ -629,7 +756,7 @@ private struct LibraryImportReview: View {
             Spacer(minLength: 6)
             Menu {
                 Picker("For this series", selection: binding) {
-                    Label("Link as another source", systemImage: "link").tag(LibraryImportOptions.DuplicateChoice.link)
+                    if plan.canLink { Label("Link as another source", systemImage: "link").tag(LibraryImportOptions.DuplicateChoice.link) }
                     Label("Add as a separate series", systemImage: "plus.square.on.square").tag(LibraryImportOptions.DuplicateChoice.separate)
                     Label("Skip", systemImage: "xmark.circle").tag(LibraryImportOptions.DuplicateChoice.skip)
                 }
@@ -691,7 +818,8 @@ private struct LibraryImportReview: View {
         switch action {
         case .add: return "Added to Saved with their progress. History-only series join Reading history instead."
         case .update: return "Progress, bookmarks and categories are merged in. Nothing already here changes."
-        case .duplicate: return "Link joins the series you have as another source, so it stays one entry in Saved. Separate adds a second entry. Nothing you have is replaced."
+        case .duplicate: return plan.canLink ? "Link joins the series you have as another source, so it stays one entry in Saved. Separate adds a second entry. Nothing you have is replaced."
+            : "Skip leaves the series you have as it is. Separate adds a second entry."
         case .unavailable: return "No installed or installable extension reads these sources."
         }
     }
@@ -708,6 +836,11 @@ private struct LibraryImportDone: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var appeared = false
     @State private var confirmUndo = false
+    @State private var choosing = false
+    @State private var moved = false
+    @EnvironmentObject private var reading: MangaReadingStore
+    /// Imported series that still have no source.
+    private var waiting: [String] { undo.result.needsMatch.filter { reading.record($0)?.saved == true } }
     /// A backup imported again adds nothing; say so instead of celebrating.
     private var unchanged: Bool {
         let result = undo.result
@@ -724,7 +857,7 @@ private struct LibraryImportDone: View {
                         .scaleEffect(appeared || reduceMotion ? 1 : 0.6).opacity(appeared ? 1 : 0)
                         .accessibilityHidden(true)
                     Text(unchanged ? "Already up to date" : "Library imported").font(.title2.bold())
-                    Text(unchanged ? "Everything in this backup was already in AniNext." : "Your Tachimanga series are in My Library → Local.")
+                    Text(unchanged ? "Everything in it was already in AniNext." : "Your series are in My Library → Local.")
                         .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }.padding(.top, 10)
                 .sensoryFeedback(.success, trigger: appeared)
@@ -740,6 +873,18 @@ private struct LibraryImportDone: View {
                     line("link", .mint, "\(undo.result.linked) linked to MangaBaka (not added to your list)", undo.result.linked)
                 }.libraryImportCard()
 
+                if !waiting.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("\(waiting.count) series need a source").font(.headline)
+                        Text("AniNext looks for them on your installed sources. You check each match before anything moves, and what you read comes along.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        Button { choosing = true } label: {
+                            Label("Choose sources", systemImage: "magnifyingglass").font(.headline).frame(maxWidth: .infinity).frame(minHeight: 44)
+                        }.buttonStyle(.borderedProminent).accessibilityIdentifier("library-import-choose-sources")
+                        Text("You can also do this later in My Library: open a series, or use Move to another source.").font(.caption).foregroundStyle(.secondary)
+                    }.padding(14).frame(maxWidth: .infinity, alignment: .leading).libraryImportCard()
+                }
+
                 if plan.items.contains(where: { $0.needsInstall && undo.result.imported.contains($0.title?.id ?? "") }) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Some imported series need their source installed before they open.").font(.subheadline)
@@ -750,11 +895,18 @@ private struct LibraryImportDone: View {
                 VStack(spacing: 10) {
                     Button(action: finish) { Text("Done").font(.headline).frame(maxWidth: .infinity).frame(minHeight: 50) }
                         .buttonStyle(.borderedProminent)
-                    Button(role: .destructive) { confirmUndo = true } label: {
-                        Label("Undo import", systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity).frame(minHeight: 44)
-                    }.buttonStyle(.bordered).accessibilityIdentifier("library-import-undo")
+                    // Series that moved to a source since then would stay behind.
+                    if !moved {
+                        Button(role: .destructive) { confirmUndo = true } label: {
+                            Label("Undo import", systemImage: "arrow.uturn.backward").frame(maxWidth: .infinity).frame(minHeight: 44)
+                        }.buttonStyle(.bordered).accessibilityIdentifier("library-import-undo")
+                    }
                 }
             }.padding(20).frame(maxWidth: 560).frame(maxWidth: .infinity)
+        }
+        .sheet(isPresented: $choosing) {
+            // A long list is for choosing from: each series is a search on every source.
+            SeriesMigrationView(preselected: waiting.count <= 12 ? waiting : [], startsSearching: waiting.count <= 12) { _ in moved = true }
         }
         .onAppear { withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) { appeared = true } }
         .confirmationDialog("Undo this import?", isPresented: $confirmUndo, titleVisibility: .visible) {
@@ -827,7 +979,7 @@ private struct LibraryImportDuplicates: View {
                 }
             }
             Picker("Series you have from another source", selection: bulk) {
-                Text("Link all").tag(Choice.link)
+                if plan.canLink { Text("Link all").tag(Choice.link) }
                 Text("Keep both").tag(Choice.separate)
                 Text("Skip all").tag(Choice.skip)
             }
@@ -844,7 +996,7 @@ private struct LibraryImportDuplicates: View {
     }
 }
 
-private struct LibraryImportToggle: View {
+struct LibraryImportToggle: View {
     let title: String
     let symbol: String
     let tint: Color
@@ -864,7 +1016,7 @@ private struct LibraryImportToggle: View {
     }
 }
 
-private extension View {
+extension View {
     func libraryImportCard() -> some View {
         background(Theme.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Theme.border, lineWidth: 1).allowsHitTesting(false) }

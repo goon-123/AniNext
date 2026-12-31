@@ -136,6 +136,8 @@ enum SeriesMigrator {
 /// check the person ran, counts; a failed load is reported, never acted on.
 enum SeriesSourceHealth: Equatable {
     case ok
+    /// From another app or a list, and without a source in AniNext so far.
+    case imported
     case notInstalled
     case disabled
     case removed
@@ -161,6 +163,7 @@ enum SeriesSourceHealth: Equatable {
     var label: String {
         switch self {
         case .ok: return "Working"
+        case .imported: return "Needs a source"
         case .notInstalled: return "Source not installed"
         case .disabled: return "Source turned off"
         case .removed: return "Removed from its extension"
@@ -173,6 +176,7 @@ enum SeriesSourceHealth: Equatable {
     var icon: String {
         switch self {
         case .ok: return "checkmark.circle.fill"
+        case .imported: return "tray.and.arrow.down"
         case .notInstalled, .removed: return "puzzlepiece.extension"
         case .disabled: return "pause.circle"
         case .failed: return "exclamationmark.triangle.fill"
@@ -184,7 +188,7 @@ enum SeriesSourceHealth: Equatable {
     var tint: Color {
         switch self {
         case .ok: return .green
-        case .failed, .verification, .quiet: return .orange
+        case .imported, .failed, .verification, .quiet: return .orange
         case .notInstalled, .disabled, .removed, .empty: return .red
         }
     }
@@ -192,6 +196,7 @@ enum SeriesSourceHealth: Equatable {
     @MainActor
     static func of(_ record: MangaReadingRecord, extensions: MangaExtensionStore, checked: [String: SeriesSourceHealth],
                    now: Date = Date()) -> SeriesSourceHealth {
+        guard record.title.source.origin == nil else { return .imported }
         guard let package = extensions.installed(record.title.source.extensionID) else { return .notInstalled }
         guard package.enabled else { return .disabled }
         guard package.sources.contains(where: { $0.id == record.title.source.sourceID }) else { return .removed }

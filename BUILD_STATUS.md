@@ -1,3 +1,34 @@
+## Import from and export to Mihon, Tachimanga, Aidoku, Paperback, lists and trackers (0.62.134, build 289)
+
+Everything in build 288, plus the changes below. On the branch `claude/peaceful-johnson-qx2vkr`, not on main yet.
+
+IPA: IPA_LINK
+UI tests: UI_RESULT
+
+- **Import library** takes the place of "Import from Tachimanga", in the same places. It reads backups of Mihon and its forks (`.tachibk`, `.proto.gz`),
+  Tachimanga (`.tmb`, `.tachibk`), Aidoku (`.aib`) and Paperback (`.pas4`); a text or JSON list, pasted or as a file; and AniList (by username) and
+  MyAnimeList (its export file).
+- **Series without a source in AniNext are kept.** Aidoku and Paperback have sources of their own. MangaDex series open right away. The others are saved
+  with their progress and say "Choose where to read it"; after the import "Choose sources" looks for them on the installed sources. Titles from a list or
+  a tracker work the same way, and "read up to chapter 45" becomes 45 read chapters once they have a source.
+- **Export library** is new, below Import library: a `.tachibk` for Mihon, its forks and Tachimanga, an `.aib`, a `.pas4`, or a text or JSON list.
+- **Linked series:** in Mihon, Tachimanga and Aidoku a linked series goes in once, under the source it opens with, and what you read on its other sources
+  is counted in. "Every source" makes an entry for each instead; when that file comes back, AniNext links them again. Paperback has linked sources too, so
+  there the links stay.
+- A file never has accounts, settings or tracker links in it. Mature series stay out when they are hidden in AniNext, until you turn them on.
+- **Checked offline only:** the files are written after the other apps' own formats and AniNext reads them back whole. None was opened in Mihon,
+  Tachimanga, Aidoku or Paperback yet.
+
+### Checklist
+1. My Library, controls, Export library: "Mihon and Tachimanga", Save to Files. In Tachimanga: Settings, Backup & Restore, Import Tachiyomi Backup. The
+   series, read chapters and categories are there, and a linked series is one entry. Make a backup in Tachimanga first.
+2. The same for Aidoku or Paperback, if you use them. **Aidoku replaces its library with the backup**, so make one there first.
+3. Import library, Text or JSON list: paste two titles, one with " | 5" after it. Import, then Choose sources. The five chapters are read.
+4. Import library, Tracker: your AniList name brings your manga list.
+5. Import a Tachimanga backup as before: nothing changed there.
+
+---
+
 ## Temple Scan: the source fetches its website's scripts itself (0.62.133, build 288)
 
 Everything in build 287, plus the changes below. On main since 2026-12-30. Public release v0.62.133.

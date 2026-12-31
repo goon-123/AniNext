@@ -16,7 +16,7 @@ enum TachimangaDatabase {
         case category = "Category", categoryManga = "CategoryManga", history = "History", track = "TrackRecord"
     }
 
-    static func read(_ url: URL) throws -> TachimangaBackup {
+    static func read(_ url: URL) throws -> LibraryBackup {
         let db = try SQLiteReadOnly(url)
         var columns: [Table: Set<String>] = [:]
         for table in Table.allCases { columns[table] = try db.columns(table.rawValue) }
@@ -36,19 +36,19 @@ enum TachimangaDatabase {
         }
 
         // Sources
-        var sources: [TachimangaBackup.Source] = []
+        var sources: [LibraryBackup.Source] = []
         if columns[.source]?.contains("id") == true {
             let sql: String = "SELECT id, " + column(.source, "name") + ", " + column(.source, "lang") + " FROM Source"
             try db.rows(sql, table: .source) { (row: SQLRow) in
                 let id: String = String(row.int64(0))
                 let name: String = row.text(1) ?? ("Source " + id)
-                sources.append(TachimangaBackup.Source(id: id, name: name, language: row.text(2)))
+                sources.append(LibraryBackup.Source(id: id, name: name, language: row.text(2)))
             }
         }
 
         // Categories, without deleted ones or Tachimanga's built-in default
         var categoryNames: [Int64: String] = [:]
-        var categories: [TachimangaBackup.Category] = []
+        var categories: [LibraryBackup.Category] = []
         if columns[.category]?.contains("id") == true {
             let notDefault = columns[.category]?.contains("is_default") == true ? "COALESCE(is_default, 0) = 0" : "1"
             let sql: String = "SELECT id, " + column(.category, "name") + ", " + column(.category, "order")
@@ -57,7 +57,7 @@ enum TachimangaDatabase {
                 guard let name = row.text(1), !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
                 categoryNames[row.int64(0)] = name
                 let order: Int = Int(truncatingIfNeeded: row.int64(2))
-                categories.append(TachimangaBackup.Category(name: name, order: order))
+                categories.append(LibraryBackup.Category(name: name, order: order))
             }
         }
 
@@ -72,7 +72,7 @@ enum TachimangaDatabase {
                 + join + "WHERE " + live(.history, alias: "h")
             try db.rows(sql, table: .history) { (row: SQLRow) in
                 let manga: Int64 = row.int64(0)
-                let date: Date? = TachimangaBackup.date(row.int64(2))
+                let date: Date? = LibraryBackup.date(row.int64(2))
                 if let current = history[manga], (current.date ?? .distantPast) >= (date ?? .distantPast) { return }
                 history[manga] = (url: row.text(1), date: date)
             }
@@ -80,7 +80,7 @@ enum TachimangaDatabase {
         } else { historyFilter = "" }
 
         // Series in the library or in reading history
-        var series: [Int64: TachimangaBackup.Series] = [:]
+        var series: [Int64: LibraryBackup.Series] = [:]
         var order: [Int64] = []
         let inLibrary = column(.manga, "in_library")
         let selection: String = "SELECT id FROM Manga WHERE COALESCE(" + inLibrary + ", 0) = 1" + historyFilter
@@ -94,14 +94,14 @@ enum TachimangaDatabase {
             let id: Int64 = row.int64(0)
             let genres: [String] = (row.text(6) ?? "").split(separator: ",")
                 .map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-            var value = TachimangaBackup.Series(sourceID: String(row.int64(11)), url: url, title: row.text(2) ?? url)
+            var value = LibraryBackup.Series(sourceID: String(row.int64(11)), url: url, title: row.text(2) ?? url)
             value.author = row.text(3) ?? ""
             value.artist = row.text(4) ?? ""
             value.description = row.text(5) ?? ""
             value.genres = genres
             value.status = Int(truncatingIfNeeded: row.int64(7))
             value.thumbnailURL = row.text(8) ?? ""
-            value.addedAt = TachimangaBackup.date(row.int64(10))
+            value.addedAt = LibraryBackup.date(row.int64(10))
             value.inLibrary = row.int64(9) == 1
             value.chapterURLs = []
             value.lastReadAt = history[id]?.date ?? nil
@@ -133,13 +133,13 @@ enum TachimangaDatabase {
                 let manga: Int64 = row.int64(0)
                 guard let url = row.text(1), !url.isEmpty, var value = series[manga] else { return }
                 value.chapterURLs?.append(url)
-                var chapter = TachimangaBackup.Chapter(url: url, name: row.text(2) ?? "")
+                var chapter = LibraryBackup.Chapter(url: url, name: row.text(2) ?? "")
                 chapter.read = row.int64(3) == 1
                 chapter.bookmarked = row.int64(4) == 1
                 chapter.lastPageRead = max(0, Int(truncatingIfNeeded: row.int64(5)))
                 let pages: Int = Int(truncatingIfNeeded: row.int64(6))
                 chapter.pageCount = pages > 0 ? pages : nil
-                chapter.lastReadAt = TachimangaBackup.date(row.int64(7))
+                chapter.lastReadAt = LibraryBackup.date(row.int64(7))
                 chapter.number = row.isNull(8) ? nil : row.double(8)
                 if chapter.hasProgress || chapter.lastReadAt != nil {
                     chapterIndex[manga, default: [:]][url] = value.chapters.count
@@ -159,7 +159,7 @@ enum TachimangaDatabase {
                 let read: Bool = row.int64(3) == 1
                 let mark: Bool = row.int64(4) == 1
                 let page: Int = max(0, Int(truncatingIfNeeded: row.int64(5)))
-                let date: Date? = TachimangaBackup.date(row.int64(6))
+                let date: Date? = LibraryBackup.date(row.int64(6))
                 if let index = chapterIndex[manga]?[url] {
                     var chapter = value.chapters[index]
                     chapter.read = chapter.read || read
@@ -170,7 +170,7 @@ enum TachimangaDatabase {
                     }
                     value.chapters[index] = chapter
                 } else if read || mark || page > 0 {
-                    var chapter = TachimangaBackup.Chapter(url: url, name: row.text(2) ?? "")
+                    var chapter = LibraryBackup.Chapter(url: url, name: row.text(2) ?? "")
                     chapter.read = read
                     chapter.bookmarked = mark
                     chapter.lastPageRead = page
@@ -191,12 +191,12 @@ enum TachimangaDatabase {
                 let manga: Int64 = row.int64(0)
                 guard var value = series[manga] else { return }
                 let service: Int = Int(truncatingIfNeeded: row.int64(1))
-                value.trackers.append(TachimangaBackup.Tracker(service: service, remoteID: row.int64(2), url: row.text(3), title: row.text(4)))
+                value.trackers.append(LibraryBackup.Tracker(service: service, remoteID: row.int64(2), url: row.text(3), title: row.text(4)))
                 series[manga] = value
             }
         }
 
-        return TachimangaBackup(format: .tmb, sources: sources, categories: categories.sorted { $0.order < $1.order },
+        return LibraryBackup(format: .tmb, sources: sources, categories: categories.sorted { $0.order < $1.order },
                                 series: order.compactMap { series[$0] })
     }
 }

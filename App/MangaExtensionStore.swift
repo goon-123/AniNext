@@ -367,6 +367,13 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
             return try MangaReaderPreview.image(image)
         }
         #endif
+        // From another app, with its cover's full address. No extension loads it.
+        if source.origin != nil {
+            guard let url = URL(string: image.imageURL), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { throw ServiceError.invalidResponse }
+            let (data, response) = try await URLSessionTransport().data(for: URLRequest(url: url, timeoutInterval: 30))
+            guard response.statusCode == 200, data.count <= 20_000_000 else { throw ServiceError.http(response.statusCode) }
+            return data
+        }
         // A check of the source is about the source, not about its website.
         guard MangaRuntime.trail == nil, MangaRuntime.attended, let entry = installed(source.extensionID), entry.enabled,
               let digest = entry.descriptor.sha256 else { return try await sourceImage(source, image: image, kind: kind) }
@@ -390,6 +397,7 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         #if DEBUG
         if MangaReaderPreview.owns(source.extensionID) { return true }
         #endif
+        if source.origin != nil { return true }
         guard let digest = installed(source.extensionID)?.descriptor.sha256, let url = URL(string: address) else { return false }
         return MangaRuntime.pictureRequests.headers(source: MangaRuntime.sessionKey(apkSHA256: digest, sourceID: source.sourceID), url: url) != nil
     }

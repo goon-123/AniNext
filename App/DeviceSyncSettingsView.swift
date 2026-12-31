@@ -18,9 +18,11 @@ struct DeviceSyncSettingsView: View {
             backups
             if sync.connected { connection } else { choices }
             Section {
-                NavigationLink(value: SettingsRoute(page: .importLibrary)) { Label("Import from Tachimanga", systemImage: "tray.and.arrow.down") }
+                NavigationLink(value: SettingsRoute(page: .importLibrary)) { Label("Import library", systemImage: "tray.and.arrow.down") }
                     .accessibilityIdentifier("settings-library-import")
-            } header: { Text("From another app") } footer: { Text("Your library, progress and categories.") }
+                NavigationLink(value: SettingsRoute(page: .exportLibrary)) { Label("Export library", systemImage: "tray.and.arrow.up") }
+                    .accessibilityIdentifier("settings-library-export")
+            } header: { Text("Other apps") } footer: { Text("Your library, progress and categories, from and to Mihon, Tachimanga, Aidoku and Paperback, or as a list.") }
             included
         }.navigationTitle(SettingsPage.sync.title).navigationBarTitleDisplayMode(.inline)
             .task { await sync.refreshBackups() }

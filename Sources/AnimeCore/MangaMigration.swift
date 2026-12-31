@@ -60,6 +60,7 @@ public enum MangaMigration {
             byNumber[number, default: []].append(chapter)
             wholes.insert(Int(number.rounded(.down)))
         }
+        if let through = old.readThrough { return self.through(through, listed: listed, into: result) }
         let numbers = old.chapterNumberIndex
         let readURLs = Set(old.positions.filter(\.completed).map(\.chapterURL))
         let marked = old.bookmarks ?? []
@@ -97,6 +98,22 @@ public enum MangaMigration {
             } else {
                 result.resumeMissing = true
             }
+        }
+        return result
+    }
+
+    /// A series from a list only says how far it was read: every chapter up to there is read.
+    private static func through(_ last: Double, listed: [SourceMangaChapter], into start: MangaMigrationTransfer) -> MangaMigrationTransfer {
+        var result = start
+        let read = listed.compactMap { chapter in usable(MangaChapterSequence.number(chapter)).map { (chapter: chapter, number: $0) } }.filter { $0.number <= last }
+        result.compatible = !listed.isEmpty
+        result.read = read.map(\.chapter.url)
+        result.readBefore = max(1, Int(last))
+        result.readMatched = min(result.readBefore, Set(read.map { Int($0.number.rounded(.down)) }.filter { $0 > 0 || last < 1 }).count)
+        if let latest = read.max(by: { $0.number < $1.number }) {
+            result.resume = latest.chapter.url; result.resumeName = latest.chapter.name; result.resumeCompleted = true
+        } else {
+            result.resumeMissing = true
         }
         return result
     }
@@ -164,6 +181,8 @@ extension MangaReadingState {
     private mutating func applyMigration(from oldID: String, to title: MangaTitleReference, chapters: [SourceMangaChapter],
                                          mode: MangaMigrationMode, preferNew: Bool, now: Date) -> MangaMigrationResult? {
         guard oldID != title.id, let old = record(oldID) else { return nil }
+        // A list isn't a source, so there is nothing to keep beside the new one.
+        let mode = old.title.source.origin == .list ? .replace : mode
         if mode == .link {
             // A full series can't take another source.
             let members = Set((group(containing: oldID)?.members ?? [oldID]) + (group(containing: title.id)?.members ?? [title.id]))
@@ -213,6 +232,8 @@ extension MangaReadingState {
         if let last = old.lastReadAt, records[index].lastReadAt.map({ $0 <= last }) ?? true {
             records[index].lastReadAt = last
             if let url = transfer.resume { records[index].lastChapterURL = url }
+        } else if old.readThrough != nil, records[index].lastChapterURL == nil {
+            records[index].lastChapterURL = transfer.resume
         }
 
         // Where the series stands among linked sources.

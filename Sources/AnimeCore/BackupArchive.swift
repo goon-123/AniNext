@@ -10,9 +10,9 @@ public enum LibraryBackupError: LocalizedError, Equatable, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .unsupported: return "This file isn't a Tachimanga backup. Choose a .tachibk or .tmb file."
-        case .damaged(let part): return "The backup looks damaged (\(part)). Export it again from Tachimanga and try once more."
-        case .encrypted: return "This backup is password protected. Export it again from Tachimanga without a password."
+        case .unsupported: return "AniNext can't read this file. Choose a backup from Mihon, Tachimanga, Aidoku or Paperback, or a list of titles."
+        case .damaged(let part): return "The backup looks damaged (\(part)). Make a new one in the other app and try once more."
+        case .encrypted: return "This backup is password protected. Make a new one without a password."
         case .tooLarge: return "This backup is larger than AniNext can read."
         case .empty: return "This backup has no series in it."
         }
@@ -333,5 +333,90 @@ struct BackupProto {
             default: return []
             }
         }
+    }
+}
+
+// MARK: Writing
+
+enum BackupDeflate {
+    /// `windowBits` is -15 for a zip entry's raw deflate data and 31 for gzip.
+    static func run(_ input: Data, windowBits: Int32) throws -> Data {
+        var stream = z_stream()
+        guard deflateInit2_(&stream, Z_DEFAULT_COMPRESSION, Z_DEFLATED, windowBits, 8, Z_DEFAULT_STRATEGY, ZLIB_VERSION,
+                            Int32(MemoryLayout<z_stream>.size)) == Z_OK else { throw LibraryBackupError.damaged("compression") }
+        defer { deflateEnd(&stream) }
+        var output = Data()
+        var buffer = [UInt8](repeating: 0, count: 1 << 16)
+        try input.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            guard raw.count <= Int(UInt32.max >> 1) else { throw LibraryBackupError.tooLarge }
+            stream.next_in = raw.bindMemory(to: Bytef.self).baseAddress.map { UnsafeMutablePointer(mutating: $0) }
+            stream.avail_in = uInt(raw.count)
+            var status = Z_OK
+            while status == Z_OK {
+                let produced = buffer.withUnsafeMutableBytes { block -> Int in
+                    stream.next_out = block.bindMemory(to: Bytef.self).baseAddress
+                    stream.avail_out = uInt(block.count)
+                    status = deflate(&stream, Z_FINISH)
+                    return block.count - Int(stream.avail_out)
+                }
+                output.append(contentsOf: buffer.prefix(produced))
+            }
+            guard status == Z_STREAM_END else { throw LibraryBackupError.damaged("compression") }
+        }
+        return output
+    }
+    static func gzip(_ data: Data) throws -> Data { try run(data, windowBits: MAX_WBITS + 16) }
+}
+
+enum BackupZipWriter {
+    /// A plain zip of a few files. Names are ASCII.
+    static func archive(_ files: [(name: String, data: Data)]) throws -> Data {
+        var output = Data(), directory = Data()
+        func put<T: FixedWidthInteger>(_ value: T, _ data: inout Data) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
+        for (name, data) in files {
+            let body = try BackupDeflate.run(data, windowBits: -MAX_WBITS)
+            var crc = BackupCRC()
+            data.withUnsafeBytes { crc.update($0) }
+            let offset = UInt32(output.count)
+            /// What the entry and the directory say alike: version, flags, deflate, 1 January 1980, checksum and sizes.
+            var shared = Data()
+            for value: UInt16 in [20, 0, 8, 0, 0x21] { put(value, &shared) }
+            for value: UInt32 in [crc.value, UInt32(body.count), UInt32(data.count)] { put(value, &shared) }
+            put(UInt16(name.utf8.count), &shared); put(UInt16(0), &shared)
+            put(UInt32(0x0403_4B50), &output); output += shared; output += Data(name.utf8); output += body
+            put(UInt32(0x0201_4B50), &directory); put(UInt16(20), &directory); directory += shared
+            for value: UInt16 in [0, 0, 0] { put(value, &directory) }
+            put(UInt32(0), &directory); put(offset, &directory); directory += Data(name.utf8)
+            guard output.count + directory.count < Int(UInt32.max) else { throw LibraryBackupError.tooLarge }
+        }
+        let start = UInt32(output.count)
+        output += directory
+        put(UInt32(0x0605_4B50), &output); put(UInt32(0), &output)
+        put(UInt16(files.count), &output); put(UInt16(files.count), &output)
+        put(UInt32(directory.count), &output); put(start, &output); put(UInt16(0), &output)
+        return output
+    }
+}
+
+/// Writes the protobuf fields of a Mihon backup.
+struct BackupProtoWriter {
+    private(set) var data = Data()
+    private mutating func varint(_ value: UInt64) {
+        var value = value
+        while value >= 0x80 { data.append(UInt8(truncatingIfNeeded: value) | 0x80); value >>= 7 }
+        data.append(UInt8(value))
+    }
+    mutating func int(_ field: Int, _ value: Int64) { varint(UInt64(field) << 3); varint(UInt64(bitPattern: value)) }
+    mutating func bool(_ field: Int, _ value: Bool) { int(field, value ? 1 : 0) }
+    mutating func float(_ field: Int, _ value: Float) {
+        varint(UInt64(field) << 3 | 5)
+        withUnsafeBytes(of: value.bitPattern.littleEndian) { data.append(contentsOf: $0) }
+    }
+    mutating func bytes(_ field: Int, _ value: Data) { varint(UInt64(field) << 3 | 2); varint(UInt64(value.count)); data.append(value) }
+    mutating func text(_ field: Int, _ value: String) { bytes(field, Data(value.utf8)) }
+    mutating func message(_ field: Int, _ body: (inout BackupProtoWriter) -> Void) {
+        var writer = BackupProtoWriter()
+        body(&writer)
+        bytes(field, writer.data)
     }
 }

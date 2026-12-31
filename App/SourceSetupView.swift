@@ -326,7 +326,7 @@ struct SetupRestoreStep: View {
         VStack(alignment: .leading, spacing: 12) {
             choice(.iCloud, "iCloud Drive", "Your other device uses the same Apple Account.", "icloud")
             choice(.gitHub, "GitHub", "For devices with different Apple Accounts.", "arrow.triangle.2.circlepath")
-            choice(.file, "A backup file", "From AniNext or Tachimanga.", "doc")
+            choice(.file, "A backup file", "From AniNext or another manga app.", "doc")
             if way == .iCloud, !sync.iCloudAvailable {
                 Text("Next, pick the same iCloud Drive folder your other device uses.").font(.subheadline).foregroundStyle(.secondary)
             }
@@ -365,7 +365,7 @@ struct SetupRestoreStep: View {
         case .file:
             BackupFilePicker.shared.present(types: [.json, .data, .content, .item]) { url in
                 guard let url else { return }
-                if ["tachibk", "tmb"].contains(url.pathExtension.lowercased()) { importing = ImportFile(url: url) }
+                if ["tachibk", "tmb", "aib", "pas4", "gz", "xml", "txt"].contains(url.pathExtension.lowercased()) { importing = ImportFile(url: url) }
                 else { Task { await sync.openBackup(url, copied: true) } }
             }
         }

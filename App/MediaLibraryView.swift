@@ -89,7 +89,7 @@ struct LibrarySections: View {
         case .settings: settings = true
         case .history: navigator?.open(MangaReadingDestination.history)
         case .sources: navigator?.open(MangaReadingDestination.sources)
-        case .sync, .categories, .checkList, .migrate, .importLibrary: return
+        case .sync, .categories, .checkList, .migrate, .importLibrary, .exportLibrary: return
         }
         page.request = nil
     }

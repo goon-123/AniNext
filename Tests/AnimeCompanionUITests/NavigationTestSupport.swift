@@ -547,7 +547,7 @@ extension XCUIApplication {
             "settings-video-sources": ["playback-settings", "seanime-settings", "settings-torbox", "settings-safari-vidhub"],
             "settings-personalization": ["settings-ipad-layout", "settings-grid-density", "settings-series-appearance", "settings-page-designs"],
             "settings-discovery": ["settings-home-sections", "settings-explore-design", "settings-bottom-tabs"],
-            "settings-device-sync": ["settings-library-import"],
+            "settings-device-sync": ["settings-library-import", "settings-library-export"],
             "settings-storage": ["settings-downloads", "settings-downloads-help"],
             "settings-accounts": ["settings-account", "settings-account-switcher", "settings-mangabaka-account"],
             "settings-about": ["settings-reset-app", "settings-update-check"]
