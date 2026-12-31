@@ -40,6 +40,10 @@ on:
         description: Print the UI tests' pictures into their job log
         type: boolean
         default: false
+      list_texts:
+        description: Print every text that can be translated into the IPA job's log
+        type: boolean
+        default: false
       simulator:
         description: iPhone simulator to use, for example iOS-26 iPhone 17 Pro Max
         type: string
@@ -475,7 +479,11 @@ jobs:
           xcodebuild -project AnimeCompanion.xcodeproj -scheme AnimeCompanion \
             -configuration Release -destination 'generic/platform=iOS' \
             -derivedDataPath build -parallelizeTargets -showBuildTimingSummary \
+            SWIFT_EMIT_LOC_STRINGS=${{ inputs.list_texts && 'YES' || 'NO' }} \
             COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Print the texts that can be translated
+        if: ${{ inputs.list_texts }}
+        run: python3 scripts/list-texts.py build/Build/Intermediates.noindex
       - name: Package unsigned IPA
         run: |
           python3 scripts/check-safari-bundle.py build/Build/Products/Release-iphoneos/AnimeCompanion.app
