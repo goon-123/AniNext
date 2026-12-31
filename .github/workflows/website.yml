@@ -1,6 +1,7 @@
 name: Website
 # https://goon-123.github.io/AniNext/ : the front page from website/, with
-# the extension tracker's latest page under extensions/.
+# the extension tracker's latest page under extensions/, and source.json, the
+# list of releases Feather installs from.
 on:
   workflow_dispatch:
   push:
@@ -9,7 +10,12 @@ on:
       - 'website/**'
       - 'docs/assets/screenshots/**'
       - 'scripts/build-website.sh'
+      - 'scripts/app-source.py'
       - '.github/workflows/website.yml'
+  # A new release goes into source.json right away.
+  workflow_run:
+    workflows: [Publish AniNext release]
+    types: [completed]
 permissions:
   contents: read
 concurrency:
@@ -18,7 +24,7 @@ concurrency:
 jobs:
   website:
     name: Publish the website
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -31,10 +37,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Put the pages together
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git fetch --depth 1 origin extension-tracker-data
           mkdir -p build/tracker
           git archive FETCH_HEAD index.html data.json | tar -x -C build/tracker
+          python3 -m unittest scripts/tests/test_app_source.py
           bash scripts/build-website.sh "$PWD/build/tracker" "$PWD/build/pages"
       - uses: actions/upload-pages-artifact@v3
         with:

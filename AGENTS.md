@@ -40,6 +40,9 @@ The essentials:
 - Swift compiles only in CI: `gh workflow run ios-build.yml --ref <branch> -R goon-123/AniNext`.
 - Changing `docs/releases/release.json` on `main` publishes a public release.
   Do it only when asked.
+- `https://goon-123.github.io/AniNext/source.json` is the source Feather installs
+  from. `scripts/app-source.py` makes it from the public releases whenever the
+  website is published, also right after a release; there is nothing to bump.
 - The daily extension tracker, its automatic fixes and its test builds are
   described in `docs/extension-tracker/README.md`. Only a test build may be
   published without being asked, and only the way that page says.
