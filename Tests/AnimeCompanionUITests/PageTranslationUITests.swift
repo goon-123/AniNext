@@ -19,7 +19,7 @@ final class PageTranslationUITests: XCTestCase {
         capture("Translated", app)
         // The next page is made while this one is read.
         let next = app.images["webtoon-page-image-1"]
-        for _ in 0..<6 where !next.exists { app.scrollViews["webtoon-canvas"].swipeUp(velocity: .slow) }
+        for _ in 0..<6 where !next.exists || next.frame.minY > app.frame.height * 0.6 { app.scrollViews["webtoon-canvas"].swipeUp(velocity: .slow) }
         waitForTranslation(next, app)
         capture("Translated-Next", app)
         for _ in 0..<8 where !page.exists { app.scrollViews["webtoon-canvas"].swipeDown(velocity: .slow) }

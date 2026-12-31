@@ -642,6 +642,8 @@ struct WebtoonCanvas: UIViewRepresentable {
                 let original = originals[index] ?? shown, next = translated(original, at: index)
                 if next.tiles.first !== shown.tiles.first { cell.show(next) }
             }
+            // The parts just off the screen, as after any other page that loads.
+            updateTiles()
             if key == nil { windowDirty = true; window() }
         }
         private func imageKey(_ index: Int) -> MangaImageKey { MangaImageKey(source: parent.source.id, version: parent.version, page: pages[index]) }
