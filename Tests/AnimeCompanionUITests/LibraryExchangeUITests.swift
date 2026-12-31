@@ -40,8 +40,8 @@ final class LibraryExchangeUITests: XCTestCase {
         XCTAssertTrue(element(app, "library-import-needs-source").exists, app.debugDescription)
         capture("Preview", app)
         confirm.tap()
-        let really = app.buttons["Import 2 series"].allElementsBoundByIndex.last
-        XCTAssertNotNil(really); really?.tap()
+        let really = app.buttons.matching(NSPredicate(format: "label == 'Import 2 series' AND identifier != 'library-import-confirm'")).firstMatch
+        XCTAssertTrue(really.waitForExistence(timeout: 10), app.debugDescription); really.tap()
         let choose = app.buttons["library-import-choose-sources"]
         XCTAssertTrue(choose.waitForExistence(timeout: 30), app.debugDescription)
         capture("Imported", app)
