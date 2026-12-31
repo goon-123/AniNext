@@ -74,7 +74,7 @@ final class PageTranslationAppTests: XCTestCase {
     }
     @MainActor
     func testNothingIsReadOrSentUntilItsTurnedOnAndFailuresKeepTheOriginal() async throws {
-        let failing = Answers(error: .busy("Google")), data = page()
+        let failing = Answers(error: .noCredit("ChatGPT")), data = page()
         let translation = PageTranslation(tools: { self.tools(failing) })
         let key = MangaImageKey(source: "owned", version: UUID().uuidString, page: .init(index: 0, imageURL: "https://owned.example/off"))
         let request = PageTranslation.Request(key: key, width: 600, onScreen: true) { data }

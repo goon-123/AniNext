@@ -4776,8 +4776,6 @@
  "Needs iOS 18 or later": "Necesita iOS 18 o posterior",
  "With your own key": "Con tu propia clave",
  "Google (free)": "Google (gratis)",
- "Google is getting too many requests. Wait a few minutes, or choose another translator.": "Google está recibiendo demasiadas solicitudes. Espera unos minutos o elige otro traductor.",
- "%@ is getting too many requests, or your credit is used up. Try again in a minute.": "%@ está recibiendo demasiadas solicitudes o se acabó tu saldo. Inténtalo de nuevo en un minuto.",
  "%@ didn't accept your key. Check it in Translate pages.": "%@ no aceptó tu clave. Revísala en Traducir páginas.",
  "Add your %@ key first.": "Añade primero tu clave de %@.",
  "%@ declined to translate this page.": "%@ no quiso traducir esta página.",
@@ -4814,5 +4812,10 @@
  "Finding speech balloons and lettering the translation use code adapted from Yorin, under the Apache License 2.0.": "La búsqueda de bocadillos y la rotulación de la traducción usan código adaptado de Yorin, con la licencia Apache 2.0.",
  "Page translation licenses": "Licencias de la traducción de páginas",
  "Tap the speech bubble while reading to turn it on. Hold it for these options.": "Toca el bocadillo mientras lees para activarla. Mantenlo pulsado para ver estas opciones.",
- "Translated": "Traducida"
+ "Translated": "Traducida",
+ "Google is refusing requests from your connection right now (%@). Turn off any VPN or iCloud Private Relay, switch between Wi-Fi and cellular, or choose another translator.": "Google está rechazando las solicitudes de tu conexión en este momento (%@). Desactiva cualquier VPN o el Relay privado de iCloud, cambia entre Wi-Fi y datos móviles, o elige otro traductor.",
+ "%@ is getting too many requests. Try again in a minute.": "%@ está recibiendo demasiadas solicitudes. Inténtalo de nuevo en un minuto.",
+ "Your %@ key works, but its account has no credit left. Add credit on %@'s website, or choose another translator.": "Tu clave de %1$@ funciona, pero su cuenta no tiene saldo. Añade saldo en la web de %2$@ o elige otro traductor.",
+ "Use this device": "Usar este dispositivo",
+ "Add credit to your %@ account": "Añadir saldo a tu cuenta de %@"
 }

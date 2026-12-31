@@ -1,3 +1,22 @@
+## Page translation says why a service refuses (0.62.140, build 295)
+
+Everything in build 294, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
+
+IPA and CI: pending.
+
+The user's first try with build 294: free Google and ChatGPT both said "too many requests" on the first page.
+
+- **ChatGPT, Claude:** an account without credit now says so, with a link to add it. "Check and save" also translates one word, so it shows right away. The
+  model list alone works without credit.
+- **Google:** the same request is answered from elsewhere, so it is most likely the connection. The message says what to try, with the number of the answer.
+- **Use this device** in the message goes on with Apple's translator (iOS 18).
+- A service that wants a moment is asked again by itself: Google after 4 seconds, the others after 4 and 16.
+
+### Checklist
+1. Options, the key beside ChatGPT: remove the key and add it again. Without credit it says so there.
+2. When Google refuses, note the number in the message and send a picture.
+3. Tap "Use this device" in the message: the page should be translated by Apple.
+
 ## Translate pages in the reader, first test build (0.62.139, build 294)
 
 Everything in build 293, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**

@@ -79,6 +79,11 @@ final class PageTranslation: ObservableObject {
         reader?.changed(nil)
     }
     func retry() { missing.removeAll(); status = .idle; reader?.changed(nil); work() }
+    /// The chosen translator doesn't answer: Apple's needs no one.
+    func useDevice() {
+        PageTranslationSettings.shared.choice.engine = .device
+        settingsClosed()
+    }
     /// The settings were open: another language or translator starts over.
     func settingsClosed() {
         guard isOn, used != PageTranslationSettings.shared.choice else { if case .failed = status, isOn { retry() }; return }

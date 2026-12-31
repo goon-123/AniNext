@@ -99,7 +99,7 @@ final class PageTranslationTests: XCTestCase {
         do {
             _ = try await GooglePageTranslator(send: sent.send).translate(.init(texts: ["おい"], source: "ja", target: "en"))
             XCTFail("Google refused")
-        } catch { XCTAssertEqual(error as? PageTranslationError, .busy("Google")) }
+        } catch { XCTAssertEqual(error as? PageTranslationError, .busy("Google", "429")) }
     }
 
     // MARK: AI services
@@ -156,7 +156,14 @@ final class PageTranslationTests: XCTestCase {
         }
         var found = await outcome(.claude, 401, #"{"error":{"message":"invalid x-api-key"}}"#); XCTAssertEqual(found, .badKey("Claude"))
         found = await outcome(.gemini, 400, #"{"error":{"message":"API key not valid."}}"#); XCTAssertEqual(found, .badKey("Gemini"))
-        found = await outcome(.chatGPT, 429, #"{"error":{"message":"quota"}}"#); XCTAssertEqual(found, .busy("ChatGPT"))
+        found = await outcome(.chatGPT, 429, #"{"error":{"message":"Rate limit reached","code":"rate_limit_exceeded"}}"#); XCTAssertEqual(found, .busy("ChatGPT", "Rate limit reached"))
+        found = await outcome(.chatGPT, 429, #"{"error":{"message":"You exceeded your current quota, please check your plan and billing details.","type":"insufficient_quota","code":"insufficient_quota"}}"#)
+        XCTAssertEqual(found, .noCredit("ChatGPT"))
+        found = await outcome(.claude, 400, #"{"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the API."}}"#)
+        XCTAssertEqual(found, .noCredit("Claude"))
+        // Gemini's words are the same for its limit per minute.
+        found = await outcome(.gemini, 429, #"{"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details.","status":"RESOURCE_EXHAUSTED"}}"#)
+        XCTAssertEqual(found?.waits, [4, 16])
         found = await outcome(.chatGPT, 404, #"{"error":{"message":"The model does not exist\nsecond line"}}"#); XCTAssertEqual(found, .refused("ChatGPT", "The model does not exist"))
         found = await outcome(.claude, 200, #"{"stop_reason":"refusal","content":[]}"#); XCTAssertEqual(found, .declined("Claude"))
         found = await outcome(.gemini, 200, #"{"promptFeedback":{"blockReason":"SAFETY"}}"#); XCTAssertEqual(found, .declined("Gemini"))

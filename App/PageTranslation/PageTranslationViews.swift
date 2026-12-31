@@ -41,6 +41,9 @@ struct PageTranslationPill: View {
                     Text(reason).font(.caption).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("webtoon-translate-error")
                     HStack(spacing: 18) {
                         Button("Retry") { translation.retry() }.accessibilityIdentifier("webtoon-translate-retry")
+                        if DevicePageTranslator.isAvailable, PageTranslationSettings.shared.choice.engine != .device {
+                            Button("Use this device") { translation.useDevice() }.accessibilityIdentifier("webtoon-translate-on-device")
+                        }
                         Button("Options") { options = true }.accessibilityIdentifier("webtoon-translate-options")
                         Button("Stop") { translation.stop() }.accessibilityIdentifier("webtoon-translate-stop")
                     }.font(.caption.bold()).frame(minHeight: 30)
@@ -187,6 +190,10 @@ private struct PageTranslationKeyPage: View {
                             ForEach(models, id: \.self) { Text(verbatim: $0).tag($0) }
                         }.accessibilityIdentifier("translate-model")
                     }
+                    if let page = engine.billingPage {
+                        Link(destination: page) { Label("Add credit to your \(engine.title) account", systemImage: "arrow.up.right.square") }
+                    }
+                    if checking { HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Checking…") } }
                     Button("Remove key", role: .destructive, action: remove).accessibilityIdentifier("translate-key-remove")
                 } footer: { Text("Small models are quick and cost little. Larger ones write better and cost more. Your \(engine.title) account pays for it.") }
             } else {
@@ -237,6 +244,9 @@ private struct PageTranslationKeyPage: View {
                 try PageTranslationKeychain.save(key, engine)
                 typed = ""; ending = String(key.suffix(4)); show(found)
                 settings.choice.engine = engine
+                // The list says nothing about credit. One word does, for next to nothing.
+                _ = try await AIPageTranslator(engine: engine, model: settings.choice.model(engine), key: key)
+                    .translate(.init(texts: ["안녕하세요"], source: "ko", target: "en"))
             } catch { self.error = error.localizedDescription }
             checking = false
         }

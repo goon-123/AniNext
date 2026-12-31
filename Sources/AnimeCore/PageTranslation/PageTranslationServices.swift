@@ -31,6 +31,14 @@ public enum PageTranslationEngine: String, CaseIterable, Codable, Identifiable, 
         case .google, .device: return nil
         }
     }
+    /// Where its account is topped up.
+    public var billingPage: URL? {
+        switch self {
+        case .claude: return URL(string: "https://platform.claude.com/settings/billing")
+        case .chatGPT: return URL(string: "https://platform.openai.com/settings/organization/billing")
+        case .gemini, .google, .device: return nil
+        }
+    }
 }
 
 /// Languages a page can be read in and translated into. The codes are Apple's.
@@ -108,7 +116,10 @@ public struct PageTranslationJob: Equatable, Sendable {
 
 /// Why a page wasn't translated, in words for the person. Never holds a key.
 public enum PageTranslationError: LocalizedError, Equatable, Sendable {
-    case busy(String)
+    /// Refused for now, with the service's own words or the number of its answer.
+    case busy(String, String)
+    /// The key is right, but nothing is left to pay with.
+    case noCredit(String)
     case badKey(String)
     case noKey(String)
     case declined(String)
@@ -118,8 +129,11 @@ public enum PageTranslationError: LocalizedError, Equatable, Sendable {
     case unavailable(String)
     public var errorDescription: String? {
         switch self {
-        case .busy("Google"): return L("Google is getting too many requests. Wait a few minutes, or choose another translator.")
-        case .busy(let name): return L("\(name) is getting too many requests, or your credit is used up. Try again in a minute.")
+        case .busy("Google", let answer): return L("Google is refusing requests from your connection right now (\(answer)). Turn off any VPN or iCloud Private Relay, switch between Wi-Fi and cellular, or choose another translator.")
+        case .busy(let name, let reason):
+            let text = L("\(name) is getting too many requests. Try again in a minute.")
+            return reason.isEmpty ? text : text + "\n" + reason
+        case .noCredit(let name): return L("Your \(name) key works, but its account has no credit left. Add credit on \(name)'s website, or choose another translator.")
         case .badKey(let name): return L("\(name) didn't accept your key. Check it in Translate pages.")
         case .noKey(let name): return L("Add your \(name) key first.")
         case .declined(let name): return L("\(name) declined to translate this page.")
@@ -129,11 +143,15 @@ public enum PageTranslationError: LocalizedError, Equatable, Sendable {
         case .unavailable(let reason): return reason
         }
     }
-    /// Trying the same page again by itself can help.
-    var isPassing: Bool {
+    /// Trying the same page again by itself can help: how long to wait before each new
+    /// try, in pauses. A service that counts requests
+    /// per minute is given some time.
+    var waits: [Int] {
         switch self {
-        case .unreadable, .offline: return true
-        default: return false
+        case .unreadable, .offline: return [1]
+        case .busy("Google", _): return [4]
+        case .busy: return [4, 16]
+        default: return []
         }
     }
 }
@@ -173,11 +191,20 @@ private func reply(to request: URLRequest, from name: String, send: PageTranslat
     let reason = serviceMessage(data)
     switch status {
     case 401, 403 where name != "Google": throw PageTranslationError.badKey(name)
-    case 402, 403, 429, 503, 529: throw PageTranslationError.busy(name)
+    case 402: throw PageTranslationError.noCredit(name)
+    case _ where isOutOfCredit(data, reason): throw PageTranslationError.noCredit(name)
+    case 403, 429, 503, 529: throw PageTranslationError.busy(name, name == "Google" ? String(status) : reason)
     // Gemini answers a wrong key with 400.
     case 400 where reason.localizedCaseInsensitiveContains("api key"): throw PageTranslationError.badKey(name)
     default: throw PageTranslationError.refused(name, reason)
     }
+}
+/// OpenAI answers 429 and Claude 400 when an account has nothing left. Gemini says "quota"
+/// for its limit per minute too, so that stays a matter of waiting.
+private func isOutOfCredit(_ data: Data, _ reason: String) -> Bool {
+    let error = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["error"] as? [String: Any]
+    if [error?["code"], error?["type"]].contains(where: { ["insufficient_quota", "billing_error", "billing_hard_limit_reached"].contains($0 as? String ?? "") }) { return true }
+    return reason.localizedCaseInsensitiveContains("credit balance") || reason.localizedCaseInsensitiveContains("check your plan and billing") && error?["status"] == nil
 }
 /// The service's own words about an error, cut to a line.
 private func serviceMessage(_ data: Data) -> String {

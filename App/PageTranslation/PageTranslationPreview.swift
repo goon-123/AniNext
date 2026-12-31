@@ -14,7 +14,7 @@ enum PageTranslationPreview {
         let name = "preview"
         func translate(_ job: PageTranslationJob) async throws -> [String] {
             try await Task.sleep(for: .milliseconds(400))
-            if failure.take() { throw PageTranslationError.busy("Google") }
+            if failure.take() { throw PageTranslationError.noCredit("ChatGPT") }
             return job.texts.map { words[$0] ?? "?" + $0 }
         }
     }

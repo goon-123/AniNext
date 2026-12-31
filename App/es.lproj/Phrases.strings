@@ -138,7 +138,7 @@
 "%@ installed · Manga & webtoon sources" = "%@ instaladas · Fuentes de manga y webtoon";
 "%@ installed · Seanime providers" = "%@ instalados · Proveedores de Seanime";
 "%@ installed. Manage it in Add-ons & playback." = "%@ instalado. Adminístralo en Complementos y reproducción.";
-"%@ is getting too many requests, or your credit is used up. Try again in a minute." = "%@ está recibiendo demasiadas solicitudes o se acabó tu saldo. Inténtalo de nuevo en un minuto.";
+"%@ is getting too many requests. Try again in a minute." = "%@ está recibiendo demasiadas solicitudes. Inténtalo de nuevo en un minuto.";
 "%@ is on this %@." = "%@ está en este %@.";
 "%@ is ready." = "%@ está lista.";
 "%@ isn’t on this %@ yet." = "%@ aún no está en este %@.";
@@ -457,6 +457,7 @@
 "Add as a separate series" = "Agregar como serie aparte";
 "Add as many compatible manifest.json links as you need. Each add-on stays installed until you remove it. Reconnecting the same link updates that installation. Private links stay in this device’s Keychain." = "Agrega todos los enlaces manifest.json compatibles que necesites. Cada complemento queda instalado hasta que lo quites. Al conectar otra vez el mismo enlace se actualiza esa instalación. Los enlaces privados se quedan en el llavero de este dispositivo.";
 "Add beside %@" = "Agregar junto a %@";
+"Add credit to your %@ account" = "Añadir saldo a tu cuenta de %@";
 "Add from Keiyoushi" = "Agregar de Keiyoushi";
 "Add more" = "Agregar más";
 "Add only what you want on Home." = "Agrega solo lo que quieras en Inicio.";
@@ -1690,7 +1691,7 @@
 "Good morning" = "Buenos días";
 "Good night" = "Buenas noches";
 "Google (free)" = "Google (gratis)";
-"Google is getting too many requests. Wait a few minutes, or choose another translator." = "Google está recibiendo demasiadas solicitudes. Espera unos minutos o elige otro traductor.";
+"Google is refusing requests from your connection right now (%@). Turn off any VPN or iCloud Private Relay, switch between Wi-Fi and cellular, or choose another translator." = "Google está rechazando las solicitudes de tu conexión en este momento (%@). Desactiva cualquier VPN o el Relay privado de iCloud, cambia entre Wi-Fi y datos móviles, o elige otro traductor.";
 "Gourmet" = "Gastronomía";
 "Green dot: currently airing. DUB on a poster means English audio is available. Star badges show AniList ratings out of 10. List status: yellow is watching, green completed, red dropped. Open details for dub announcements, episode counts and dates." = "Punto verde: en emisión ahora. DOBL. en un póster significa que hay audio en inglés. Las estrellas muestran la puntuación de AniList sobre 10. Estado en tu lista: amarillo es viendo, verde completado, rojo abandonado. Abre los detalles para ver anuncios de doblaje, número de episodios y fechas.";
 "Green means caught up; yellow means behind. Only ongoing airings show this status. English dub compares reported dub releases, not original broadcasts." = "El verde indica que estás al día; el amarillo, que vas atrasado. Solo se muestra en series en emisión. Doblaje al inglés compara los estrenos doblados reportados, no las emisiones originales.";
@@ -4328,6 +4329,7 @@
 "Use session" = "Usar sesión";
 "Use the Keiyoushi website, GitHub repository, repo.json or index.pb link." = "Usa el enlace del sitio de Keiyoushi, del repositorio de GitHub, de repo.json o de index.pb.";
 "Use these settings for every series?" = "¿Usar estos ajustes para todas las series?";
+"Use this device" = "Usar este dispositivo";
 "Use this icon" = "Usar este ícono";
 "Use this numbering" = "Usar esta numeración";
 "Use this reading source" = "Usar esta fuente de lectura";
@@ -4524,6 +4526,7 @@
 "You're up to date." = "Estás al día.";
 "Your %@ key could not be read. Unlock this device and try again." = "No se pudo leer tu clave de %@. Desbloquea este dispositivo e inténtalo de nuevo.";
 "Your %@ key could not be saved securely." = "No se pudo guardar tu clave de %@ de forma segura.";
+"Your %@ key works, but its account has no credit left. Add credit on %@'s website, or choose another translator." = "Tu clave de %1$@ funciona, pero su cuenta no tiene saldo. Añade saldo en la web de %2$@ o elige otro traductor.";
 "Your %@ list is empty" = "Tu lista “%@” está vacía";
 "Your AniList connection expired. Please reconnect." = "Tu conexión con AniList venció. Vuelve a conectar.";
 "Your AniList connection expired. Please sign in again." = "Tu conexión con AniList caducó. Inicia sesión de nuevo.";

@@ -273,6 +273,8 @@
 "Add as many compatible manifest.json links as you need. Each add-on stays installed until you remove it. Reconnecting the same link updates that installation. Private links stay in this device’s Keychain." = "Agrega todos los enlaces manifest.json compatibles que necesites. Cada complemento queda instalado hasta que lo quites. Al conectar otra vez el mismo enlace se actualiza esa instalación. Los enlaces privados se quedan en el llavero de este dispositivo.";
 "Add beside %@" = "Agregar junto a %@";
 "Add beside %lld" = "Agregar junto a %lld";
+"Add credit to your %@ account" = "Añadir saldo a tu cuenta de %@";
+"Add credit to your %lld account" = "Añadir saldo a tu cuenta de %lld";
 "Add more" = "Agregar más";
 "Add only what you want on Home." = "Agrega solo lo que quieras en Inicio.";
 "Add sources" = "Agregar fuentes";
@@ -2647,6 +2649,7 @@
 "Use my own AniList app" = "Usar mi propia app de AniList";
 "Use session" = "Usar sesión";
 "Use these settings for every series?" = "¿Usar estos ajustes para todas las series?";
+"Use this device" = "Usar este dispositivo";
 "Use this icon" = "Usar este ícono";
 "Use this numbering" = "Usar esta numeración";
 "Use this reading source" = "Usar esta fuente de lectura";

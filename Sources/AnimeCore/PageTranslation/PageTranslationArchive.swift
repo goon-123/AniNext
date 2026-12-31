@@ -86,15 +86,17 @@ public extension PageTextLayout {
 }
 
 public extension PageTranslator {
-    /// The saved answer for `key`, or a new one, asked for twice when the first was cut
-    /// off or garbled.
+    /// The saved answer for `key`, or a new one, asked for again when the first was cut
+    /// off or garbled, or the service wanted a moment.
     func translate(_ job: PageTranslationJob, key: String, archive: PageTranslationArchive, pause: Duration = .seconds(1)) async throws -> [String] {
         if let saved = await archive.value([String].self, for: key), saved.count == job.texts.count { return saved }
-        var answer: [String]
-        do { answer = try await translate(job) }
-        catch let error as PageTranslationError where error.isPassing {
-            try await Task.sleep(for: pause)
-            answer = try await translate(job)
+        var answer: [String] = [], tries = 0
+        while true {
+            do { answer = try await translate(job); break }
+            catch let error as PageTranslationError where tries < error.waits.count {
+                try await Task.sleep(for: pause * error.waits[tries])
+                tries += 1
+            }
         }
         guard answer.count == job.texts.count else { throw PageTranslationError.unreadable(name) }
         // A single empty answer isn't worth losing the page for.

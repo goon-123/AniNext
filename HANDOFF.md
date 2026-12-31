@@ -1,3 +1,14 @@
+## Refusals of page translators (0.62.140, build 295)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `PageTranslationError.noCredit` comes from OpenAI's 429 with `insufficient_quota` and Claude's 400 "credit balance". Gemini uses the same words for its
+  limit per minute, so it stays `.busy`. `.busy` carries the service's own words, or for Google the number of the answer.
+- `waits` says how often and when a page is asked for again.
+- Free Google limits by address. Don't get around that with other addresses or another app's name; the way out is another translator.
+
+---
+
 ## Page translation (0.62.139, build 294)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md. On `claude/peaceful-johnson-qx2vkr` until the user is happy with it.
