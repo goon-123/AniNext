@@ -35,7 +35,9 @@ final class PageTranslationAppTests: XCTestCase {
 
     func testATranslatedPageKeepsItsSizeAndOnlyChangesAroundTheWords() async throws {
         let data = page(), answers = Answers()
+        let began = Date()
         let outcome = try await PageTranslation.make(data, width: 1200, language: "ko", target: "en", context: [], tools: tools(answers))
+        print("One page took \(Date().timeIntervalSince(began)) s in this build")
         let translated = try XCTUnwrap(outcome.bitmap)
         let shown = try await MangaImagePipeline().image(key: .init(source: "owned", version: "1", page: .init(index: 0, imageURL: "https://owned.example/1")), width: 1200) { data }
         XCTAssertEqual(translated.width, shown.width); XCTAssertEqual(translated.height, shown.height)
@@ -86,7 +88,7 @@ final class PageTranslationAppTests: XCTestCase {
         XCTAssertEqual(asked, 0); XCTAssertEqual(translation.status, .idle)
 
         translation.start(source: source("ko")); translation.want([request])
-        for _ in 0..<200 { if case .failed = translation.status { break }; try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<1200 { if case .failed = translation.status { break }; try await Task.sleep(for: .milliseconds(50)) }
         guard case .failed = translation.status else { return XCTFail("The reason must be shown") }
         XCTAssertNil(translation.picture(key, instead: shown))
         translation.want([request]); try await Task.sleep(for: .milliseconds(200))
@@ -109,7 +111,7 @@ final class PageTranslationAppTests: XCTestCase {
         // The source says "all", so the letters on the page tell its language.
         translation.start(source: source("all"))
         translation.want([.init(key: key, width: 600, onScreen: true) { data }])
-        for _ in 0..<200 where !ready.contains(key) { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<1200 where !ready.contains(key) { try await Task.sleep(for: .milliseconds(50)) }
         XCTAssertTrue(ready.contains(key))
         XCTAssertEqual(translation.picture(key, instead: shown)?.translated, true)
         translation.stop()

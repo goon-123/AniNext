@@ -1,5 +1,6 @@
 // Adapted from Yorin (https://github.com/yorinapp/yorin), Apache License 2.0.
-// Changed for AniNext: renamed, draws straight from and to the reader's pictures, finds its font in the app.
+// Changed for AniNext: renamed, draws straight from and to the reader's pictures, finds its font in the app,
+// tells what is inside a balloon by its rows.
 // See App/PageTranslationLicenses.txt.
 
 import CoreGraphics
@@ -77,6 +78,21 @@ enum PageLettering {
         return r.insetBy(dx: -pad, dy: -pad).intersection(CGRect(origin: .zero, size: size))
     }
 
+    struct Interior {
+        var rect: CGRect
+        var round: Bool
+        var shape: UIBezierPath
+        fileprivate var rowMin: [Int], rowMax: [Int]
+        fileprivate var origin: CGPoint, sx: CGFloat, sy: CGFloat
+
+        /// Asked for every pixel around the text, so it goes by the row's own span instead of the whole outline.
+        func contains(_ p: CGPoint) -> Bool {
+            let row = Int(((p.y - origin.y) * sy).rounded(.down)), x = (p.x - origin.x) * sx - 0.5
+            guard p.y >= rect.minY, rowMin.indices.contains(row) else { return false }
+            return x >= CGFloat(rowMin[row]) && x <= CGFloat(rowMax[row])
+        }
+    }
+
     /// The inside of the balloon the text sits in: the connected area of the balloon's own colour around the text,
     /// found by flood fill from the text box (glyphs and the outline block it). Covers text the OCR missed in the same
     /// balloon. `nil` when it leaks out (no closed balloon: text on art), then only the text box is covered.
@@ -84,7 +100,7 @@ enum PageLettering {
         _ page: CGImage,
         text: CGRect,
         fill: UIColor
-    ) -> (rect: CGRect, round: Bool, shape: UIBezierPath)? {
+    ) -> Interior? {
         let pageRect = CGRect(x: 0, y: 0, width: page.width, height: page.height)
         let grow = max(max(text.width, text.height) * 2.5, 160)
         let window = text.insetBy(dx: -grow, dy: -grow).intersection(pageRect).integral
@@ -111,7 +127,10 @@ enum PageLettering {
               rect.width * rect.height <= text.width * text.height * 14,
               flood.covers(box, width: w, height: h) else { return nil }
         let shape = outline(flood, window: window, sx: sx, sy: sy, rect: rect)
-        return (rect, Double(flood.area) / Double(flood.width * flood.height) < 0.9, shape)
+        return Interior(
+            rect: rect, round: Double(flood.area) / Double(flood.width * flood.height) < 0.9, shape: shape,
+            rowMin: flood.rowMin, rowMax: flood.rowMax, origin: window.origin, sx: sx, sy: sy
+        )
     }
 
     /// A page crop drawn into an sRGB RGBA buffer of the given size.
@@ -259,7 +278,7 @@ enum PageLettering {
             } else if let b = balloonInterior(page, text: box, fill: sampleFill(page, around: box)),
                       PageTone.plainInside(
                           page, text: box, lineHeight: min(box.width, box.height), obstacles: boxes, balloon: b.rect,
-                          shape: { b.shape.contains($0) }
+                          shape: { b.contains($0) }
                       ) {
                 out[i] = Region(rect: b.rect, caption: false)
             }
@@ -453,7 +472,7 @@ enum PageLettering {
         let inside = item.caption != nil ? nil : balloonInterior(page, text: textBox, fill: fill).flatMap { b in
             PageTone.plainInside(
                 page, text: textBox, lineHeight: thickness, obstacles: item.others.map { denormalised($0, size) },
-                balloon: b.rect, shape: { b.shape.contains($0) }
+                balloon: b.rect, shape: { b.contains($0) }
             ) ? b : nil
         }
         let pixels = PageInk.Pixels(page, rect: inkLines.reduce(textBox) { $0.union($1) }.insetBy(
@@ -468,7 +487,7 @@ enum PageLettering {
                     x: px.rect.minX + CGFloat(i % px.w) + 0.5,
                     y: px.rect.minY + CGFloat(i / px.w) + 0.5
                 )
-                if !inside.shape.contains(point) {
+                if !inside.contains(point) {
                     kept[i] = false
                 }
             }
@@ -540,7 +559,7 @@ enum PageLettering {
 
     /// The box the lettering takes inside a flat balloon.
     private static func placeLettering(
-        in inside: (rect: CGRect, round: Bool, shape: UIBezierPath), room inner: CGRect, textBox: CGRect, cover: CGRect
+        in inside: Interior, room inner: CGRect, textBox: CGRect, cover: CGRect
     ) -> CGRect {
         let k: CGFloat = inside.round ? 0.15 : 0.04
         // The lettering stays where the original text was: a joined balloon's middle is the seam between
