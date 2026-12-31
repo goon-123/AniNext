@@ -376,6 +376,7 @@ final class LibraryExchangeTests: XCTestCase {
         XCTAssertEqual(state.records.count, 2)
         let id = try XCTUnwrap(result.needsMatch.first)
         XCTAssertEqual(state.record(id)?.readThrough, 3)
+        XCTAssertEqual(result.progress, 3)
         let title = MangaTitleReference(source: alpha, manga: SourceManga(url: "/a/garden", title: "Quiet Garden"))
         let chapters = (1...6).map { SourceMangaChapter(url: "/a/garden/\($0)", name: "Chapter \($0)", chapterNumber: Double($0)) }
         // Linking to a list makes no sense, so it is replaced.

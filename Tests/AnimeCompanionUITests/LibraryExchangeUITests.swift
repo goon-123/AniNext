@@ -47,6 +47,7 @@ final class LibraryExchangeUITests: XCTestCase {
         reveal(choose, app)
         _ = app.staticTexts["Never there: the page fades in"].waitForExistence(timeout: 2)
         capture("Imported", app)
+        XCTAssertTrue(app.staticTexts["2 chapters of progress"].exists, app.debugDescription)
         choose.tap()
 
         // The one the preview sources have is found; the other stays as it is.
@@ -62,7 +63,7 @@ final class LibraryExchangeUITests: XCTestCase {
         XCTAssertTrue(summary.waitForExistence(timeout: 30), app.debugDescription)
         XCTAssertTrue(summary.label.contains("1 series moved"), summary.label)
         app.buttons["migration-close"].tap()
-        XCTAssertTrue(app.staticTexts["1 series need a source"].waitForExistence(timeout: 15), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["1 series needs a source"].waitForExistence(timeout: 15), app.debugDescription)
         app.buttons["Done"].firstMatch.tap()
 
         // Out again: Mihon takes the one with a source, a list takes both.

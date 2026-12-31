@@ -2,8 +2,14 @@
 
 Everything in build 288, plus the changes below. On the branch `claude/peaceful-johnson-qx2vkr`, not on main yet.
 
-IPA: IPA_LINK
-UI tests: UI_RESULT
+IPA: https://github.com/goon-123/AniNext/actions/runs/52875031423/artifacts/18294827942 (expires 2027-01-30)
+UI tests: import from a list, choosing sources and export pass on iPhone and iPad with iOS 18.5 (52894420964); backups and moving series pass too (52880782017).
+
+Fixed after this IPA, so in the next build: after importing a list the page counted each series as one chapter of progress, whatever was read. Only the
+number shown was wrong.
+
+The branch `claude/languages` (builds 289 to 292, Spanish) changes many of the same files and has a different build 289. Whoever joins the two takes the
+next free number, translates the import and export pages, and keeps the rename of `TachimangaBackup.swift` to `LibraryBackup.swift`.
 
 - **Import library** takes the place of "Import from Tachimanga", in the same places. It reads backups of Mihon and its forks (`.tachibk`, `.proto.gz`),
   Tachimanga (`.tmb`, `.tachibk`), Aidoku (`.aib`) and Paperback (`.pas4`); a text or JSON list, pasted or as a file; and AniList (by username) and

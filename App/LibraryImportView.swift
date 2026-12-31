@@ -460,7 +460,7 @@ private struct LibraryImportPreview: View {
                 header
                 stats
                 if needsMatch > 0 {
-                    Label("\(needsMatch) series need a source in AniNext. They come over with what you read, and you choose where to read them after the import.",
+                    Label("\(needsMatch) series need\(needsMatch == 1 ? "s" : "") a source in AniNext. You choose where to read after the import, and what you read comes along.",
                           systemImage: "tray.and.arrow.down").font(.subheadline)
                         .padding(14).frame(maxWidth: .infinity, alignment: .leading).libraryImportCard()
                         .accessibilityIdentifier("library-import-needs-source")
@@ -865,7 +865,7 @@ private struct LibraryImportDone: View {
                     line("plus.circle.fill", Theme.accent, "\(undo.result.added) added", undo.result.added)
                     line("arrow.triangle.merge", .mint, "\(undo.result.updated) merged with series you had", undo.result.updated)
                     line("square.stack.fill", .purple, "\(undo.result.joined) linked as another source", undo.result.joined)
-                    line("checkmark.circle.fill", .green, "\(undo.result.progress) chapters of progress", undo.result.progress)
+                    line("checkmark.circle.fill", .green, "\(undo.result.progress) chapter\(undo.result.progress == 1 ? "" : "s") of progress", undo.result.progress)
                     line("bookmark.fill", .orange, "\(undo.result.bookmarks) bookmarks", undo.result.bookmarks)
                     line("folder.fill", .orange, "\(undo.result.categorized) series sorted into categories" +
                          (undo.result.categoriesCreated > 0 ? " · \(undo.result.categoriesCreated) new" : ""), undo.result.categorized)
@@ -874,7 +874,7 @@ private struct LibraryImportDone: View {
 
                 if !waiting.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("\(waiting.count) series need a source").font(.headline)
+                        Text("\(waiting.count) series need\(waiting.count == 1 ? "s" : "") a source").font(.headline)
                         Text("AniNext looks for them on your installed sources. You check each match before anything moves, and what you read comes along.")
                             .font(.subheadline).foregroundStyle(.secondary)
                         Button { choosing = true } label: {

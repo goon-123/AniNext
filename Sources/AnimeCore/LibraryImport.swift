@@ -296,9 +296,10 @@ public struct LibraryImportPlan: Sendable {
                 if let numbers = series.chapterNumbers, numbers.count == urls.count { record.chapterNumbers = numbers }
             }
             if let through = series.readThrough, through > (record.readThrough ?? 0) {
+                // One mark, but it stands for every chapter up to it.
+                result.progress += max(1, Int(through) - Int(record.readThrough ?? 0))
                 record.positions.removeAll { $0.chapterURL == MangaReadingPosition.throughURL }
                 record.positions.append(.through(through, at: series.lastReadAt ?? series.addedAt ?? now))
-                result.progress += 1
             }
             for chapter in series.chapters {
                 let fallback = chapter.lastReadAt ?? series.lastReadAt ?? series.addedAt ?? createdAt ?? Date(timeIntervalSince1970: 0)
