@@ -94,6 +94,8 @@ jobs:
           "$adb" install -g app/build/outputs/apk/debug/app-debug.apk
           "$adb" install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           "$adb" logcat -c
+          "$adb" shell am instrument -w -e class com.aninext.tv.PlaysOnTVTest#getsVlcsFontsReady com.aninext.tv.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/first.txt"
+          grep -q '^OK (' "$RUNNER_TEMP/first.txt"
           "$adb" shell am instrument -w com.aninext.tv.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/result.txt"
           grep -q '^OK (' "$RUNNER_TEMP/result.txt"
       - name: Collect pictures and logs
@@ -103,7 +105,7 @@ jobs:
           tail -n 60 "$RUNNER_TEMP/emulator.log" || true
           timeout 60 "$adb" pull /sdcard/Android/data/com.aninext.tv/files/pictures "$RUNNER_TEMP/pictures" || true
           timeout 60 "$adb" logcat -d > "$RUNNER_TEMP/logcat.txt" || true
-          grep -E 'AndroidRuntime|TestRunner|ExoPlayer|com.aninext.tv' "$RUNNER_TEMP/logcat.txt" | tail -n 150 || true
+          grep -E 'AndroidRuntime|TestRunner|ExoPlayer|AniNextTV|com.aninext.tv' "$RUNNER_TEMP/logcat.txt" | tail -n 150 || true
           grep -E ' VLC ' "$RUNNER_TEMP/logcat.txt" | grep -iE 'slave|subtitle|aninext-|error|failed|using .*(decoder|vout|video output)' | cut -c1-300 | tail -n 80 || true
           # The pictures, small, for scripts/read-screens.py.
           for picture in "$RUNNER_TEMP"/pictures/*.png; do

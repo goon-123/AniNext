@@ -20,6 +20,7 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         setContentView(R.layout.main)
+        VlcFonts.prepare(this)
         findViewById<Button>(R.id.go_on).setOnClickListener {
             link.last?.let { PlayerActivity.open(this, link, it.copy(position = link.lastPosition(it.id) ?: it.position)) }
         }

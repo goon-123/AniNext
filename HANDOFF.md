@@ -8,6 +8,8 @@ IPA and APK links, CI and phone checks: see BUILD_STATUS.md. On `claude/pensive-
   `VLCVideoLayout` below the controls. libVLC's `Media` keeps its first answer about tracks: it is asked only after `Playing`.
 - Subtitles picked on the phone are downloaded before VLC gets them: it stops reading the video while it loads one. In WMV files VLC never lists
   an added subtitle, on a computer neither; MKV, AVI, MP4 and FLV work.
+- `VlcFonts`: libVLC has fontconfig, which reads every font of the TV before the first subtitle (33 to 44 s on the emulator), with the video waiting. It
+  keeps the result in the app's files. So a one-second video in `assets` makes it do that when the app is first opened, and after a system update.
 - `link/Relay`: VLC can't send an add-on's headers, so it reads from `127.0.0.1`, behind a random path, and the relay asks the website. It goes on by itself when
   the website hangs up during a pause. HLS and DASH links go to VLC directly.
 - `link/Chapters.kt` reads Matroska chapters and MP4 `chpl` with a few range requests, after playback started. Media3 has no support for either.

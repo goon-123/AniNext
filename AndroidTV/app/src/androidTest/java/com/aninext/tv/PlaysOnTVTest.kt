@@ -235,6 +235,15 @@ class PlaysOnTVTest {
         instrumentation.runOnMainSync { app.link.player?.finish() }
     }
 
+    /** Run by itself first, right after installing: what the first video in VLC would have to wait for. */
+    @Test fun getsVlcsFontsReady() {
+        val end = System.currentTimeMillis() + 180_000
+        while (!VlcFonts.areReady(app)) {
+            assertTrue("The fonts take too long", System.currentTimeMillis() < end)
+            Thread.sleep(200)
+        }
+    }
+
     /** 10-bit H.264 with DTS sound: what most TVs can't decode, and many anime releases are. */
     @Test fun playsWithVlcWhatTheTVCannot() {
         val phone = Phone()
