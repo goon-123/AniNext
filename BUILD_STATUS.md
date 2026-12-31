@@ -1,10 +1,10 @@
-## AniNext in Spanish, and a Language setting (0.62.136, build 291)
+## AniNext in Spanish, and a Language setting (0.62.137, build 292)
 
 Everything in build 288, plus the changes below. Not on main until it's approved.
 
-IPA: https://github.com/goon-123/AniNext/actions/runs/52883217148/artifacts/18297755982 (expires 2027-01-30)
-UI tests: the three Spanish and Language tests passed on iPhone and iPad (run 52876559172, build 290's code); a new run also takes pictures of the series
-pages, sources, downloads and the reader.
+IPA: building
+UI tests: the Spanish and Language tests passed on iPhone and iPad with build 291's code (run 52883222688), and their pictures were looked at. Build 292
+only changes the leftovers those pictures showed. English tests on iPhone: run 52890622224.
 
 - **AniNext speaks Spanish.** It opens in the language of the iPhone or iPad when AniNext has it, and in English otherwise. All of the app's
   own texts are translated (about 4,700). Titles, descriptions, reviews and news stay in the language their websites send them in.
@@ -15,6 +15,7 @@ pages, sources, downloads and the reader.
 - Links to AniNext on GitHub use the project's new name.
 - Since build 290: counts ("13 capítulos", "hoy a las 9:30") and a few buttons that were still English are Spanish, "Acerca de" and other
   wordings read better, and a value in Settings goes under its name where a long word leaves no room beside it.
+- **The last leftovers (292).** "ch." and names like "Prequel" on manga pages, one installed source, and "Mi biblioteca" cut short beside Seleccionar.
 
 ### Checklist
 1. Settings, Language: choose Español, close the app and open it again. Everything is in Spanish.

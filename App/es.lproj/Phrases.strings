@@ -230,7 +230,7 @@
 "%@ sources need website verification" = "%@ fuentes necesitan verificación del sitio web";
 "%@ sources updated" = "%@ fuentes actualizadas";
 "%@ stories" = "%@ noticias";
-"%@ tags" = "%@ etiquetas";
+"%@ tags" = "%@ etiq.";
 "%@ things left to set up" = "Falta configurar %@ cosas";
 "%@ threads" = "%@ conversaciones";
 "%@ titles" = "%@ títulos";
@@ -306,6 +306,7 @@
 "1 file" = "1 archivo";
 "1 filter on" = "1 filtro activo";
 "1 has it" = "1 la tiene";
+"1 installed" = "1 instalada";
 "1 language" = "1 idioma";
 "1 like" = "1 me gusta";
 "1 linked series isn’t in your MangaBaka list" = "1 serie vinculada no está en tu lista de MangaBaka";
@@ -337,7 +338,7 @@
 "1 source couldn't be checked" = "1 fuente no se pudo revisar";
 "1 source needs website verification" = "1 fuente necesita verificación del sitio web";
 "1 story" = "1 noticia";
-"1 tag" = "1 etiqueta";
+"1 tag" = "1 etiq.";
 "1 thread" = "1 conversación";
 "1 title" = "1 título";
 "1 title hidden until you watch that episode" = "1 título oculto hasta que veas ese episodio";

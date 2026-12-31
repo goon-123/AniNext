@@ -435,7 +435,7 @@ struct MangaRepositoryCard: View {
     private var subtitle: String {
         guard store.state.repositoryAdded else { return L("Not added") }
         var parts = ["keiyoushi.github.io"]
-        if let count = store.catalog?.extensions.count { parts.append(L("\(count.formatted()) extensions")) }
+        if let count = store.catalog?.extensions.count { parts.append(L(count, "1 extension", "\(count.formatted()) extensions")) }
         if let date = store.lastRefresh { parts.append(L("checked \(date.formatted(.relative(presentation: .named)))")) }
         return parts.joined(separator: " · ")
     }

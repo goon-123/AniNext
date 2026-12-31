@@ -120,7 +120,7 @@ public enum MangaBakaPageText {
         let words = (value ?? "").replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ").trimmingCharacters(in: .whitespaces).lowercased()
         if words.isEmpty { return L("Related") }
         if words == "spin off" { return L("Spin-off") }
-        return words.prefix(1).uppercased() + words.dropFirst()
+        return tr(words.capitalized, or: words.prefix(1).uppercased() + words.dropFirst())
     }
     /// Why a source's title is taken for this series: "Same title and author".
     public static func why(_ match: SeriesMatch) -> String {

@@ -285,7 +285,7 @@ struct MySourcesView: View {
     }
     private func listHeader(_ count: Int) -> some View {
         HStack(spacing: 18) {
-            Text("\(count) installed").font(.title3.weight(.bold)).foregroundStyle(Color.primary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+            Text(L(count, "1 installed", "\(count) installed")).font(.title3.weight(.bold)).foregroundStyle(Color.primary).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
             if !selecting { orderMenu }
             if count > 0 {
                 Button(selecting ? "Done" : "Select") { selecting.toggle(); selected = [] }.font(.body.weight(.semibold)).foregroundStyle(Theme.accent)

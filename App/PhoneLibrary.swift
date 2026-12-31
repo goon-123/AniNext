@@ -73,7 +73,7 @@ struct PhoneLibraryHeader: View {
     var body: some View {
         HStack(spacing: 10) {
             PageCloseButton()
-            Text("My Library").font(.system(size: 34, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
+            Text("My Library").font(.system(size: 34, weight: .bold)).lineLimit(1).minimumScaleFactor(0.45).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 4)
             if refreshing { ProgressView().frame(width: 32, height: 44).accessibilityLabel("Refreshing") }
             if let selecting {

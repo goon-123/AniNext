@@ -107,7 +107,7 @@ struct MangaBakaStatusLine: View {
 struct MangaBakaFactsLine: View {
     let series: MangaBakaSeries
     var body: some View {
-        let parts = [series.year.map(String.init), series.totalChapters.map { $0.formatted() + " ch." },
+        let parts = [series.year.map(String.init), series.totalChapters.map { L("\($0.formatted()) ch.") },
                      series.contentRating.flatMap { $0.isEmpty ? nil : tr($0.capitalized) }].compactMap { $0 }
         Text(parts.isEmpty ? " " : parts.joined(separator: " · "))
             .font(.caption).foregroundStyle(.secondary).monospacedDigit()

@@ -81,7 +81,7 @@
 "%@ sites" = "%@ sitios";
 "%@ source" = "Fuente %@";
 "%@ source icon" = "Ícono de la fuente %@";
-"%@ tags" = "%@ etiquetas";
+"%@ tags" = "%@ etiq.";
 "%@ things left to set up" = "Falta configurar %@ cosas";
 "%@ titles" = "%@ títulos";
 "%@ titles loaded" = "%@ títulos cargados";
@@ -183,7 +183,7 @@
 "%lld sites" = "%lld sitios";
 "%lld source" = "Fuente %lld";
 "%lld source icon" = "Ícono de la fuente %lld";
-"%lld tags" = "%lld etiquetas";
+"%lld tags" = "%lld etiq.";
 "%lld things left to set up" = "Falta configurar %lld cosas";
 "%lld titles" = "%lld títulos";
 "%lld titles loaded" = "%lld títulos cargados";

@@ -1681,7 +1681,7 @@
  "All categories": "Todas las categorías",
  "Loading MangaBaka's taxonomy…": "Cargando los géneros y etiquetas de MangaBaka…",
  "Genres": "Géneros",
- "%@ tags": "%@ etiquetas",
+ "%@ tags": "%@ etiq.",
  "Choose genres & tags": "Elegir géneros y etiquetas",
  "Explore genres & tags": "Explorar géneros y etiquetas",
  "Search names and tag paths": "Buscar por nombre o ruta",
@@ -1919,7 +1919,7 @@
  "MangaBaka doesn't know what its readers like yet.": "MangaBaka aún no sabe qué les gusta a sus lectores.",
  "MangaBaka has no similar series yet.": "MangaBaka aún no tiene series similares.",
  "%@ readers": "%@ lectores",
- "1 tag": "1 etiqueta",
+ "1 tag": "1 etiq.",
  "MangaBaka list": "Lista de MangaBaka",
  "Check again": "Revisar otra vez",
  "Add %@ to MangaBaka": "Agregar %@ a MangaBaka",
@@ -4664,5 +4664,7 @@
  "Failed (a check)": "Falló",
  "SUB": "SUB",
  "Package download and inspection": "Descarga y revisión del paquete",
- "1 on": "1 activa"
+ "1 on": "1 activa",
+ "%@ vol.": "%@ vol.",
+ "1 installed": "1 instalada"
 }

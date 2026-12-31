@@ -98,7 +98,7 @@ struct ChapterListToolbar: View {
                     .contentTransition(.numericText())
                 (Text(matching.map { L("\($0.formatted()) shown") } ?? "").foregroundStyle(accent)
                     + Text((matching != nil && !facts.isEmpty ? " · " : "") + facts.joined(separator: " · ")).foregroundStyle(.secondary))
-                    .font(.caption).lineLimit(1).monospacedDigit()
+                    .font(.caption).lineLimit(1).minimumScaleFactor(0.75).monospacedDigit()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
