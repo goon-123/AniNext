@@ -1,3 +1,21 @@
+## Page translation (0.62.139, build 294)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md. On `claude/peaceful-johnson-qx2vkr` until the user is happy with it.
+
+- `PageTranslation` (App/PageTranslation) is owned by one open reader. `WebtoonCanvas` tells it which pages are wanted, only while it is on, and asks
+  `picture(_:instead:)` before it shows a page. A translated bitmap must be exactly as large as the original, or the original is shown.
+- One page at a time: `MangaImagePipeline.wholePage` (same size rules as the reader, outside its actor) -> `PageTextReader` (Vision) -> `PageTextLayout`
+  (balloons, AnimeCore) -> `PageTranslator` -> `PageLettering` -> `translatedPage`. After a failure nothing is sent until Retry.
+- `PageTextLayout`, `PageInk`, `PageLettering`, `PageTextReader` and Apple's hand-over are adapted from Yorin (Apache 2.0). Keep the file headers, and
+  `App/PageTranslationLicenses.txt` with the credit in About. Its fonts are Comic Neue (OFL).
+- The words and answers are saved by page bytes in Caches/PageTranslations. Change the `words-1` / `answer-1` prefix when reading or prompts change.
+- The choices are in UserDefaults and the keys in the Keychain (`com.animecompanion.page-translation`), neither in backups, sync or exports. Keep it so.
+- No model name for ChatGPT or Gemini is written in the code: the service's own list is read with the key and `PageTranslationModels.recommended` picks one.
+- Tests: `--ui-translate-preview` draws Korean balloons and answers without a network; `--ui-translate-fails` fails once.
+- Next, if the user likes it: lettering options, Japanese in columns, sending the picture as a choice, signing in with ChatGPT, downloaded models.
+
+---
+
 ## Library import and export (0.62.138, build 293)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

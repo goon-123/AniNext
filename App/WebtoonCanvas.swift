@@ -39,6 +39,8 @@ struct WebtoonCanvas: UIViewRepresentable {
     var onHoldSpeed: (_ speed: Double, _ settled: Bool) -> Void = { _, _ in }
     let onAutoStop: () -> Void
     let onRetryNext: () -> Void
+    /// Does nothing until the person turns it on.
+    var translation = PageTranslation()
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeUIView(context: Context) -> WebtoonScrollView {
@@ -110,6 +112,8 @@ struct WebtoonCanvas: UIViewRepresentable {
         private var requestedTail: String?
         private weak var holdGesture: UILongPressGestureRecognizer?
         private var holding = false
+        /// The original of each cell that shows a translated page.
+        private var originals: [Int: MangaBitmap] = [:]
         init(_ parent: WebtoonCanvas) { self.parent = parent }
         func attach(_ scroll: WebtoonScrollView) {
             self.scroll = scroll; scroll.addSubview(content); content.addSubview(end)
@@ -130,6 +134,7 @@ struct WebtoonCanvas: UIViewRepresentable {
             touches.changed = { [weak self] _ in self?.touchesChanged() }
             touches.isCoasting = { [weak self] in self?.scroll?.isDecelerating == true || self?.scroll?.isZoomBouncing == true }
             scroll.onWindowChange = { [weak self] in self?.observeTouches() }
+            parent.translation.attach(self) { [weak self] in self?.translationChanged($0) }
             end.action = { [weak self] in self?.parent.onRetryNext() }
         }
         func update(_ value: WebtoonCanvas) {
@@ -149,7 +154,7 @@ struct WebtoonCanvas: UIViewRepresentable {
             if reset || sourceChanged {
                 endHold()
                 stopLoads(); generation = UUID()
-                cells.values.forEach { $0.removeFromSuperview() }; cells.removeAll()
+                cells.values.forEach { $0.removeFromSuperview() }; cells.removeAll(); originals.removeAll()
                 chapterBreaks.values.forEach { $0.removeFromSuperview() }; chapterBreaks.removeAll()
                 layoutID = value.layoutID; pages = value.strip.pages; ratios = Array(repeating: 1.7, count: pages.count)
                 offsets = []; heights = []; failures.removeAll(); succeeded.removeAll(); warmed.removeAll(); cancelledOnce.removeAll()
@@ -175,7 +180,7 @@ struct WebtoonCanvas: UIViewRepresentable {
             } else if pages.count > value.strip.pages.count {
                 let count = value.strip.pages.count
                 for index in Array(tasks.keys) where index >= count { tasks.removeValue(forKey: index)?.1.cancel() }
-                for index in Array(cells.keys) where index >= count { cells.removeValue(forKey: index)?.removeFromSuperview() }
+                for index in Array(cells.keys) where index >= count { cells.removeValue(forKey: index)?.removeFromSuperview(); originals[index] = nil }
                 pages = value.strip.pages
                 ratios.removeSubrange(count...)
                 succeeded = succeeded.filter { $0 < count }
@@ -420,7 +425,7 @@ struct WebtoonCanvas: UIViewRepresentable {
             if let pending { needed.insert(pending.0) }
             let retained = index(at: max(0, top - viewport * 1.2))...index(at: min(offsets.last!, top + viewport * 2.2))
             for index in Array(cells.keys) where !retained.contains(index) && index != pending?.0 {
-                cells.removeValue(forKey: index)?.removeFromSuperview()
+                cells.removeValue(forKey: index)?.removeFromSuperview(); originals[index] = nil
             }
             let speed = parent.autoScroll || holding ? scrollSpeed / Double(scale) : 0
             let distance = WebtoonReadAhead.distance(viewport: viewport, speed: speed)
@@ -453,7 +458,7 @@ struct WebtoonCanvas: UIViewRepresentable {
                     content.insertSubview(cell, belowSubview: end); cells[index] = cell
                     if failures.contains(index) { cell.failed() }
                     else if index == openingIndex, let openingBitmap {
-                        cell.show(openingBitmap)
+                        cell.show(translated(openingBitmap, at: index))
                         if abs(ratios[index] - openingBitmap.ratio) > 0.0001 {
                             ratios[index] = openingBitmap.ratio
                             scheduleLayout()
@@ -469,6 +474,7 @@ struct WebtoonCanvas: UIViewRepresentable {
                 }
             }
             updateTiles()
+            wantTranslations(from: shown, to: shown + viewport / scale)
             // Warming describes the current neighborhood only. The pipeline
             // may evict pages from earlier in the session at any time.
             warmed = warmed.filter { warmRange.contains($0) }
@@ -614,10 +620,40 @@ struct WebtoonCanvas: UIViewRepresentable {
             failures.remove(index)
             succeeded.insert(index)
             warmed.insert(index)
-            cells[index]?.show(bitmap)
+            cells[index]?.show(translated(bitmap, at: index))
             windowDirty = true
             if changedSize || layoutScheduled { scheduleLayout() }
             else { applyPending(); window(); report(force: true) }
+        }
+        /// The translated page when it's on and ready. Both have the same size, so
+        /// nothing moves when one takes the other's place.
+        private func translated(_ bitmap: MangaBitmap, at index: Int) -> MangaBitmap {
+            guard cells[index] != nil, let picture = parent.translation.picture(imageKey(index), instead: bitmap) else {
+                originals[index] = nil
+                return bitmap
+            }
+            originals[index] = bitmap
+            return picture
+        }
+        /// A translated page is ready, or with nil translation was turned on or off.
+        private func translationChanged(_ key: MangaImageKey?) {
+            for (index, cell) in cells where pages.indices.contains(index) && (key == nil || imageKey(index) == key) {
+                guard let shown = cell.bitmap else { continue }
+                let original = originals[index] ?? shown, next = translated(original, at: index)
+                if next.tiles.first !== shown.tiles.first { cell.show(next) }
+            }
+            if key == nil { windowDirty = true; window() }
+        }
+        private func imageKey(_ index: Int) -> MangaImageKey { MangaImageKey(source: parent.source.id, version: parent.version, page: pages[index]) }
+        /// What is on screen, the one being read first, then the next two, once
+        /// the reader has them.
+        private func wantTranslations(from top: CGFloat, to bottom: CGFloat) {
+            guard parent.translation.isOn, let scroll else { return }
+            let first = index(at: top), last = max(first, index(at: max(top, bottom - 1))), width = imageWidth(scroll), loader = parent.loader
+            parent.translation.want((first...min(last + 2, pages.count - 1)).filter { !failures.contains($0) && (succeeded.contains($0) || warmed.contains($0)) }.map { index in
+                let page = pages[index]
+                return .init(key: imageKey(index), width: width, onScreen: index <= last) { try await loader(page) }
+            })
         }
         private func retry(_ index: Int) {
             failures.remove(index); cancelledOnce.remove(index)
@@ -883,6 +919,7 @@ struct WebtoonCanvas: UIViewRepresentable {
             endHold(); stopMotion(); stopLoads()
             cells.values.forEach { $0.removeFromSuperview() }; cells.removeAll()
             chapterBreaks.values.forEach { $0.removeFromSuperview() }; chapterBreaks.removeAll()
+            originals.removeAll(); parent.translation.detach(self)
             touches.view?.removeGestureRecognizer(touches); touches.changed = nil
             scroll?.delegate = nil; scroll?.onSizeChange = nil; scroll?.onWindowChange = nil
         }
@@ -905,7 +942,7 @@ private final class WebtoonPageView: UIView {
     private let spinner = UIActivityIndicatorView(style: .medium)
     /// Only made for a page that didn't load.
     private var failure: (message: UILabel, button: UIButton)?
-    private var bitmap: MangaBitmap?
+    private(set) var bitmap: MangaBitmap?
     /// Animated pages play in one view while any part is on screen.
     private var animated: MangaAnimationView?
     private var tiles: [Int: UIImageView] = [:]
@@ -1009,6 +1046,7 @@ private final class WebtoonPageView: UIView {
             view.contentMode = .scaleToFill; view.isAccessibilityElement = true
             view.accessibilityLabel = L("Page \(number)")
             view.accessibilityIdentifier = index == 0 ? "webtoon-page-image-\(number - 1)" : nil
+            view.accessibilityValue = bitmap.translated ? L("Translated") : nil
             view.frame = frame
             addSubview(view); tiles[index] = view
             #if DEBUG

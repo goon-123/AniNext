@@ -100,8 +100,12 @@
 "%@ could not be opened. Install or update %@, or choose another player in Settings → Video player." = "No se pudo abrir %@. Instala o actualiza %@, o elige otro reproductor en Ajustes → Reproductor de video.";
 "%@ could not play this video. Check the source connection or try another file." = "%@ no pudo reproducir este video. Revisa la conexión de la fuente o prueba otro archivo.";
 "%@ couldn't be added." = "%@ no se pudieron agregar.";
+"%@ couldn't be reached. Check your connection." = "No se pudo conectar con %@. Revisa tu conexión.";
 "%@ couldn't be searched" = "No se pudo buscar en %@";
+"%@ couldn't translate this page." = "%@ no pudo traducir esta página.";
 "%@ covers per row" = "%@ portadas por fila";
+"%@ declined to translate this page." = "%@ no quiso traducir esta página.";
+"%@ didn't accept your key. Check it in Translate pages." = "%@ no aceptó tu clave. Revísala en Traducir páginas.";
 "%@ didn't answer" = "%@ no respondió";
 "%@ doesn't have it" = "%@ no la tiene";
 "%@ enabled" = "%@ activos";
@@ -134,10 +138,12 @@
 "%@ installed · Manga & webtoon sources" = "%@ instaladas · Fuentes de manga y webtoon";
 "%@ installed · Seanime providers" = "%@ instalados · Proveedores de Seanime";
 "%@ installed. Manage it in Add-ons & playback." = "%@ instalado. Adminístralo en Complementos y reproducción.";
+"%@ is getting too many requests, or your credit is used up. Try again in a minute." = "%@ está recibiendo demasiadas solicitudes o se acabó tu saldo. Inténtalo de nuevo en un minuto.";
 "%@ is on this %@." = "%@ está en este %@.";
 "%@ is ready." = "%@ está lista.";
 "%@ isn’t on this %@ yet." = "%@ aún no está en este %@.";
 "%@ joins this series and opens first. Read chapters carry over by chapter number, and %@ stays linked." = "%@ se une a esta serie y se abre primero. Los capítulos leídos se trasladan por número, y %@ sigue vinculada.";
+"%@ key" = "Clave de %@";
 "%@ languages" = "%@ idiomas";
 "%@ layout, %@" = "Diseño %@, %@";
 "%@ left" = "Faltan %@";
@@ -217,6 +223,7 @@
 "%@ saves" = "%@ guardados";
 "%@ searched" = "Buscado en %@";
 "%@ selected" = "%@ seleccionados";
+"%@ sent an answer AniNext couldn't read." = "%@ envió una respuesta que AniNext no pudo leer.";
 "%@ series are from mature sources and stay hidden until mature sources are turned on in Content preferences." = "%@ series son de fuentes para adultos y quedan ocultas hasta que actives esas fuentes en Preferencias de contenido.";
 "%@ series are from mature sources." = "%@ series son de fuentes para adultos.";
 "%@ series can't come over: no extension reads their source." = "%@ series no se pueden traer: ninguna extensión lee su fuente.";
@@ -379,6 +386,8 @@
 "A fresh start." = "Un nuevo comienzo.";
 "A green dot and DUB on each cover, or words under the title with nothing on the picture. Both are also in My Library's own options." = "Un punto verde y DOBL. en cada portada, o palabras bajo el título sin nada sobre la imagen. Los dos también están en las opciones de Mi biblioteca.";
 "A greeting and today’s date at the top of Home." = "Un saludo y la fecha de hoy al principio de Inicio.";
+"A key is paid for by use. A ChatGPT Plus or Pro plan doesn't include one." = "Una clave se paga por uso. Un plan ChatGPT Plus o Pro no la incluye.";
+"A key is paid for by use. A Claude Pro or Max plan doesn't include one." = "Una clave se paga por uso. Un plan Claude Pro o Max no la incluye.";
 "A large card with a cover collage." = "Una tarjeta grande con un collage de portadas.";
 "A live countdown to your next broadcast." = "Una cuenta atrás en vivo para tu próxima emisión.";
 "A long anime can also show its episodes as numbers: tap the grid button above its episodes, or choose Numbers in their filters." = "Un anime largo también puede mostrar sus episodios como números: toca el botón de cuadrícula encima de los episodios o elige Números en sus filtros.";
@@ -386,6 +395,7 @@
 "A new story is waiting." = "Una historia nueva te espera.";
 "A newer version of this source may fix the problem" = "Una versión más nueva de esta fuente puede arreglar el problema";
 "A notification when a series in your library is in the news. AniNext looks when you open it, and in the background when iOS lets it, so an alert can come later than the story. Publishers and muted words below apply too." = "Una notificación cuando una serie de tu biblioteca sale en las noticias. AniNext busca al abrirse y en segundo plano cuando iOS lo permite, así que un aviso puede llegar después de la noticia. También se aplican los medios y las palabras silenciadas de abajo.";
+"A page you read again isn't sent again." = "Una página que vuelves a leer no se envía otra vez.";
 "A play sign opens a stream in your selected video player. A cloud is a torrent release: it opens in place and shows its TorBox status and video files." = "El símbolo de reproducir abre un stream en tu reproductor elegido. Una nube es un torrent: se abre ahí mismo y muestra su estado en TorBox y sus videos.";
 "A possible match, a source that didn't load, or chapters that won't all carry over. Open one to compare and include it." = "Una posible coincidencia, una fuente que no se cargó o capítulos que no se trasladan todos. Abre una para comparar e incluirla.";
 "A preview of your colors" = "Una vista previa de tus colores";
@@ -466,6 +476,7 @@
 "Add to library and choose status" = "Agregar a la biblioteca y elegir estado";
 "Add to watchlist" = "Agregar a mi lista";
 "Add widgets" = "Agregar widgets";
+"Add your %@ key first." = "Añade primero tu clave de %@.";
 "Add your first provider" = "Agrega tu primer proveedor";
 "Add your first source" = "Agrega tu primera fuente";
 "Add your reply" = "Agrega tu respuesta";
@@ -670,6 +681,7 @@
 "App registration" = "Registro de la app";
 "App settings" = "Ajustes de la app";
 "Appearance" = "Apariencia";
+"Apple can't translate between these two languages. Choose another translator." = "Apple no puede traducir entre estos dos idiomas. Elige otro traductor.";
 "Applies across anime, manga, navigation and controls. Accent brightness adapts for readable text in light and dark mode. The reader keeps its own page background." = "Se aplica a anime, manga, la navegación y los controles. El brillo del acento se adapta para que el texto se lea en modo claro y oscuro. El lector conserva su propio fondo.";
 "Applies to Latest and For You. Your saved stories and history remain available." = "Se aplica a Recientes y Para ti. Tus noticias guardadas y el historial siguen disponibles.";
 "Applies to Trending, Last season and Top anime of all time." = "Se aplica a Tendencias, Temporada pasada y Los mejores anime de la historia.";
@@ -703,12 +715,14 @@
 "Automatic" = "Automático";
 "Automatic adds series you've started here as Reading and the rest as Plan to read. Only the status and the last whole chapter finished on this device are sent: no ratings or notes. Series already in your list are left exactly as they are, and nothing on this device changes." = "Automático agrega como Leyendo las series que empezaste aquí y el resto como Planeo leer. Solo se envían el estado y el último capítulo entero terminado en este dispositivo: ni puntuaciones ni notas. Las series que ya están en tu lista quedan igual y nada cambia en este dispositivo.";
 "Automatic covers per row" = "Portadas por fila automáticas";
+"Automatic goes by the source's language, or by the letters on the page." = "Automático usa el idioma de la fuente o las letras de la página.";
 "Automatic grids" = "Cuadrículas automáticas";
 "Automatic iCloud" = "iCloud automático";
 "Automatic iCloud is unavailable in this copy of the app. Turn on iCloud Drive in iPhone Settings. If it is already on, the app needs signing with iCloud enabled. Use GitHub or an iCloud Drive folder instead." = "iCloud automático no está disponible en esta copia de la app. Activa iCloud Drive en los Ajustes del iPhone. Si ya está activado, la app debe firmarse con iCloud habilitado. Usa GitHub o una carpeta de iCloud Drive.";
 "Automatic prompts" = "Avisos automáticos";
 "Automatic recovery %@ of %@. Waiting briefly before reconnecting…" = "Recuperación automática %@ de %@. Esperando un poco antes de reconectar…";
 "Automatic updates on this device" = "Actualizaciones automáticas en este dispositivo";
+"Automatic: %@" = "Automático: %@";
 "Automatically load next chapter" = "Cargar el siguiente capítulo automáticamente";
 "Automatically mark episodes watched" = "Marcar episodios como vistos automáticamente";
 "Availability listings report whether a dub exists. They do not always include episode totals or a release schedule." = "Las listas indican si existe un doblaje. No siempre incluyen el total de episodios ni un calendario.";
@@ -870,6 +884,7 @@
 "Check all %@" = "Revisar las %@";
 "Check all %@ again" = "Revisar las %@ otra vez";
 "Check all again" = "Revisar todas otra vez";
+"Check and save" = "Comprobar y guardar";
 "Check complete. Saving the session…" = "Comprobación completa. Guardando la sesión…";
 "Check existing TorBox files" = "Buscar archivos existentes en TorBox";
 "Check for extension updates" = "Buscar actualizaciones de extensiones";
@@ -968,6 +983,7 @@
 "Choose subtitles" = "Elegir subtítulos";
 "Choose the correct episode’s file in a batch. Adding or downloading a release requires your action and may use TorBox account limits. Status checks never add it again." = "Elige el archivo del episodio correcto en un paquete. Agregar o descargar un lanzamiento requiere que lo pidas y puede contar para los límites de TorBox. Las comprobaciones de estado nunca lo agregan otra vez.";
 "Choose the exported file" = "Elegir el archivo exportado";
+"Choose the language of these pages first." = "Elige primero el idioma de estas páginas.";
 "Choose where to read it" = "Elige dónde leerla";
 "Choose where videos come from" = "Elige de dónde vienen los videos";
 "Choose which of the %@ series to bring over" = "Elige cuáles de las %@ series traer";
@@ -995,6 +1011,7 @@
 "Clear reading history?" = "¿Borrar el historial de lectura?";
 "Clear recent searches" = "Borrar búsquedas recientes";
 "Clear results" = "Borrar resultados";
+"Clear saved translations" = "Borrar traducciones guardadas";
 "Clear search" = "Borrar búsqueda";
 "Clear search and language filters" = "Borrar la búsqueda y los filtros de idioma";
 "Clear series title" = "Borrar el título de la serie";
@@ -1163,6 +1180,7 @@
 "Covers per row" = "Portadas por fila";
 "Covers, %@" = "Portadas, %@";
 "Create" = "Crear";
+"Create a %@ key" = "Crear una clave de %@";
 "Create a MangaBaka API key" = "Crear una clave API de MangaBaka";
 "Create a feed" = "Crear un feed";
 "Credits" = "Créditos";
@@ -1567,6 +1585,7 @@
 "Finding on MangaBaka…" = "Buscando en MangaBaka…";
 "Finding series headlines…" = "Buscando titulares de la serie…";
 "Finding series…" = "Buscando series…";
+"Finding speech balloons and lettering the translation use code adapted from Yorin, under the Apache License 2.0." = "La búsqueda de bocadillos y la rotulación de la traducción usan código adaptado de Yorin, con la licencia Apache 2.0.";
 "Finding titles…" = "Buscando títulos…";
 "Finds a title in every source you installed" = "Busca un título en todas las fuentes que instalaste";
 "Finish" = "Terminar";
@@ -1670,6 +1689,8 @@
 "Good evening" = "Buenas noches";
 "Good morning" = "Buenos días";
 "Good night" = "Buenas noches";
+"Google (free)" = "Google (gratis)";
+"Google is getting too many requests. Wait a few minutes, or choose another translator." = "Google está recibiendo demasiadas solicitudes. Espera unos minutos o elige otro traductor.";
 "Gourmet" = "Gastronomía";
 "Green dot: currently airing. DUB on a poster means English audio is available. Star badges show AniList ratings out of 10. List status: yellow is watching, green completed, red dropped. Open details for dub announcements, episode counts and dates." = "Punto verde: en emisión ahora. DOBL. en un póster significa que hay audio en inglés. Las estrellas muestran la puntuación de AniList sobre 10. Estado en tu lista: amarillo es viendo, verde completado, rojo abandonado. Abre los detalles para ver anuncios de doblaje, número de episodios y fechas.";
 "Green means caught up; yellow means behind. Only ongoing airings show this status. English dub compares reported dub releases, not original broadcasts." = "El verde indica que estás al día; el amarillo, que vas atrasado. Solo se muestra en series en emisión. Doblaje al inglés compara los estrenos doblados reportados, no las emisiones originales.";
@@ -1861,6 +1882,7 @@
 "Keiyoushi website" = "Sitio web de Keiyoushi";
 "Keiyoushi's package verification list could not be read. Check for updates again; installed extensions are unchanged." = "No se pudo leer la lista de verificación de paquetes de Keiyoushi. Busca actualizaciones otra vez; las extensiones instaladas no cambiaron.";
 "Kept here with a count of new replies" = "Guardadas aquí con el número de respuestas nuevas";
+"Key" = "Clave";
 "Kids" = "Infantil";
 "Kind" = "Tipo";
 "Kinds" = "Tipos";
@@ -2207,6 +2229,7 @@
 "Mint" = "Menta";
 "Missing %@: %@" = "Faltan %@: %@";
 "Missing support" = "Falta soporte";
+"Model" = "Modelo";
 "Monochrome" = "Monocromo";
 "Monsters" = "Monstruos";
 "More" = "Más";
@@ -2288,6 +2311,7 @@
 "Needs a source" = "Necesita una fuente";
 "Needs a website check" = "Necesita una comprobación del sitio";
 "Needs attention" = "Necesitan atención";
+"Needs iOS 18 or later" = "Necesita iOS 18 o posterior";
 "Needs manual review · %@" = "Necesitan revisión manual · %@";
 "Needs verification" = "Necesita verificación";
 "Needs website verification. Open this source to verify." = "Necesita verificación del sitio web. Abre esta fuente para verificar.";
@@ -2309,6 +2333,7 @@
 "New series" = "Series nuevas";
 "New series are saved to the default categories right away." = "Las series nuevas se guardan enseguida en las categorías predeterminadas.";
 "New to AniNext" = "Nuevas en AniNext";
+"New: please report pages that look wrong" = "Nuevo: avísanos de las páginas que se vean mal";
 "Newest" = "Más recientes";
 "Newest first" = "Más recientes primero";
 "Newest uploads first" = "Primero lo más reciente";
@@ -2343,6 +2368,7 @@
 "No English dub reported" = "Sin doblaje al inglés reportado";
 "No MangaBaka results for “%@”." = "MangaBaka no tiene resultados para “%@”.";
 "No account connected" = "Ninguna cuenta conectada";
+"No account needed" = "No necesita cuenta";
 "No additional covers are available for this title and content setting." = "No hay más portadas para este título con tu ajuste de contenido.";
 "No airing titles yet" = "Aún no hay títulos en emisión";
 "No anime is linked to this series." = "Ningún anime está vinculado a esta serie.";
@@ -2639,6 +2665,7 @@
 "Open Numbering to correct or reset this episode adjustment." = "Abre Numeración para corregir o restablecer este ajuste de episodio.";
 "Open Settings" = "Abrir Ajustes";
 "Open TorBox dashboard" = "Abrir el panel de TorBox";
+"Open a chapter to translate on this device." = "Abre un capítulo para traducir en este dispositivo.";
 "Open a series to search with another title." = "Abre una serie para buscar con otro título.";
 "Open an exact video ID" = "Abrir un ID de video exacto";
 "Open content settings" = "Abrir ajustes de contenido";
@@ -2726,7 +2753,10 @@
 "Page designs" = "Diseños de página";
 "Page number" = "Número de página";
 "Page style" = "Estilo de la página";
+"Page translation" = "Traducción de páginas";
+"Page translation licenses" = "Licencias de la traducción de páginas";
 "Pages" = "Páginas";
+"Pages are in" = "Las páginas están en";
 "Pages didn’t load" = "Las páginas no se cargaron";
 "Paper" = "Papel";
 "Paperback backup" = "Copia de Paperback";
@@ -2745,6 +2775,7 @@
 "Paste the add-on’s HTTPS install link or manifest URL." = "Pega el enlace HTTPS de instalación del complemento o la URL de su manifiesto.";
 "Paste your MangaBaka API key" = "Pega tu clave API de MangaBaka";
 "Paste your MangaBaka key" = "Pega tu clave de MangaBaka";
+"Paste your key" = "Pega tu clave";
 "Paste your titles or choose a file" = "Pega tus títulos o elige un archivo";
 "Pause" = "Pausar";
 "Pause %@" = "Pausar %@";
@@ -2903,6 +2934,7 @@
 "Read latest chapter" = "Leer el último capítulo";
 "Read more" = "Leer más";
 "Read next" = "Leer el siguiente";
+"Read pages in another language, with Google, Apple, Claude, ChatGPT or Gemini" = "Lee páginas en otro idioma, con Google, Apple, Claude, ChatGPT o Gemini";
 "Read review" = "Leer reseña";
 "Read review on AniList" = "Leer la reseña en AniList";
 "Read status" = "Estado de lectura";
@@ -3040,6 +3072,7 @@
 "Remove from saved" = "Quitar de guardados";
 "Remove from saved stacks" = "Quitar de los stacks guardados";
 "Remove from saved?" = "¿Quitar de guardados?";
+"Remove key" = "Quitar clave";
 "Remove link" = "Quitar vínculo";
 "Remove link to MangaBaka" = "Quitar el vínculo con MangaBaka";
 "Remove linked reading source?" = "¿Quitar la fuente de lectura vinculada?";
@@ -3241,6 +3274,7 @@
 "Saved to AniList" = "Guardado en AniList";
 "Saved to MangaBaka." = "Guardado en MangaBaka.";
 "Saved to your MangaBaka account. Finishing a chapter of a linked series here also moves this progress forward." = "Se guarda en tu cuenta de MangaBaka. Terminar aquí un capítulo de una serie vinculada también avanza este progreso.";
+"Saved translations" = "Traducciones guardadas";
 "Saved videos" = "Videos guardados";
 "Saved “%@” in Files › On My %@ › AniNext › Check results." = "Se guardó “%@” en Archivos › En mi %@ › AniNext › Check results.";
 "Saves it to My Library and asks for categories" = "La guarda en Mi biblioteca y pregunta por las categorías";
@@ -3491,6 +3525,7 @@
 "Show only this day's releases" = "Mostrar solo los estrenos de este día";
 "Show or hide adult anime" = "Mostrar u ocultar anime para adultos";
 "Show or hide header sections and arrange More Info. Episodes and recommendations have their own tabs." = "Muestra u oculta las secciones del encabezado y ordena Más info. Los episodios y las recomendaciones tienen sus propias pestañas.";
+"Show original pages" = "Mostrar páginas originales";
 "Show recent episodes" = "Mostrar episodios recientes";
 "Show results" = "Mostrar resultados";
 "Show sidebar names" = "Mostrar los nombres de la barra lateral";
@@ -3556,6 +3591,7 @@
 "Slim rows" = "Filas delgadas";
 "Small" = "Pequeño";
 "Small covers in a low strip, without titles." = "Portadas pequeñas en una tira baja, sin títulos.";
+"Small models are quick and cost little. Larger ones write better and cost more. Your %@ account pays for it." = "Los modelos pequeños son rápidos y cuestan poco. Los grandes escriben mejor y cuestan más. Lo paga tu cuenta de %@.";
 "Some LiveChart visuals could not load. Pull to refresh later." = "Algunas imágenes de LiveChart no se pudieron cargar. Desliza hacia abajo más tarde para actualizar.";
 "Some chapters weren't listed on the new source. Their marks stay on the old source." = "Algunos capítulos no estaban en la fuente nueva. Sus marcas se quedan en la anterior.";
 "Some dub information is temporarily unavailable." = "Parte de la información de doblaje no está disponible por ahora.";
@@ -3738,6 +3774,7 @@
 "Tap the box to go on" = "Toca la casilla para continuar";
 "Tap the checkbox if one appears. This window closes when the source finishes verifying." = "Toca la casilla si aparece. Esta ventana se cierra cuando la fuente termine de verificar.";
 "Tap the selected sort, or the arrow above the list, to reverse it." = "Toca el orden elegido, o la flecha encima de la lista, para invertirlo.";
+"Tap the speech bubble while reading to turn it on. Hold it for these options." = "Toca el bocadillo mientras lees para activarla. Mantenlo pulsado para ver estas opciones.";
 "Tap to add or edit" = "Toca para agregar o editar";
 "Tap to cycle: show only, hide, or don't filter. AniNext doesn't save manga chapters for offline reading yet, so Downloaded has nothing to filter." = "Toca para alternar: mostrar solo, ocultar o no filtrar. AniNext aún no guarda capítulos de manga para leer sin conexión, así que Descargados no tiene nada que filtrar.";
 "Tap to expand or shorten the synopsis" = "Toca para ampliar o acortar la sinopsis";
@@ -3811,6 +3848,7 @@
 "The iCloud account changed. Sync is paused. Tap Enable Automatic iCloud again to connect this account; your local data is kept." = "La cuenta de iCloud cambió. La sincronización está en pausa. Toca otra vez Activar iCloud automático para conectar esta cuenta; tus datos locales se conservan.";
 "The icon on your home screen" = "El ícono en tu pantalla de inicio";
 "The language AniNext is shown in" = "El idioma en el que se muestra AniNext";
+"The languages were not downloaded." = "Los idiomas no se descargaron.";
 "The list couldn’t be loaded." = "No se pudo cargar la lista.";
 "The list each library starts with" = "La lista con la que empieza cada biblioteca";
 "The list of sources couldn't be loaded. AniNext will try again." = "No se pudo cargar la lista de fuentes. AniNext lo intentará de nuevo.";
@@ -3877,6 +3915,7 @@
 "The website wants its own check done first. Verify on the website, then the check runs again." = "El sitio web quiere primero su propia comprobación. Verifica en el sitio y la revisión se repetirá.";
 "The website wants its own check first." = "El sitio web quiere primero su propia comprobación.";
 "The website’s page opened but nothing came of it, so AniNext stopped waiting. Open the website to see what it shows, then try again." = "La página del sitio se abrió pero no salió nada de ella, así que AniNext dejó de esperar. Abre el sitio web para ver qué muestra e inténtalo de nuevo.";
+"The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. On this device sends nothing." = "Las palabras de la página se leen en este dispositivo. Solo se envían las palabras al traductor que elijas, nunca la imagen. En este dispositivo no envía nada.";
 "Their source isn't one %@ can use: %@. A text or JSON list has every title." = "%@ no puede usar su fuente: %@. Una lista de texto o JSON tiene todos los títulos.";
 "Theme" = "Tema";
 "Theme & colors" = "Tema y colores";
@@ -3892,6 +3931,7 @@
 "These are from your last visit. %@" = "Estos son de tu última visita. %@";
 "These are your saved preferences everywhere in the app." = "Estas son tus preferencias guardadas en toda la app.";
 "These open MDN’s public sample video. If the sample plays but a website’s stream does not, check that stream’s access requirements. If both sample tests fail, check VidHub’s version and network access." = "Abren el video público de muestra de MDN. Si la muestra se ve pero el stream de un sitio no, revisa qué acceso pide ese stream. Si fallan las dos pruebas, revisa la versión de VidHub y su acceso a la red.";
+"These pages should already be in %@. If they aren't, choose their language under Options." = "Estas páginas ya deberían estar en %@. Si no es así, elige su idioma en Opciones.";
 "These source settings could not be saved. Check the values and try again." = "No se pudieron guardar estos ajustes de la fuente. Revisa los valores e inténtalo de nuevo.";
 "These sources didn't answer because their website wants a security check. AniNext tries it by itself first; verify the ones left and they're searched again." = "Estas fuentes no respondieron porque su sitio quiere una comprobación de seguridad. AniNext lo intenta primero solo; verifica las que queden y se buscarán otra vez.";
 "These websites showed a security check while they were checked. Open one and tap Verify on the website to complete it yourself; the check never solves one." = "Estos sitios mostraron una comprobación de seguridad durante la revisión. Abre uno y toca Verificar en el sitio para completarla tú; la revisión nunca la resuelve.";
@@ -3932,6 +3972,7 @@
 "This deletes the extension and its source from this device. Reading history stays." = "Esto elimina de este dispositivo la extensión y su fuente. El historial de lectura se queda.";
 "This deletes the installed source package from this device." = "Esto elimina de este dispositivo el paquete de la fuente.";
 "This deletes these extensions and %@ sources from this device. Reading history stays." = "Esto elimina de este dispositivo estas extensiones y %@ fuentes. El historial de lectura se queda.";
+"This device couldn't read the words on the page." = "Este dispositivo no pudo leer las palabras de la página.";
 "This device is offline. Reconnect to the internet, then retry." = "Este dispositivo está sin conexión. Conéctate a internet y reintenta.";
 "This device was offline or lost its connection. Check again on a working network." = "Este dispositivo estaba sin conexión o la perdió. Revisa otra vez con una red que funcione.";
 "This device’s extension storage limit was reached. Remove an unused extension before adding another." = "Se llegó al límite de espacio para extensiones de este dispositivo. Quita una que no uses antes de agregar otra.";
@@ -4126,8 +4167,15 @@
 "Tragedy" = "Tragedia";
 "Trailer" = "Tráiler";
 "Trailers & visuals" = "Tráilers e imágenes";
+"Translate" = "Traducir";
+"Translate into" = "Traducir al";
+"Translate pages" = "Traducir páginas";
 "Translate title" = "Traducir título";
+"Translated" = "Traducida";
+"Translating on this device needs iOS 18 or later." = "Traducir en este dispositivo necesita iOS 18 o posterior.";
 "Translating…" = "Traduciendo…";
+"Translation options" = "Opciones de traducción";
+"Translator" = "Traductor";
 "Trending" = "Tendencias";
 "Trending anime" = "Anime en tendencia";
 "Trending anime as a shelf, without ranks." = "Anime en tendencia como estante, sin puestos.";
@@ -4442,10 +4490,12 @@
 "Winter, spring, summer and fall on Explore" = "Invierno, primavera, verano y otoño en Explorar";
 "With covers" = "Con portadas";
 "With metadata from AniList, Anime-Planet, Kitsu, MangaUpdates, MyAnimeList and Shikimori. Artwork belongs to its respective owners." = "Con metadatos de AniList, Anime-Planet, Kitsu, MangaUpdates, MyAnimeList y Shikimori. Las ilustraciones pertenecen a sus respectivos dueños.";
+"With your own key" = "Con tu propia clave";
 "Words or phrases, separated by commas" = "Palabras o frases, separadas por comas";
 "Working" = "Funcionan";
 "Works" = "Funciona";
 "Works for any public list, without signing in. Novels are left out." = "Sirve con cualquier lista pública, sin iniciar sesión. Las novelas no se incluyen.";
+"Works offline once a language is downloaded" = "Funciona sin conexión cuando el idioma está descargado";
 "Works with accessible video files and streaming playlists. Some websites use protected playback, browser-only video, or links that require their login session; those may need Safari’s player." = "Funciona con archivos de video y listas de streaming accesibles. Algunos sitios usan reproducción protegida, video solo para el navegador o enlaces que necesitan tu sesión; para esos puede hacer falta el reproductor de Safari.";
 "Write a title and a first message." = "Escribe un título y un primer mensaje.";
 "Write something first." = "Escribe algo primero.";
@@ -4472,6 +4522,8 @@
 "You're caught up. Use the filters to view watched episodes." = "Estás al día. Usa los filtros para ver los episodios vistos.";
 "You're up to date" = "Todo está al día";
 "You're up to date." = "Estás al día.";
+"Your %@ key could not be read. Unlock this device and try again." = "No se pudo leer tu clave de %@. Desbloquea este dispositivo e inténtalo de nuevo.";
+"Your %@ key could not be saved securely." = "No se pudo guardar tu clave de %@ de forma segura.";
 "Your %@ list is empty" = "Tu lista “%@” está vacía";
 "Your AniList connection expired. Please reconnect." = "Tu conexión con AniList venció. Vuelve a conectar.";
 "Your AniList connection expired. Please sign in again." = "Tu conexión con AniList caducó. Inicia sesión de nuevo.";
@@ -4502,6 +4554,7 @@
 "Your installed sources could not be read." = "No se pudieron leer tus fuentes instaladas.";
 "Your interests" = "Tus intereses";
 "Your key stays in this device’s Keychain." = "Tu clave se queda en el llavero de este dispositivo.";
+"Your key stays in this device’s Keychain. It isn't in backups, sync or exports." = "Tu clave se queda en el Llavero de este dispositivo. No está en copias de seguridad, sincronización ni exportaciones.";
 "Your last seven days" = "Tus últimos siete días";
 "Your library couldn't be saved. Nothing was changed." = "No se pudo guardar tu biblioteca. No se cambió nada.";
 "Your library is still loading. Try again in a moment." = "Tu biblioteca aún se está cargando. Inténtalo en un momento.";
@@ -4655,6 +4708,7 @@
 "track %@" = "pista %@";
 "tracking tracker automatic manga chapter list linked" = "seguimiento automático manga capítulo lista vinculada";
 "translation translate locale english spanish español idioma langue sprache language" = "traducción traducir español inglés idioma lengua";
+"translation translator language english ai openai anthropic key ocr reader raw japanese korean chinese" = "traducción traductor idioma inglés español ia openai anthropic clave ocr lector raw japonés coreano chino";
 "type" = "tipo";
 "unknown rating filter content" = "sin clasificar desconocido filtro contenido";
 "update upgrade version new latest release download ipa github notify notification check" = "actualizar versión nueva última lanzamiento descargar ipa github notificar notificación aviso";

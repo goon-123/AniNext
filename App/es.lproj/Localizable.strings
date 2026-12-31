@@ -39,6 +39,7 @@
 "%@ is on this %lld." = "%@ está en este %lld.";
 "%@ isn’t on this %@ yet." = "%@ aún no está en este %@.";
 "%@ isn’t on this %lld yet." = "%@ aún no está en este %lld.";
+"%@ key" = "Clave de %@";
 "%@ left out" = "%@ excluidas";
 "%@ loaded" = "%@ cargados";
 "%@ malformed catalog entries were skipped." = "Se omitieron %@ entradas del catálogo con errores.";
@@ -141,6 +142,7 @@
 "%lld is on this %lld." = "%lld está en este %lld.";
 "%lld isn’t on this %@ yet." = "%lld aún no está en este %@.";
 "%lld isn’t on this %lld yet." = "%lld aún no está en este %lld.";
+"%lld key" = "Clave de %lld";
 "%lld left out" = "%lld excluidas";
 "%lld loaded" = "%lld cargados";
 "%lld malformed catalog entries were skipped." = "Se omitieron %lld entradas del catálogo con errores.";
@@ -227,9 +229,12 @@
 "A feed is a saved manga search that keeps itself up to date. Make one, and it can live on Home." = "Un feed es una búsqueda de manga guardada que se actualiza sola. Crea uno y podrá estar en Inicio.";
 "A fresh start." = "Un nuevo comienzo.";
 "A green dot and DUB on each cover, or words under the title with nothing on the picture. Both are also in My Library's own options." = "Un punto verde y DOBL. en cada portada, o palabras bajo el título sin nada sobre la imagen. Los dos también están en las opciones de Mi biblioteca.";
+"A key is paid for by use. A ChatGPT Plus or Pro plan doesn't include one." = "Una clave se paga por uso. Un plan ChatGPT Plus o Pro no la incluye.";
+"A key is paid for by use. A Claude Pro or Max plan doesn't include one." = "Una clave se paga por uso. Un plan Claude Pro o Max no la incluye.";
 "A long anime can also show its episodes as numbers: tap the grid button above its episodes, or choose Numbers in their filters." = "Un anime largo también puede mostrar sus episodios como números: toca el botón de cuadrícula encima de los episodios o elige Números en sus filtros.";
 "A newer version of this source may fix the problem" = "Una versión más nueva de esta fuente puede arreglar el problema";
 "A notification when a series in your library is in the news. AniNext looks when you open it, and in the background when iOS lets it, so an alert can come later than the story. Publishers and muted words below apply too." = "Una notificación cuando una serie de tu biblioteca sale en las noticias. AniNext busca al abrirse y en segundo plano cuando iOS lo permite, así que un aviso puede llegar después de la noticia. También se aplican los medios y las palabras silenciadas de abajo.";
+"A page you read again isn't sent again." = "Una página que vuelves a leer no se envía otra vez.";
 "A play sign opens a stream in your selected video player. A cloud is a torrent release: it opens in place and shows its TorBox status and video files." = "El símbolo de reproducir abre un stream en tu reproductor elegido. Una nube es un torrent: se abre ahí mismo y muestra su estado en TorBox y sus videos.";
 "A possible match, a source that didn't load, or chapters that won't all carry over. Open one to compare and include it." = "Una posible coincidencia, una fuente que no se cargó o capítulos que no se trasladan todos. Abre una para comparar e incluirla.";
 "A preview of your colors" = "Una vista previa de tus colores";
@@ -420,6 +425,7 @@
 "Automatic" = "Automático";
 "Automatic adds series you've started here as Reading and the rest as Plan to read. Only the status and the last whole chapter finished on this device are sent: no ratings or notes. Series already in your list are left exactly as they are, and nothing on this device changes." = "Automático agrega como Leyendo las series que empezaste aquí y el resto como Planeo leer. Solo se envían el estado y el último capítulo entero terminado en este dispositivo: ni puntuaciones ni notas. Las series que ya están en tu lista quedan igual y nada cambia en este dispositivo.";
 "Automatic covers per row" = "Portadas por fila automáticas";
+"Automatic goes by the source's language, or by the letters on the page." = "Automático usa el idioma de la fuente o las letras de la página.";
 "Automatic grids" = "Cuadrículas automáticas";
 "Automatic prompts" = "Avisos automáticos";
 "Automatic updates on this device" = "Actualizaciones automáticas en este dispositivo";
@@ -534,6 +540,7 @@
 "Check all %@ again" = "Revisar las %@ otra vez";
 "Check all %lld" = "Revisar las %lld";
 "Check all %lld again" = "Revisar las %lld otra vez";
+"Check and save" = "Comprobar y guardar";
 "Check complete. Saving the session…" = "Comprobación completa. Guardando la sesión…";
 "Check existing TorBox files" = "Buscar archivos existentes en TorBox";
 "Check for extension updates" = "Buscar actualizaciones de extensiones";
@@ -587,6 +594,7 @@
 "Checking today's releases…" = "Buscando los estrenos de hoy…";
 "Checking your MangaBaka entry…" = "Revisando tu entrada de MangaBaka…";
 "Checking your MangaBaka list…" = "Revisando tu lista de MangaBaka…";
+"Checking…" = "Revisando…";
 "Checks catalog sources without installing them. Each extension is downloaded and verified like an install, kept in memory while its sources are checked the way the reader reads (popular list, a series, a chapter's pages, the first image, then a search), then discarded. One source at a time with a short pause between." = "Revisa las fuentes del catálogo sin instalarlas. Cada extensión se descarga y verifica como en una instalación, se guarda en memoria mientras se revisan sus fuentes como las lee el lector (lista de populares, una serie, las páginas de un capítulo, la primera imagen y una búsqueda) y luego se descarta. Una fuente a la vez, con una pausa corta entre ellas.";
 "Checks the selected series for new chapters" = "Busca capítulos nuevos en las series seleccionadas";
 "Checks your current MangaBaka chapter and updates it only when the new value is higher. A planned series becomes Reading, and one missing from your list is added. Other statuses, ratings, notes and volumes stay as set. Local reading progress is kept if an update fails." = "Revisa tu capítulo actual en MangaBaka y lo actualiza solo si el nuevo es mayor. Una serie pendiente pasa a Leyendo y una que falta en tu lista se agrega. Los demás estados, puntuaciones, notas y volúmenes quedan igual. El progreso local se conserva si falla una actualización.";
@@ -636,6 +644,7 @@
 "Clear reading history?" = "¿Borrar el historial de lectura?";
 "Clear recent searches" = "Borrar búsquedas recientes";
 "Clear results" = "Borrar resultados";
+"Clear saved translations" = "Borrar traducciones guardadas";
 "Clear search" = "Borrar búsqueda";
 "Clear search and language filters" = "Borrar la búsqueda y los filtros de idioma";
 "Clear series title" = "Borrar el título de la serie";
@@ -749,6 +758,8 @@
 "Covers fit this pane at %lld pt. Your saved width is %lld pt." = "Las portadas caben aquí a %lld pt. Tu ancho guardado es de %lld pt.";
 "Covers, %@" = "Portadas, %@";
 "Covers, %lld" = "Portadas, %lld";
+"Create a %@ key" = "Crear una clave de %@";
+"Create a %lld key" = "Crear una clave de %lld";
 "Create a MangaBaka API key" = "Crear una clave API de MangaBaka";
 "Credits" = "Créditos";
 "Crunchyroll" = "Crunchyroll";
@@ -1010,6 +1021,7 @@
 "Finding its anime…" = "Buscando su anime…";
 "Finding on MangaBaka…" = "Buscando en MangaBaka…";
 "Finding series headlines…" = "Buscando titulares de la serie…";
+"Finding speech balloons and lettering the translation use code adapted from Yorin, under the Apache License 2.0." = "La búsqueda de bocadillos y la rotulación de la traducción usan código adaptado de Yorin, con la licencia Apache 2.0.";
 "Finds a title in every source you installed" = "Busca un título en todas las fuentes que instalaste";
 "Finished" = "Terminado";
 "Finished on this device" = "Terminado en este dispositivo";
@@ -1167,6 +1179,7 @@
 "Keiyoushi" = "Keiyoushi";
 "Keiyoushi repository" = "Repositorio de Keiyoushi";
 "Keiyoushi website" = "Sitio web de Keiyoushi";
+"Key" = "Clave";
 "Kinds" = "Tipos";
 "Known adult providers follow Show adult anime. Other providers may return unrated content. Marketplace web pages use the website’s own filters." = "Los proveedores para adultos conocidos siguen el ajuste Mostrar anime para adultos. Otros pueden devolver contenido sin clasificar. Las páginas del marketplace usan los filtros del propio sitio.";
 "Language" = "Idioma";
@@ -1391,6 +1404,7 @@
 "Missing %lld: %@" = "Faltan %lld: %@";
 "Missing %lld: %lld" = "Faltan %lld: %lld";
 "Missing support" = "Falta soporte";
+"Model" = "Modelo";
 "More" = "Más";
 "More Info" = "Más info";
 "More episode details have not been announced." = "No se han anunciado más detalles.";
@@ -1453,6 +1467,7 @@
 "New replies" = "Respuestas nuevas";
 "New series" = "Series nuevas";
 "New series are saved to the default categories right away." = "Las series nuevas se guardan enseguida en las categorías predeterminadas.";
+"New: please report pages that look wrong" = "Nuevo: avísanos de las páginas que se vean mal";
 "Newest" = "Más recientes";
 "Newest first" = "Más recientes primero";
 "News" = "Noticias";
@@ -1735,7 +1750,10 @@
 "Page %lld of %lld" = "Página %lld de %lld";
 "Page number" = "Número de página";
 "Page style" = "Estilo de la página";
+"Page translation" = "Traducción de páginas";
+"Page translation licenses" = "Licencias de la traducción de páginas";
 "Pages" = "Páginas";
+"Pages are in" = "Las páginas están en";
 "Paper" = "Papel";
 "Paste a new token" = "Pegar un token nuevo";
 "Paste add-on install URL" = "Pegar la URL de instalación";
@@ -1743,6 +1761,7 @@
 "Paste replacement API key" = "Pega la nueva clave API";
 "Paste your MangaBaka API key" = "Pega tu clave API de MangaBaka";
 "Paste your MangaBaka key" = "Pega tu clave de MangaBaka";
+"Paste your key" = "Pega tu clave";
 "Pause" = "Pausar";
 "Pause %@" = "Pausar %@";
 "Pause %lld" = "Pausar %lld";
@@ -1952,6 +1971,7 @@
 "Remove from saved" = "Quitar de guardados";
 "Remove from saved stacks" = "Quitar de los stacks guardados";
 "Remove from saved?" = "¿Quitar de guardados?";
+"Remove key" = "Quitar clave";
 "Remove link" = "Quitar vínculo";
 "Remove link to MangaBaka" = "Quitar el vínculo con MangaBaka";
 "Remove linked reading source?" = "¿Quitar la fuente de lectura vinculada?";
@@ -2075,6 +2095,7 @@
 "Saved sources could not be loaded. Reopen the app before changing them." = "No se pudieron cargar las fuentes guardadas. Vuelve a abrir la app antes de cambiarlas.";
 "Saved stories" = "Noticias guardadas";
 "Saved to your MangaBaka account. Finishing a chapter of a linked series here also moves this progress forward." = "Se guarda en tu cuenta de MangaBaka. Terminar aquí un capítulo de una serie vinculada también avanza este progreso.";
+"Saved translations" = "Traducciones guardadas";
 "Saved videos" = "Videos guardados";
 "Saves it to My Library and asks for categories" = "La guarda en Mi biblioteca y pregunta por las categorías";
 "Saving link…" = "Guardando vínculo…";
@@ -2244,6 +2265,7 @@
 "Show more upcoming episodes" = "Mostrar más episodios próximos";
 "Show names" = "Mostrar nombres";
 "Show only this day's releases" = "Mostrar solo los estrenos de este día";
+"Show original pages" = "Mostrar páginas originales";
 "Show recent episodes" = "Mostrar episodios recientes";
 "Show results" = "Mostrar resultados";
 "Show sidebar names" = "Mostrar los nombres de la barra lateral";
@@ -2284,6 +2306,8 @@
 "Size to this window" = "Ajustar a esta ventana";
 "Skip" = "Omitir";
 "Skip all" = "Omitir todas";
+"Small models are quick and cost little. Larger ones write better and cost more. Your %@ account pays for it." = "Los modelos pequeños son rápidos y cuestan poco. Los grandes escriben mejor y cuestan más. Lo paga tu cuenta de %@.";
+"Small models are quick and cost little. Larger ones write better and cost more. Your %lld account pays for it." = "Los modelos pequeños son rápidos y cuestan poco. Los grandes escriben mejor y cuestan más. Lo paga tu cuenta de %lld.";
 "Some chapters weren't listed on the new source. Their marks stay on the old source." = "Algunos capítulos no estaban en la fuente nueva. Sus marcas se quedan en la anterior.";
 "Some dub information is temporarily unavailable. You can still browse all anime." = "Parte de la información de doblaje no está disponible por ahora. Puedes seguir explorando todo el anime.";
 "Some imported series need their source installed before they open." = "Algunas series importadas necesitan que instales su fuente para abrirse.";
@@ -2382,6 +2406,7 @@
 "Tap one to restore it. They are also in the Files app: On My %@, AniNext, Backups. You can drop a backup in there too. Deleting or resetting AniNext deletes them, so now and then share one to iCloud Drive." = "Toca una para restaurarla. También están en la app Archivos: En mi %@, AniNext, Backups. También puedes dejar una copia ahí. Al eliminar o restablecer AniNext se borran, así que de vez en cuando comparte una a iCloud Drive.";
 "Tap one to restore it. They are also in the Files app: On My %lld, AniNext, Backups. You can drop a backup in there too. Deleting or resetting AniNext deletes them, so now and then share one to iCloud Drive." = "Toca una para restaurarla. También están en la app Archivos: En mi %lld, AniNext, Backups. También puedes dejar una copia ahí. Al eliminar o restablecer AniNext se borran, así que de vez en cuando comparte una a iCloud Drive.";
 "Tap the selected sort, or the arrow above the list, to reverse it." = "Toca el orden elegido, o la flecha encima de la lista, para invertirlo.";
+"Tap the speech bubble while reading to turn it on. Hold it for these options." = "Toca el bocadillo mientras lees para activarla. Mantenlo pulsado para ver estas opciones.";
 "Tap to add or edit" = "Toca para agregar o editar";
 "Tap to cycle: show only, hide, or don't filter. AniNext doesn't save manga chapters for offline reading yet, so Downloaded has nothing to filter." = "Toca para alternar: mostrar solo, ocultar o no filtrar. AniNext aún no guarda capítulos de manga para leer sin conexión, así que Descargados no tiene nada que filtrar.";
 "Tap to expand or shorten the synopsis" = "Toca para ampliar o acortar la sinopsis";
@@ -2419,6 +2444,7 @@
 "The tab changes when Settings closes. Your downloads are always here too." = "La pestaña cambia al cerrar Ajustes. Tus descargas también están siempre aquí.";
 "The three dots, or touching and holding a stream, show its subtitles, the download, its full description and playing from the beginning." = "Los tres puntos, o mantener presionado un stream, muestran los subtítulos, la descarga, la descripción completa y la opción de empezar desde el principio.";
 "The website wants its own check done first. Verify on the website, then the check runs again." = "El sitio web quiere primero su propia comprobación. Verifica en el sitio y la revisión se repetirá.";
+"The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. On this device sends nothing." = "Las palabras de la página se leen en este dispositivo. Solo se envían las palabras al traductor que elijas, nunca la imagen. En este dispositivo no envía nada.";
 "Their source isn't one %@ can use: %@. A text or JSON list has every title." = "%@ no puede usar su fuente: %@. Una lista de texto o JSON tiene todos los títulos.";
 "Their source isn't one %@ can use: %lld. A text or JSON list has every title." = "%@ no puede usar su fuente: %lld. Una lista de texto o JSON tiene todos los títulos.";
 "Their source isn't one %lld can use: %@. A text or JSON list has every title." = "%lld no puede usar su fuente: %@. Una lista de texto o JSON tiene todos los títulos.";
@@ -2528,6 +2554,12 @@
 "Tracker" = "Servicio de seguimiento";
 "Tracking & privacy" = "Seguimiento y privacidad";
 "Trailer" = "Tráiler";
+"Translate" = "Traducir";
+"Translate into" = "Traducir al";
+"Translate pages" = "Traducir páginas";
+"Translating…" = "Traduciendo…";
+"Translation options" = "Opciones de traducción";
+"Translator" = "Traductor";
 "Trending titles will appear when the catalog is available." = "Los títulos en tendencia aparecerán cuando el catálogo esté disponible.";
 "Trending unavailable" = "Tendencias no disponible";
 "Trust code & install" = "Confiar en el código e instalar";
@@ -2761,6 +2793,7 @@
 "Your installed sources could not be read." = "No se pudieron leer tus fuentes instaladas.";
 "Your interests" = "Tus intereses";
 "Your key stays in this device’s Keychain." = "Tu clave se queda en el llavero de este dispositivo.";
+"Your key stays in this device’s Keychain. It isn't in backups, sync or exports." = "Tu clave se queda en el Llavero de este dispositivo. No está en copias de seguridad, sincronización ni exportaciones.";
 "Your library, progress and categories, from and to Mihon, Tachimanga, Aidoku and Paperback, or as a list." = "Tu biblioteca, tu progreso y tus categorías, desde y hacia Mihon, Tachimanga, Aidoku y Paperback, o como lista.";
 "Your lists stay on AniList. This removes the connection from this device." = "Tus listas se quedan en AniList. Esto quita la conexión de este dispositivo.";
 "Your next story" = "Tu próxima historia";

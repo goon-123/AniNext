@@ -1,3 +1,23 @@
+## Translate pages in the reader, first test build (0.62.139, build 294)
+
+Everything in build 293, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
+
+IPA and CI: pending.
+
+- A speech bubble button in the reader translates the page on screen and the next two. Off until it is tapped; a second tap shows the original pages.
+- The words are read on the device by Apple's Vision, sent as text to the chosen translator, and lettered into the balloons. The page keeps its size, so the
+  reading place doesn't move, and the original stays when something fails. The picture is never sent.
+- Translators: Google (free, no key), Apple on the device (iOS 18), or the person's own key for Claude, ChatGPT or Gemini. Keys stay in the Keychain.
+- Options under the button (touch and hold), in the reader's settings and in Settings. Saved translations can be cleared there. In Spanish too.
+- **Not checked yet:** the real services, Apple's translator (it doesn't run in the simulator) and how well real pages read. No copyrighted page was used.
+- Known weak spots: Japanese set in columns, and a balloon cut in two between two strip images.
+
+### Checklist
+1. Read a Korean, a Chinese and a Japanese chapter from sources in those languages. Tap the speech bubble, then Translate.
+2. Scroll on: the next pages should be ready or follow in a few seconds, and the page must not jump. Tap the bubble again: the original is back.
+3. Touch and hold the bubble, choose "On this device" (iOS 18): the first time iOS asks to download the languages.
+4. Only with a key of your own: add one for Claude, ChatGPT or Gemini, and read a page with it.
+5. Read a chapter without translating: nothing should be different from before.
 ## Import from and export to Mihon, Tachimanga, Aidoku, Paperback, lists and trackers (0.62.138, build 293)
 
 Everything in build 292, plus the changes below. On main since 2026-12-31. Public release v0.62.138, with import and export marked experimental.

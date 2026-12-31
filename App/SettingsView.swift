@@ -633,6 +633,7 @@ private struct AboutSettingsView: View {
                 Link("Anime Corner", destination: URL(string: "https://animecorner.me")!)
                 Link("LiveChart.me headlines", destination: NewsSource.liveChart.feedURL)
             }
+            PageTranslationCredits()
             Section("Manga extensions") {
                 Link("Keiyoushi repository", destination: URL(string: "https://keiyoushi.github.io")!)
                 Link("On-device interpreter · dexvm", destination: URL(string: "https://github.com/tachibana-shin/dexvm")!)

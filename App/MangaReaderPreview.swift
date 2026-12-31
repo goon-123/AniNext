@@ -282,6 +282,7 @@ enum MangaReaderPreview {
                 (text as NSString).draw(in: CGRect(x: 62, y: rect.minY + 200, width: 450, height: 90),
                     withAttributes: [.font: UIFont.systemFont(ofSize: cover ? 42 : 28, weight: .bold), .foregroundColor: UIColor.white])
             }
+            if PageTranslationPreview.active, !cover { PageTranslationPreview.draw(in: cg) }
         }
     }
 }
