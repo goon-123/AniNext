@@ -1,4 +1,4 @@
-## AniNext in Spanish, and a Language setting (0.62.134, build 289)
+## AniNext in Spanish, and a Language setting (0.62.135, build 290)
 
 Everything in build 288, plus the changes below. Not on main until it's approved.
 

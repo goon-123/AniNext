@@ -1,4 +1,4 @@
-## Translations (0.62.134, build 289)
+## Translations (0.62.135, build 290)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
 
