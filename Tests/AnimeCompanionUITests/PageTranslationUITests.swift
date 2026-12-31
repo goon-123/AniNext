@@ -44,6 +44,19 @@ final class PageTranslationUITests: XCTestCase {
         waitForTranslation(page, app)
     }
     @MainActor
+    func testTheNextFreeTranslatorTakesOverAndSaysWhy() {
+        let app = openReader(["--ui-translate-switches"])
+        openOptions(app)
+        chooseKorean(app); app.buttons["translate-start"].tap()
+        let notice = app.staticTexts["webtoon-translate-notice"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 60), app.debugDescription)
+        XCTAssertTrue(notice.label.contains("Gemini"), notice.label)
+        capture("Switched", app)
+        waitForTranslation(app.images["webtoon-page-image-0"], app)
+        XCTAssertFalse(app.buttons["webtoon-translate-retry"].exists)
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 20), "It must not stay in the way")
+    }
+    @MainActor
     func testOptionsAreInReaderSettingsAndAnotherServiceAsksForAKey() {
         let app = openReader()
         app.buttons["webtoon-settings"].tap()
@@ -57,7 +70,7 @@ final class PageTranslationUITests: XCTestCase {
         let google = app.buttons["translate-with-google"]
         for _ in 0..<4 where !google.exists { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(google.isSelected, app.debugDescription)
-        for _ in 0..<4 where !claude.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<8 where !claude.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertFalse(app.buttons["translate-start"].exists)
         claude.tap()
         let field = app.secureTextFields["translate-key-field"]

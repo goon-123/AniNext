@@ -56,6 +56,7 @@
 "%@ / 6,000 characters" = "%@ / 6000 caracteres";
 "%@ MangaBaka links" = "%@ vínculos con MangaBaka";
 "%@ Switch sections off to hide them. Changes save immediately on this device; empty sections appear when content is available." = "%@ Desactiva secciones para ocultarlas. Los cambios se guardan al instante en este dispositivo; las secciones vacías aparecen cuando hay contenido.";
+"%@ Tried again at %@." = "%1$@ Se intentará de nuevo a las %2$@.";
 "%@ a second" = "%@ por segundo";
 "%@ account" = "Cuenta de %@";
 "%@ across" = "%@ a lo ancho";
@@ -100,6 +101,7 @@
 "%@ could not be opened. Install or update %@, or choose another player in Settings → Video player." = "No se pudo abrir %@. Instala o actualiza %@, o elige otro reproductor en Ajustes → Reproductor de video.";
 "%@ could not play this video. Check the source connection or try another file." = "%@ no pudo reproducir este video. Revisa la conexión de la fuente o prueba otro archivo.";
 "%@ couldn't be added." = "%@ no se pudieron agregar.";
+"%@ couldn't be reached." = "No se pudo contactar con %@.";
 "%@ couldn't be reached. Check your connection." = "No se pudo conectar con %@. Revisa tu conexión.";
 "%@ couldn't be searched" = "No se pudo buscar en %@";
 "%@ couldn't translate this page." = "%@ no pudo traducir esta página.";
@@ -138,9 +140,11 @@
 "%@ installed · Manga & webtoon sources" = "%@ instaladas · Fuentes de manga y webtoon";
 "%@ installed · Seanime providers" = "%@ instalados · Proveedores de Seanime";
 "%@ installed. Manage it in Add-ons & playback." = "%@ instalado. Adminístralo en Complementos y reproducción.";
+"%@ is busy." = "%@ está ocupado.";
 "%@ is getting too many requests. Try again in a minute." = "%@ está recibiendo demasiadas solicitudes. Inténtalo de nuevo en un minuto.";
 "%@ is on this %@." = "%@ está en este %@.";
 "%@ is ready." = "%@ está lista.";
+"%@ is translating instead." = "%@ traduce en su lugar.";
 "%@ isn’t on this %@ yet." = "%@ aún no está en este %@.";
 "%@ joins this series and opens first. Read chapters carry over by chapter number, and %@ stays linked." = "%@ se une a esta serie y se abre primero. Los capítulos leídos se trasladan por número, y %@ sigue vinculada.";
 "%@ key" = "Clave de %@";
@@ -279,6 +283,7 @@
 "%@ · Episode %@" = "%@ · Episodio %@";
 "%@ · Playback & resume" = "%@ · Reproducción y reanudar";
 "%@ · checked %@" = "%@ · revisado %@";
+"%@'s limit for today is reached." = "Se alcanzó el límite de %@ de hoy.";
 "%@+ series" = "Más de %@ series";
 "%@, %@ chapters" = "%@, %@ capítulos";
 "%@, a first look" = "%@, un primer vistazo";
@@ -682,6 +687,9 @@
 "App registration" = "Registro de la app";
 "App settings" = "Ajustes de la app";
 "Appearance" = "Apariencia";
+"Apple Intelligence can't translate between these two languages. Choose another translator." = "Apple Intelligence no puede traducir entre estos dos idiomas. Elige otro traductor.";
+"Apple Intelligence is still downloading" = "Apple Intelligence aún se está descargando";
+"Apple Intelligence isn't available right now" = "Apple Intelligence no está disponible en este momento";
 "Apple can't translate between these two languages. Choose another translator." = "Apple no puede traducir entre estos dos idiomas. Elige otro traductor.";
 "Applies across anime, manga, navigation and controls. Accent brightness adapts for readable text in light and dark mode. The reader keeps its own page background." = "Se aplica a anime, manga, la navegación y los controles. El brillo del acento se adapta para que el texto se lea en modo claro y oscuro. El lector conserva su propio fondo.";
 "Applies to Latest and For You. Your saved stories and history remain available." = "Se aplica a Recientes y Para ti. Tus noticias guardadas y el historial siguen disponibles.";
@@ -1633,6 +1641,7 @@
 "Forward in add-on browser" = "Adelante en el explorador de complementos";
 "Found" = "Encontradas";
 "Found in %@ of your %@ sources" = "Está en %@ de tus %@ fuentes";
+"Free, best first" = "Gratis, el mejor primero";
 "Frees space used by covers and pages you've viewed" = "Libera el espacio que usan las portadas y páginas que viste";
 "From %@" = "De %@";
 "From AniNext or another manga app." = "De AniNext o de otra app de manga.";
@@ -2313,6 +2322,7 @@
 "Needs a website check" = "Necesita una comprobación del sitio";
 "Needs attention" = "Necesitan atención";
 "Needs iOS 18 or later" = "Necesita iOS 18 o posterior";
+"Needs iOS 26" = "Necesita iOS 26";
 "Needs manual review · %@" = "Necesitan revisión manual · %@";
 "Needs verification" = "Necesita verificación";
 "Needs website verification. Open this source to verify." = "Necesita verificación del sitio web. Abre esta fuente para verificar.";
@@ -2759,6 +2769,7 @@
 "Pages" = "Páginas";
 "Pages are in" = "Las páginas están en";
 "Pages didn’t load" = "Las páginas no se cargaron";
+"Paid by use, with your own key" = "De pago por uso, con tu propia clave";
 "Paper" = "Papel";
 "Paperback backup" = "Copia de Paperback";
 "Parent" = "Obra principal";
@@ -2974,6 +2985,7 @@
 "Reading your library…" = "Leyendo tu biblioteca…";
 "Reading · Ch. 12" = "Leyendo · Cap. 12";
 "Reads from this source" = "Lee desde esta fuente";
+"Reads most naturally. Needs a free key from Google" = "El más natural al leer. Necesita una clave gratuita de Google";
 "Reads one series from %@ the way the reader does: the popular list, one series' details and chapters, its oldest chapter's pages and the first page image, then searches for a word from a listed title. This sends about six requests to the website, only when you run it." = "Lee una serie de %@ como lo hace el lector: la lista de populares, los detalles y capítulos de una serie, las páginas del capítulo más antiguo y la primera imagen, y luego busca una palabra de un título de la lista. Envía unas seis peticiones al sitio web, solo cuando la inicias.";
 "Reads one series from each source the way the reader does, then runs a search. One source at a time, about six requests each. It stops if you leave this page." = "Lee una serie de cada fuente como lo hace el lector y luego hace una búsqueda. Una fuente a la vez, unas seis peticiones cada una. Se detiene si sales de esta página.";
 "Reads one series from each source the way the reader does: popular list, series and chapters, the oldest chapter's pages and its first image, then runs a search. One source at a time with a short pause between, about six requests each. It stops if you leave this screen." = "Lee una serie de cada fuente como lo hace el lector: lista de populares, serie y capítulos, las páginas del capítulo más antiguo y su primera imagen, y luego una búsqueda. Una fuente a la vez con una pausa corta, unas seis peticiones cada una. Se detiene si sales de esta pantalla.";
@@ -2993,6 +3005,7 @@
 "Recommendations based on shared library activity." = "Recomendaciones según la actividad de otras bibliotecas.";
 "Recommendations haven’t loaded yet. Tap Refresh to try again." = "Las recomendaciones aún no se han cargado. Toca Actualizar para intentarlo de nuevo.";
 "Recommendations will appear as this series gains activity." = "Las recomendaciones aparecerán cuando la serie tenga más actividad.";
+"Recommended" = "Recomendado";
 "Reconnect MangaBaka" = "Volver a conectar MangaBaka";
 "Reconnect downloads" = "Reconectar descargas";
 "Reconnecting after Wi-Fi returned…" = "Reconectando tras volver el Wi-Fi…";
@@ -3726,6 +3739,7 @@
 "Suspense" = "Suspenso";
 "Swipe right anywhere to go back" = "Desliza a la derecha en cualquier parte para volver";
 "Switch account" = "Cambiar de cuenta";
+"Switch by itself" = "Cambiar automáticamente";
 "Switch to %@" = "Cambiar a %@";
 "Switches between ignored, included and excluded" = "Alterna entre ignorado, incluido y excluido";
 "Sync" = "Sincronización";
@@ -3848,6 +3862,7 @@
 "The host allowlist is not a DNS firewall: only approve domains you trust. Third-party providers may log searches. Filename/episode hints are approximate; always verify the selected torrent and file." = "La lista de servidores permitidos no es un cortafuegos de DNS: aprueba solo dominios en los que confíes. Los proveedores de terceros pueden registrar las búsquedas. Los nombres de archivo y episodio son aproximados; comprueba siempre el torrent y el archivo elegidos.";
 "The iCloud account changed. Sync is paused. Tap Enable Automatic iCloud again to connect this account; your local data is kept." = "La cuenta de iCloud cambió. La sincronización está en pausa. Toca otra vez Activar iCloud automático para conectar esta cuenta; tus datos locales se conservan.";
 "The icon on your home screen" = "El ícono en tu pantalla de inicio";
+"The key is free and needs no payment card. Google may use what is sent for free to improve its products." = "La clave es gratuita y no necesita tarjeta de pago. Google puede usar lo que se envía gratis para mejorar sus productos.";
 "The language AniNext is shown in" = "El idioma en el que se muestra AniNext";
 "The languages were not downloaded." = "Los idiomas no se descargaron.";
 "The list couldn’t be loaded." = "No se pudo cargar la lista.";
@@ -3916,7 +3931,7 @@
 "The website wants its own check done first. Verify on the website, then the check runs again." = "El sitio web quiere primero su propia comprobación. Verifica en el sitio y la revisión se repetirá.";
 "The website wants its own check first." = "El sitio web quiere primero su propia comprobación.";
 "The website’s page opened but nothing came of it, so AniNext stopped waiting. Open the website to see what it shows, then try again." = "La página del sitio se abrió pero no salió nada de ella, así que AniNext dejó de esperar. Abre el sitio web para ver qué muestra e inténtalo de nuevo.";
-"The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. On this device sends nothing." = "Las palabras de la página se leen en este dispositivo. Solo se envían las palabras al traductor que elijas, nunca la imagen. En este dispositivo no envía nada.";
+"The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. Apple Intelligence and On this device send nothing." = "Las palabras de la página se leen en este dispositivo. Solo se envían las palabras al traductor que elijas, nunca la imagen. Apple Intelligence y En este dispositivo no envían nada.";
 "Their source isn't one %@ can use: %@. A text or JSON list has every title." = "%@ no puede usar su fuente: %@. Una lista de texto o JSON tiene todos los títulos.";
 "Theme" = "Tema";
 "Theme & colors" = "Tema y colores";
@@ -3974,6 +3989,7 @@
 "This deletes the installed source package from this device." = "Esto elimina de este dispositivo el paquete de la fuente.";
 "This deletes these extensions and %@ sources from this device. Reading history stays." = "Esto elimina de este dispositivo estas extensiones y %@ fuentes. El historial de lectura se queda.";
 "This device couldn't read the words on the page." = "Este dispositivo no pudo leer las palabras de la página.";
+"This device doesn't have Apple Intelligence" = "Este dispositivo no tiene Apple Intelligence";
 "This device is offline. Reconnect to the internet, then retry." = "Este dispositivo está sin conexión. Conéctate a internet y reintenta.";
 "This device was offline or lost its connection. Check again on a working network." = "Este dispositivo estaba sin conexión o la perdió. Revisa otra vez con una red que funcione.";
 "This device’s extension storage limit was reached. Remove an unused extension before adding another." = "Se llegó al límite de espacio para extensiones de este dispositivo. Quita una que no uses antes de agregar otra.";
@@ -4176,7 +4192,6 @@
 "Translating on this device needs iOS 18 or later." = "Traducir en este dispositivo necesita iOS 18 o posterior.";
 "Translating…" = "Traduciendo…";
 "Translation options" = "Opciones de traducción";
-"Translator" = "Traductor";
 "Trending" = "Tendencias";
 "Trending anime" = "Anime en tendencia";
 "Trending anime as a shelf, without ranks." = "Anime en tendencia como estante, sin puestos.";
@@ -4223,6 +4238,7 @@
 "Turn on" = "Activar";
 "Turn on %@" = "Activar %@";
 "Turn on AniNext – VidHub" = "Activa AniNext – VidHub";
+"Turn on Apple Intelligence in the Settings app" = "Activa Apple Intelligence en la app Ajustes";
 "Turn on sync with your other device" = "Activa la sincronización con tu otro dispositivo";
 "Turn prompts off in the Safari extension’s menu to use its stream list manually. Detection stays available." = "Desactiva los avisos en el menú de la extensión de Safari para usar su lista de streams a mano. La detección sigue disponible.";
 "Turned off" = "Desactivado";
@@ -4469,6 +4485,7 @@
 "What's new in %@" = "Novedades de la %@";
 "What's next" = "Lo que sigue";
 "When a playable video is detected, tap Open in VidHub to continue there. Compatible opening starts at the beginning; choose Resume playback in the Safari extension to include your current position." = "Cuando se detecte un video que se pueda reproducir, toca Open in VidHub para seguir allí. La apertura compatible empieza desde el principio; elige Resume playback en la extensión de Safari para incluir tu posición actual.";
+"When a translator is busy or reaches its limit, the next free one takes over, in the order above. A paid one is only used if you choose it. If you choose one that sends nothing, nothing is ever sent." = "Cuando un traductor está ocupado o alcanza su límite, sigue el siguiente gratuito, en el orden de arriba. Uno de pago solo se usa si lo eliges. Si eliges uno que no envía nada, nunca se envía nada.";
 "When chapter numbers line up, reading a chapter on one source marks it read on the others. Sources numbered differently keep their own progress." = "Cuando los números coinciden, leer un capítulo en una fuente lo marca como leído en las demás. Las fuentes con otra numeración guardan su propio progreso.";
 "When moving" = "Al mover";
 "When you save a series you already have from another source, choose Link to read both from one entry. You can also select series here and tap Link." = "Cuando guardes una serie que ya tienes de otra fuente, elige Vincular para leer las dos desde una entrada. También puedes seleccionar series aquí y tocar Vincular.";
@@ -4493,11 +4510,13 @@
 "With covers" = "Con portadas";
 "With metadata from AniList, Anime-Planet, Kitsu, MangaUpdates, MyAnimeList and Shikimori. Artwork belongs to its respective owners." = "Con metadatos de AniList, Anime-Planet, Kitsu, MangaUpdates, MyAnimeList y Shikimori. Las ilustraciones pertenecen a sus respectivos dueños.";
 "With your own key" = "Con tu propia clave";
+"Without billing on your Google account this is free, up to a number of pages a day. The small “lite” models allow the most. Google may use what is sent for free to improve its products." = "Sin facturación en tu cuenta de Google es gratis, hasta cierto número de páginas al día. Los modelos pequeños “lite” permiten más. Google puede usar lo que se envía gratis para mejorar sus productos.";
 "Words or phrases, separated by commas" = "Palabras o frases, separadas por comas";
 "Working" = "Funcionan";
 "Works" = "Funciona";
 "Works for any public list, without signing in. Novels are left out." = "Sirve con cualquier lista pública, sin iniciar sesión. Las novelas no se incluyen.";
 "Works offline once a language is downloaded" = "Funciona sin conexión cuando el idioma está descargado";
+"Works offline, nothing to download" = "Funciona sin conexión, sin descargar nada";
 "Works with accessible video files and streaming playlists. Some websites use protected playback, browser-only video, or links that require their login session; those may need Safari’s player." = "Funciona con archivos de video y listas de streaming accesibles. Algunos sitios usan reproducción protegida, video solo para el navegador o enlaces que necesitan tu sesión; para esos puede hacer falta el reproductor de Safari.";
 "Write a title and a first message." = "Escribe un título y un primer mensaje.";
 "Write something first." = "Escribe algo primero.";
@@ -4524,6 +4543,9 @@
 "You're caught up. Use the filters to view watched episodes." = "Estás al día. Usa los filtros para ver los episodios vistos.";
 "You're up to date" = "Todo está al día";
 "You're up to date." = "Estás al día.";
+"You've reached %@'s limit for today. Until tomorrow, choose another model or translator." = "Has alcanzado el límite de %@ de hoy. Hasta mañana, elige otro modelo o traductor.";
+"You've reached Gemini's limit for today. It starts again at midnight in California. Until then, choose another model or translator." = "Has alcanzado el límite de Gemini de hoy. Se reinicia a medianoche en California. Hasta entonces, elige otro modelo o traductor.";
+"Your %@ account has no credit left." = "Tu cuenta de %@ no tiene saldo.";
 "Your %@ key could not be read. Unlock this device and try again." = "No se pudo leer tu clave de %@. Desbloquea este dispositivo e inténtalo de nuevo.";
 "Your %@ key could not be saved securely." = "No se pudo guardar tu clave de %@ de forma segura.";
 "Your %@ key works, but its account has no credit left. Add credit on %@'s website, or choose another translator." = "Tu clave de %1$@ funciona, pero su cuenta no tiene saldo. Añade saldo en la web de %2$@ o elige otro traductor.";

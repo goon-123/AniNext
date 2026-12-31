@@ -87,21 +87,24 @@ public extension PageTextLayout {
 
 public extension PageTranslator {
     /// The saved answer for `key`, or a new one, asked for again when the first was cut
-    /// off or garbled, or the service wanted a moment.
-    func translate(_ job: PageTranslationJob, key: String, archive: PageTranslationArchive, pause: Duration = .seconds(1)) async throws -> [String] {
+    /// off or garbled, or the service wanted a moment. Without patience a service that
+    /// wants a moment isn't waited for: someone else is ready.
+    func translate(_ job: PageTranslationJob, key: String, archive: PageTranslationArchive, pause: Duration = .seconds(1), patient: Bool = true) async throws -> [String] {
         if let saved = await archive.value([String].self, for: key), saved.count == job.texts.count { return saved }
         var answer: [String] = [], tries = 0
         while true {
             do { answer = try await translate(job); break }
-            catch let error as PageTranslationError where tries < error.waits.count {
+            catch let error as PageTranslationError where tries < error.waits.count && (patient || error.isGarbled) {
                 try await Task.sleep(for: pause * error.waits[tries])
                 tries += 1
             }
         }
         guard answer.count == job.texts.count else { throw PageTranslationError.unreadable(name) }
-        // A single empty answer isn't worth losing the page for.
+        // A single empty answer isn't worth losing the page for, but it's asked for again
+        // the next time the page is read.
+        let whole = !answer.contains(where: \.isEmpty)
         for index in answer.indices where answer[index].isEmpty { answer[index] = job.texts[index] }
-        await archive.store(answer, for: key)
+        if whole { await archive.store(answer, for: key) }
         return answer
     }
 }

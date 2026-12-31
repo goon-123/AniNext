@@ -140,13 +140,94 @@ final class PageTranslationTests: XCTestCase {
         XCTAssertEqual(Set(try body(sent.all[0]).keys), ["model", "messages"])
         XCTAssertEqual(sent.all[1].url?.absoluteString, "https://generativelanguage.googleapis.com/v1beta/models/gemini-x-flash:generateContent")
         XCTAssertEqual(sent.all[1].value(forHTTPHeaderField: "x-goog-api-key"), "k")
-        XCTAssertEqual(Set(try body(sent.all[1]).keys), ["systemInstruction", "contents"])
+        XCTAssertEqual(Set(try body(sent.all[1]).keys), ["systemInstruction", "contents", "generationConfig"])
     }
-    func testAnAnswerMissingATextIsNotUsed() {
-        XCTAssertNil(AIPageTranslator.read(#"{"t":[{"id":1,"text":"Hey!"}]}"#, count: 2))
-        XCTAssertNil(AIPageTranslator.read(#"{"t":[{"id":1,"text":"a"},{"id":1,"text":"b"}]}"#, count: 2))
-        XCTAssertNil(AIPageTranslator.read("I can't help with that.", count: 1))
-        XCTAssertEqual(AIPageTranslator.read(#"Here {it} is: {"t":[{"id":1,"text":"a } b"}]} Enjoy"#, count: 1), ["a } b"])
+    func testWhatCanBeMadeOutOfAnAnswer() {
+        func read(_ text: String, _ count: Int) -> [Int: String] { AIPageTranslator.read(text, count: count) }
+        XCTAssertEqual(read(#"{"t":[{"id":1,"text":"Hey!"}]}"#, 2), [0: "Hey!"])
+        XCTAssertEqual(read(#"{"t":[{"id":1,"text":"a"},{"id":1,"text":"b"},{"id":2,"text":"c"}]}"#, 2), [1: "c"], "Two for one balloon: neither")
+        XCTAssertEqual(read(#"{"t":[{"id":0,"text":"a"},{"id":1,"text":"b"}]}"#, 2), [:], "Every text would be one balloon off")
+        XCTAssertEqual(read("I can't help with that.", 1), [:])
+        XCTAssertEqual(read(#"Here {it} is: {"t":[{"id":1,"text":"a } b"}]} Enjoy"#, 1), [0: "a } b"])
+        XCTAssertEqual(read(#"```json [{"id":"1","text":"a"},{"id":"2","text":"b"}]```"#, 2), [0: "a", 1: "b"], "A bare list, numbers in quotes")
+        XCTAssertEqual(read(#"{"t":[{"id":1,"text":"a"},{"id":2,"te"#, 2), [0: "a"], "Cut off")
+        XCTAssertEqual(read(#"{"t":[{"id":1,"text":"a"},{"id":2,"text":"b"},{"id":3,"text":"c"}]}"#, 2), [0: "a", 1: "b"], "One too many")
+    }
+    func testOnlyTheBalloonLeftOutIsAskedForAgain() async throws {
+        func gemini(_ words: String) -> (Int, String) { (200, #"{"candidates":[{"content":{"parts":[{"text":"\#(words)"}]}}]}"#) }
+        let one = #"{\"t\":[{\"id\":1,\"text\":\"Hey!\"}]}"#
+        var sent = Requests(answers: [gemini(one), gemini(#"{\"t\":[{\"id\":1,\"text\":\"What?\"}]}"#)])
+        var answer = try await AIPageTranslator(engine: .gemini, model: "m", key: "k", send: sent.send).translate(job)
+        XCTAssertEqual(answer, ["Hey!", "What?"]); XCTAssertEqual(sent.all.count, 2)
+        let parts = try XCTUnwrap((body(sent.all[1])["contents"] as? [[String: Any]])?.first?["parts"] as? [[String: Any]])
+        let again = try XCTUnwrap(parts.first?["text"] as? String)
+        XCTAssertTrue(again.contains(job.texts[1])); XCTAssertFalse(again.contains(job.texts[0]), "What was translated isn't sent again")
+
+        // Still missing: the page is shown, but not kept as finished.
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("page-translation-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let archive = PageTranslationArchive(folder: folder)
+        sent = Requests(answers: [gemini(one), gemini("nothing")])
+        answer = try await AIPageTranslator(engine: .gemini, model: "m", key: "k", send: sent.send).translate(job, key: "a", archive: archive)
+        XCTAssertEqual(answer, ["Hey!", job.texts[1]])
+        let size = await archive.size(); XCTAssertEqual(size, 0)
+    }
+
+    // MARK: Taking turns
+
+    func testFreeTranslatorsStandInAndPaidOnesNeverDo() {
+        func turns(_ chosen: PageTranslationEngine, _ switching: Bool = true, without: Set<PageTranslationEngine> = []) -> [PageTranslationEngine] {
+            PageTranslationEngine.turns(startingWith: chosen, switching: switching) { !without.contains($0) }
+        }
+        XCTAssertEqual(turns(.gemini), [.gemini, .google, .intelligence, .device])
+        XCTAssertEqual(turns(.google, without: [.gemini, .intelligence]), [.google, .device])
+        XCTAssertEqual(turns(.chatGPT), [.chatGPT, .gemini, .google, .intelligence, .device])
+        XCTAssertEqual(turns(.device), [.device, .intelligence], "Words that stay on the device stay there")
+        XCTAssertEqual(turns(.gemini, false), [.gemini])
+        XCTAssertEqual(Set(PageTranslationEngine.free + PageTranslationEngine.paid), Set(PageTranslationEngine.allCases))
+    }
+    func testTheNextOneTranslatesUntilTheFirstIsBack() async throws {
+        struct Fixed: PageTranslator {
+            let name: String, asked: Requests
+            var error: PageTranslationError?
+            func translate(_ job: PageTranslationJob) async throws -> [String] {
+                asked.note(name)
+                if let error { throw error }
+                return job.texts.map { name + " " + $0 }
+            }
+        }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("page-translation-" + UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let archive = PageTranslationArchive(folder: folder), asked = Requests(answers: []), rests = PageTranslationRests()
+        func turn(_ page: String, _ error: PageTranslationError?) async throws -> PageTranslationTurns.Answer {
+            try await PageTranslationTurns([Fixed(name: "a", asked: asked, error: error), Fixed(name: "b", asked: asked)], rests: rests)
+                .translate(.init(texts: ["x"], source: "ja", target: "en"), key: { page + $0 }, archive: archive, pause: .milliseconds(1))
+        }
+        var answer = try await turn("1", .dayLimit("Gemini"))
+        XCTAssertEqual(answer, .init(texts: ["b x"], standIn: "b", reason: .dayLimit("Gemini")))
+        answer = try await turn("2", nil)
+        XCTAssertEqual(answer.standIn, "b", "It isn't asked again before its limit starts over")
+        XCTAssertEqual(asked.notes, ["a", "b", "b"])
+        rests.clear()
+        answer = try await turn("2", nil)
+        XCTAssertEqual(answer, .init(texts: ["a x"]), "The chosen one again, also for a page someone else did")
+        answer = try await turn("3", .declined("a")); XCTAssertEqual(answer.standIn, "b")
+        answer = try await turn("4", nil); XCTAssertNil(answer.standIn, "One page declined says nothing about the next")
+        do { _ = try await turn("5", .badKey("a")); XCTFail("A wrong key must be said") } catch { XCTAssertEqual(error as? PageTranslationError, .badKey("a")) }
+    }
+    func testWhatASmallModelMayAnswer() {
+        let job = PageTranslationJob(texts: [], source: "ko", target: "en")
+        func clean(_ reply: String) -> String? { PlainPageTranslation.clean(reply, of: "다정해라~", job) }
+        XCTAssertEqual(clean(" “How sweet~”\n"), "How sweet~")
+        XCTAssertEqual(clean("How\nsweet~\n\nNote: 다정하다 means kind."), "How sweet~")
+        XCTAssertNil(clean("다정해라~")); XCTAssertNil(clean(" ")); XCTAssertNil(clean(String(repeating: "so ", count: 60)))
+        XCTAssertTrue(PlainPageTranslation.instructions(job).contains("from Korean to English"))
+    }
+    func testGeminisDayStartsOverAtMidnightInCalifornia() throws {
+        let format = ISO8601DateFormatter()
+        let now = try XCTUnwrap(format.date(from: "2026-12-31T23:30:00Z"))
+        XCTAssertEqual(PageTranslationError.dayLimit("Gemini").rest(from: now), format.date(from: "2027-01-01T08:00:00Z"))
+        XCTAssertNil(PageTranslationError.declined("Gemini").rest(from: now))
     }
     func testWhyAnAIServiceDidNotTranslate() async {
         func outcome(_ engine: PageTranslationEngine, _ status: Int, _ answer: String) async -> PageTranslationError? {
@@ -164,6 +245,8 @@ final class PageTranslationTests: XCTestCase {
         // Gemini's words are the same for its limit per minute.
         found = await outcome(.gemini, 429, #"{"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details.","status":"RESOURCE_EXHAUSTED"}}"#)
         XCTAssertEqual(found?.waits, [4, 16])
+        found = await outcome(.gemini, 429, #"{"error":{"message":"quota","details":[{"violations":[{"quotaId":"GenerateRequestsPerDayPerProjectPerModel-FreeTier"}]}]}}"#)
+        XCTAssertEqual(found, .dayLimit("Gemini"))
         found = await outcome(.chatGPT, 404, #"{"error":{"message":"The model does not exist\nsecond line"}}"#); XCTAssertEqual(found, .refused("ChatGPT", "The model does not exist"))
         found = await outcome(.claude, 200, #"{"stop_reason":"refusal","content":[]}"#); XCTAssertEqual(found, .declined("Claude"))
         found = await outcome(.gemini, 200, #"{"promptFeedback":{"blockReason":"SAFETY"}}"#); XCTAssertEqual(found, .declined("Gemini"))
@@ -227,7 +310,10 @@ private final class Requests: @unchecked Sendable {
     private let lock = NSLock()
     private var answers: [(Int, String)]
     private var requests: [URLRequest] = []
+    private var names: [String] = []
     init(answers: [(Int, String)]) { self.answers = answers }
+    var notes: [String] { lock.withLock { names } }
+    func note(_ name: String) { lock.withLock { names.append(name) } }
     var all: [URLRequest] { lock.withLock { requests } }
     var send: PageTranslationSender {
         { [self] request in

@@ -30,12 +30,20 @@ struct PageTranslationPill: View {
     var body: some View {
         Group {
             switch translation.status {
-            case .idle: EmptyView()
-            case .working:
-                HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Translating…").font(.caption.bold()) }
-                    .padding(.horizontal, 14).padding(.vertical, 9).readerControlSurface(in: Capsule())
-                    .accessibilityElement(children: .combine).accessibilityIdentifier("webtoon-translating")
-                    .allowsHitTesting(false)
+            case .idle, .working:
+                VStack(spacing: 8) {
+                    if translation.status == .working {
+                        HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Translating…").font(.caption.bold()) }
+                            .padding(.horizontal, 14).padding(.vertical, 9).readerControlSurface(in: Capsule())
+                            .accessibilityElement(children: .combine).accessibilityIdentifier("webtoon-translating")
+                    }
+                    if let notice = translation.notice {
+                        Text(notice).font(.caption).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 14).padding(.vertical, 9).frame(maxWidth: 420)
+                            .readerControlSurface(in: RoundedRectangle(cornerRadius: 16)).padding(.horizontal, 16)
+                            .accessibilityIdentifier("webtoon-translate-notice")
+                    }
+                }.allowsHitTesting(false)
             case .failed(let reason):
                 VStack(alignment: .leading, spacing: 8) {
                     Text(reason).font(.caption).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("webtoon-translate-error")
@@ -119,9 +127,17 @@ struct PageTranslationForm: View {
                 if settings.choice.source == nil { Text("Automatic goes by the source's language, or by the letters on the page.") }
             }
             Section {
-                ForEach(PageTranslationEngine.allCases) { row($0) }
-            } header: { Text("Translator") } footer: {
-                Text("The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. On this device sends nothing.")
+                ForEach(Array(PageTranslationEngine.free.enumerated()), id: \.element) { item in row(item.element, place: item.offset + 1) }
+            } header: { Text("Free, best first") } footer: {
+                Text("The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. Apple Intelligence and On this device send nothing.")
+            }
+            Section {
+                ForEach(PageTranslationEngine.paid) { row($0) }
+            } header: { Text("Paid by use, with your own key") }
+            Section {
+                Toggle("Switch by itself", isOn: $settings.choice.switches).accessibilityIdentifier("translate-switch")
+            } footer: {
+                Text("When a translator is busy or reaches its limit, the next free one takes over, in the order above. A paid one is only used if you choose it. If you choose one that sends nothing, nothing is ever sent.")
             }
             Section {
                 Label("New: please report pages that look wrong", systemImage: "flask")
@@ -141,19 +157,32 @@ struct PageTranslationForm: View {
     private func detail(_ engine: PageTranslationEngine) -> String {
         switch engine {
         case .google: return L("No account needed")
+        case .intelligence: return IntelligencePageTranslator.obstacle ?? L("Works offline, nothing to download")
+        case .gemini where !keys.contains(engine): return L("Reads most naturally. Needs a free key from Google")
         case .device: return DevicePageTranslator.isAvailable ? L("Works offline once a language is downloaded") : L("Needs iOS 18 or later")
         case .claude, .chatGPT, .gemini: return keys.contains(engine) ? settings.choice.model(engine) : L("With your own key")
         }
     }
-    private func row(_ engine: PageTranslationEngine) -> some View {
+    private func usable(_ engine: PageTranslationEngine) -> Bool {
+        switch engine {
+        case .device: DevicePageTranslator.isAvailable
+        case .intelligence: IntelligencePageTranslator.obstacle == nil
+        default: true
+        }
+    }
+    private func row(_ engine: PageTranslationEngine, place: Int? = nil) -> some View {
         HStack(spacing: 12) {
             Button {
                 if engine.needsKey, !keys.contains(engine) { opened = engine } else { settings.choice.engine = engine }
             } label: {
-                HStack {
+                HStack(spacing: 12) {
+                    if let place { Text(place, format: .number).font(.callout.monospacedDigit()).foregroundStyle(Color.secondary).accessibilityHidden(true) }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(engine.title).foregroundStyle(Color.primary)
                         Text(detail(engine)).font(.caption).foregroundStyle(Color.secondary)
+                        if let rest = settings.rest(engine) {
+                            Text("\(rest.reason.brief) Tried again at \(rest.until.formatted(date: .omitted, time: .shortened)).").font(.caption).foregroundStyle(.orange)
+                        }
                     }
                     Spacer(minLength: 0)
                     if settings.choice.engine == engine { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(MangaStyle.accent) }
@@ -163,7 +192,7 @@ struct PageTranslationForm: View {
                 Button { opened = engine } label: { Image(systemName: "key").frame(minWidth: 44, minHeight: 34) }
                     .accessibilityLabel("\(engine.title) key").accessibilityIdentifier("translate-key-" + engine.rawValue)
             }
-        }.buttonStyle(.borderless).disabled(engine == .device && !DevicePageTranslator.isAvailable)
+        }.buttonStyle(.borderless).disabled(!usable(engine))
     }
 }
 
@@ -187,7 +216,9 @@ private struct PageTranslationKeyPage: View {
                     if models.isEmpty { LabeledContent("Model", value: settings.choice.model(engine)) }
                     else {
                         Picker("Model", selection: Binding(get: { settings.choice.model(engine) }, set: { settings.choice.models[engine.rawValue] = $0 })) {
-                            ForEach(models, id: \.self) { Text(verbatim: $0).tag($0) }
+                            ForEach(models, id: \.self) { model in
+                                Text(verbatim: model == settings.choice.recommended?[engine.rawValue] ? model + " · " + L("Recommended") : model).tag(model)
+                            }
                         }.accessibilityIdentifier("translate-model")
                     }
                     if let page = engine.billingPage {
@@ -195,7 +226,10 @@ private struct PageTranslationKeyPage: View {
                     }
                     if checking { HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Checking…") } }
                     Button("Remove key", role: .destructive, action: remove).accessibilityIdentifier("translate-key-remove")
-                } footer: { Text("Small models are quick and cost little. Larger ones write better and cost more. Your \(engine.title) account pays for it.") }
+                } footer: {
+                    if engine == .gemini { Text("Without billing on your Google account this is free, up to a number of pages a day. The small “lite” models allow the most. Google may use what is sent for free to improve its products.") }
+                    else { Text("Small models are quick and cost little. Larger ones write better and cost more. Your \(engine.title) account pays for it.") }
+                }
             } else {
                 Section {
                     if let page = engine.keyPage {
@@ -213,6 +247,7 @@ private struct PageTranslationKeyPage: View {
                 } footer: {
                     VStack(alignment: .leading, spacing: 6) {
                         if engine == .claude { Text("A key is paid for by use. A Claude Pro or Max plan doesn't include one.") }
+                        if engine == .gemini { Text("The key is free and needs no payment card. Google may use what is sent for free to improve its products.") }
                         if engine == .chatGPT { Text("A key is paid for by use. A ChatGPT Plus or Pro plan doesn't include one.") }
                         Label("Your key stays in this device’s Keychain. It isn't in backups, sync or exports.", systemImage: "lock.fill")
                     }
@@ -231,7 +266,9 @@ private struct PageTranslationKeyPage: View {
     private func show(_ found: [String]) {
         let chosen = settings.choice.model(engine)
         models = found.contains(chosen) || chosen.isEmpty ? found : [chosen] + found
-        if chosen.isEmpty { settings.choice.models[engine.rawValue] = PageTranslationModels.recommended(found, engine: engine) }
+        let best = PageTranslationModels.recommended(found, engine: engine)
+        if chosen.isEmpty { settings.choice.models[engine.rawValue] = best }
+        if settings.choice.recommended?[engine.rawValue] != best { settings.choice.recommended = (settings.choice.recommended ?? [:]).merging([engine.rawValue: best ?? ""]) { $1 }.filter { !$0.value.isEmpty } }
     }
     /// Asking for the list of models costs nothing and shows whether the key works.
     private func add() {

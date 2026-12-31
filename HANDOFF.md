@@ -1,3 +1,17 @@
+## Translators that stand in for each other (0.62.143, build 298)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `PageTranslationTurns` asks one after the other; `PageTranslationRests` remembers who is left alone until when (in memory only; cleared by Translate, Retry and a
+  new choice). A stand-in's answer is saved under its own name, so the chosen translator does that page when it's back.
+- `PageTranslationEngine.free` is the order in the menu and of the turns.
+- `AIPageTranslator.read` returns what it can make out, by place. Ids from nought, or two for one balloon, aren't used: they'd put words in the wrong balloon.
+- New fields of `PageTranslationSettings.Choice` must be optional, or everything saved before is lost.
+- Local models, next: Tencent's Hy-MT2 1.8B (GGUF, about 1.1 GB; smaller 2-bit files exist) with llama.cpp, one balloon per request. Its licence and languages
+  still have to be read on the model's own page, which can't be reached from the cloud sessions.
+
+---
+
 ## Refusals of page translators (0.62.141, build 296)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

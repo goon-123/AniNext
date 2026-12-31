@@ -23,6 +23,9 @@ final class PageTranslation: ObservableObject {
     }
     @Published private(set) var isOn = false
     @Published private(set) var status = Status.idle
+    /// Says for a moment that someone else is translating, and why.
+    @Published private(set) var notice: String?
+    private var noticed = Set<String>()
 
     /// The canvas on screen. A page is ready, or with nil every page changed.
     private var reader: (id: ObjectIdentifier, changed: (MangaImageKey?) -> Void)?
@@ -55,9 +58,13 @@ final class PageTranslation: ObservableObject {
 
     /// What pages are made with. Tests bring their own.
     struct Tools: Sendable {
-        let translator: any PageTranslator
+        let turns: PageTranslationTurns
         let archive: PageTranslationArchive
-        var read: @Sendable (CGImage, String?) throws -> [PageTextLine] = { try PageTextReader.lines(on: $0, language: $1) }
+        let read: @Sendable (CGImage, String?) throws -> [PageTextLine]
+        init(turns: PageTranslationTurns, archive: PageTranslationArchive,
+             read: @escaping @Sendable (CGImage, String?) throws -> [PageTextLine] = { try PageTextReader.lines(on: $0, language: $1) }) {
+            self.turns = turns; self.archive = archive; self.read = read
+        }
     }
     private let tools: @MainActor () throws -> Tools
     init(tools: @escaping @MainActor () throws -> Tools = { try PageTranslationSettings.shared.tools() }) { self.tools = tools }
@@ -67,6 +74,7 @@ final class PageTranslation: ObservableObject {
         declared = source.language
         let choice = PageTranslationSettings.shared.choice
         if used != choice { forget(); used = choice }
+        PageTranslationSettings.rests.clear(); noticed.removeAll()
         status = .idle; isOn = true
         reader?.changed(nil)
         work()
@@ -74,11 +82,11 @@ final class PageTranslation: ObservableObject {
     /// Shows the original pages again. The translated ones stay ready for a while.
     func stop() {
         guard isOn else { return }
-        isOn = false; status = .idle; wanted = []
+        isOn = false; status = .idle; notice = nil; wanted = []
         worker?.task.cancel(); worker = nil
         reader?.changed(nil)
     }
-    func retry() { missing.removeAll(); status = .idle; reader?.changed(nil); work() }
+    func retry() { PageTranslationSettings.rests.clear(); missing.removeAll(); status = .idle; reader?.changed(nil); work() }
     /// The chosen translator doesn't answer: Apple's needs no one.
     func useDevice() {
         PageTranslationSettings.shared.choice.engine = .device
@@ -88,7 +96,8 @@ final class PageTranslation: ObservableObject {
     func settingsClosed() {
         guard isOn, used != PageTranslationSettings.shared.choice else { if case .failed = status, isOn { retry() }; return }
         used = PageTranslationSettings.shared.choice
-        forget(); status = .idle
+        PageTranslationSettings.rests.clear(); noticed.removeAll()
+        forget(); status = .idle; notice = nil
         reader?.changed(nil)
         work()
     }
@@ -179,6 +188,7 @@ final class PageTranslation: ObservableObject {
         case .success(let outcome):
             missing[request.key] = nil
             if foundLanguage == nil { foundLanguage = outcome.language }
+            if let notice = outcome.notice { tell(notice) }
             if !outcome.words.isEmpty { context = Array(outcome.words.suffix(6)) }
             if let bitmap = outcome.bitmap {
                 pictures[request.key] = Picture(bitmap: bitmap, width: request.width); touch(request.key)
@@ -192,6 +202,15 @@ final class PageTranslation: ObservableObject {
         case .failure(let error): status = .failed(error.localizedDescription)
         }
         work()
+    }
+    /// Once each, so it isn't in the way.
+    private func tell(_ text: String) {
+        guard isOn, noticed.insert(text).inserted else { return }
+        notice = text
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(7))
+            if self?.notice == text { self?.notice = nil }
+        }
     }
     private func makeRoom() {
         let kept = Set(wanted.map(\.key))
@@ -207,6 +226,8 @@ final class PageTranslation: ObservableObject {
         let bitmap: MangaBitmap?
         let language: String?
         let words: [String]
+        /// Who stood in for the chosen translator, and why.
+        var notice: String?
     }
     /// Speckle that Vision is not sure about. Japanese set in columns is often read right at 0.3.
     private static let confidence = 0.3
@@ -233,19 +254,21 @@ final class PageTranslation: ObservableObject {
         try Task.checkCancellation()
         let words = blocks.map(\.block.text)
         let wordsDigest = SHA256.hash(data: Data(words.joined(separator: "\u{1F}").utf8)).prefix(8).map { String(format: "%02x", $0) }.joined()
-        let name = tools.translator.name.map { $0.isLetter || $0.isNumber ? String($0) : "_" }.joined()
-        let answer = try await tools.translator.translate(.init(texts: words, context: context, source: language, target: target),
-                                                    key: "answer-1-\(digest)-\(wordsDigest)-\(target)-\(name)", archive: tools.archive)
+        let turn = try await tools.turns.translate(.init(texts: words, context: context, source: language, target: target), key: { name in
+            "answer-1-\(digest)-\(wordsDigest)-\(target)-" + name.map { $0.isLetter || $0.isNumber ? String($0) : "_" }.joined()
+        }, archive: tools.archive)
+        let answer = turn.texts
+        let notice = turn.standIn.map { [turn.reason?.brief ?? "", L("\($0) is translating instead.")].joined(separator: " ") }
         try Task.checkCancellation()
         // What came back unchanged (a name, a sound) stays as it was drawn.
         let items = zip(blocks, answer).compactMap { block, text in
             text.caseInsensitiveCompare(block.block.text) == .orderedSame ? nil : PageLettering.item(block, text: text, lines: found, page: page)
         }
         guard !items.isEmpty, let drawn = PageLettering.render(page, items: items, style: PageLetterStyle()) else {
-            return Outcome(bitmap: nil, language: language, words: words)
+            return Outcome(bitmap: nil, language: language, words: words, notice: notice)
         }
         try Task.checkCancellation()
-        return Outcome(bitmap: try MangaImagePipeline.translatedPage(drawn), language: language, words: words)
+        return Outcome(bitmap: try MangaImagePipeline.translatedPage(drawn), language: language, words: words, notice: notice)
     }
 }
 

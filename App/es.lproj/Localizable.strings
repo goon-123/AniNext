@@ -6,6 +6,8 @@
 "%@ / %@ watched" = "%@ / %@ vistos";
 "%@ / %lld watched" = "%@ / %lld vistos";
 "%@ / 6,000 characters" = "%@ / 6000 caracteres";
+"%@ Tried again at %@." = "%1$@ Se intentará de nuevo a las %2$@.";
+"%@ Tried again at %lld." = "%1$@ Se intentará de nuevo a las %2$lld.";
 "%@ aired" = "%@ emitidos";
 "%@ airing" = "%@ en emisión";
 "%@ approved hosts" = "%@ servidores aprobados";
@@ -109,6 +111,8 @@
 "%lld / %@ watched" = "%lld / %@ vistos";
 "%lld / %lld watched" = "%lld / %lld vistos";
 "%lld / 6,000 characters" = "%lld / 6000 caracteres";
+"%lld Tried again at %@." = "%1$lld Se intentará de nuevo a las %2$@.";
+"%lld Tried again at %lld." = "%1$lld Se intentará de nuevo a las %2$lld.";
 "%lld aired" = "%lld emitidos";
 "%lld airing" = "%lld en emisión";
 "%lld approved hosts" = "%lld servidores aprobados";
@@ -1044,6 +1048,7 @@
 "Format & publication" = "Formato y publicación";
 "Forward" = "Adelante";
 "Forward in add-on browser" = "Adelante en el explorador de complementos";
+"Free, best first" = "Gratis, el mejor primero";
 "From %@" = "De %@";
 "From %lld" = "De %lld";
 "Full size unavailable · Retry" = "Tamaño completo no disponible · Reintentar";
@@ -1756,6 +1761,7 @@
 "Page translation licenses" = "Licencias de la traducción de páginas";
 "Pages" = "Páginas";
 "Pages are in" = "Las páginas están en";
+"Paid by use, with your own key" = "De pago por uso, con tu propia clave";
 "Paper" = "Papel";
 "Paste a new token" = "Pegar un token nuevo";
 "Paste add-on install URL" = "Pegar la URL de instalación";
@@ -2377,6 +2383,7 @@
 "Supports torrent-provider JavaScript/TypeScript using regular search, not Seanime Smart Search or automatic season matching. Other plugin types and some runtime APIs are unsupported. No Real-Debrid integration or local torrent engine is included." = "Admite proveedores de torrents en JavaScript/TypeScript con búsqueda normal, no Smart Search de Seanime ni la detección automática de temporadas. Otros tipos de plugins y algunas API no son compatibles. No incluye Real-Debrid ni un motor de torrents local.";
 "Swipe right anywhere to go back" = "Desliza a la derecha en cualquier parte para volver";
 "Switch account" = "Cambiar de cuenta";
+"Switch by itself" = "Cambiar automáticamente";
 "Switches between ignored, included and excluded" = "Alterna entre ignorado, incluido y excluido";
 "Sync failed" = "Falló la sincronización";
 "Sync now" = "Sincronizar ahora";
@@ -2433,6 +2440,7 @@
 "The feed is kept in All feeds: hold + in For you." = "El feed se guarda en Todos los feeds: mantén presionado + en Para ti.";
 "The feed is removed from Home and Explore. Your library isn't changed." = "El feed se quita de Inicio y Explorar. Tu biblioteca no cambia.";
 "The host allowlist is not a DNS firewall: only approve domains you trust. Third-party providers may log searches. Filename/episode hints are approximate; always verify the selected torrent and file." = "La lista de servidores permitidos no es un cortafuegos de DNS: aprueba solo dominios en los que confíes. Los proveedores de terceros pueden registrar las búsquedas. Los nombres de archivo y episodio son aproximados; comprueba siempre el torrent y el archivo elegidos.";
+"The key is free and needs no payment card. Google may use what is sent for free to improve its products." = "La clave es gratuita y no necesita tarjeta de pago. Google puede usar lo que se envía gratis para mejorar sus productos.";
 "The list couldn’t be loaded." = "No se pudo cargar la lista.";
 "The new source joins the series and opens first. The old source stays linked." = "La fuente nueva se une a la serie y se abre primero. La anterior sigue vinculada.";
 "The new source takes the old one's place. The old source keeps its progress on this device." = "La fuente nueva ocupa el lugar de la anterior. La anterior conserva su progreso en este dispositivo.";
@@ -2446,7 +2454,7 @@
 "The tab changes when Settings closes. Your downloads are always here too." = "La pestaña cambia al cerrar Ajustes. Tus descargas también están siempre aquí.";
 "The three dots, or touching and holding a stream, show its subtitles, the download, its full description and playing from the beginning." = "Los tres puntos, o mantener presionado un stream, muestran los subtítulos, la descarga, la descripción completa y la opción de empezar desde el principio.";
 "The website wants its own check done first. Verify on the website, then the check runs again." = "El sitio web quiere primero su propia comprobación. Verifica en el sitio y la revisión se repetirá.";
-"The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. On this device sends nothing." = "Las palabras de la página se leen en este dispositivo. Solo se envían las palabras al traductor que elijas, nunca la imagen. En este dispositivo no envía nada.";
+"The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. Apple Intelligence and On this device send nothing." = "Las palabras de la página se leen en este dispositivo. Solo se envían las palabras al traductor que elijas, nunca la imagen. Apple Intelligence y En este dispositivo no envían nada.";
 "Their source isn't one %@ can use: %@. A text or JSON list has every title." = "%@ no puede usar su fuente: %@. Una lista de texto o JSON tiene todos los títulos.";
 "Their source isn't one %@ can use: %lld. A text or JSON list has every title." = "%@ no puede usar su fuente: %lld. Una lista de texto o JSON tiene todos los títulos.";
 "Their source isn't one %lld can use: %@. A text or JSON list has every title." = "%lld no puede usar su fuente: %@. Una lista de texto o JSON tiene todos los títulos.";
@@ -2561,7 +2569,6 @@
 "Translate pages" = "Traducir páginas";
 "Translating…" = "Traduciendo…";
 "Translation options" = "Opciones de traducción";
-"Translator" = "Traductor";
 "Trending titles will appear when the catalog is available." = "Los títulos en tendencia aparecerán cuando el catálogo esté disponible.";
 "Trending unavailable" = "Tendencias no disponible";
 "Trust code & install" = "Confiar en el código e instalar";
@@ -2748,6 +2755,7 @@
 "What's new in %@" = "Novedades de la %@";
 "What's new in %lld" = "Novedades de la %lld";
 "When a playable video is detected, tap Open in VidHub to continue there. Compatible opening starts at the beginning; choose Resume playback in the Safari extension to include your current position." = "Cuando se detecte un video que se pueda reproducir, toca Open in VidHub para seguir allí. La apertura compatible empieza desde el principio; elige Resume playback en la extensión de Safari para incluir tu posición actual.";
+"When a translator is busy or reaches its limit, the next free one takes over, in the order above. A paid one is only used if you choose it. If you choose one that sends nothing, nothing is ever sent." = "Cuando un traductor está ocupado o alcanza su límite, sigue el siguiente gratuito, en el orden de arriba. Uno de pago solo se usa si lo eliges. Si eliges uno que no envía nada, nunca se envía nada.";
 "When chapter numbers line up, reading a chapter on one source marks it read on the others. Sources numbered differently keep their own progress." = "Cuando los números coinciden, leer un capítulo en una fuente lo marca como leído en las demás. Las fuentes con otra numeración guardan su propio progreso.";
 "When moving" = "Al mover";
 "Where do you want to read?" = "¿Dónde quieres leer?";
@@ -2757,6 +2765,7 @@
 "Width" = "Ancho";
 "Width on iPad" = "Ancho en el iPad";
 "Winter, spring, summer and fall beside TV shows, movies, online and specials, on Explore's Anime page. Also in Explore options." = "Invierno, primavera, verano y otoño junto a series de TV, películas, en línea y especiales, en la página de anime de Explorar. También en las opciones de Explorar.";
+"Without billing on your Google account this is free, up to a number of pages a day. The small “lite” models allow the most. Google may use what is sent for free to improve its products." = "Sin facturación en tu cuenta de Google es gratis, hasta cierto número de páginas al día. Los modelos pequeños “lite” permiten más. Google puede usar lo que se envía gratis para mejorar sus productos.";
 "Words or phrases, separated by commas" = "Palabras o frases, separadas por comas";
 "Works for any public list, without signing in. Novels are left out." = "Sirve con cualquier lista pública, sin iniciar sesión. Las novelas no se incluyen.";
 "Works with accessible video files and streaming playlists. Some websites use protected playback, browser-only video, or links that require their login session; those may need Safari’s player." = "Funciona con archivos de video y listas de streaming accesibles. Algunos sitios usan reproducción protegida, video solo para el navegador o enlaces que necesitan tu sesión; para esos puede hacer falta el reproductor de Safari.";

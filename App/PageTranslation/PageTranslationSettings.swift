@@ -18,6 +18,12 @@ final class PageTranslationSettings: ObservableObject {
         /// The page that explains what is sent where was seen.
         var explained = false
         func model(_ engine: PageTranslationEngine) -> String { models[engine.rawValue] ?? "" }
+        // Added later, so what was saved before may lack them.
+        /// The model AniNext would pick at each service.
+        var recommended: [String: String]?
+        /// Only the chosen translator, also when it can't.
+        var alone: Bool?
+        var switches: Bool { get { alone != true } set { alone = newValue ? nil : true } }
     }
     @Published var choice: Choice {
         didSet {
@@ -33,27 +39,52 @@ final class PageTranslationSettings: ObservableObject {
         choice = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(Choice.self, from: $0) } ?? Choice()
     }
 
-    /// What the reader works with, or why it can't start.
-    func translator() throws -> any PageTranslator {
-        switch choice.engine {
-        case .google: return GooglePageTranslator()
-        case .device: return DevicePageTranslator()
+    /// Who a service's pages are made by. For Gemini also its recommended model, which
+    /// has a limit of its own.
+    private func translators(_ engine: PageTranslationEngine) throws -> [any PageTranslator] {
+        switch engine {
+        case .google: return [GooglePageTranslator()]
+        case .device: return [DevicePageTranslator(asks: choice.engine == .device)]
+        case .intelligence: return [IntelligencePageTranslator()]
         case .claude, .chatGPT, .gemini:
-            guard let key = try PageTranslationKeychain.read(choice.engine), !choice.model(choice.engine).isEmpty else {
-                throw PageTranslationError.noKey(choice.engine.title)
-            }
-            return AIPageTranslator(engine: choice.engine, model: choice.model(choice.engine), key: key)
+            let model = choice.model(engine)
+            guard let key = try PageTranslationKeychain.read(engine), !model.isEmpty else { throw PageTranslationError.noKey(engine.title) }
+            var models = [model]
+            if engine == .gemini, choice.switches, let other = choice.recommended?[engine.rawValue], other != model { models.append(other) }
+            return models.map { AIPageTranslator(engine: engine, model: $0, key: key) }
         }
     }
+    /// The chosen translator, and those that stand in for it.
+    func translators() throws -> [any PageTranslator] {
+        var all = try translators(choice.engine)
+        let turns = PageTranslationEngine.turns(startingWith: choice.engine, switching: choice.switches) {
+            switch $0 {
+            case .google: true
+            case .device: DevicePageTranslator.isAvailable
+            case .intelligence: IntelligencePageTranslator.obstacle == nil
+            case .claude, .chatGPT, .gemini: true
+            }
+        }
+        // Without a key a service has none to offer.
+        for engine in turns.dropFirst() { all += (try? translators(engine)) ?? [] }
+        return all
+    }
+    /// Why a service is left alone right now, and until when.
+    func rest(_ engine: PageTranslationEngine) -> PageTranslationRests.Rest? {
+        let name = engine.needsKey ? engine.rawValue + ":" + choice.model(engine) : engine.rawValue
+        return Self.rests.rest(name)
+    }
+    nonisolated static let rests = PageTranslationRests()
 
     /// What pages are made with; a preview answers without a network.
     func tools() throws -> PageTranslation.Tools {
         #if DEBUG
-        if let made = PageTranslationPreview.translator {
-            return .init(translator: made, archive: Self.archive) { page, _ in PageTranslationPreview.lines(on: page) }
+        if PageTranslationPreview.active {
+            let made: [any PageTranslator] = PageTranslationPreview.translator.map { [$0] } ?? [PageTranslationPreview.Full(), PageTranslationPreview.Made()]
+            return .init(turns: PageTranslationTurns(made, rests: Self.rests), archive: Self.archive) { page, _ in PageTranslationPreview.lines(on: page) }
         }
         #endif
-        return .init(translator: try translator(), archive: Self.archive)
+        return .init(turns: PageTranslationTurns(try translators(), rests: Self.rests), archive: Self.archive)
     }
     nonisolated static let archive = PageTranslationArchive(folder: FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("PageTranslations", isDirectory: true))

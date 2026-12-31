@@ -1,3 +1,25 @@
+## Free translators take turns, and Apple Intelligence (0.62.143, build 298)
+
+Everything in build 296, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
+
+IPA and CI: pending.
+
+The user's tries with build 294: Gemini translated a real Korean page, then "sent an answer AniNext couldn't read"; free Google worked again later.
+
+- **An answer with a gap no longer loses the page.** What can be made out is used, and only the balloon left out is asked for again. Gemini is
+  asked for JSON.
+- **The menu lists the free translators first, in order:** Gemini (free key), Google, Apple Intelligence, On this device. Then the paid ones.
+- **Switch by itself** (on): when one is busy, at its limit or declines a page, the next free one takes over, and the reader says so for a moment. Paid ones never
+  stand in. One that sends nothing is only replaced by one that sends nothing.
+- **Gemini's daily limit** is told apart from its limit per minute, and the menu says when it's tried again.
+- **Apple Intelligence** (iOS 26) is the first local model: nothing to download, no key. Not tried yet on a real device.
+
+### Checklist
+1. Translate pages: the order, and the model marked Recommended under Gemini's key.
+2. Read a chapter with Gemini: no more "couldn't read".
+3. Choose Apple Intelligence, if it's offered, and compare a page with Google.
+4. When a limit is reached, a short message says who goes on, and the page is still translated.
+
 ## Page translation says why a service refuses (0.62.141, build 296)
 
 Everything in build 294, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**

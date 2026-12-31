@@ -10,14 +10,19 @@ import AnimeCore
 /// iOS only gives it to a view, so the reader carries one that lends it out.
 struct DevicePageTranslator: PageTranslator {
     let name = "device"
+    var title: String { PageTranslationEngine.device.title }
+    /// Whether iOS may ask to download a language. Not while someone only reads on.
+    var asks = true
     static var isAvailable: Bool { if #available(iOS 18.0, *) { true } else { false } }
     func translate(_ job: PageTranslationJob) async throws -> [String] {
         guard #available(iOS 18.0, *) else { throw PageTranslationError.unavailable(L("Translating on this device needs iOS 18 or later.")) }
         guard let source = job.source else { throw PageTranslationError.unavailable(L("Choose the language of these pages first.")) }
         let from = Locale.Language(identifier: source), to = Locale.Language(identifier: job.target)
-        if await LanguageAvailability().status(from: from, to: to) == .unsupported {
+        let status = await LanguageAvailability().status(from: from, to: to)
+        if status == .unsupported {
             throw PageTranslationError.unavailable(L("Apple can't translate between these two languages. Choose another translator."))
         }
+        if !asks, status != .installed { throw PageTranslationError.unavailable(L("The languages were not downloaded.")) }
         return try await DeviceTranslationLender.shared.translate(job.texts, from: from, to: to)
     }
 }

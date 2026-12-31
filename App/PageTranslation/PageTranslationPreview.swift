@@ -9,7 +9,13 @@ enum PageTranslationPreview {
     static let words = ["정말로 괜찮은 거예요?": "Are you really all right?", "네, 물론이죠.": "Yes, of course.", "그날 밤, 항구에서": "That night, at the harbor"]
     private static let failure = Once(ProcessInfo.processInfo.arguments.contains("--ui-translate-fails"))
 
-    static var translator: (any PageTranslator)? { active ? Made() : nil }
+    static var translator: (any PageTranslator)? { active && !switches ? Made() : nil }
+    /// `--ui-translate-switches`: one whose limit is reached, and one that stands in.
+    static let switches = ProcessInfo.processInfo.arguments.contains("--ui-translate-switches")
+    struct Full: PageTranslator {
+        let name = "full"
+        func translate(_ job: PageTranslationJob) async throws -> [String] { throw PageTranslationError.dayLimit("Gemini") }
+    }
     struct Made: PageTranslator {
         let name = "preview"
         func translate(_ job: PageTranslationJob) async throws -> [String] {

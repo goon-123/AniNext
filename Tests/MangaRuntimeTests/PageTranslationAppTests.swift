@@ -20,7 +20,7 @@ final class PageTranslationAppTests: XCTestCase {
     }
     private actor Asked { var jobs: [PageTranslationJob] = []; func add(_ job: PageTranslationJob) { jobs.append(job) } }
     private func tools(_ translator: any PageTranslator) -> PageTranslation.Tools {
-        .init(translator: translator, archive: PageTranslationArchive(folder: folder)) { page, _ in PageTranslationPreview.lines(on: page) }
+        .init(turns: PageTranslationTurns([translator]), archive: PageTranslationArchive(folder: folder)) { page, _ in PageTranslationPreview.lines(on: page) }
     }
     private func page(height: Int = 1300) -> Data {
         let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true

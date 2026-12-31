@@ -10,6 +10,8 @@ import FoundationNetworking
 
 public enum PageTranslationEngine: String, CaseIterable, Codable, Identifiable, Sendable {
     case google, device, claude, chatGPT, gemini
+    /// The language model that comes with Apple Intelligence.
+    case intelligence
     public var id: String { rawValue }
     /// The person pays for it with a key of their own.
     public var needsKey: Bool { self == .claude || self == .chatGPT || self == .gemini }
@@ -17,6 +19,7 @@ public enum PageTranslationEngine: String, CaseIterable, Codable, Identifiable, 
         switch self {
         case .google: return L("Google (free)")
         case .device: return L("On this device")
+        case .intelligence: return "Apple Intelligence"
         case .claude: return "Claude"
         case .chatGPT: return "ChatGPT"
         case .gemini: return "Gemini"
@@ -28,7 +31,7 @@ public enum PageTranslationEngine: String, CaseIterable, Codable, Identifiable, 
         case .claude: return URL(string: "https://platform.claude.com/settings/keys")
         case .chatGPT: return URL(string: "https://platform.openai.com/api-keys")
         case .gemini: return URL(string: "https://aistudio.google.com/apikey")
-        case .google, .device: return nil
+        case .google, .device, .intelligence: return nil
         }
     }
     /// Where its account is topped up.
@@ -36,7 +39,7 @@ public enum PageTranslationEngine: String, CaseIterable, Codable, Identifiable, 
         switch self {
         case .claude: return URL(string: "https://platform.claude.com/settings/billing")
         case .chatGPT: return URL(string: "https://platform.openai.com/settings/organization/billing")
-        case .gemini, .google, .device: return nil
+        case .gemini, .google, .device, .intelligence: return nil
         }
     }
 }
@@ -118,6 +121,8 @@ public struct PageTranslationJob: Equatable, Sendable {
 public enum PageTranslationError: LocalizedError, Equatable, Sendable {
     /// Refused for now, with the service's own words or the number of its answer.
     case busy(String, String)
+    /// As many requests as one day allows.
+    case dayLimit(String)
     /// The key is right, but nothing is left to pay with.
     case noCredit(String)
     case badKey(String)
@@ -133,6 +138,8 @@ public enum PageTranslationError: LocalizedError, Equatable, Sendable {
         case .busy(let name, let reason):
             let text = L("\(name) is getting too many requests. Try again in a minute.")
             return reason.isEmpty ? text : text + "\n" + reason
+        case .dayLimit("Gemini"): return L("You've reached Gemini's limit for today. It starts again at midnight in California. Until then, choose another model or translator.")
+        case .dayLimit(let name): return L("You've reached \(name)'s limit for today. Until tomorrow, choose another model or translator.")
         case .noCredit(let name): return L("Your \(name) key works, but its account has no credit left. Add credit on \(name)'s website, or choose another translator.")
         case .badKey(let name): return L("\(name) didn't accept your key. Check it in Translate pages.")
         case .noKey(let name): return L("Add your \(name) key first.")
@@ -143,6 +150,7 @@ public enum PageTranslationError: LocalizedError, Equatable, Sendable {
         case .unavailable(let reason): return reason
         }
     }
+    var isGarbled: Bool { if case .unreadable = self { true } else { false } }
     /// Trying the same page again by itself can help: how long to wait before each new
     /// try, in pauses. A service that counts requests
     /// per minute is given some time.
@@ -159,6 +167,8 @@ public enum PageTranslationError: LocalizedError, Equatable, Sendable {
 public protocol PageTranslator: Sendable {
     /// Part of what a saved translation is found by: another service or model translates anew.
     var name: String { get }
+    /// For people.
+    var title: String { get }
     /// One translation for each text, in order.
     func translate(_ job: PageTranslationJob) async throws -> [String]
 }
@@ -193,6 +203,8 @@ private func reply(to request: URLRequest, from name: String, send: PageTranslat
     case 401, 403 where name != "Google": throw PageTranslationError.badKey(name)
     case 402: throw PageTranslationError.noCredit(name)
     case _ where isOutOfCredit(data, reason): throw PageTranslationError.noCredit(name)
+    // Gemini names the limit that was reached, OpenAI writes it out.
+    case 429 where String(decoding: data, as: UTF8.self).contains("PerDay") || reason.contains("per day"): throw PageTranslationError.dayLimit(name)
     case 403, 429, 503, 529: throw PageTranslationError.busy(name, name == "Google" ? String(status) : reason)
     // Gemini answers a wrong key with 400.
     case 400 where reason.localizedCaseInsensitiveContains("api key"): throw PageTranslationError.badKey(name)
@@ -214,10 +226,15 @@ private func serviceMessage(_ data: Data) -> String {
     return line.count > 160 ? String(line.prefix(160)) + "…" : line
 }
 
+public extension PageTranslator {
+    var title: String { name }
+}
+
 // MARK: Google, without a key
 
 public struct GooglePageTranslator: PageTranslator {
     public let name = "google"
+    public let title = "Google"
     static let separator = "\n|||\n"
     /// Longer pages are sent in parts.
     static let limit = 4_500
@@ -281,6 +298,7 @@ public struct AIPageTranslator: PageTranslator {
     private let key: String
     private let send: PageTranslationSender
     public var name: String { engine.rawValue + ":" + model }
+    public var title: String { engine.title }
     public init(engine: PageTranslationEngine, model: String, key: String, send: @escaping PageTranslationSender = PageTranslationNetwork.send) {
         self.engine = engine; self.model = model; self.key = key; self.send = send
     }
@@ -288,10 +306,26 @@ public struct AIPageTranslator: PageTranslator {
     public func translate(_ job: PageTranslationJob) async throws -> [String] {
         guard !key.isEmpty, !model.isEmpty else { throw PageTranslationError.noKey(engine.title) }
         guard !job.texts.isEmpty else { return [] }
+        var found = try await ask(job)
+        let left = job.texts.indices.filter { found[$0] == nil }
+        if !left.isEmpty {
+            // Now and then one balloon is left out. Only that one is asked for again, and
+            // the page isn't lost over it.
+            var rest = job
+            rest.texts = left.map { job.texts[$0] }
+            do { for (index, text) in try await ask(rest) { found[left[index]] = text } }
+            catch is CancellationError { throw CancellationError() }
+            catch {}
+        }
+        // Empty: not translated. The page keeps its own words there.
+        return job.texts.indices.map { index in found[index].map { $0.isEmpty ? job.texts[index] : $0 } ?? "" }
+    }
+    /// The translations by their place in the job; some may be missing, but not all.
+    private func ask(_ job: PageTranslationJob) async throws -> [Int: String] {
         let request = try Self.request(engine: engine, model: model, key: key, instructions: Self.instructions(job), message: Self.message(job))
         let data = try await reply(to: request, from: engine.title, send: send)
-        let text = try Self.answer(in: data, engine: engine)
-        guard let found = Self.read(text, count: job.texts.count) else { throw PageTranslationError.unreadable(engine.title) }
+        let found = Self.read(try Self.answer(in: data, engine: engine), count: job.texts.count)
+        guard !found.isEmpty else { throw PageTranslationError.unreadable(engine.title) }
         return found
     }
 
@@ -330,8 +364,9 @@ public struct AIPageTranslator: PageTranslator {
         case .chatGPT:
             body = ["model": model, "messages": [["role": "system", "content": instructions], ["role": "user", "content": message]]]
         case .gemini:
-            body = ["systemInstruction": ["parts": [["text": instructions]]], "contents": [["role": "user", "parts": [["text": message]]]]]
-        case .google, .device: throw PageTranslationError.unavailable("")
+            body = ["systemInstruction": ["parts": [["text": instructions]]], "contents": [["role": "user", "parts": [["text": message]]]],
+                    "generationConfig": ["responseMimeType": "application/json"]]
+        case .google, .device, .intelligence: throw PageTranslationError.unavailable("")
         }
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -344,7 +379,7 @@ public struct AIPageTranslator: PageTranslator {
         case .claude: base = "https://api.anthropic.com/v1"
         case .chatGPT: base = "https://api.openai.com/v1"
         case .gemini: base = "https://generativelanguage.googleapis.com/v1beta"
-        case .google, .device: throw PageTranslationError.unavailable("")
+        case .google, .device, .intelligence: throw PageTranslationError.unavailable("")
         }
         guard var address = URLComponents(string: base + path) else { throw PageTranslationError.unavailable("") }
         if !query.isEmpty { address.queryItems = query }
@@ -381,25 +416,40 @@ public struct AIPageTranslator: PageTranslator {
             let blocked = (object["promptFeedback"] as? [String: Any])?["blockReason"] != nil
             let stopped = ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "RECITATION"].contains(candidate?["finishReason"] as? String ?? "")
             if text?.isEmpty != false, blocked || stopped { throw PageTranslationError.declined(engine.title) }
-        case .google, .device: break
+        case .google, .device, .intelligence: break
         }
         guard let text, !text.isEmpty else { throw PageTranslationError.unreadable(engine.title) }
         return text
     }
 
-    /// The texts in the order they were asked for, also when the JSON sits between other
-    /// words. nil unless every one is there exactly once.
-    static func read(_ text: String, count: Int) -> [String]? {
-        struct Answer: Decodable { struct Entry: Decodable { let id: Int; let text: String }; let t: [Entry] }
-        var start = text.startIndex
+    /// Every translation that can be made out, by its place. It doesn't matter what is
+    /// around them: other words, a list without its name, or an answer that was cut off.
+    static func read(_ text: String, count: Int) -> [Int: String] {
+        struct Entry: Decodable {
+            let id: Int, text: String
+            enum CodingKeys: CodingKey { case id, text }
+            init(from decoder: Decoder) throws {
+                let values = try decoder.container(keyedBy: CodingKeys.self)
+                text = try values.decode(String.self, forKey: .text)
+                if let number = try? values.decode(Int.self, forKey: .id) { id = number }
+                else if let number = Int(try values.decode(String.self, forKey: .id)) { id = number }
+                else { throw DecodingError.dataCorruptedError(forKey: .id, in: values, debugDescription: "") }
+            }
+        }
+        var found: [Int: String] = [:], twice = Set<Int>(), start = text.startIndex
         while let open = text[start...].firstIndex(of: "{") {
             start = text.index(after: open)
             guard let close = matchingBrace(in: text, from: open),
-                  let answer = try? JSONDecoder().decode(Answer.self, from: Data(text[open...close].utf8)) else { continue }
-            guard answer.t.count == count, Set(answer.t.map(\.id)) == Set(1...max(1, count)) else { return nil }
-            return answer.t.sorted { $0.id < $1.id }.map { $0.text.trimmingCharacters(in: .whitespacesAndNewlines) }
+                  let entry = try? JSONDecoder().decode(Entry.self, from: Data(text[open...close].utf8)) else { continue }
+            start = text.index(after: close)
+            // Counted from nought, every text would land in its neighbour's balloon.
+            if entry.id == 0 { return [:] }
+            guard (1...max(1, count)).contains(entry.id) else { continue }
+            if found[entry.id - 1] != nil { twice.insert(entry.id - 1) }
+            found[entry.id - 1] = entry.text.trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        return nil
+        // Two answers for one balloon: there's no telling which is meant.
+        return found.filter { !twice.contains($0.key) }
     }
     private static func matchingBrace(in text: String, from open: String.Index) -> String.Index? {
         var depth = 0, quoted = false, escaped = false, index = open
@@ -462,7 +512,7 @@ public enum PageTranslationModels {
         case .claude: sizes = ["haiku", "sonnet", "opus"]
         case .chatGPT: sizes = ["luna", "mini", "nano"]
         case .gemini: sizes = ["flash-lite", "flash", "pro"]
-        case .google, .device: return nil
+        case .google, .device, .intelligence: return nil
         }
         // Without the ones that are a trial, or pinned to a day.
         let steady = names.filter { !$0.contains("preview") && !$0.contains("exp") && !$0.contains("latest") && !hasDate($0) }
