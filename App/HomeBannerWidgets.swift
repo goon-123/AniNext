@@ -191,9 +191,10 @@ struct HomeNextEpisodeCard: View {
     }
     /// "tonight at 9:30 PM", "tomorrow at 9:30 PM", "Friday at 9:30 PM".
     static func phrase(_ date: Date, now: Date) -> String {
-        let calendar = Calendar.current, time = " at " + date.formatted(date: .omitted, time: .shortened)
-        if calendar.isDate(date, inSameDayAs: now) { return (calendar.component(.hour, from: date) >= 17 ? "tonight" : "today") + time }
-        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) { return "tomorrow" + time }
-        return (date.timeIntervalSince(now) < 6 * 86400 ? date.formatted(.dateTime.weekday(.wide)) : date.formatted(.dateTime.month(.wide).day())) + time
+        let calendar = Calendar.current, time = date.formatted(date: .omitted, time: .shortened)
+        if calendar.isDate(date, inSameDayAs: now) { return calendar.component(.hour, from: date) >= 17 ? L("tonight at \(time)") : L("today at \(time)") }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) { return L("tomorrow at \(time)") }
+        let day = date.timeIntervalSince(now) < 6 * 86400 ? date.formatted(.dateTime.weekday(.wide)) : date.formatted(.dateTime.month(.wide).day())
+        return L("\(day) at \(time)")
     }
 }

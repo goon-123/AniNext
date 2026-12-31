@@ -219,7 +219,7 @@ struct HomeTileText: View {
     private func lines(_ title: String, _ detail: String?, _ note: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.footnote.weight(.semibold)).lineLimit(2).multilineTextAlignment(.leading)
-            if let detail { Text(detail).font(.footnote.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1) }
+            if let detail { Text(detail).font(.footnote.monospacedDigit()).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8) }
             if let note { Text(note).font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
         }
     }

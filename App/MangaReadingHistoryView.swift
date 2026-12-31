@@ -34,10 +34,10 @@ struct MangaReadingHistoryView: View {
         for record in records {
             guard let date = record.lastReadAt else { continue }
             let key: String
-            if calendar.isDateInToday(date) { key = "Today" }
-            else if calendar.isDateInYesterday(date) { key = "Yesterday" }
-            else if let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day, days < 7 { key = "This week" }
-            else if calendar.isDate(date, equalTo: now, toGranularity: .month) { key = "Earlier this month" }
+            if calendar.isDateInToday(date) { key = L("Today") }
+            else if calendar.isDateInYesterday(date) { key = L("Yesterday") }
+            else if let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day, days < 7 { key = L("This week") }
+            else if calendar.isDate(date, equalTo: now, toGranularity: .month) { key = L("Earlier this month") }
             else { key = date.formatted(.dateTime.month(.wide).year()) }
             if buckets[key] == nil { order.append(key) }
             buckets[key, default: []].append(record)

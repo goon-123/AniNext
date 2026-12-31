@@ -310,7 +310,7 @@ struct UnifiedExploreSearchView: View {
         let shows = results.filter { if case .anime = $0 { return true }; return false }.count, books = results.count - shows
         var parts: [String] = []
         if shows > 0 { parts.append(L("\(shows) anime")) }
-        if books > 0 { parts.append("\(books) " + (scope == .manga ? "manga" : scope == .novels ? (books == 1 ? "novel" : "novels") : L("manga & novels"))) }
+        if books > 0 { parts.append(scope == .manga ? L("\(books) manga") : scope == .novels ? L(books, "1 novel", "\(books) novels") : L("\(books) manga & novels")) }
         return parts.joined(separator: " · ")
     }
     private var activeProviders: [UnifiedExploreSearchModel.Provider] {

@@ -116,8 +116,11 @@ struct HomeCustomizationView: View {
         if section.supportsLayout { parts.append(preferences.layout(for: section).title) }
         if section == .weekly { parts.append(L("7 days")) }
         if section.supportsItemLimit {
-            let noun = section == .news || section == .savedNews ? ("story", "stories") : (section == .community ? ("thread", "threads") : ("title", "titles"))
-            parts.append("\(count) \(count == 1 ? noun.0 : noun.1)")
+            switch section {
+            case .news, .savedNews: parts.append(L(count, "1 story", "\(count) stories"))
+            case .community: parts.append(L(count, "1 thread", "\(count) threads"))
+            default: parts.append(L(count, "1 title", "\(count) titles"))
+            }
         }
         return parts.isEmpty ? section.detail : parts.joined(separator: " · ")
     }

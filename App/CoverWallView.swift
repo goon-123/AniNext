@@ -127,7 +127,7 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
         if text.airing || says {
             HStack(spacing: 5) {
                 if text.airing { Circle().fill(.green).frame(width: markSize * 0.6, height: markSize * 0.6) }
-                if says { Text("DUB").font(.system(size: markSize * 0.88, weight: .bold)).foregroundStyle(.mint).lineLimit(1).fixedSize() }
+                if says { Text(L("DUB")).font(.system(size: markSize * 0.88, weight: .bold)).foregroundStyle(.mint).lineLimit(1).fixedSize() }
             }.padding(.horizontal, place.width < 110 ? 6 : 8).frame(minHeight: markHeight)
                 .background(.black.opacity(0.68), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         }
@@ -314,7 +314,7 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
             }
         }
     }
-    @ViewBuilder private var dubMark: some View { if marks == .cover, text.dub { CoverWallBadge(title: "DUB", tint: .mint, tileWidth: place.width).accessibilityLabel("Dub") } }
+    @ViewBuilder private var dubMark: some View { if marks == .cover, text.dub { CoverWallBadge(title: L("DUB"), tint: .mint, tileWidth: place.width).accessibilityLabel("Dub") } }
     @ViewBuilder private var trailingCorner: some View {
         if !place.isTop {
             VStack(alignment: .trailing, spacing: 4) {

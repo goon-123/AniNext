@@ -133,7 +133,7 @@ struct HomeSeasonWidget: View {
         case .returningSeries: return L("No matches in the loaded popular lineup yet. Add next-season anime to your library, or check back as sequels are announced.")
         case .hallOfFame: return L("Complete anime in AniList to build your hall of fame. Your own scores decide the order.")
         case .tonightPick: return L("Add a released anime to Watching or Plan to Watch. Only confirmed available episodes become a pick.")
-        default: return countdown.next.label + " premieres appear here as they are announced."
+        default: return L("\(countdown.next.label) premieres appear here as they are announced.")
         }
     }
     @MainActor private func load(_ selection: SeasonSelection) async {

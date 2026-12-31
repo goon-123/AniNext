@@ -1,17 +1,20 @@
-## AniNext in Spanish, and a Language setting (0.62.135, build 290)
+## AniNext in Spanish, and a Language setting (0.62.136, build 291)
 
 Everything in build 288, plus the changes below. Not on main until it's approved.
 
 IPA: building
-UI tests: running
+UI tests: the three Spanish and Language tests passed on iPhone (run 52876559172, build 290's code); a new run also takes pictures of the series
+pages, sources, downloads and the reader.
 
 - **AniNext speaks Spanish.** It opens in the language of the iPhone or iPad when AniNext has it, and in English otherwise. All of the app's
-  own texts are translated (about 4,600). Titles, descriptions, reviews and news stay in the language their websites send them in.
+  own texts are translated (about 4,700). Titles, descriptions, reviews and news stay in the language their websites send them in.
 - **Settings has a Language row.** It shows the current language. Pick another one, close AniNext and open it again. "Same as this device" goes
   back to the device's language. iOS shows the same choice in Settings, Apps, AniNext.
 - **Settings search finds things in both languages.** In Spanish, "reader" and "lector" both work.
 - **Ready for more languages.** A new one is one file with the translations; the code doesn't change.
 - Links to AniNext on GitHub use the project's new name.
+- Since build 290: counts ("13 capítulos", "hoy a las 9:30") and a few buttons that were still English are Spanish, "Acerca de" and other
+  wordings read better, and two long names in Settings leave room for their values.
 
 ### Checklist
 1. Settings, Language: choose Español, close the app and open it again. Everything is in Spanish.

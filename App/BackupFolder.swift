@@ -88,14 +88,14 @@ struct RestoreBackupView: View {
                 Section {
                     if let payload = try? DeviceSyncPayload(values: backup.values) {
                         part(.library, L("Library"), detail: library(payload), symbol: "books.vertical")
-                        part(.sources, L("Sources"), detail: count(payload.extensions.count, "extension", "extensions") + L(", pinned sources"), symbol: "puzzlepiece.extension")
+                        part(.sources, L("Sources"), detail: L(payload.extensions.count, "1 extension", "\(payload.extensions.count) extensions") + L(", pinned sources"), symbol: "puzzlepiece.extension")
                         part(.settings, L("Settings"), detail: L("Theme, layouts, Home, feeds and reader"), symbol: "slider.horizontal.3")
                     }
                 } header: { Text("Restore") } footer: {
                     Text("What the backup has replaces the same thing on this device. Everything else stays. AniNext makes a backup of this device first.")
                 }
                 if backup.skipped > 0 {
-                    Section { Label("\(count(backup.skipped, "entry", "entries")) from another version can't be used and will be left out.", systemImage: "info.circle").font(.footnote) }
+                    Section { Label(L(backup.skipped, "1 entry from another version can't be used and will be left out.", "\(backup.skipped) entries from another version can't be used and will be left out."), systemImage: "info.circle").font(.footnote) }
                 }
                 if restoring {
                     Section { HStack(spacing: 12) { ProgressView(); Text(sync.message ?? L("Restoring…")).foregroundStyle(.secondary) } }
@@ -117,10 +117,9 @@ struct RestoreBackupView: View {
         }.disabled(restoring).accessibilityIdentifier("backup-part-" + part.rawValue)
     }
     private func library(_ payload: DeviceSyncPayload) -> String {
-        [count(payload.reading.records.count, "manga title", "manga titles"), count(payload.categories.categories.count, "category", "categories"),
-         count(payload.links.links.count, "MangaBaka link", "MangaBaka links"), L("progress")].joined(separator: ", ")
+        [L(payload.reading.records.count, "1 manga title", "\(payload.reading.records.count) manga titles"), L(payload.categories.categories.count, "1 category", "\(payload.categories.categories.count) categories"),
+         L(payload.links.links.count, "1 MangaBaka link", "\(payload.links.links.count) MangaBaka links"), L("progress")].joined(separator: ", ")
     }
-    private func count(_ value: Int, _ one: Phrase, _ many: Phrase) -> String { value.formatted(.number.grouping(.never)) + " " + L(value, one, many) }
     private func restore() {
         restoring = true; failure = nil
         Task {

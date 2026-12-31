@@ -271,7 +271,7 @@ struct MangaExtensionDetailView: View {
                     if let update = store.update(for: installed) {
                         installButton(update, title: L("Update to \(update.versionName)"))
                     }
-                } else { installButton(entry, title: "Install extension", fresh: true) }
+                } else { installButton(entry, title: L("Install extension"), fresh: true) }
             } footer: {
                 if !entry.supportsRuntime { Text("This source’s extension format needs a newer runtime.") }
                 else { Text("Packages are verified before loading. Updates are installed only when you choose them.") }

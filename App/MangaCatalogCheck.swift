@@ -260,7 +260,7 @@ final class MangaCatalogCheck: ObservableObject {
                 // GitHub's hourly limit would fail every package that follows:
                 // stop, keep the results, and let Continue resume later.
                 if let limit = error as? MangaRepositoryLimit {
-                    notice = (limit.errorDescription ?? "") + " Results so far are kept; tap Continue then."
+                    notice = (limit.errorDescription ?? "") + L(" Results so far are kept; tap Continue then.")
                     return
                 }
                 // A package the repository serves wrong is the repository's; one
@@ -580,7 +580,7 @@ final class MangaCatalogCheck: ObservableObject {
         guard let entry = entries[key] else { return [] }
         let record = entry.record, debug = record.debug
         let heading = switch record.result {
-        case .read: "Read"
+        case .read: tr("Read (a check)", or: "Read")
         case .verification: L("Needs verification")
         case .failed: (record.origin ?? .unknown).title
         }
@@ -661,8 +661,8 @@ private struct MangaCatalogVerifyQueueView: View {
     }
     private func progress(_ item: MangaCatalogCheck.VerifySite) -> String {
         var text = L("Website \(index + 1) of \(sites.count) · \(item.host)")
-        if item.keys.count > 1 { text += " · \(item.keys.count) sources" }
-        if check.running || !check.queued.isEmpty { text += " · checking the ones you verified" }
+        if item.keys.count > 1 { text += L(" · \(item.keys.count) sources") }
+        if check.running || !check.queued.isEmpty { text += L(" · checking the ones you verified") }
         return text
     }
     private func next() {
@@ -856,7 +856,7 @@ struct MangaCatalogCheckView: View {
                             Text(entry.name)
                             Text(entry.language.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
                         }
-                        Text("Asked at: \(entry.record.stage ?? "Check")").font(.caption).foregroundStyle(.secondary)
+                        Text(L("Asked at: \(tr(entry.record.stage ?? "Check"))")).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
                 }.contentShape(Rectangle())
@@ -894,7 +894,7 @@ struct MangaCatalogCheckRow: View {
     }
     private var tag: String {
         switch entry.record.result {
-        case .read: "Read"
+        case .read: tr("Read (a check)", or: "Read")
         case .verification: L("Needs verification")
         case .failed: (entry.record.origin ?? .unknown).title
         }
@@ -902,9 +902,9 @@ struct MangaCatalogCheckRow: View {
     private var summary: String {
         let record = entry.record
         switch record.result {
-        case .read: return record.detail.isEmpty ? "Read" : L("First page \(record.detail)")
-        case .verification: return L("Asked at: \(record.stage ?? "Check")")
-        case .failed: return "\(record.stage ?? "Check"): \(record.detail)"
+        case .read: return record.detail.isEmpty ? tr("Read (a check)", or: "Read") : L("First page \(record.detail)")
+        case .verification: return L("Asked at: \(tr(record.stage ?? "Check"))")
+        case .failed: return "\(tr(record.stage ?? "Check")): \(record.detail)"
         }
     }
 }
@@ -1027,7 +1027,7 @@ struct MangaCatalogCheckEntryView: View {
             LabeledContent("AniNext build", value: entry.build ?? "?")
         }
         if let debug = record.debug {
-            let diagnostic = Self.present([("Kind", debug.kind), ("API", debug.api), (L("Thrown at"), debug.location),
+            let diagnostic = Self.present([(L("Kind"), debug.kind), ("API", debug.api), (L("Thrown at"), debug.location),
                                            (L("HTTP status"), debug.status.map { "\($0)" })])
             if !diagnostic.isEmpty {
                 Section("Diagnostic") {
@@ -1036,7 +1036,7 @@ struct MangaCatalogCheckEntryView: View {
                     }
                 }
             }
-            let used = Self.present([("Series", debug.series), ("Chapter", debug.chapter), (L("First image"), debug.image),
+            let used = Self.present([(L("Series"), debug.series), (L("Chapter"), debug.chapter), (L("First image"), debug.image),
                                      (L("Searched for"), debug.search)])
             if !used.isEmpty {
                 Section("What the check used") {

@@ -68,6 +68,60 @@ final class LanguageUITests: XCTestCase {
         openLanguage(app); wait(1); capture("ES-Language")
         XCTAssertTrue(app.buttons["language-es"].exists); XCTAssertTrue(app.buttons["language-en"].exists)
     }
+    /// A page for each tab: an anime, a series on MangaBaka and one in a source, down to the reader.
+    @MainActor func testSpanishAnimePage() {
+        let app = launch("es")
+        app.appTab("Mi biblioteca").tap()
+        let entry = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library-entry-'")).firstMatch
+        XCTAssertTrue(entry.waitForExistence(timeout: 20), app.debugDescription); entry.tap()
+        XCTAssertTrue(app.buttons["detail-options"].waitForExistence(timeout: 30), app.debugDescription)
+        scroll(app, "ES-Anime-Page", screens: 3)
+        app.buttons["detail-options"].tap(); wait(1.5); capture("ES-Anime-Menu")
+    }
+    @MainActor func testSpanishMangaPages() throws {
+        guard XCUIApplication.isPhone else { throw XCTSkip("The pages say the same on iPad") }
+        continueAfterFailure = true
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-reset-content-preferences", "--ui-phase2-preview", "--ui-customization-preview", "--ui-webtoon-preview", "--ui-migration-preview",
+                               "--ui-tracking-preview", "--ui-series-page-preview", "--ui-redesign-dark", "--ui-webtoon-session", UUID().uuidString, "-AppleLanguages", "(es)"]
+        app.launch()
+        XCTAssertTrue(app.appTab("Mi biblioteca").waitForExistence(timeout: 40), app.debugDescription)
+        app.appTab("Mi biblioteca").tap()
+        let local = app.segmentedControls["library-section"].buttons["Local"]
+        XCTAssertTrue(local.waitForExistence(timeout: 20), app.debugDescription); local.tap()
+        let card = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'manga-saved-title-' AND label BEGINSWITH 'The Glass Harbor'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 20), app.debugDescription); wait(1); capture("ES-Local"); card.tap()
+        XCTAssertTrue(app.scrollViews["mangabaka-detail-scroll"].waitForExistence(timeout: 20), app.debugDescription)
+        wait(2); capture("ES-Manga-Read")
+        for tab in ["More Info", "Similar"] {
+            let button = app.buttons["mangabaka-tab-" + tab]
+            app.revealInContent(button); button.tap()
+            scroll(app, "ES-Manga-" + tab.replacingOccurrences(of: " ", with: "-"), screens: 2)
+        }
+    }
+    @MainActor func testSpanishSourcesAndDownloads() throws {
+        guard XCUIApplication.isPhone else { throw XCTSkip("The pages say the same on iPad") }
+        let app = launch("es")
+        app.appTab("Descargas").tap(); wait(2); capture("ES-Downloads")
+        app.appTab("Explorar").tap()
+        XCTAssertTrue(app.buttons["explore-media-written"].waitForExistence(timeout: 20), app.debugDescription)
+        app.buttons["explore-media-written"].tap()
+        let sources = app.buttons["explore-reading-sources"]
+        app.revealInContent(sources); sources.tap()
+        XCTAssertTrue(app.buttons["my-sources-tab-add"].waitForExistence(timeout: 15), app.debugDescription)
+        wait(2); capture("ES-Sources")
+        app.buttons["my-sources-tab-add"].tap(); wait(2); capture("ES-Sources-Add")
+        app.buttons["my-sources-tab-health"].tap(); wait(2); capture("ES-Sources-Health")
+        app.buttons["my-sources-tab-installed"].tap()
+        app.mangaSource("preview-en").tap()
+        let title = app.buttons["manga-title-0"]
+        XCTAssertTrue(title.waitForExistence(timeout: 20), app.debugDescription); wait(1); capture("ES-Source")
+        title.tap()
+        XCTAssertTrue(app.buttons["manga-read"].waitForExistence(timeout: 20), app.debugDescription)
+        scroll(app, "ES-Source-Series", screens: 2)
+        app.buttons["manga-read"].tap(); wait(3); capture("ES-Reader")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); wait(1.5); capture("ES-Reader-Controls")
+    }
     /// The choice in Settings holds the next time the app opens, and can be taken back.
     @MainActor func testChoosingALanguage() {
         var app = launch(nil)

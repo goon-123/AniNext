@@ -81,7 +81,7 @@ struct MangaExtensionsPanel: View {
                     }
                 }
             }
-            .confirmationDialog("Remove \(removing?.descriptor.name ?? "extension")?",
+            .confirmationDialog("Remove \(removing?.descriptor.name ?? L("extension"))?",
                                 isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { entry in
                 Button("Remove extension", role: .destructive) { Task { await store.remove(entry.id) } }
             } message: { entry in

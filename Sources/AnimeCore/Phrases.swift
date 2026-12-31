@@ -21,6 +21,10 @@ public func L(_ count: Int, _ one: @autoclosure () -> Phrase, _ many: @autoclosu
 /// genre. Names nobody translated come back as they are.
 public func tr(_ english: String) -> String { Phrases.table?[english] ?? english }
 
+/// A word that needs another translation in another place: "Read" is a button and also
+/// how a check ended. `name` is what the translations are listed under.
+public func tr(_ name: String, or english: String) -> String { Phrases.table?[name] ?? english }
+
 public struct Phrase: ExpressibleByStringInterpolation {
     let key: String
     let values: [String]

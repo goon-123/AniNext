@@ -115,7 +115,7 @@ struct AnimeEpisodesSection: View {
             episodeHeader(now: now)
             if groups.hasUpcoming && listFilter != .watched { upcomingDisclosure(groups) }
             StickyListHeader { stuck in
-                ChapterListToolbar(noun: ("episode", "episodes"), total: groups.aired.count, matching: narrowed ? aired.count : nil,
+                ChapterListToolbar(episodes: true, total: groups.aired.count, matching: narrowed ? aired.count : nil,
                                    descending: newest, filterCount: listFilter == .all ? 0 : 1, searching: searching, stuck: stuck,
                                    accent: Theme.accent, layoutSwitch: layoutSwitch(groups.aired.count),
                                    toggleSearch: {

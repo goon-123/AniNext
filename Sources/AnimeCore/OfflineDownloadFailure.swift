@@ -7,7 +7,7 @@ public struct OfflineDownloadFailure: Codable, Sendable {
         case systemHandoff, validation, directory, capture, install
         public var label: String {
             switch self {
-            case .systemHandoff: return "iOS download handoff"
+            case .systemHandoff: return L("iOS download handoff")
             case .validation: return L("Reading downloaded file")
             case .directory: return L("Preparing download folder")
             case .capture: return L("Retaining downloaded file")

@@ -4,7 +4,7 @@ public enum AiringProgressSource: String, Codable, CaseIterable, Identifiable, S
     case broadcast, dub
     public var id: String { rawValue }
     public var label: String { self == .broadcast ? L("Original broadcast") : L("English dub") }
-    public var shortLabel: String { self == .broadcast ? "SUB" : "DUB" }
+    public var shortLabel: String { self == .broadcast ? L("SUB") : L("DUB") }
 }
 
 public enum AiringCatchUpState: Sendable, Equatable { case caughtUp, behind, waiting, unknown }

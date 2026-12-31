@@ -31,7 +31,6 @@
 "%@ enabled provider(s) are marked Adult. Review that provider's content setting in Configure, or enable Show adult anime in Settings." = "%@ proveedores activos están marcados como Adultos. Revisa su ajuste de contenido en Configurar o activa Mostrar anime para adultos en Ajustes.";
 "%@ episodes planned for this title" = "%@ episodios previstos para este título";
 "%@ filters on" = "%@ filtros activos";
-"%@ from another version can't be used and will be left out." = "%@ de otra versión no se pueden usar y se omitirán.";
 "%@ have it" = "%@ la tienen";
 "%@ help" = "Ayuda de %@";
 "%@ images" = "%@ imágenes";
@@ -49,7 +48,7 @@
 "%@ more after these" = "%@ más después de estas";
 "%@ more sources" = "%@ fuentes más";
 "%@ need you" = "%@ te necesitan";
-"%@ new" = "%@ nuevas";
+"%@ new" = "%@ nuevos";
 "%@ new series" = "%@ series nuevas";
 "%@ of %@" = "%@ de %@";
 "%@ of %@ done" = "%@ de %@ listos";
@@ -134,7 +133,6 @@
 "%lld enabled provider(s) are marked Adult. Review that provider's content setting in Configure, or enable Show adult anime in Settings." = "%lld proveedores activos están marcados como Adultos. Revisa su ajuste de contenido en Configurar o activa Mostrar anime para adultos en Ajustes.";
 "%lld episodes planned for this title" = "%lld episodios previstos para este título";
 "%lld filters on" = "%lld filtros activos";
-"%lld from another version can't be used and will be left out." = "%lld de otra versión no se pueden usar y se omitirán.";
 "%lld have it" = "%lld la tienen";
 "%lld help" = "Ayuda de %lld";
 "%lld images" = "%lld imágenes";
@@ -152,7 +150,7 @@
 "%lld more after these" = "%lld más después de estas";
 "%lld more sources" = "%lld fuentes más";
 "%lld need you" = "%lld te necesitan";
-"%lld new" = "%lld nuevas";
+"%lld new" = "%lld nuevos";
 "%lld new series" = "%lld series nuevas";
 "%lld of %@" = "%lld de %@";
 "%lld of %@ done" = "%lld de %@ listos";
@@ -239,7 +237,7 @@
 "A shorter picture leaves more room for what is below it. Turn off Size to this window to set the height yourself." = "Una imagen más baja deja más espacio para lo que hay debajo. Desactiva Ajustar a esta ventana para elegir la altura.";
 "A website that's down or asking for a check may come back on its own. These series stay where they are unless you move them." = "Un sitio que no funciona o pide una comprobación puede volver por sí solo. Estas series se quedan donde están a menos que las muevas.";
 "API key saved" = "Clave API guardada";
-"About" = "Sobre";
+"About" = "Acerca de";
 "About this tag" = "Sobre esta etiqueta";
 "Accent color" = "Color de acento";
 "Accepts AniList/MAL IDs for native Watch." = "Acepta ID de AniList/MAL para Ver dentro de la app.";
@@ -412,8 +410,6 @@
 "Artwork galleries" = "Galerías de ilustraciones";
 "Artwork software credits" = "Créditos del software de ilustraciones";
 "Ask for categories when saving" = "Preguntar las categorías al guardar";
-"Asked at: %@" = "Pedido en: %@";
-"Asked at: %lld" = "Pedido en: %lld";
 "Asks for confirmation. Saved titles and reading progress are kept." = "Pide confirmación. Los títulos guardados y el progreso se conservan.";
 "Audio" = "Audio";
 "Auto" = "Auto";

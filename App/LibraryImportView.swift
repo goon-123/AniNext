@@ -375,7 +375,7 @@ private struct LibraryImportPreview: View {
         if linkCount > 0 { parts.append(L("\(linkCount) linked as another source of a series you have")) }
         if updateCount > 0 { parts.append(L("\(updateCount) merged with series you already have")) }
         if model.options.categories && newCategories > 0 { parts.append(L(newCategories, "1 new category", "\(newCategories) new categories")) }
-        return parts.joined(separator: " · ") + ". You can undo right after."
+        return parts.joined(separator: " · ") + L(". You can undo right after.")
     }
 
     private var header: some View {

@@ -66,7 +66,7 @@ struct ThemeSettingsControls: View {
                         .accessibilityAddTraits(preferences.accent == accent && preferences.customAccent == nil ? .isSelected : [])
                 }
             }
-            ColorPicker("Custom accent", selection: Binding(get: {
+            ColorPicker(L("Custom accent"), selection: Binding(get: {
                 Color(uiColor: Theme.uiColor(ThemeRGB(hex: preferences.customAccent ?? preferences.accent.hex(dark: scheme == .dark))!))
             }, set: { color in
                 var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0

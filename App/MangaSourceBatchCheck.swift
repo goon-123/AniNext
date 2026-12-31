@@ -435,14 +435,14 @@ struct MangaSourceBatchCheckView: View {
         let when = record.checkedAt.formatted(.relative(presentation: .named))
         switch record.result {
         case .read: return L("Read · \(record.detail) · \(when)")
-        case .failed: return "\((record.origin ?? .unknown).title) · \(record.stage ?? "Check"): \(record.detail) · \(when)"
-        case .verification: return L("\(record.stage ?? "Check") asked for website verification · \(when)")
+        case .failed: return "\((record.origin ?? .unknown).title) · \(tr(record.stage ?? "Check")): \(record.detail) · \(when)"
+        case .verification: return L("\(tr(record.stage ?? "Check")) asked for website verification · \(when)")
         }
     }
     private func label(_ record: MangaSourceCheckRecord?) -> String {
         switch record?.result {
-        case .read: "Read"
-        case .failed: "Failed"
+        case .read: tr("Read (a check)", or: "Read")
+        case .failed: tr("Failed (a check)", or: "Failed")
         case .verification: L("Needs verification")
         case nil: L("Not checked")
         }

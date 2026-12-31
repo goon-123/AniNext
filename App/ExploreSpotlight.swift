@@ -228,8 +228,8 @@ enum SpotlightDate {
     static func wait(until date: Date, now: Date) -> String {
         let calendar = Calendar.current
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
-        if days <= 0 { return "today" }
-        if days == 1 { return "tomorrow" }
+        if days <= 0 { return L("today") }
+        if days == 1 { return L("tomorrow") }
         if days < 60 { return L("in \(days) days") }
         return L("in \(days / 30) months")
     }

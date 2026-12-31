@@ -107,8 +107,8 @@ struct HomeActivityWidget: View {
             }
             layout {
                 VStack(alignment: .leading, spacing: 0) {
-                    SpotlightFigure(value: value.episodes, label: value.episodes == 1 ? "episode" : "episodes", color: Spotlight.episodes, size: 58, inline: true)
-                    SpotlightFigure(value: value.chapters, label: value.chapters == 1 ? "chapter" : "chapters", color: Spotlight.chapters, size: 58, inline: true)
+                    SpotlightFigure(value: value.episodes, label: L(value.episodes, "episode", "episodes"), color: Spotlight.episodes, size: 58, inline: true)
+                    SpotlightFigure(value: value.chapters, label: L(value.chapters, "chapter", "chapters"), color: Spotlight.chapters, size: 58, inline: true)
                 }.fixedSize(horizontal: !large, vertical: true)
                 HStack(alignment: .bottom, spacing: 0) {
                     ForEach(value.days) { day in column(day, busiest: value.busiest).frame(maxWidth: .infinity) }

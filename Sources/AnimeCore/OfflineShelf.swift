@@ -20,8 +20,8 @@ public struct OfflineShow: Identifiable, Sendable {
     public var bytes: Int64 { items.reduce(0) { $0 + $1.received } }
     public var newest: Date { items.map(\.createdAt).max() ?? .distantPast }
     public var countText: String {
-        let known = items.allSatisfy { $0.episode != nil }, noun = known ? "episode" : "file"
-        return items.count == 1 ? "1 " + noun : "\(items.count) \(noun)s"
+        let known = items.allSatisfy { $0.episode != nil }, count = items.count
+        return known ? L(count, "1 episode", "\(count) episodes") : L(count, "1 file", "\(count) files")
     }
     /// Several files of one episode are told apart by their names.
     public func repeats(_ item: OfflineDownload) -> Bool {

@@ -49,7 +49,7 @@ private struct StickyHeaderHeightKey: PreferenceKey {
 /// The compact bar above a chapter or episode list: counts on the left, then
 /// search, the sort direction and filters.
 struct ChapterListToolbar: View {
-    var noun = ("chapter", "chapters")
+    var episodes = false
     let total: Int
     var groups = 0
     /// How many rows are shown, when a filter or search narrows the list.
@@ -79,7 +79,7 @@ struct ChapterListToolbar: View {
         sort?.label(descending: descending) ?? (descending ? L("Newest first") : L("Oldest first"))
     }
 
-    private var countText: String { "\(total.formatted()) \(total == 1 ? noun.0 : noun.1)" }
+    private var countText: String { episodes ? L(total, "1 episode", "\(total.formatted()) episodes") : L(total, "1 chapter", "\(total.formatted()) chapters") }
     private var facts: [String] {
         var parts: [String] = []
         if let unread { parts.append(unread == 0 ? L("All read") : L("\(unread.formatted()) unread")) }
@@ -108,7 +108,7 @@ struct ChapterListToolbar: View {
                 control(layoutSwitch.symbol, active: false, label: layoutSwitch.label, id: layoutSwitch.id, action: layoutSwitch.action)
             }
             control(searching ? "xmark" : "magnifyingglass", active: searching,
-                    label: searching ? L("Close search") : L("Search \(noun.1)"), id: "chapter-search-button", action: toggleSearch)
+                    label: searching ? L("Close search") : (episodes ? L("Search episodes") : L("Search chapters")), id: "chapter-search-button", action: toggleSearch)
             Button(action: flip) {
                 Image(systemName: descending ? "arrow.down" : "arrow.up")
                     .font(.system(size: 15, weight: .semibold))

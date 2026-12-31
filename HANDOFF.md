@@ -1,4 +1,4 @@
-## Translations (0.62.135, build 290)
+## Translations (0.62.136, build 291)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
 
@@ -7,6 +7,7 @@ IPA link, CI and phone checks: see BUILD_STATUS.md.
   genres, statuses) `tr(name)`; those are in `Phrases.strings` (`Sources/AnimeCore/Phrases.swift`). `both("words")` in `SettingsIndex` keeps the
   English search words next to the translated ones.
 - Write whole sentences: `L("Verify \(name)")`, never `L("Verify ") + name` or an added "s". Other languages have another word order.
+- One English word with two meanings: `tr("Read (a check)", or: "Read")` lists the second under its own name.
 - Never store, compare or use a translated text as an identifier. Dates that are parsed keep `en_US_POSIX`.
 - The translations are in `Translations/<language>.json`, English with `%@` for each value. `python3 scripts/translations.py` lists what is missing,
   `write` makes `App/<language>.lproj`, `check` runs in CI (`scripts/tests/test_ui_translations.py`). `Translations/names.json` lists the names that
