@@ -1,8 +1,8 @@
 ## Import from and export to Mihon, Tachimanga, Aidoku, Paperback, lists and trackers (0.62.138, build 293)
 
-Everything in build 292, plus the changes below. On main since 2026-12-31. Not a public release yet.
+Everything in build 292, plus the changes below. On main since 2026-12-31. Public release v0.62.138, with import and export marked experimental.
 
-IPA: https://github.com/goon-123/AniNext/actions/runs/52907653872/artifacts/18307321927 (expires 2027-01-30)
+IPA: https://github.com/goon-123/AniNext/actions/runs/52926672479/artifacts/18314530453 (expires 2027-01-30; the released file, built again from main with the same app code)
 UI tests, on iPhone and iPad with iOS 18.5: import from a list, choosing sources and export in English, and a list that keeps its progress in Spanish
 (52913592289); backups, sync, moving series and the Spanish library and settings (52907653872). Pictures looked at.
 
