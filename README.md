@@ -77,6 +77,7 @@ Discover, track, watch and read, on iPhone and iPad.
 - **Stay in the conversation.** AniList discussions open only once you've seen the episode, next to headlines about your own shows.
 - **Make it yours.** App icons, accents, backgrounds, three library layouts, tabs, and what Home and Explore show and in which order.
 - **iPhone and iPad.** A layout for each, daily backups, and sync between your own devices.
+- **Bring your library, and take it with you.** Import from and export to Mihon, Tachimanga, Aidoku, Paperback or a list. Experimental: make a backup first, and [report](https://github.com/goon-123/AniNext/issues) what doesn't work.
 - **In your language.** English and Spanish (español), following your device or your choice in Settings. More languages are planned.
 - **Stay up to date.** A card on Home says when a new version is out, with the download one tap away.
 
