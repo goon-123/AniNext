@@ -83,7 +83,8 @@ class PlaysOnTVTest {
                 return@use
             }
             if (path == "/picked.srt") {
-                val text = "1\n00:00:00,000 --> 00:01:00,000\nPicked on the phone\n".toByteArray()
+                // A line every two seconds, as in a real file: a player may leave out one that began before it did.
+                val text = (0 until 30).joinToString("") { "${it + 1}\n00:00:%02d,000 --> 00:00:%02d,900\nPicked on the phone\n\n".format(it * 2, it * 2 + 1) }.toByteArray()
                 out.write("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ${text.size}\r\nConnection: close\r\n\r\n".toByteArray() + text)
                 return@use
             }
@@ -126,6 +127,13 @@ class PlaysOnTVTest {
         }
         return found
     }
+    private fun allTracks(): String {
+        var found = ""
+        instrumentation.runOnMainSync {
+            found = app.link.player!!.findViewById<PlayerView>(R.id.player).player!!.currentTracks.groups.joinToString { "${it.type} ${it.getTrackFormat(0).id} ${it.isSelected}" }
+        }
+        return found
+    }
     /** The sign and the dialogue are the only white in the test picture. */
     private fun white(left: Int, top: Int, right: Int, bottom: Int): Int {
         val shot = instrumentation.uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
@@ -140,7 +148,7 @@ class PlaysOnTVTest {
     private fun appears(what: String, left: Int, top: Int, right: Int, bottom: Int) {
         val end = System.currentTimeMillis() + 10_000
         while (white(left, top, right, bottom) < 150) {
-            if (System.currentTimeMillis() > end) { picture("missing"); throw AssertionError("No $what on screen. Text track: ${shownText()}") }
+            if (System.currentTimeMillis() > end) { picture("missing"); throw AssertionError("No $what on screen. Tracks: ${allTracks()}") }
             Thread.sleep(150)
         }
     }
@@ -257,6 +265,7 @@ class PlaysOnTVTest {
         assertTrue(playedByVlc())
         appears("picked line", 200, 290, 440, 355)
         picture("10-old")
+        assertTrue(allTracks(), shownText().orEmpty().startsWith("vlc-text-"))
         instrumentation.runOnMainSync { app.link.player?.finish() }
     }
 

@@ -70,6 +70,7 @@ class VlcPlayer(
     private var tracks = Tracks.EMPTY
     private var languages: Map<Int, String?>? = null
     private var decided = false
+    private var shown = false
     private var gone = false
 
     init {
@@ -138,7 +139,7 @@ class VlcPlayer(
     /** VLC tells of every track by itself, and of a choice a little before it's made. */
     private fun later() {
         clock.removeCallbacks(reading)
-        clock.postDelayed(reading, 250)
+        for (delay in longArrayOf(250, 1_500, 4_000)) clock.postDelayed(reading, delay)
     }
 
     private fun readTracks() {
@@ -153,6 +154,11 @@ class VlcPlayer(
             if (isOff(parameters) && subtitles.none { it.selected }) vlc.setSpuTrack(-1)
         }
         val own = text.filter { it.id in known }
+        // Picked on the phone: the first one that was added. VLC usually shows it by itself.
+        if (!shown && subtitles.firstOrNull()?.selected == true) text.firstOrNull { it.id !in known }?.let {
+            shown = true
+            if (vlc.spuTrack != it.id) vlc.setSpuTrack(it.id)
+        }
         fun groups(list: List<MediaPlayer.TrackDescription>, kind: String, type: String, chosen: Int) = list.map { track ->
             val added = if (kind == "text" && track.id !in known) subtitles.getOrNull(list.indexOf(track) - own.size) else null
             val format = Format.Builder().setId("vlc-$kind-${track.id}").setSampleMimeType(type).setLabel(track.name)
