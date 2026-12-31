@@ -7,7 +7,7 @@ final class LibraryExchangeUITests: XCTestCase {
     func testAListedTitleGetsASourceAndCanBeExported() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-phase2-preview", "--ui-webtoon-preview", "--ui-migration-preview",
+        app.launchArguments = ["--ui-phase2-preview", "--ui-webtoon-preview", "--ui-migration-preview", "--ui-numbered-source",
                                "--ui-webtoon-session", UUID().uuidString] + SavedSeriesView.everySeries + SavedSeriesView.everyCategory
         app.launch()
         XCTAssertTrue(app.waitForExplore(timeout: 15))
@@ -44,8 +44,10 @@ final class LibraryExchangeUITests: XCTestCase {
         XCTAssertTrue(really.waitForExistence(timeout: 10), app.debugDescription); really.tap()
         let choose = app.buttons["library-import-choose-sources"]
         XCTAssertTrue(choose.waitForExistence(timeout: 30), app.debugDescription)
+        reveal(choose, app)
+        _ = app.staticTexts["Never there: the page fades in"].waitForExistence(timeout: 2)
         capture("Imported", app)
-        reveal(choose, app); choose.tap()
+        choose.tap()
 
         // The one the preview sources have is found; the other stays as it is.
         let apply = app.buttons["migration-apply"]

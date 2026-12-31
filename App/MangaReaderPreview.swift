@@ -27,7 +27,7 @@ enum MangaReaderPreview {
     static var active: Bool { ProcessInfo.processInfo.arguments.contains("--ui-webtoon-preview") }
     static let package = "eu.kanade.tachiyomi.extension.en.webtoonpreview"
     static func owns(_ id: String) -> Bool { active && id == package }
-    static let sourceSettings = MangaSourceSettingsSchema(sourceID: "preview-en", settings: [
+    static let sourceSettings = MangaSourceSettingsSchema(sourceID: sourceID, settings: [
         .init(id: "0", key: "quality", title: "Image quality", control: .choice,
               choices: [.init(label: "Standard", value: "standard"), .init(label: "High", value: "high")], defaultValue: .string("standard")),
         .init(id: "1", key: "split", title: "Split wide images", control: .toggle, defaultValue: .boolean(false)),
@@ -48,7 +48,9 @@ enum MangaReaderPreview {
     static func saveSourceSettings(_ value: MangaSourceSettings) throws {
         settingsDefaults.set(try value.encoded(), forKey: "settings")
     }
-    static let runtimeSource = MangaRuntimeSource(index: 0, id: "preview-en", name: "Glass House", language: "en",
+    /// `--ui-numbered-source` gives it an ID like real extensions have. Only those can be exported.
+    private static let sourceID = ProcessInfo.processInfo.arguments.contains("--ui-numbered-source") ? "8100000000000000001" : "preview-en"
+    static let runtimeSource = MangaRuntimeSource(index: 0, id: sourceID, name: "Glass House", language: "en",
         homeURL: "https://webtoon-preview.invalid", supportsLatest: true)
     /// `--ui-migration-preview` adds a second source with the same owned titles,
     /// so migration and search-all-sources tests have a replacement to find.
