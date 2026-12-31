@@ -46,12 +46,12 @@ final class PageLocalModelEngine: @unchecked Sendable {
     }
     func putAway() { queue.async { self.unload() } }
 
-    func reply(_ id: String, file: String, bytes: Int64, turns: [(role: String, text: String)], longest: Int) async throws -> String {
+    func reply(_ id: String, file: String, bytes: Int64, prompt: String, longest: Int) async throws -> String {
         let cancelled = Flag()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 queue.async {
-                    let result = Result { try self.run(id, file: file, bytes: bytes, turns: turns, longest: longest) { cancelled.isOn || self.away.isOn } }
+                    let result = Result { try self.run(id, file: file, bytes: bytes, prompt: prompt, longest: longest) { cancelled.isOn || self.away.isOn } }
                     self.rest()
                     continuation.resume(with: result)
                 }
@@ -94,7 +94,7 @@ final class PageLocalModelEngine: @unchecked Sendable {
         self.model = model; self.context = context; loaded = id
     }
 
-    private func run(_ id: String, file: String, bytes: Int64, turns: [(role: String, text: String)], longest: Int, stopped: () -> Bool) throws -> String {
+    private func run(_ id: String, file: String, bytes: Int64, prompt: String, longest: Int, stopped: () -> Bool) throws -> String {
         if stopped() { throw CancellationError() }
         try load(id, file: file, bytes: bytes)
         guard let model, let context, let words = llama_model_get_vocab(model) else { return "" }
@@ -109,7 +109,7 @@ final class PageLocalModelEngine: @unchecked Sendable {
                 start += count
             }
         }
-        var tokens = Self.tokens(Self.prompt(model, turns), words)
+        var tokens = Self.tokens(prompt, words)
         let left = Int(Self.room) - tokens.count - 1
         guard !tokens.isEmpty, left > 16 else { return "" }
 
@@ -133,26 +133,13 @@ final class PageLocalModelEngine: @unchecked Sendable {
         return String(decoding: answer, as: UTF8.self)
     }
 
-    /// The turns as this model was taught to read them.
-    private static func prompt(_ model: OpaquePointer, _ turns: [(role: String, text: String)]) -> String {
-        let roles = turns.map { strdup($0.role) }, texts = turns.map { strdup($0.text) }
-        defer { (roles + texts).forEach { free($0) } }
-        let messages = zip(roles, texts).map { llama_chat_message(role: $0.map { UnsafePointer($0) }, content: $1.map { UnsafePointer($0) }) }
-        var size = turns.reduce(1024) { $0 + $1.text.utf8.count * 2 }
-        for _ in 0..<2 {
-            var buffer = [CChar](repeating: 0, count: size)
-            let count = Int(llama_chat_apply_template(llama_model_chat_template(model, nil), messages, messages.count, true, &buffer, Int32(size)))
-            if count <= 0 { break }
-            if count > size { size = count + 1; continue }
-            return String(decoding: buffer[0..<count].map { UInt8(bitPattern: $0) }, as: UTF8.self)
-        }
-        return turns.map { "<|im_start|>\($0.role)\n\($0.text)<|im_end|>\n" }.joined() + "<|im_start|>assistant\n"
-    }
     private static func tokens(_ text: String, _ words: OpaquePointer) -> [llama_token] {
-        let length = Int32(text.utf8.count), needed = -llama_tokenize(words, text, length, nil, 0, true, true)
+        let length = Int32(text.utf8.count), needed = -llama_tokenize(words, text, length, nil, 0, false, true)
         guard needed > 0 else { return [] }
         var tokens = [llama_token](repeating: 0, count: Int(needed))
-        return Array(tokens.prefix(Int(max(0, llama_tokenize(words, text, length, &tokens, needed, true, true)))))
+        // Two steps: in one, `tokens` would be read before it's filled.
+        let count = llama_tokenize(words, text, length, &tokens, needed, false, true)
+        return Array(tokens.prefix(Int(max(0, count))))
     }
 }
 #endif
@@ -187,7 +174,7 @@ struct LocalPageTranslator: PageTranslator {
             var answer: String?
             for again in [false, true] where answer == nil {
                 try Task.checkCancellation()
-                let reply = try await PageLocalModelEngine.shared.reply(model.id, file: file.path, bytes: model.bytes, turns: model.turns(text, job, again: again), longest: PageLocalModel.longest(text))
+                let reply = try await PageLocalModelEngine.shared.reply(model.id, file: file.path, bytes: model.bytes, prompt: model.prompt(text, job, again: again), longest: PageLocalModel.longest(text))
                 answer = PlainPageTranslation.clean(reply, of: text, job)
             }
             // Empty: this balloon keeps its own words.

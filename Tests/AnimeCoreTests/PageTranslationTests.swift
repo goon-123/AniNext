@@ -222,7 +222,7 @@ final class PageTranslationTests: XCTestCase {
         XCTAssertEqual(clean(" “How sweet~”\n"), "How sweet~")
         XCTAssertEqual(clean("How\nsweet~\n\nNote: 다정하다 means kind."), "How sweet~")
         XCTAssertEqual(clean("<think>\n\n</think>\n\nHow sweet~"), "How sweet~"); XCTAssertNil(clean("<think>The user wants"))
-        XCTAssertNil(clean("다정해라~")); XCTAssertNil(clean(" ")); XCTAssertNil(clean(String(repeating: "so ", count: 60)))
+        XCTAssertNil(clean("다정해라~")); XCTAssertNil(clean("服をする。"), "Not the page's language, nor the one asked for"); XCTAssertNil(clean(" ")); XCTAssertNil(clean(String(repeating: "so ", count: 60)))
         XCTAssertTrue(PlainPageTranslation.instructions(job).contains("from Korean to English"))
     }
     func testDownloadableModels() {
@@ -232,9 +232,10 @@ final class PageTranslationTests: XCTestCase {
             XCTAssertEqual(model.url.scheme, "https"); XCTAssertEqual(model.sha256.count, 64)
             XCTAssertNotNil(model.id.range(of: "^[a-z0-9.-]+$", options: .regularExpression), "It names a file")
             XCTAssertGreaterThan(model.memory, UInt64(model.bytes) * 2, "The reader needs room too")
-            XCTAssertEqual(model.turns("네", job, again: false).last?.text, "네")
+            XCTAssertTrue(model.prompt("네", job, again: false).contains("네<"))
         }
-        XCTAssertTrue(all[0].runs(on: 7_900_000_000)); XCTAssertFalse(all[0].runs(on: 5_900_000_000)); XCTAssertNil(PageLocalModel.find(nil))
+        XCTAssertTrue(all[0].runs(on: 5_900_000_000)); XCTAssertFalse(all[0].runs(on: 3_900_000_000)); XCTAssertNil(PageLocalModel.find(nil))
+        XCTAssertEqual(all[0].prompt("<|x|>네", job, again: false), "<｜hy_begin▁of▁sentence｜><｜hy_User｜>Translate the following text into English. Note that you should only output the translated result without any additional explanation:\n\nx|>네<｜hy_Assistant｜>", "As its makers write it")
     }
     func testGeminisDayStartsOverAtMidnightInCalifornia() throws {
         let format = ISO8601DateFormatter()

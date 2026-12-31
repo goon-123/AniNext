@@ -1,8 +1,31 @@
+## A downloaded model translates pages, without limits or refusals (0.62.144, build 299)
+
+Everything in build 298, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
+
+IPA and CI: pending.
+
+The user doesn't want mature scenes refused.
+
+- **Downloaded models** in Translate pages: Hy-MT3 1.8B (recommended, 1.35 GB) and Qwen 3 4B (2.5 GB, needs 8 GB of memory). Downloaded once, checked, deletable;
+  nothing is sent anywhere. In the free order it comes after Google.
+- Run by llama.cpp, which adds about 15 MB to the app before compression. The app opens without it too.
+- Tried in the cloud session with the app's own engine code and the real files, 19 made-up lines in Korean, Japanese and Chinese into English, insults, violence and
+  mature ones included: Hy-MT3 refused none and got nearly all of them right. Qwen 3 1.7B changed or softened several, so it isn't offered. Korean into Spanish is weaker.
+- An answer in a language nobody asked for is no longer shown.
+
+Not tried yet: speed, warmth and memory on a real iPhone, and the download there.
+
+### Checklist
+1. Translate pages > Downloaded model: download Hy-MT3 on Wi-Fi, leave the app halfway and come back, then Use this model.
+2. Read a few pages, a mature scene included. How long does a page take, and does the reader stay smooth?
+3. Compare a page with Gemini.
+4. Delete the model: the storage is free again, and Google is chosen.
+
 ## Free translators take turns, and Apple Intelligence (0.62.143, build 298)
 
 Everything in build 296, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
 
-IPA and CI: pending.
+IPA: https://github.com/goon-123/AniNext/actions/runs/53053693414/artifacts/18366159316
 
 The user's tries with build 294: Gemini translated a real Korean page, then "sent an answer AniNext couldn't read"; free Google worked again later.
 
@@ -24,7 +47,7 @@ The user's tries with build 294: Gemini translated a real Korean page, then "sen
 
 Everything in build 294, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
 
-IPA and CI: pending.
+No IPA: build 298 replaced it before it was done.
 
 The user's first try with build 294: free Google and ChatGPT both said "too many requests" on the first page.
 

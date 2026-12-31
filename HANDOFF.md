@@ -1,3 +1,17 @@
+## Downloaded models for page translation (0.62.144, build 299)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `PageLocalModel` (core) lists the files with size and SHA-256, and writes each model's prompt exactly. Don't use `llama_chat_apply_template`: it takes Hy-MT3 for
+  an older model and puts the marks in the wrong place.
+- `PageLocalModelEngine` runs one model on its own queue, one balloon per request, and puts it away after 45 s, on a memory warning and when the app leaves the screen.
+- `PageLocalModelStore` downloads to Application Support/PageModels (not in backups; Reset App removes it). A file gets its name only after its sum is right.
+- `scripts/fetch-llama.sh` gets llama.cpp's own iPhone build, pinned. It has no simulator part, so `canImport(llama)` is false there and the page says so. It's linked
+  weakly, and the IPA job checks that.
+- Before a model or llama.cpp is changed, try real lines on Linux: llama.cpp's Linux release plus the engine file and the core files compiled together.
+
+---
+
 ## Translators that stand in for each other (0.62.143, build 298)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
@@ -7,8 +21,6 @@ IPA link, CI and phone checks: see BUILD_STATUS.md.
 - `PageTranslationEngine.free` is the order in the menu and of the turns.
 - `AIPageTranslator.read` returns what it can make out, by place. Ids from nought, or two for one balloon, aren't used: they'd put words in the wrong balloon.
 - New fields of `PageTranslationSettings.Choice` must be optional, or everything saved before is lost.
-- Local models, next: Tencent's Hy-MT2 1.8B (GGUF, about 1.1 GB; smaller 2-bit files exist) with llama.cpp, one balloon per request. Its licence and languages
-  still have to be read on the model's own page, which can't be reached from the cloud sessions.
 
 ---
 

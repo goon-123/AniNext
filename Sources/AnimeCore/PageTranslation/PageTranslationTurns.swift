@@ -78,8 +78,9 @@ public enum PlainPageTranslation {
             text = String(text.dropFirst().dropLast())
         }
         guard !text.isEmpty, text.count <= original.count * 6 + 40 else { return nil }
-        // Still in the language of the page.
-        if let own = PageTranslationLanguage.ownScript(job.source), PageTranslationLanguage.ownScript(job.target) == nil, text.unicodeScalars.contains(where: own) { return nil }
+        // Still in the language of the page, or in another one it wasn't asked for.
+        if PageTranslationLanguage.ownScript(job.target) == nil,
+           ["ja", "ko", "ru", "th"].compactMap(PageTranslationLanguage.ownScript).contains(where: { text.unicodeScalars.contains(where: $0) }) { return nil }
         return text
     }
 }
