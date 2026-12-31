@@ -363,6 +363,7 @@ class PlayerActivity : Activity(), Player.Listener {
         failure = kind
         save()
         tell("error")
+        link.show(null)
         player?.stop()
         view.hideController()
         view.useController = false
