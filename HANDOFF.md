@@ -1,3 +1,23 @@
+## Play on TV (0.62.140, build 295)
+
+IPA and APK links, CI and phone checks: see BUILD_STATUS.md. On `claude/pensive-sagan-gw1m9r`, not on main.
+
+- `AndroidTV/` is a Gradle project of its own: Kotlin, Media3 1.8.0, `ass-media` 0.5.1 for styled subtitles (built against that Media3; move both together).
+  `AndroidTV/PROTOCOL.md` describes the connection. Change `TVLink.swift` and `SecureChannel.kt` together: both have tests with the same vectors.
+- `.github/workflows/android-tv.yml` tests, builds the APK and plays a made-up video on an emulated Android TV (`PlaysOnTVTest`).
+  Without the signing secrets each APK has another key and can't update the one before.
+- iPhone: `TVLine` (connection), `TVRemote` (TLS to the TV's own remote service, for opening the app), `TVStore` (pairing, what to try in which order),
+  `PlaybackStore` (`tv.target` decides where `play` goes; `destination` is the name for texts). Always use `StremioStream.unavailableReason(onTV:)`.
+- Progress: the TV keeps results until `collected`. `PlaybackStore.tvSessions` says which episode a request was. A result nobody here asked for isn't
+  answered: another phone may have. `TVResult.progress` uses `PlaybackCompletionPolicy`, with the seconds really played as elapsed time.
+- Android lets no background app open a screen. `closed` from the TV means that; then `AndroidTVRemote` opens `aninexttv://open`.
+- The pairing secret and the TV's certificate are in the Keychain (`com.animecompanion.tv`), the RSA key and certificate under "AniNext TV remote".
+  "Reset AniNext" deletes them all.
+- The add-on's `proxyHeaders.request` are sent by the TV. `proxyHeaders.response` only matters to web players and is ignored there.
+- Next: a remote page on the iPhone (the TV already takes `control`), downloads, updates of the TV app.
+
+---
+
 ## Library import and export (0.62.138, build 293)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

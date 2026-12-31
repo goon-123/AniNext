@@ -1,4 +1,5 @@
 import SwiftUI
+import Combine
 import Security
 import UIKit
 import AnimeCore
@@ -61,8 +62,12 @@ final class PlaybackStore: ObservableObject {
     @Published var playerMessage: String?
     private var pending: PendingPlayback?
     private let defaults: UserDefaults
+    let tv: TVStore
+    /// An episode that was watched to its end on the TV, for AniList.
+    let watchedOnTV = PassthroughSubject<PlaybackEpisode, Never>()
+    private var tvChanges: AnyCancellable?
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, tv given: TVStore? = nil) {
         #if DEBUG
         let multiple = ProcessInfo.processInfo.arguments.contains("--ui-multiple-addons-preview")
         let preview = multiple || ProcessInfo.processInfo.arguments.contains("--ui-playback-preview")
@@ -71,6 +76,8 @@ final class PlaybackStore: ObservableObject {
         if preview && !(multiple && ProcessInfo.processInfo.arguments.contains("--ui-keep-addon-preview")) {
             self.defaults.removePersistentDomain(forName: suite)
         }
+        tv = given ?? (preview ? TVStore(defaults: self.defaults, tv: ProcessInfo.processInfo.arguments.contains("--ui-tv-preview") ? PlaybackPreviewTransport.tv : nil, keeps: false)
+                       : TVStore(defaults: self.defaults))
         if preview {
             if multiple { client = StremioClient(transport: MultipleAddonPreviewTransport()) }
             else { client = StremioClient(transport: PlaybackPreviewTransport()) }
@@ -84,12 +91,15 @@ final class PlaybackStore: ObservableObject {
             if ProcessInfo.processInfo.arguments.contains("--ui-playback-stale-resume") {
                 progress["1:1"] = PlaybackProgress(position: 120, duration: 1440, finished: false)
             }
+            watchTV()
             return
         }
         #else
         self.defaults = defaults
+        tv = given ?? TVStore(defaults: defaults)
         #endif
         client = StremioClient()
+        watchTV()
         enabled = self.defaults.object(forKey: "playback.enabled") as? Bool ?? true
         autoMarkEpisodes = self.defaults.object(forKey: "playback.autoMarkEpisodes") as? Bool ?? true
         completionThreshold = self.defaults.object(forKey: "playback.completionThreshold") as? Int ?? 90
@@ -104,6 +114,8 @@ final class PlaybackStore: ObservableObject {
         } catch { setupError = error.localizedDescription }
     }
     var installations: [AddonInstallation] { collection.installations }
+    /// What a stream opens in now: the TV or the video player on this device.
+    var destination: String { tv.target?.name ?? player.label }
     func reloadSyncedPreferences() {
         enabled = defaults.object(forKey: "playback.enabled") as? Bool ?? true
         autoMarkEpisodes = defaults.object(forKey: "playback.autoMarkEpisodes") as? Bool ?? true
@@ -188,6 +200,15 @@ final class PlaybackStore: ObservableObject {
         openingPlayer = true; playerMessage = nil
         defer { openingPlayer = false }
         let start = restart ? 0 : saved(animeID: anime.id, episode: episode)?.position ?? 0
+        if let tv = tv.target {
+            let movie = anime.format == "MOVIE"
+            let record = PendingPlayback(episode: PlaybackEpisode(animeID: anime.id, episode: episode),
+                                         title: movie ? anime.displayTitle : L("\(anime.displayTitle) · Episode \(episode)"), startPosition: start)
+            await play(on: tv, record) {
+                try TVPlayRequest(id: record.requestID, stream: stream, title: anime.displayTitle, detail: movie ? nil : L("Episode \(episode)"), position: start, subtitle: subtitle)
+            }
+            return
+        }
         let record = PendingPlayback(episode: PlaybackEpisode(animeID: anime.id, episode: episode),
                                      title: anime.format == "MOVIE" ? anime.displayTitle : L("\(anime.displayTitle) · Episode \(episode)"),
                                      startPosition: start, player: player)
@@ -254,6 +275,11 @@ final class PlaybackStore: ObservableObject {
         guard !openingPlayer else { return }
         openingPlayer = true; playerMessage = nil
         defer { openingPlayer = false }
+        if let tv = tv.target {
+            let id = UUID()
+            await play(on: tv, nil) { try TVPlayRequest(id: id, stream: stream, title: title, subtitle: subtitle) }
+            return
+        }
         let destination = player
         do {
             let url = try ExternalPlayerPlayback.untrackedLaunchURL(player: destination, stream: stream, title: title, subtitle: subtitle)
@@ -288,5 +314,59 @@ final class PlaybackStore: ObservableObject {
         return " · CDN \(address) · \(video.lastPathComponent)"
     }
     #endif
+
+    // MARK: TV
+
+    private static let tvKey = "playback.tvSessions"
+    /// What was sent to the TV lately. A video without an episode has no progress to save, but the TV still has to hear that it was heard.
+    private struct TVSession: Codable { let id: UUID; let sentAt: Date; let pending: PendingPlayback? }
+    private var tvSessions: [TVSession] {
+        get { defaults.data(forKey: Self.tvKey).flatMap { try? JSONDecoder().decode([TVSession].self, from: $0) } ?? [] }
+        set { defaults.set(try? JSONEncoder().encode(Array(newValue.suffix(60))), forKey: Self.tvKey) }
+    }
+    private func watchTV() {
+        tvChanges = tv.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
+        tv.collect = { [weak self] in self?.collect($0) ?? false }
+        tv.failed = { [weak self] id, kind in
+            guard let self, self.tvSessions.last?.id == id else { return }
+            self.playerMessage = kind == "source" ? L("The TV couldn’t load this video. Its link may have expired. Choose another stream.")
+                : kind == "format" ? L("The TV can’t play this video’s format. Choose another stream, for example one in H.264.") : L("The video stopped because of a problem on the TV.")
+        }
+    }
+    private func play(on tv: TVPairing, _ pending: PendingPlayback?, _ request: () throws -> TVPlayRequest) async {
+        do {
+            let request = try request()
+            #if DEBUG
+            if ProcessInfo.processInfo.arguments.contains("--ui-tv-preview") { playerMessage = "Preview TV · \(request.title) · \(request.detail ?? "no episode")"; return }
+            #endif
+            playerMessage = L("Opening on \(tv.name)…")
+            // An older handoff to a player on this device can't write into this episode any more.
+            clearPending()
+            tvSessions.append(TVSession(id: request.id, sentAt: Date(), pending: pending))
+            try await self.tv.play(request)
+            playerMessage = L("Playing on \(tv.name).")
+        } catch is CancellationError { playerMessage = nil } catch { playerMessage = error.localizedDescription }
+    }
+    /// Asks the TV where the last videos stopped, while there may be something to ask about.
+    func setActive(_ active: Bool) {
+        guard active else { tv.hangUp(); return }
+        guard let last = tvSessions.last, last.sentAt.timeIntervalSinceNow > -86400 else { return }
+        Task { await tv.refresh() }
+    }
+    private func collect(_ result: TVResult) -> Bool {
+        guard let id = UUID(uuidString: result.id), let session = tvSessions.last(where: { $0.id == id }) else { return false }
+        guard let pending = session.pending else { return true }
+        let key = pending.episode.key, before = progress[key]
+        // Watched in this session already: what comes after the credits, or going back in it, doesn't undo that.
+        if let before, before.finished, before.updatedAt >= pending.createdAt { return true }
+        guard let next = result.progress(for: pending, saved: before, autoMark: autoMarkEpisodes, threshold: completionThreshold) else { return true }
+        progress[key] = next
+        if let data = try? JSONEncoder().encode(progress) { defaults.set(data, forKey: "playback.positions") }
+        if next.finished {
+            playerMessage = L("Episode watched. Progress saved on this device.")
+            watchedOnTV.send(pending.episode)
+        }
+        return true
+    }
     private func clearPending() { pending = nil; defaults.removeObject(forKey: "playback.pending") }
 }

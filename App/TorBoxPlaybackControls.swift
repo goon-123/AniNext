@@ -132,7 +132,7 @@ struct TorBoxPlaybackControls: View {
                                     }.frame(maxWidth: .infinity, alignment: .leading)
                                 }.padding(.vertical, 9).padding(.leading, 14).frame(minHeight: 52).contentShape(Rectangle())
                             }.buttonStyle(SheetTap(.plain)).disabled(busy || provider == nil)
-                                .accessibilityLabel("Play in \(playback.player.label) · \(file.name) · \(audio.label)")
+                                .accessibilityLabel("Play in \(playback.destination) · \(file.name) · \(audio.label)")
                                 .accessibilityIdentifier("torbox-file-\(file.id)")
                             StreamSaveButton(request: OfflineDownloadRequest(title: file.name, filename: file.name, provider: L("Seanime / TorBox"),
                                 anime: anime, episode: cloud.videoFiles.count == 1 ? episode : nil, adult: provider?.adult == true,
@@ -246,7 +246,7 @@ struct TorBoxPlaybackControls: View {
     }
     private func play(_ file: TorBoxFile, cloud: TorBoxTorrent) {
         guard !busy, provider != nil else { return }
-        statusWork?.cancel(); busy = true; activity = L("Opening \(playback.player.label)…"); error = nil; let attempt = UUID(); generation = attempt
+        statusWork?.cancel(); busy = true; activity = L("Opening \(playback.destination)…"); error = nil; let attempt = UUID(); generation = attempt
         work = Task {
             defer { if generation == attempt { busy = false } }
             do {

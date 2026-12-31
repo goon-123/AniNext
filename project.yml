@@ -9,8 +9,8 @@ settings:
     SWIFT_VERSION: '5.0'
     IPHONEOS_DEPLOYMENT_TARGET: '17.0'
     TARGETED_DEVICE_FAMILY: '1,2'
-    MARKETING_VERSION: '0.62.138'
-    CURRENT_PROJECT_VERSION: '293'
+    MARKETING_VERSION: '0.62.140'
+    CURRENT_PROJECT_VERSION: '295'
 packages:
   AnimeCore:
     path: .
@@ -59,6 +59,8 @@ targets:
             LSItemContentTypes:
               - public.json
         UIFileSharingEnabled: true
+        NSLocalNetworkUsageDescription: AniNext finds your TV on this Wi-Fi and plays streams on it.
+        NSBonjourServices: [_aninexttv._tcp, _androidtvremote2._tcp]
         UIPrefersShowingLanguageSettings: true
         LSApplicationQueriesSchemes: [open-vidhub, outplayer, infuse]
         UIBackgroundModes: [audio, fetch]

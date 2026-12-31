@@ -110,9 +110,10 @@ struct WatchAnimeView: View {
     // MARK: Page
 
     private func page(width: CGFloat) -> some View {
-        let direct = playback.ready ? book.direct(revision, sources) : [], releases = book.torrents(torrents)
+        let onTV = playback.tv.target != nil
+        let direct = playback.ready ? book.direct(revision, sources, onTV: onTV) : [], releases = book.torrents(torrents)
         let picks = direct + releases
-        let list = book.list(.init(direct: playback.ready ? revision : -1, torrents: torrents.revision, filters: filters, remembered: remembered, offersBest: true), picks)
+        let list = book.list(.init(direct: playback.ready ? revision : -1, onTV: onTV, torrents: torrents.revision, filters: filters, remembered: remembered, offersBest: true), picks)
         let addons: [StreamPlace] = playback.ready ? StreamPlace.addons(playback.activeAddons, snapshot: sourceResults, loading: loading, episode: episode) : []
         let extensions: [StreamPlace] = kind == .streaming ? [] : StreamPlace.torrents(torrents)
         let places = addons + extensions
@@ -150,6 +151,7 @@ struct WatchAnimeView: View {
             StreamEpisodeGrid(episode: episode, count: episodeCount, open: (anime.episodes ?? 0) <= 0, watched: entry?.progressValue ?? 0,
                               unaired: anime.nextAiringEpisode?.episode, width: width, select: selectEpisode).padding(.top, 10)
         }
+        if playback.tv.tv != nil { PlaybackDestinationPicker().padding(.top, 10) }
         if let message = playback.playerMessage {
             StreamPickerCard {
                 Text(message).font(.subheadline).accessibilityIdentifier("playback-player-message")
@@ -282,16 +284,16 @@ struct WatchAnimeView: View {
 
     /// Under the title: how far the person is, or what the episode opens in.
     private func detail(_ entry: LibraryEntry?) -> String {
-        guard let entry else { return isMovie ? L("Movie · \(playback.player.label)") : L("Opens in \(playback.player.label)") }
+        guard let entry else { return isMovie ? L("Movie · \(playback.destination)") : L("Opens in \(playback.destination)") }
         return watched(entry.progressValue)
     }
     private func spoken(_ entry: LibraryEntry?) -> String {
-        guard let entry else { return L("Opens in \(playback.player.label)") }
+        guard let entry else { return L("Opens in \(playback.destination)") }
         return L("AniList · \(entry.progressValue) episodes watched") + (isComplete(entry.progressValue) ? L(" · Completed") : "")
     }
     private func isComplete(_ progress: Int) -> Bool { anime.episodes.map { $0 > 0 && progress >= $0 } ?? false }
     private func watched(_ progress: Int) -> String {
-        if isMovie { return progress > 0 ? L("Watched") : L("Movie · \(playback.player.label)") }
+        if isMovie { return progress > 0 ? L("Watched") : L("Movie · \(playback.destination)") }
         guard let total = anime.episodes, total > 0 else { return L("\(progress) watched") }
         return progress >= total ? L("All \(total) watched") : L("\(progress) of \(total) watched")
     }
@@ -389,6 +391,7 @@ struct WatchAnimeView: View {
 struct SourceInformationView: View {
     let stream: StremioStream
     let addonName: String
+    @EnvironmentObject private var playback: PlaybackStore
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         AppNavigationStack {
@@ -398,7 +401,7 @@ struct SourceInformationView: View {
                     PlaybackAudioBadge(audio: StreamSourceMetadata(stream: stream).audio)
                     Text(stream.details).textSelection(.enabled)
                 }
-                if let reason = stream.unavailableReason { Section("Playback") { Text(reason) } }
+                if let reason = stream.unavailableReason(onTV: playback.tv.target != nil) { Section("Playback") { Text(reason) } }
                 Section {
                     DisclosureGroup("Original add-on text") {
                         Text([stream.name, stream.description, stream.title, stream.behaviorHints?.filename]

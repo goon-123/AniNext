@@ -1,0 +1,2 @@
+/* Why AniNext asks for the local network. */
+"NSLocalNetworkUsageDescription" = "AniNext busca tu TV en este Wi-Fi y reproduce streams en ella.";

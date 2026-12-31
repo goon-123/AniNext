@@ -189,8 +189,10 @@ public struct StremioStream: Codable, Sendable {
         [description, title, behaviorHints?.filename].compactMap { PlaybackSourceText.clean($0) }.first ?? L("Source details unavailable")
     }
     public var videoURL: URL? { Self.networkURL(url) }
-    public var unavailableReason: String? {
-        if behaviorHints?.proxyHeaders?.isRequired == true { return L("Requires a playback proxy") }
+    public var unavailableReason: String? { unavailableReason(onTV: false) }
+    /// AniNext TV sends the headers an add-on asks for itself. The ones for the answer only matter to web players.
+    public func unavailableReason(onTV: Bool) -> String? {
+        if !onTV, behaviorHints?.proxyHeaders?.isRequired == true { return L("Requires a playback proxy") }
         if videoURL != nil { return nil }
         if infoHash != nil { return L("Torrent-only source · needs a streaming service") }
         if externalUrl != nil { return L("Webpage link · no direct video URL") }

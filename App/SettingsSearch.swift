@@ -105,6 +105,7 @@ extension SettingsPage {
         case .accounts: return "person.crop.circle"
         case .appearance: return "paintpalette"
         case .videoSources: return "tv"
+        case .tv: return "tv.badge.wifi"
         case .player: return "play.rectangle"
         case .readingExtensions: return "puzzlepiece.extension"
         case .reader: return "book"

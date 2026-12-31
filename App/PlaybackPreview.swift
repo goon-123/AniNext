@@ -5,6 +5,7 @@ import AnimeCore
 /// Opt-in UI-test transport. Synthetic URLs are never requested or included in Release.
 actor PlaybackPreviewTransport: HTTPTransport {
     private var streamRequests = 0
+    static let tv = TVPairing(id: "preview", name: "Living Room", host: "192.168.1.40", secret: Data(count: 10))
     static func addon() throws -> InstalledAddon {
         let json = #"{"id":"ui.preview","name":"UI preview","types":["series","movie"],"resources":["stream"],"idPrefixes":["anilist:"]}"#
         return InstalledAddon(endpoint: try AddonEndpoint("https://addon.example/preview"),

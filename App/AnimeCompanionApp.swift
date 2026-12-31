@@ -57,10 +57,13 @@ struct AppSessionView: View {
                 .environmentObject(playback).onOpenURL { url in
                     // A backup opened with AniNext from Files or a share sheet.
                     if url.isFileURL { Task { await deviceSync.openBackup(url) }; return }
+                    if TVPairing.isPairing(url) { playback.tv.offered = TVPairing(url: url); return }
                     if let completed = playback.handle(url) {
                         Task { await syncCompletedEpisode(completed) }
                     }
                 }
+                .modifier(TVPairingPrompt(tv: playback.tv))
+                .onReceive(playback.watchedOnTV) { episode in Task { await syncCompletedEpisode(episode) } }
                 .onReceive(EpisodeReminders.shared.$opened) { id in
                     guard let id else { return }
                     navigation.openAnime(id); EpisodeReminders.shared.opened = nil
@@ -112,6 +115,7 @@ struct AppSessionView: View {
                     guard !artworkPreview else { return }
                     OfflineDownloadStore.shared.setActive(phase == .active)
                     deviceSync.setActive(phase == .active)
+                    if phase != .inactive { playback.setActive(phase == .active) }
                     if phase == .background {
                         MangaSessionKeeper.shared.flush()
                         NewsAlertCenter.shared.schedule()

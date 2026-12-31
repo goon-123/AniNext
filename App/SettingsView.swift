@@ -343,6 +343,7 @@ private struct SettingsPageContent: View {
         case .torrentExtensions: SeanimeSettingsView()
         case .torBox: TorBoxSettingsView()
         case .safari: SafariVideoSettingsView()
+        case .tv: TVSettingsView()
         case .homeSections: HomeCustomizationView()
         case .explore: ExploreOptionsSettingsView()
         case .navigation: TabCustomizationView()
@@ -561,7 +562,12 @@ struct PlayerSettingsView: View {
                 VideoPlayerSelection()
                 Link("\(playback.player.label) help", destination: playback.player.helpURL)
             } footer: { Text("Used by native Watch, installed add-on catalogs and TorBox files. The separate Safari → VidHub extension continues to use VidHub.") }
-            if playback.player != .infuse {
+            Section {
+                NavigationLink { TVSettingsView() } label: {
+                    LabeledContent { Text(playback.tv.tv?.name ?? L("Not set up")) } label: { Label("Play on TV", systemImage: "tv") }
+                }.accessibilityIdentifier("settings-tv")
+            } footer: { Text("Send streams to an Android TV or Google TV on the same Wi-Fi.") }
+            if playback.player != .infuse || playback.tv.tv != nil {
             Section {
                 Toggle("Automatically mark episodes watched", isOn: $playback.autoMarkEpisodes)
                     .accessibilityIdentifier("settings-auto-mark-watched")

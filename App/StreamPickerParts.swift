@@ -656,18 +656,20 @@ struct StreamTorrentSetup: View {
 @MainActor final class StreamPickBook {
     struct Key: Equatable {
         let direct: Int
+        let onTV: Bool
         let torrents: Int
         let filters: StreamPickList.Filters
         let remembered: RememberedStream?
         let offersBest: Bool
     }
-    private let direct = LastAnswer<Int, [StreamPick]>()
+    private struct Sent: Equatable { let revision: Int; let onTV: Bool }
+    private let direct = LastAnswer<Sent, [StreamPick]>()
     private let torrents = LastAnswer<Int, [StreamPick]>()
     private let list = LastAnswer<Key, StreamPickList>()
     /// The one on top, which stays there while more arrive.
     var best: String?
-    func direct(_ revision: Int, _ sources: [AddonStreamSource]) -> [StreamPick] {
-        direct.value(for: revision) { sources.enumerated().map { StreamPick(source: $0.element, index: $0.offset) } }
+    func direct(_ revision: Int, _ sources: [AddonStreamSource], onTV: Bool) -> [StreamPick] {
+        direct.value(for: Sent(revision: revision, onTV: onTV)) { sources.enumerated().map { StreamPick(source: $0.element, index: $0.offset, onTV: onTV) } }
     }
     func torrents(_ search: SeanimeSearchModel) -> [StreamPick] {
         torrents.value(for: search.revision) {

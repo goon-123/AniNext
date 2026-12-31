@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">AniNext TV</string>
+    <string name="pair_title">Connect AniNext</string>
+    <string name="pair_steps">1. Put your iPhone or iPad on the same Wi-Fi as this TV.\n2. Point its Camera at the code.\n3. Tap “Open in AniNext”.\n\nYou only do this once.</string>
+    <string name="code_label">Or type this in AniNext: Settings, Video player, Play on TV</string>
+    <string name="qr_description">Code to connect AniNext</string>
+    <string name="ready_title">Ready</string>
+    <string name="ready_text">In AniNext, find a stream and choose %1$s.\nThe video starts here.</string>
+    <string name="no_network">This TV isn’t connected to a network. Connect it to the same Wi-Fi as your iPhone or iPad.</string>
+    <string name="device">%1$s · %2$s · version %3$s</string>
+    <string name="go_on">Continue %1$s</string>
+    <string name="pair_another">Connect another device</string>
+    <string name="forget">Disconnect every device</string>
+    <string name="done">Done</string>
+    <string name="problem_source">The video couldn’t be loaded. Its link may have expired. Choose another stream in AniNext.</string>
+    <string name="problem_format">This TV can’t play this video’s format. Choose another stream in AniNext, for example one in H.264.</string>
+    <string name="problem_audio">This TV can’t play this video’s sound.</string>
+    <string name="problem_player">The video stopped because of a problem on this TV. Try it again from AniNext.</string>
+    <string name="service_channel">Connection to AniNext</string>
+    <string name="service_text">Waiting for AniNext to collect your progress</string>
+</resources>

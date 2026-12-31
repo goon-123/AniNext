@@ -1,3 +1,31 @@
+## Play on your TV: AniNext TV for Android TV and Google TV (0.62.140, build 295)
+
+Test build, not on main and not released. Everything in build 293, plus the changes below. (Build 294 is the test build that translates manga pages; it isn't in here.)
+
+IPA: LINK_IPA
+TV app: LINK_APK
+Tests: running
+
+- **AniNext TV** is a new app for the TV. It shows a code; point the iPhone's Camera at it once and the two are connected.
+- **Choose the TV above the streams** of an episode. The stream you tap plays on the TV, with styled subtitles, and audio and subtitle choice
+  with the TV's remote. The TV loads the video itself, so the iPhone can sleep.
+- **Where you stopped comes back** to AniNext when you open it again: resume, watched and AniList, by the same rules as with a video player.
+- **Opens by itself:** Settings, Video player, Play on TV, "Show a code on the TV". Type the six characters once. After that AniNext turns the TV on and
+  opens the app. Without it, open AniNext TV first.
+- Only a device with the code can play something on the TV. Links go to it encrypted.
+- Streams marked "Requires a playback proxy" because the website wants special headers can play on the TV: it sends those itself.
+- Not yet: controlling the video from the iPhone, sending downloads, updating the TV app from inside.
+- All of it is in Spanish too.
+
+### Checklist
+1. Install the TV app with Downloader and open it. A code shows.
+2. Install the IPA. Point the iPhone's Camera at the code, tap "Open in AniNext", Connect, and allow the local network.
+3. An episode, Find streams, "Plays on" your TV, tap a stream. It plays on the TV, and subtitles and sound are right.
+4. Watch a minute, press Back on the TV and open AniNext: the episode has your place.
+5. Settings, Video player, Play on TV, "Show a code on the TV". Turn the TV off, tap a stream: the TV turns on and plays it.
+
+---
+
 ## Import from and export to Mihon, Tachimanga, Aidoku, Paperback, lists and trackers (0.62.138, build 293)
 
 Everything in build 292, plus the changes below. On main since 2026-12-31. Public release v0.62.138, with import and export marked experimental.
