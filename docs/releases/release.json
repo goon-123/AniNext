@@ -1,10 +1,10 @@
 {
-  "tag": "v0.62.133",
-  "version": "0.62.133",
-  "build": "288",
-  "title": "AniNext 0.62.133 (build 288) \u2014 New series pages, a third library layout, smoother scrolling",
-  "run_id": 52639530191,
-  "source_sha": "58c6b673212266270766b5250860ae7dc4d6f5a6",
+  "tag": "v0.62.137",
+  "version": "0.62.137",
+  "build": "292",
+  "title": "AniNext 0.62.137 (build 292) \u2014 AniNext en espa\u00f1ol, and a Language setting",
+  "run_id": 52891486017,
+  "source_sha": "1dcc5dfb7f2b8065e5c0f0e46f0bec343fb5def1",
   "artifact_name": "AniNext-unsigned-IPA",
-  "artifact_sha256": "3e765167a9947c226f46f7399c19c0cade92013b002e7419172e41b4038bf5a2"
+  "artifact_sha256": "f1b1828a31691f731599dd73edd162a361b29a86f2d1d74d317706bb5191e82c"
 }

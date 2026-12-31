@@ -3,8 +3,8 @@
 Everything in build 288, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/52891486017/artifacts/18302127783 (expires 2027-01-30)
-UI tests: the Spanish and Language tests passed on iPhone and iPad with build 291's code (run 52883222688), and their pictures were looked at. Build 292
-only changes the leftovers those pictures showed. English tests on iPhone: run 52890622224.
+UI tests: the Spanish and Language tests passed on iPhone and iPad with build 291's code (run 52883222688); the two that show build 292's changes passed
+again on iPhone (run 52891491213). 20 English tests passed on iPhone with build 291's code (run 52890622224). Pictures looked at.
 
 - **AniNext speaks Spanish.** It opens in the language of the iPhone or iPad when AniNext has it, and in English otherwise. All of the app's
   own texts are translated (about 4,700). Titles, descriptions, reviews and news stay in the language their websites send them in.
