@@ -3,9 +3,9 @@ import Foundation
 /// AniNext's own places on the web.
 public enum AppLinks {
     public static let discord = URL(string: "https://discord.gg/v3ST7Q6A5R")!
-    public static let releases = URL(string: "https://github.com/goon-123/AnimeCompanion/releases")!
+    public static let releases = URL(string: "https://github.com/goon-123/AniNext/releases")!
     /// GitHub forwards this after the repository gets another name.
-    public static let latestRelease = URL(string: "https://api.github.com/repos/goon-123/AnimeCompanion/releases/latest")!
+    public static let latestRelease = URL(string: "https://api.github.com/repos/goon-123/AniNext/releases/latest")!
     static let owner = "/goon-123/"
 }
 

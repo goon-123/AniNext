@@ -16,7 +16,7 @@ import AnimeCore
     #if DEBUG
     /// UI tests never ask GitHub. One of them meets a version from the future.
     private static let isPreview = ProcessInfo.processInfo.arguments.contains { $0.hasPrefix("--ui-") }
-    private static let preview: Data? = ProcessInfo.processInfo.arguments.contains("--ui-app-update") ? Data(#"{"tag_name":"v99.0.0","html_url":"https://github.com/goon-123/AnimeCompanion/releases/tag/v99.0.0","assets":[{"name":"AniNext.ipa","browser_download_url":"https://github.com/goon-123/AnimeCompanion/releases/download/v99.0.0/AniNext.ipa"}]}"#.utf8) : nil
+    private static let preview: Data? = ProcessInfo.processInfo.arguments.contains("--ui-app-update") ? Data(#"{"tag_name":"v99.0.0","html_url":"https://github.com/goon-123/AniNext/releases/tag/v99.0.0","assets":[{"name":"AniNext.ipa","browser_download_url":"https://github.com/goon-123/AniNext/releases/download/v99.0.0/AniNext.ipa"}]}"#.utf8) : nil
     #else
     private static let isPreview = false
     private static let preview: Data? = nil

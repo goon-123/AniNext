@@ -525,7 +525,7 @@ public actor MangaBakaClient {
         if let isAllowed { guard await isAllowed() else { throw CancellationError() }; try Task.checkCancellation() }
         var r = URLRequest(url: url); r.httpMethod = method; r.httpBody = body; r.timeoutInterval = 20
         r.setValue("application/json", forHTTPHeaderField: "Accept")
-        r.setValue("AnimeCompanion/0.25 (https://github.com/goon-123/AnimeCompanion)", forHTTPHeaderField: "User-Agent")
+        r.setValue("AniNext/0.62 (https://github.com/goon-123/AniNext)", forHTTPHeaderField: "User-Agent")
         if body != nil { r.setValue(form ? "application/x-www-form-urlencoded" : "application/json", forHTTPHeaderField: "Content-Type") }
         if let credential {
             guard url.host == "api.mangabaka.org", url.path.contains("/my/") else { throw MangaBakaError.invalidResponse }

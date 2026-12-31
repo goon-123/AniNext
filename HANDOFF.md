@@ -1,3 +1,26 @@
+## Translations (0.62.134, build 289)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- English in the code is the key. SwiftUI looks up plain literals itself (`Text("Save")`, in `Localizable.strings`). A text that passes through a
+  `String` first needs `L("\(count) episodes")`, one or many `L(count, "1 title", "\(count) titles")`, and a name known only at run time (raw values,
+  genres, statuses) `tr(name)`; those are in `Phrases.strings` (`Sources/AnimeCore/Phrases.swift`). `both("words")` in `SettingsIndex` keeps the
+  English search words next to the translated ones.
+- Write whole sentences: `L("Verify \(name)")`, never `L("Verify ") + name` or an added "s". Other languages have another word order.
+- Never store, compare or use a translated text as an identifier. Dates that are parsed keep `en_US_POSIX`.
+- The translations are in `Translations/<language>.json`, English with `%@` for each value. `python3 scripts/translations.py` lists what is missing,
+  `write` makes `App/<language>.lproj`, `check` runs in CI (`scripts/tests/test_ui_translations.py`). `Translations/names.json` lists the names that
+  reach `tr`. When the order of values changes, use `%2$@`.
+- A new language: add its JSON, run `write`. The Language page (`App/LanguageSettingsView.swift`) lists the `.lproj` folders in the app by itself.
+  A language with more than two plural forms, or written from right to left, needs work first.
+- The choice is `AppleLanguages` in the app's own defaults, where iOS keeps its own per-app language. It counts from the next start.
+- `App/en.lproj` has one line and exists so that iOS knows AniNext speaks English.
+- Stays English: reports for copying, file names, request details, brand names, words used for matching, and Safari's extension for now.
+- The build input `list_texts` prints every text the compiler hands to SwiftUI; `scripts/list-texts.py --read` turns the log into a list.
+- UI tests run in English. `LanguageUITests` opens the pages in Spanish.
+
+---
+
 ## Temple Scan: the source fetches its website's scripts itself (0.62.133, build 288)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
