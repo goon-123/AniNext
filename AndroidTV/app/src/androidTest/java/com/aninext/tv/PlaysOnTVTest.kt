@@ -33,12 +33,14 @@ import kotlin.concurrent.thread
 class PlaysOnTVTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val app = instrumentation.targetContext.applicationContext as TvApp
-    private val website = Website(instrumentation.context.assets.open("test.mkv").readBytes())
+    private val website = Website { name -> instrumentation.context.assets.open(name).use { it.readBytes() } }
 
     private inner class Phone {
         private val socket = Socket(InetAddress.getLoopbackAddress(), 47833).apply { soTimeout = 30_000 }
         private val input = DataInputStream(socket.getInputStream())
         private val line: SecureChannel
+        /** Everything the TV said so far. */
+        private val heard = mutableListOf<JSONObject>()
         val hello: JSONObject
         init {
             val own = ByteArray(32) { it.toByte() }
@@ -52,8 +54,9 @@ class PlaysOnTVTest {
             send(JSONObject().put("type", "hello").put("protocol", 1))
         }
         fun send(message: JSONObject) = socket.getOutputStream().write(SecureChannel.frame(line.seal(message.toString().toByteArray())))
-        fun read() = JSONObject(String(line.open(SecureChannel.read(input))))
-        fun until(what: String, fits: (JSONObject) -> Boolean): JSONObject {
+        fun read() = JSONObject(String(line.open(SecureChannel.read(input)))).also { heard.add(it) }
+        fun until(what: String, before: Boolean = false, fits: (JSONObject) -> Boolean): JSONObject {
+            if (before) heard.firstOrNull(fits)?.let { return it }
             val seen = mutableListOf<String>()
             val end = System.currentTimeMillis() + 60_000
             while (System.currentTimeMillis() < end) read().let { if (fits(it)) return it else seen.add(it.toString()) }
@@ -64,30 +67,49 @@ class PlaysOnTVTest {
         fun close() = socket.close()
     }
 
-    private class Website(private val video: ByteArray) {
+    private class Website(private val file: (String) -> ByteArray) {
         private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
-        val url = "http://127.0.0.1:${server.localPort}/video.mkv"
+        fun url(name: String = "test.mkv") = "http://127.0.0.1:${server.localPort}/video/$name"
+        private val files = mutableMapOf<String, ByteArray>()
         @Volatile var refused = 0
         init { thread(isDaemon = true) { while (true) { val next = runCatching { server.accept() }.getOrNull() ?: break; thread(isDaemon = true) { runCatching { answer(next) } } } } }
         private fun answer(socket: Socket) = socket.use {
             val lines = it.getInputStream().bufferedReader().let { reader -> generateSequence { reader.readLine() }.takeWhile { line -> line.isNotEmpty() }.toList() }
             val out = it.getOutputStream()
-            if (" /video.mkv " in lines.first() && lines.none { line -> line.equals("Referer: https://site.example/", ignoreCase = true) }) {
+            val path = lines.first().split(' ')[1]
+            if (path.startsWith("/video/") && lines.none { line -> line.equals("Referer: https://site.example/", ignoreCase = true) }) {
                 refused++
                 out.write("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
                 return@use
             }
-            if (" /picked.srt " in lines.first()) {
+            if (path == "/picked.srt") {
                 val text = "1\n00:00:00,000 --> 00:01:00,000\nPicked on the phone\n".toByteArray()
                 out.write("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ${text.size}\r\nConnection: close\r\n\r\n".toByteArray() + text)
                 return@use
             }
+            val video = synchronized(files) { files.getOrPut(path) { file(path.substringAfterLast('/')) } }
             val from = lines.firstOrNull { line -> line.startsWith("Range: bytes=", ignoreCase = true) }?.substringAfter('=')?.substringBefore('-')?.toInt() ?: 0
             out.write("HTTP/1.1 206 Partial Content\r\nContent-Type: video/x-matroska\r\nAccept-Ranges: bytes\r\nContent-Length: ${video.size - from}\r\nContent-Range: bytes $from-${video.size - 1}/${video.size}\r\nConnection: close\r\n\r\n".toByteArray())
             out.write(video, from, video.size - from)
             out.flush()
         }
         fun close() = server.close()
+    }
+
+    private val asked get() = JSONObject().put("Referer", "https://site.example/")
+    private fun playedByVlc(): Boolean {
+        var vlc = false
+        instrumentation.runOnMainSync { vlc = app.link.player!!.findViewById<PlayerView>(R.id.player).player is VlcPlayer }
+        return vlc
+    }
+    private fun focused(): Int {
+        var id = 0
+        instrumentation.runOnMainSync { id = app.link.player!!.currentFocus?.id ?: 0 }
+        return id
+    }
+    private fun press(key: Int) {
+        instrumentation.sendKeyDownUpSync(key)
+        Thread.sleep(400)
     }
 
     private fun picture(name: String) {
@@ -140,7 +162,7 @@ class PlaysOnTVTest {
         assertEquals(true, phone.hello.getBoolean("visible"))
         Thread.sleep(1_000)
         picture("2-ready")
-        phone.play("a", website.url, JSONObject().put("Referer", "https://site.example/"))
+        phone.play("a", website.url(), JSONObject().put("Referer", "https://site.example/"))
         assertEquals("a", phone.until("answer") { it.text("type") == "accepted" }.text("id"))
         phone.until("playing") { it.text("state") == "playing" }
         val later = phone.until("moving on") { it.text("state") == "playing" && it.getDouble("position") > 5 }
@@ -152,6 +174,9 @@ class PlaysOnTVTest {
         phone.until("pause") { it.text("state") == "paused" }
         Thread.sleep(500)
         picture("4-controls")
+        val chapters = phone.until("chapters", before = true) { it.text("type") == "now" && it.getJSONArray("chapters").length() > 0 }.getJSONArray("chapters")
+        assertEquals("[Prologue, Opening, Episode, Ending]", (0 until chapters.length()).map { chapters.getJSONObject(it).getString("title") }.toString())
+        assertEquals(25.0, chapters.getJSONObject(2).getDouble("start"), 0.01)
         phone.send(JSONObject().put("type", "control").put("action", "seek").put("position", 40))
         phone.send(JSONObject().put("type", "control").put("action", "resume"))
         phone.until("the new place") { it.text("state") == "playing" && it.getDouble("position") > 40 }
@@ -172,8 +197,8 @@ class PlaysOnTVTest {
 
     @Test fun showsTheSubtitlesPickedOnThePhone() {
         val phone = Phone()
-        phone.play("c", website.url, JSONObject().put("Referer", "https://site.example/"),
-            JSONArray().put(JSONObject().put("url", website.url.replace("video.mkv", "picked.srt")).put("selected", true)))
+        phone.play("c", website.url(), JSONObject().put("Referer", "https://site.example/"),
+            JSONArray().put(JSONObject().put("url", website.url().replace("video/test.mkv", "picked.srt")).put("selected", true)))
         phone.until("playing") { it.text("state") == "playing" && it.getDouble("position") > 3 }
         appears("picked line", 200, 290, 440, 355)
         picture("6-picked")
@@ -181,9 +206,72 @@ class PlaysOnTVTest {
         instrumentation.runOnMainSync { app.link.player?.finish() }
     }
 
+    @Test fun picksAChapterWithTheRemote() {
+        val phone = Phone()
+        phone.play("d", website.url(), asked)
+        phone.until("chapters") { it.text("type") == "now" && it.getJSONArray("chapters").length() == 4 }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        phone.until("pause") { it.text("state") == "paused" }
+        press(KeyEvent.KEYCODE_DPAD_UP)
+        if (focused() == R.id.other_player) press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertEquals("Up leads to the buttons", R.id.chapters, focused())
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        Thread.sleep(500)
+        picture("7-chapters")
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        phone.send(JSONObject().put("type", "control").put("action", "resume"))
+        val there = phone.until("the chapter") { it.text("state") == "playing" && it.getDouble("position") > 20 }
+        assertTrue("$there", there.getDouble("position") in 25.0..28.0)
+        instrumentation.runOnMainSync { app.link.player?.finish() }
+    }
+
+    /** 10-bit H.264 with DTS sound: what most TVs can't decode, and many anime releases are. */
+    @Test fun playsWithVlcWhatTheTVCannot() {
+        val phone = Phone()
+        phone.play("e", website.url("hi10p.mkv"), asked)
+        val on = phone.until("moving on") { it.text("state") == "playing" && it.getDouble("position") > 5 }
+        assertTrue(playedByVlc())
+        assertEquals(60.0, on.getDouble("duration"), 1.0)
+        appears("tilted sign", 50, 20, 260, 90)
+        appears("line of dialogue", 200, 310, 440, 355)
+        picture("8-vlc")
+        assertEquals(4, phone.until("chapters", before = true) { it.text("type") == "now" && it.getJSONArray("chapters").length() > 0 }.getJSONArray("chapters").length())
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        phone.until("pause") { it.text("state") == "paused" }
+        picture("9-vlc-controls")
+        phone.send(JSONObject().put("type", "control").put("action", "seek").put("position", 40))
+        phone.send(JSONObject().put("type", "control").put("action", "resume"))
+        val there = phone.until("the new place") { it.text("state") == "playing" && it.getDouble("position") > 39 }
+        assertTrue("$there", there.getDouble("position") < 45)
+        instrumentation.runOnMainSync { app.link.player?.finish() }
+        val result = phone.until("result") { it.text("state") == "stopped" }
+        assertTrue("$result", result.getDouble("position") > 39)
+    }
+
+    @Test fun playsAnOldFileWithSubtitlesFromThePhone() {
+        val phone = Phone()
+        phone.play("f", website.url("old.wmv"), asked, JSONArray().put(JSONObject().put("url", website.url().replace("video/test.mkv", "picked.srt")).put("selected", true)))
+        phone.until("moving on") { it.text("state") == "playing" && it.getDouble("position") > 5 }
+        assertTrue(playedByVlc())
+        appears("picked line", 200, 290, 440, 355)
+        picture("10-old")
+        instrumentation.runOnMainSync { app.link.player?.finish() }
+    }
+
+    @Test fun playsHevcWithTheTVsOwnPlayer() {
+        val phone = Phone()
+        phone.play("g", website.url("hevc.mkv"), asked)
+        phone.until("moving on") { it.text("state") == "playing" && it.getDouble("position") > 5 }
+        assertEquals(false, playedByVlc())
+        picture("11-hevc")
+        instrumentation.runOnMainSync { app.link.player?.finish() }
+    }
+
     @Test fun saysWhenALinkDoesNotLoad() {
         val phone = Phone()
-        phone.play("b", website.url)
+        phone.play("b", website.url())
         assertEquals("source", phone.until("problem") { it.text("state") == "error" }.text("error"))
         assertTrue(website.refused > 0)
         Thread.sleep(500)

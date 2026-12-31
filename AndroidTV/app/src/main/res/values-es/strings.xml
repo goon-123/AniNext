@@ -12,6 +12,12 @@
     <string name="pair_another">Conectar otro dispositivo</string>
     <string name="forget">Desconectar todos los dispositivos</string>
     <string name="done">Listo</string>
+    <string name="chapters">Capítulos</string>
+    <string name="chapter">Capítulo %1$d</string>
+    <string name="second_player">Usar VLC</string>
+    <string name="first_player">Usar el reproductor de la TV</string>
+    <string name="uses_second">Se reproduce con VLC.</string>
+    <string name="uses_first">Se reproduce con el reproductor de la TV.</string>
     <string name="problem_source">No se pudo cargar el video. Puede que su enlace haya caducado. Elige otra fuente en AniNext.</string>
     <string name="problem_format">Esta TV no puede reproducir el formato de este video. Elige otra fuente en AniNext, por ejemplo una en H.264.</string>
     <string name="problem_audio">Esta TV no puede reproducir el sonido de este video.</string>

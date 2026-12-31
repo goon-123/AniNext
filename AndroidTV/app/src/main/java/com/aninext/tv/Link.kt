@@ -14,6 +14,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.util.Base64
 import com.aninext.tv.link.LinkServer
+import com.aninext.tv.link.NowPlaying
 import com.aninext.tv.link.PairingCode
 import com.aninext.tv.link.PlayRequest
 import com.aninext.tv.link.ResultBook
@@ -163,7 +164,7 @@ class Link(private val app: Application) : LinkServer.Host {
     override fun secret(): ByteArray = code
 
     override fun greeting(): JSONObject = JSONObject().put("type", "hello").put("id", id).put("name", name).put("version", BuildConfig.VERSION_NAME)
-        .put("protocol", 1).put("visible", visible).put("results", waiting())
+        .put("protocol", 1).put("visible", visible).put("results", waiting()).put("now", now?.toMessage() ?: JSONObject.NULL)
 
     override fun received(message: JSONObject, reply: (JSONObject) -> Unit) {
         when (message.text("type")) {
@@ -191,6 +192,14 @@ class Link(private val app: Application) : LinkServer.Host {
     }
 
     // What plays
+
+    /** On the screen right now. A phone that connects later is told with the greeting. */
+    @Volatile var now: NowPlaying? = null
+        set(value) {
+            field = value
+            // "stopped" and "ended" already say that it's over.
+            value?.let { server.broadcast(it.toMessage()) }
+        }
 
     /** Tells every phone, and only the ones that asked for this video make something of it. */
     fun report(id: String, state: String, position: Double, duration: Double?, error: String? = null) {

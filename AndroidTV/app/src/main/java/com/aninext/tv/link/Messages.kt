@@ -45,6 +45,12 @@ data class PlayRequest(
 
 fun JSONObject.text(name: String): String? = if (isNull(name)) null else optString(name).takeIf { it.isNotBlank() }
 
+/** What is on, for a remote on the phone: its name and its chapters. No link. */
+data class NowPlaying(val id: String, val title: String, val detail: String?, val chapters: List<Chapter>) {
+    fun toMessage(): JSONObject = JSONObject().put("type", "now").put("id", id).put("title", title).put("detail", detail ?: JSONObject.NULL)
+        .put("chapters", JSONArray(chapters.map { JSONObject().put("title", it.title ?: JSONObject.NULL).put("start", it.start) }))
+}
+
 /** Where a video stopped, kept until the phone that asked for it has collected it. No link and no title. */
 data class WatchResult(
     val id: String,

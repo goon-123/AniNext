@@ -1,9 +1,19 @@
 #!/usr/bin/env bash
-# A minute of test picture with a tone and styled subtitles that no flag says to show, for PlaysOnTVTest.
+# A minute of test picture with a tone, chapters and styled subtitles that no flag says to show, for PlaysOnTVTest.
+# Then the same as files a TV often can't play by itself, and in HEVC, which most can.
 set -euo pipefail
 cd "$(dirname "$0")"
 folder=app/src/androidTest/assets; mkdir -p "$folder"
-subtitles=$(mktemp --suffix=.ass); trap 'rm -f "$subtitles"' EXIT
+subtitles=$(mktemp --suffix=.ass); chapters=$(mktemp); trap 'rm -f "$subtitles" "$chapters"' EXIT
+{
+  echo ';FFMETADATA1'
+  while read -r from to name; do printf '[CHAPTER]\nTIMEBASE=1/1\nSTART=%s\nEND=%s\ntitle=%s\n' "$from" "$to" "$name"; done <<'LIST'
+0 10 Prologue
+10 25 Opening
+25 50 Episode
+50 60 Ending
+LIST
+} > "$chapters"
 cat > "$subtitles" <<'ASS'
 [Script Info]
 ScriptType: v4.00+
@@ -24,6 +34,11 @@ for ((from = 0; from < 60; from += 2)); do
   echo "Dialogue: 0,$time,Default,,0,0,0,,Line of dialogue at $from"
   echo "Dialogue: 0,$time,Sign,,0,0,0,,{\\pos(60,60)\\frz12}A tilted sign"
 done >> "$subtitles"
-ffmpeg -v error -y -f lavfi -i testsrc2=size=640x360:rate=24:duration=60 -f lavfi -i sine=frequency=440:duration=60 -i "$subtitles" \
-  -map 0 -map 1 -map 2 -c:v libx264 -preset veryfast -pix_fmt yuv420p -g 48 -b:v 400k -c:a aac -b:a 64k -c:s ass \
-  -metadata:s:a:0 language=jpn -metadata:s:s:0 language=eng -disposition:s:0 0 "$folder/test.mkv"
+picture=(-f lavfi -i testsrc2=size=640x360:rate=24:duration=60 -f lavfi -i sine=frequency=440:duration=60 -i "$subtitles" -i "$chapters")
+tracks=(-map 0 -map 1 -map 2 -map_metadata 3 -metadata:s:a:0 language=jpn -metadata:s:s:0 language=eng)
+avc=(-c:v libx264 -preset veryfast -g 48 -b:v 400k)
+ffmpeg -v error -y "${picture[@]}" "${tracks[@]}" "${avc[@]}" -pix_fmt yuv420p -c:a aac -b:a 64k -c:s ass -disposition:s:0 0 "$folder/test.mkv" &
+ffmpeg -v error -y "${picture[@]}" "${tracks[@]}" "${avc[@]}" -pix_fmt yuv420p10le -c:a dca -strict -2 -ar 48000 -b:a 384k -c:s ass -disposition:s:0 0 "$folder/hi10p.mkv" &
+ffmpeg -v error -y "${picture[@]}" "${tracks[@]}" -c:v libx265 -x265-params log-level=error -preset ultrafast -pix_fmt yuv420p -b:v 400k -c:a aac -b:a 64k -c:s ass -disposition:s:0 0 "$folder/hevc.mkv" &
+ffmpeg -v error -y "${picture[@]}" -map 0 -map 1 -c:v wmv2 -b:v 700k -c:a wmav2 "$folder/old.wmv" &
+for job in $(jobs -p); do wait "$job"; done

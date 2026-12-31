@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/black">
@@ -9,6 +10,8 @@
         android:id="@+id/player"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        app:ad_marker_color="@color/text"
+        app:played_ad_marker_color="@color/text"
         app:show_timeout="4000" />
 
     <LinearLayout
@@ -16,31 +19,53 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/titles_ground"
-        android:orientation="vertical"
+        android:orientation="horizontal"
         android:paddingStart="48dp"
         android:paddingTop="28dp"
         android:paddingEnd="48dp"
         android:paddingBottom="40dp"
         android:visibility="gone">
 
-        <TextView
-            android:id="@+id/title"
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/text"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:layout_weight="1"
+            android:layout_marginEnd="24dp"
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/detail"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textColor="@color/quiet"
-            android:textSize="18sp" />
+            <TextView
+                android:id="@+id/title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text"
+                android:textSize="26sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/detail"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/quiet"
+                android:textSize="18sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/chapters"
+            style="@style/TvButton"
+            android:layout_marginTop="0dp"
+            android:layout_marginEnd="14dp"
+            android:text="@string/chapters"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/other_player"
+            style="@style/TvButton"
+            android:layout_marginTop="0dp"
+            android:text="@string/second_player" />
     </LinearLayout>
 
     <TextView

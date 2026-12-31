@@ -13,6 +13,12 @@
     <string name="pair_another">Connect another device</string>
     <string name="forget">Disconnect every device</string>
     <string name="done">Done</string>
+    <string name="chapters">Chapters</string>
+    <string name="chapter">Chapter %1$d</string>
+    <string name="second_player">Use VLC</string>
+    <string name="first_player">Use this TV’s player</string>
+    <string name="uses_second">Playing with VLC.</string>
+    <string name="uses_first">Playing with this TV’s own player.</string>
     <string name="problem_source">The video couldn’t be loaded. Its link may have expired. Choose another stream in AniNext.</string>
     <string name="problem_format">This TV can’t play this video’s format. Choose another stream in AniNext, for example one in H.264.</string>
     <string name="problem_audio">This TV can’t play this video’s sound.</string>

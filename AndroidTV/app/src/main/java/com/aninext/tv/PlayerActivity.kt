@@ -3,6 +3,7 @@ package com.aninext.tv
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -10,6 +11,8 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.View
+import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.OptIn
@@ -20,15 +23,21 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import com.aninext.tv.link.Chapter
+import com.aninext.tv.link.NowPlaying
 import com.aninext.tv.link.PlayRequest
+import com.aninext.tv.link.Relay
 import io.github.peerless2012.ass.media.kt.buildWithAssSupport
 import io.github.peerless2012.ass.media.type.AssRenderType
 import io.github.peerless2012.ass.media.widget.AssSubtitleView
+import org.videolan.libvlc.util.VLCVideoLayout
+import kotlin.concurrent.thread
 
 /** Plays what AniNext sent, and tells it where the video stopped. */
 @OptIn(UnstableApi::class)
@@ -37,7 +46,15 @@ class PlayerActivity : Activity(), Player.Listener {
     private lateinit var titles: View
     private lateinit var problem: TextView
     private val clock = Handler(Looper.getMainLooper())
-    private var player: ExoPlayer? = null
+    private var player: Player? = null
+    /** VLC, once the TV's own player couldn't play this video or the person asked for it. */
+    private var second = false
+    private var triedSecond = false
+    private var relay: Relay? = null
+    private var screen: VLCVideoLayout? = null
+    private var chapters = emptyList<Chapter>()
+    private var askedForChapters = false
+    private var list: ChapterList? = null
     private var request: PlayRequest? = null
     private val watched = WatchClock()
     private var failure: String? = null
@@ -54,6 +71,8 @@ class PlayerActivity : Activity(), Player.Listener {
         view.setShowPreviousButton(false)
         view.setShowBuffering(PlayerView.SHOW_BUFFERING_ALWAYS)
         view.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { titles.visibility = it })
+        findViewById<View>(R.id.chapters).setOnClickListener { showChapters() }
+        findViewById<View>(R.id.other_player).setOnClickListener { change(!second) }
         link.player = this
         take()
     }
@@ -85,6 +104,9 @@ class PlayerActivity : Activity(), Player.Listener {
         request = next
         failure = null
         picked = false
+        triedSecond = false
+        askedForChapters = false
+        show(emptyList())
         problem.visibility = View.GONE
         view.useController = true
         findViewById<TextView>(R.id.title).text = next.title
@@ -92,11 +114,30 @@ class PlayerActivity : Activity(), Player.Listener {
             text = next.detail.orEmpty()
             visibility = if (next.detail == null) View.GONE else View.VISIBLE
         }
-        play(next)
+        link.now = NowPlaying(next.id, next.title, next.detail, emptyList())
+        watched.reset()
+        play(next, (next.position * 1000).toLong(), Taste(this).apply(TrackSelectionParameters.DEFAULT, next), false)
     }
 
-    private fun play(next: PlayRequest) {
-        val taste = Taste(this)
+    private fun play(next: PlayRequest, start: Long, parameters: TrackSelectionParameters, second: Boolean) {
+        this.second = second
+        if (second) triedSecond = true
+        findViewById<Button>(R.id.other_player).setText(if (second) R.string.first_player else R.string.second_player)
+        val built = if (second) vlc(next, start, parameters) else exo(next, start, parameters)
+        built.addListener(this)
+        player = built
+        view.player = built
+        built.prepare()
+        built.play()
+        tell("loading")
+        clock.removeCallbacks(tick)
+        clock.postDelayed(tick, 1_000)
+    }
+
+    private fun item(next: PlayRequest) = MediaItem.Builder().setUri(VideoSource.withoutSignIn(next.url))
+        .setMediaMetadata(MediaMetadata.Builder().setTitle(next.title).setSubtitle(next.detail).build())
+
+    private fun exo(next: PlayRequest, start: Long, parameters: TrackSelectionParameters): Player {
         // A new ExoPlayer for each video: the subtitle renderer belongs to one player and one view.
         val built = ExoPlayer.Builder(this)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
@@ -110,35 +151,52 @@ class PlayerActivity : Activity(), Player.Listener {
                 dataSourceFactory = VideoSource.factory(this, next),
                 renderersFactory = DefaultRenderersFactory(this).setEnableDecoderFallback(true),
             )
-        built.trackSelectionParameters = taste.apply(built.trackSelectionParameters, next)
-        built.addListener(this)
+        built.trackSelectionParameters = parameters
         built.setMediaItem(
-            MediaItem.Builder().setUri(VideoSource.withoutSignIn(next.url))
-                .setMediaMetadata(MediaMetadata.Builder().setTitle(next.title).setSubtitle(next.detail).build())
+            item(next)
                 .setSubtitleConfigurations(next.subtitles.mapIndexed { index, track ->
                     MediaItem.SubtitleConfiguration.Builder(Uri.parse(track.url)).setMimeType(VideoSource.subtitleType(track.url))
                         .setLanguage(track.language).setId("aninext-$index").setLabel(track.language)
                         .setSelectionFlags(if (track.selected) C.SELECTION_FLAG_DEFAULT else 0).build()
                 }).build(),
-            (next.position * 1000).toLong(),
+            start,
         )
-        player = built
-        view.player = built
-        watched.reset()
-        built.prepare()
-        built.play()
-        tell("loading")
-        clock.removeCallbacks(tick)
-        clock.postDelayed(tick, 1_000)
+        view.setShutterBackgroundColor(Color.BLACK)
+        view.videoSurfaceView?.visibility = View.VISIBLE
+        return built
     }
 
-    /** Saves the place and lets the player go. */
-    private fun end() {
+    private fun vlc(next: PlayRequest, start: Long, parameters: TrackSelectionParameters): Player {
+        val handing = VideoSource.relay(next)
+        relay = handing
+        // VLC draws below the controls, on a view of its own.
+        val picture = VLCVideoLayout(this)
+        findViewById<FrameLayout>(R.id.root).addView(picture, 0, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        screen = picture
+        view.setShutterBackgroundColor(Color.TRANSPARENT)
+        view.videoSurfaceView?.visibility = View.GONE
+        val direct = VideoSource.isList(next)
+        val video = VlcPlayer.Video(if (direct) next.url else handing.address(0), if (direct) next.headers else emptyMap(),
+            next.subtitles.mapIndexed { index, track -> VlcPlayer.Subtitle(handing.address(index + 1), track.language, track.selected) })
+        return VlcPlayer(this, picture, item(next).build(), video, start, parameters)
+    }
+
+    /** Goes on with the other player at the same place. */
+    private fun change(toSecond: Boolean) {
+        val current = request ?: return
+        val ending = player ?: return
+        val at = if (ending.currentPosition > 0) ending.currentPosition else (current.position * 1000).toLong()
+        val taste = Taste(this)
+        taste.remember(ending.currentTracks, ending.trackSelectionParameters)
+        letGo()
+        picked = false
+        play(current, at, taste.apply(TrackSelectionParameters.DEFAULT, current), toSecond)
+        Toast.makeText(this, if (toSecond) R.string.uses_second else R.string.uses_first, Toast.LENGTH_LONG).show()
+    }
+
+    private fun letGo() {
         val ending = player ?: return
         watched.playing(false, now())
-        Taste(this).remember(ending.currentTracks, ending.trackSelectionParameters)
-        save()
-        tell(if (failure != null) "error" else if (ending.playbackState == Player.STATE_ENDED) "ended" else "stopped")
         clock.removeCallbacks(tick)
         ending.removeListener(this)
         view.player = null
@@ -147,8 +205,25 @@ class PlayerActivity : Activity(), Player.Listener {
             (shown.childCount - 1 downTo 0).map(shown::getChildAt).filterIsInstance<AssSubtitleView>().forEach(shown::removeView)
             shown.setCues(null)
         }
-        ending.release()
         player = null
+        // First, or VLC waits for the website before it ends.
+        relay?.close()
+        relay = null
+        ending.release()
+        screen?.let { findViewById<FrameLayout>(R.id.root).removeView(it) }
+        screen = null
+    }
+
+    /** Saves the place and lets the player go. */
+    private fun end() {
+        val ending = player ?: return
+        list?.dismiss()
+        watched.playing(false, now())
+        Taste(this).remember(ending.currentTracks, ending.trackSelectionParameters)
+        save()
+        tell(if (failure != null) "error" else if (ending.playbackState == Player.STATE_ENDED) "ended" else "stopped")
+        link.now = null
+        letGo()
         request = null
     }
 
@@ -160,6 +235,7 @@ class PlayerActivity : Activity(), Player.Listener {
             if (current.isPlaying) {
                 if (ticks % 10 == 0) save()
                 if (ticks % 5 == 0) tell("playing")
+                if (ticks % 5 == 0 && second && chapters.isEmpty()) (current as? VlcPlayer)?.chapters?.takeIf { it.size > 1 }?.let(::show)
             }
             clock.postDelayed(this, 1_000)
         }
@@ -187,6 +263,7 @@ class PlayerActivity : Activity(), Player.Listener {
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         watched.playing(isPlaying, now())
         view.keepScreenOn = isPlaying || player?.playbackState == Player.STATE_BUFFERING
+        if (isPlaying) readChapters()
         if (isPlaying) tell("playing") else if (player?.playbackState == Player.STATE_READY) {
             save()
             tell("paused")
@@ -203,9 +280,18 @@ class PlayerActivity : Activity(), Player.Listener {
         if (tracks.isEmpty) return
         showPicked(tracks)
         if (tracks.containsType(C.TRACK_TYPE_VIDEO) && !tracks.isTypeSupported(C.TRACK_TYPE_VIDEO, true)) {
-            fail("format", R.string.problem_format)
+            notHere()
         } else if (tracks.containsType(C.TRACK_TYPE_AUDIO) && !tracks.isTypeSupported(C.TRACK_TYPE_AUDIO, true)) {
-            Toast.makeText(this, R.string.problem_audio, Toast.LENGTH_LONG).show()
+            if (triedSecond) Toast.makeText(this, R.string.problem_audio, Toast.LENGTH_LONG).show() else notHere()
+        }
+    }
+
+    /** This player can't play it. Posted: a player doesn't like to be let go while it tells something. */
+    private fun notHere() {
+        val current = player
+        clock.post {
+            if (player !== current || failure != null) return@post
+            if (triedSecond) fail("format", R.string.problem_format) else change(true)
         }
     }
 
@@ -224,9 +310,48 @@ class PlayerActivity : Activity(), Player.Listener {
     override fun onPlayerError(error: PlaybackException) {
         when (error.errorCode) {
             in 2000..2999 -> fail("source", R.string.problem_source)
-            in 3000..4999 -> fail("format", R.string.problem_format)
-            else -> fail("player", R.string.problem_player)
+            in 3000..4999 -> notHere()
+            else -> if (triedSecond) fail("player", R.string.problem_player) else notHere()
         }
+    }
+
+    // Chapters
+
+    /** Once the video plays: some websites allow only a few connections. */
+    private fun readChapters() {
+        val current = request ?: return
+        if (askedForChapters) return
+        askedForChapters = true
+        thread(name = "aninext-chapters", isDaemon = true) {
+            val found = VideoSource.chapters(current)
+            runOnUiThread { if (request === current && found.isNotEmpty()) show(found) }
+        }
+    }
+
+    private fun show(found: List<Chapter>) {
+        chapters = found
+        findViewById<View>(R.id.chapters).visibility = if (found.isEmpty()) View.GONE else View.VISIBLE
+        // Small marks on the time bar. The first chapter is its start.
+        val marks = found.map { (it.start * 1000).toLong() }.filter { it > 0 }.toLongArray()
+        view.setExtraAdGroupMarkers(marks, BooleanArray(marks.size))
+        val current = request ?: return
+        if (found.isNotEmpty()) link.now = NowPlaying(current.id, current.title, current.detail, found)
+    }
+
+    private fun showChapters() {
+        val current = player ?: return
+        if (chapters.isEmpty()) return
+        view.hideController()
+        list = ChapterList(this, chapters, duration(), current.currentPosition / 1000.0) { player?.seekTo((it.start * 1000).toLong()) }.also { it.show() }
+    }
+
+    /** The Next and Previous keys some remotes have. Back goes to this chapter's start first, as with songs. */
+    private fun jump(forward: Boolean) {
+        val current = player ?: return
+        val at = position()
+        val next = if (forward) chapters.firstOrNull { it.start > at + 0.5 } else chapters.lastOrNull { it.start < at - 4 } ?: chapters.firstOrNull()
+        next?.let { current.seekTo((it.start * 1000).toLong()) }
+        view.showController()
     }
 
     private fun fail(kind: String, text: Int) {
@@ -255,6 +380,10 @@ class PlayerActivity : Activity(), Player.Listener {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val current = player
         if (failure != null || current == null) return super.dispatchKeyEvent(event)
+        if (chapters.isNotEmpty() && (event.keyCode == KeyEvent.KEYCODE_MEDIA_NEXT || event.keyCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS)) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) jump(event.keyCode == KeyEvent.KEYCODE_MEDIA_NEXT)
+            return true
+        }
         if (!view.isControllerFullyVisible) {
             // With nothing on screen, left and right skip and OK pauses, without a first press to show the controls.
             when (event.keyCode) {
