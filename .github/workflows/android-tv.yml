@@ -146,4 +146,11 @@ jobs:
           # A short name: it is typed with a TV's remote.
           mv out/AniNextTV.apk out/tv.apk
           { cat "AndroidTV/releases/tv$code.md"; echo; echo "SHA-256 of tv.apk: \`$(sha256sum out/tv.apk | cut -d' ' -f1)\`"; } > notes.md
-          gh release create "$GITHUB_REF_NAME" out/tv.apk --verify-tag --prerelease --latest=false --title "AniNext TV $version (test)" --notes-file notes.md
+          title="AniNext TV $version (test)"
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            # Made on GitHub's website, which also makes the tag.
+            gh release edit "$GITHUB_REF_NAME" --prerelease --latest=false --title "$title" --notes-file notes.md
+            gh release upload "$GITHUB_REF_NAME" out/tv.apk --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" out/tv.apk --verify-tag --prerelease --latest=false --title "$title" --notes-file notes.md
+          fi

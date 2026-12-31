@@ -34,7 +34,7 @@ Play on TV, and type the six characters once.
 `./gradlew assembleRelease` with JDK 17 and the Android SDK, or the "AniNext TV" workflow. `./gradlew testDebugUnitTest` runs the tests
 without a TV; `./gradlew connectedDebugAndroidTest` plays a made-up video on an emulator. [PROTOCOL.md](PROTOCOL.md) describes the connection.
 
-Pushing the tag `tv<versionCode>` publishes a test download, with `releases/tv<versionCode>.md` as its text. Change the address above with it.
+The tag `tv<versionCode>`, pushed or made with a prerelease on GitHub's website, publishes a test download, with `releases/tv<versionCode>.md` as its text. Change the address above with it.
 
 An APK only updates one that was signed with the same key. Give the workflow the secrets `ANINEXT_TV_KEYSTORE_BASE64`,
 `ANINEXT_TV_KEYSTORE_PASSWORD` and `ANINEXT_TV_KEY_ALIAS` to use the project's own; without them each build has another.
