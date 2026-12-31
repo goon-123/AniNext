@@ -22,12 +22,14 @@ class Relay(private val client: OkHttpClient, private val sources: List<Source>)
     private val server = ServerSocket(0, 16, InetAddress.getByName("127.0.0.1"))
     private val key = ByteArray(16).also { SecureRandom().nextBytes(it) }.joinToString("") { "%02x".format(it) }
     private val open = mutableSetOf<Socket>()
+    /** Closing takes the server a moment, and someone may still get in meanwhile. */
+    private var closed = false
 
     init {
         thread(name = "aninext-relay", isDaemon = true) {
             while (true) {
                 val next = runCatching { server.accept() }.getOrNull() ?: break
-                synchronized(open) { open += next }
+                if (!synchronized(open) { !closed && open.add(next) }) { runCatching { next.close() }; break }
                 thread(name = "aninext-relayed", isDaemon = true) {
                     runCatching { answer(next) }
                     synchronized(open) { open -= next }
@@ -116,8 +118,9 @@ class Relay(private val client: OkHttpClient, private val sources: List<Source>)
     }
 
     fun close() {
+        val left = synchronized(open) { closed = true; open.toList() }
         runCatching { server.close() }
-        synchronized(open) { open.toList() }.forEach { runCatching { it.close() } }
+        left.forEach { runCatching { it.close() } }
     }
 
     private companion object {
