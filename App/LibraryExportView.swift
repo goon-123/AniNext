@@ -77,7 +77,6 @@ struct LibraryExportView: View {
             guard ready else { options.mature = anime.mangaBakaContent.allowsMatureSources; ready = true; return }
             await model.update(target, options: options, reading: reading, categories: categories)
         }
-        .accessibilityIdentifier("library-export")
     }
 
     // MARK: Where to

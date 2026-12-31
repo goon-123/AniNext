@@ -195,7 +195,6 @@ struct LibraryImportView: View {
                 }
             }
         }
-        .accessibilityIdentifier("library-import")
     }
 
     /// The system document picker, presented by UIKit. SwiftUI's file importer
