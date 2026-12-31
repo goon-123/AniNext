@@ -22,15 +22,15 @@ public enum DiscoveryCoverage: Equatable, Sendable {
     }
     public var emptyTitle: String? {
         switch self {
-        case .partial: return "No matches yet"
-        case .complete: return "No matching titles"
+        case .partial: return L("No matches yet")
+        case .complete: return L("No matching titles")
         default: return nil
         }
     }
     public var emptyMessage: String? {
         switch self {
-        case .partial: return "More titles are available. Keep searching or adjust your filters."
-        case .complete: return "All titles for this search have been checked. Try changing the search or filters."
+        case .partial: return L("More titles are available. Keep searching or adjust your filters.")
+        case .complete: return L("All titles for this search have been checked. Try changing the search or filters.")
         default: return nil
         }
     }

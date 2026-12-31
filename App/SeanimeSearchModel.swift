@@ -17,12 +17,12 @@ final class SeanimeSearchModel: ObservableObject {
         case queued, searching, complete(Int), failed(String), paused, cancelled
         var label: String {
             switch self {
-            case .queued: return "Waiting"
-            case .searching: return "Searching…"
-            case .complete(let count): return "\(count) \(count == 1 ? "release" : "releases")"
-            case .failed: return "Search failed"
-            case .paused: return "Paused · resumes on return"
-            case .cancelled: return "Cancelled"
+            case .queued: return L("Waiting")
+            case .searching: return L("Searching…")
+            case .complete(let count): return L(count, "1 release", "\(count) releases")
+            case .failed: return L("Search failed")
+            case .paused: return L("Paused · resumes on return")
+            case .cancelled: return L("Cancelled")
             }
         }
         var symbol: String {

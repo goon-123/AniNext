@@ -52,14 +52,14 @@ struct HomeNewsSection: View {
     var body: some View {
         let page = self.page, stories = page.stories
         VStack(alignment: .leading, spacing: 14) {
-            HomeWidgetHeader(title: "Headlines") {
+            HomeWidgetHeader(title: L("Headlines")) {
                 // A tap opens News; holding it offers its collections.
                 Menu {
                     Button("Latest headlines") { navigation.openNews() }
                     Button("For You", systemImage: "sparkles") { navigation.openNews(.forYou) }
                     Button("Saved stories", systemImage: "bookmark") { navigation.openNews(.saved) }
                     Button("Reading history", systemImage: "clock") { navigation.openNews(.history) }
-                } label: { SpotlightLink(title: "All news") } primaryAction: { navigation.openNews() }
+                } label: { SpotlightLink(title: L("All news")) } primaryAction: { navigation.openNews() }
                     .accessibilityLabel("All news").accessibilityIdentifier("home-news-collections")
             }
             if !stories.isEmpty {
@@ -112,7 +112,7 @@ struct HomeNewsSection: View {
             VStack(alignment: .leading, spacing: 0) {
                 if style != .carousel { HomeLine() }
                 Button { navigation.openNews(.saved) } label: {
-                    Label("\(count) saved stor\(count == 1 ? "y" : "ies")", systemImage: "bookmark").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                    Label(L(count, "1 saved story", "\(count) saved stories"), systemImage: "bookmark").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
                         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityIdentifier("home-news-saved")
             }.padding(.top, -6)

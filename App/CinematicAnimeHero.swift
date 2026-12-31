@@ -159,7 +159,7 @@ struct SeriesWatchActions: View {
                     }.frame(maxWidth: .infinity, minHeight: 60)
                         .foregroundStyle(Theme.background).background(Theme.accent, in: RoundedRectangle(cornerRadius: 14))
                 }.buttonStyle(.plain).disabled(AnimePremiere.defersEpisodes(for: anime))
-                    .accessibilityLabel("Watch Now. " + resumeLabel).accessibilityIdentifier("detail-watch-now")
+                    .accessibilityLabel(L("Watch Now. \(resumeLabel)")).accessibilityIdentifier("detail-watch-now")
                 Button(action: edit) {
                     Image(systemName: store.entry(for: anime.id) == nil ? "plus" : "checkmark")
                         .font(.title2.weight(.semibold)).frame(width: 60, height: 60)
@@ -196,7 +196,7 @@ struct SeriesCharacters: View {
                                 } placeholder: { Theme.surface }
                                     .frame(width: sizeClass == .regular ? 144 : 112, height: sizeClass == .regular ? 166 : 132)
                                     .clipShape(RoundedRectangle(cornerRadius: 14))
-                                Text(character.name?.full ?? "Character").font(.caption.weight(.semibold)).lineLimit(2)
+                                Text(character.name?.full ?? L("Character")).font(.caption.weight(.semibold)).lineLimit(2)
                             }.frame(width: sizeClass == .regular ? 144 : 112, alignment: .leading)
                         }
                     }

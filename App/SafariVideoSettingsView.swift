@@ -1,3 +1,4 @@
+import AnimeCore
 import SwiftUI
 
 struct SafariVideoSettingsView: View {
@@ -9,10 +10,10 @@ struct SafariVideoSettingsView: View {
                 Text("When a playable video is detected, tap Open in VidHub to continue there. Compatible opening starts at the beginning; choose Resume playback in the Safari extension to include your current position.")
             }
             Section("Enable the extension") {
-                instruction("1", title: "Open Settings", detail: "Go to Apps → Safari → Extensions.")
-                instruction("2", title: "Turn on AniNext – VidHub", detail: "The extension is included with this app. It requires iOS or iPadOS 18 or later.")
-                instruction("3", title: "Allow website access", detail: "Choose All Websites → Allow to detect videos wherever you browse. If asked, also allow access to an embedded player’s website.")
-                instruction("4", title: "Start a video in Safari", detail: "Tap Open in VidHub when the prompt appears. You can also open Safari’s page menu, choose Extensions, then AniNext – VidHub.")
+                instruction("1", title: L("Open Settings"), detail: L("Go to Apps → Safari → Extensions."))
+                instruction("2", title: L("Turn on AniNext – VidHub"), detail: L("The extension is included with this app. It requires iOS or iPadOS 18 or later."))
+                instruction("3", title: L("Allow website access"), detail: L("Choose All Websites → Allow to detect videos wherever you browse. If asked, also allow access to an embedded player’s website."))
+                instruction("4", title: L("Start a video in Safari"), detail: L("Tap Open in VidHub when the prompt appears. You can also open Safari’s page menu, choose Extensions, then AniNext – VidHub."))
             }
             Section("Make it yours") {
                 Label("Automatic prompts", systemImage: "play.bubble")

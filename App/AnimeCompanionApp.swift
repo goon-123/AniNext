@@ -137,7 +137,7 @@ struct AppSessionView: View {
         guard store.isSignedIn, let entry = store.entry(for: completed.animeID),
               let anime = entry.media, entry.progressValue < completed.episode else { return }
         do { try await store.markWatched(anime: anime, through: completed.episode) }
-        catch { playback.playerMessage = "Watched locally, but AniList could not sync: \(error.localizedDescription)" }
+        catch { playback.playerMessage = L("Watched locally, but AniList could not sync: \(error.localizedDescription)") }
     }
     private var skipsLaunch: Bool {
         #if DEBUG
@@ -309,7 +309,7 @@ struct DiscoveryRoute: Hashable {
     var shortcutID: UUID? = nil
     var initialQuery = ""
     /// The whole anime catalog, to search and filter.
-    static let search = DiscoveryRoute(category: .trending, titleOverride: "Anime search")
+    static let search = DiscoveryRoute(category: .trending, titleOverride: L("Anime search"))
 }
 
 struct SupplementaryDestination: Identifiable {
@@ -504,7 +504,7 @@ private struct AdultContentTaps: ViewModifier {
         .onChange(of: taps) { _, _ in
             guard let now = store.flipAdultContent() else { return }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            UIAccessibility.post(notification: .announcement, argument: now ? "Shown" : "Hidden")
+            UIAccessibility.post(notification: .announcement, argument: now ? L("Shown") : L("Hidden"))
             withAnimation(AppMotion.content(reduceMotion)) { shown = now }
         }
         .task(id: shown) {
@@ -660,8 +660,8 @@ struct AppTabs: View {
                 }
             }
             Section {
-                sidebarRow("Search all stories", "magnifyingglass") { navigation.openSearch() }
-                sidebarRow("Settings", "gearshape") { sidebarSettings = true }
+                sidebarRow(L("Search all stories"), "magnifyingglass") { navigation.openSearch() }
+                sidebarRow(L("Settings"), "gearshape") { sidebarSettings = true }
             }
         }.listStyle(.sidebar).navigationTitle(sidebarFolded ? "" : "AniNext").navigationBarTitleDisplayMode(.inline)
             .toolbar {

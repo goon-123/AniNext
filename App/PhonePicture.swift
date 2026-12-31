@@ -67,7 +67,7 @@ struct PhoneAnimePicture: View {
             AnimeLink(id: show.id, preview: show) {
                 VStack(spacing: 8) {
                     SpotlightShowText(kicker: nil, show: show, width: max(1, viewport.width - 2 * viewport.inset), near: near, centered: true)
-                    if let genres = show.genres?.prefix(3).joined(separator: " · "), !genres.isEmpty {
+                    if let genres = show.genres?.prefix(3).map(tr).joined(separator: " · "), !genres.isEmpty {
                         Text(genres).font(.subheadline).foregroundStyle(.primary.opacity(0.88)).lineLimit(1)
                     }
                 }.contentShape(Rectangle())
@@ -77,15 +77,15 @@ struct PhoneAnimePicture: View {
     }
     @ViewBuilder private func buttons(_ show: Anime) -> some View {
         if AnimePremiere.defersEpisodes(for: show) {
-            AnimeLink(id: show.id, preview: show) { PhonePictureButton(title: "Open") }.buttonStyle(.plain)
+            AnimeLink(id: show.id, preview: show) { PhonePictureButton(title: L("Open")) }.buttonStyle(.plain)
                 .accessibilityLabel("Open \(show.displayTitle)").accessibilityIdentifier("featured-details-\(show.id)")
         } else {
-            Button { actions?.watch(show) } label: { PhonePictureButton(title: "Watch", symbol: "play.fill") }.buttonStyle(.plain)
+            Button { actions?.watch(show) } label: { PhonePictureButton(title: L("Watch"), symbol: "play.fill") }.buttonStyle(.plain)
                 .accessibilityLabel("Watch \(show.displayTitle)").accessibilityHint("Choose a stream and open it in your video player")
                 .accessibilityIdentifier("featured-watch-\(show.id)")
         }
         let listed = library.entry(for: show.id) != nil
-        Button { actions?.track(show) } label: { PhonePictureButton(title: listed ? "Added" : "Add", symbol: listed ? "checkmark" : "plus", main: false) }.buttonStyle(.plain)
+        Button { actions?.track(show) } label: { PhonePictureButton(title: listed ? L("Added") : L("Add"), symbol: listed ? "checkmark" : "plus", main: false) }.buttonStyle(.plain)
             .disabled((library.isSignedIn && library.loadingLibrary && !listed) || library.savingMedia.contains(show.id))
             .accessibilityLabel(listed ? "Edit \(show.displayTitle) in library" : "Add \(show.displayTitle) to library")
             .accessibilityIdentifier("featured-add-library-\(show.id)")

@@ -3,7 +3,7 @@ import Foundation
 /// Grid or list, for any page that shows a collection of series.
 public enum SeriesLayoutMode: String, CaseIterable, Sendable {
     case grid, list
-    public var title: String { self == .grid ? "Grid" : "List" }
+    public var title: String { self == .grid ? L("Grid") : L("List") }
 }
 
 /// A page (or group of pages) that remembers its own layout: grid or list,
@@ -16,15 +16,15 @@ public enum SeriesCollection: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .libraryAnime: return "Anime"
-        case .libraryReading: return "Manga & Novels"
-        case .saved: return "Local series"
-        case .animeBrowse: return "Anime Explore"
-        case .mangaDiscovery: return "Manga Discovery"
-        case .feeds: return "Discovery feeds"
-        case .sources: return "Installed sources"
-        case .search: return "Search results"
-        case .stacks: return "Stacks"
+        case .libraryAnime: return L("Anime")
+        case .libraryReading: return L("Manga & Novels")
+        case .saved: return L("Local series")
+        case .animeBrowse: return L("Anime Explore")
+        case .mangaDiscovery: return L("Manga Discovery")
+        case .feeds: return L("Discovery feeds")
+        case .sources: return L("Installed sources")
+        case .search: return L("Search results")
+        case .stacks: return L("Stacks")
         }
     }
 
@@ -87,7 +87,7 @@ public enum SeriesCollection: String, CaseIterable, Sendable {
 public enum SeriesTitlePlacement: String, CaseIterable, Sendable {
     case classic, overlay
     public static let storageKey = "cards.titlePlacement.v1"
-    public var title: String { self == .classic ? "Below Cover" : "On Cover" }
+    public var title: String { self == .classic ? L("Below Cover") : L("On Cover") }
     public init(saved: String?) { self = saved.flatMap(Self.init(rawValue:)) ?? .classic }
 }
 

@@ -65,7 +65,7 @@ private final class MangaSiteCheckController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        title = "Site check"
+        title = L("Site check")
         view.backgroundColor = .systemBackground
         let cancel = UIBarButtonItem(systemItem: .cancel, primaryAction: UIAction { [weak self] _ in self?.onClose() })
         cancel.accessibilityIdentifier = "manga-site-check-cancel"
@@ -73,7 +73,7 @@ private final class MangaSiteCheckController: UIViewController {
         if quiet { layOutQuietly(); return }
 
         let notice = UILabel()
-        notice.text = "Tap the checkbox if one appears. This window closes when the source finishes verifying."
+        notice.text = L("Tap the checkbox if one appears. This window closes when the source finishes verifying.")
         notice.font = .preferredFont(forTextStyle: .footnote)
         notice.adjustsFontForContentSizeCategory = true
         notice.numberOfLines = 0
@@ -134,12 +134,12 @@ private final class MangaSiteCheckController: UIViewController {
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(8))
             guard let self, !self.wantsTap else { return }
-            self.detail.text = "Still checking. A slow connection makes this take longer. There is nothing to tap yet."
+            self.detail.text = L("Still checking. A slow connection makes this take longer. There is nothing to tap yet.")
         }
     }
     private func say() {
-        headline.text = wantsTap ? "Tap the box to go on" : "The site is checking your connection"
-        detail.text = wantsTap ? "This closes by itself right after." : "There is nothing to tap yet. This closes by itself when it's done."
+        headline.text = wantsTap ? L("Tap the box to go on") : L("The site is checking your connection")
+        detail.text = wantsTap ? L("This closes by itself right after.") : L("There is nothing to tap yet. This closes by itself when it's done.")
         spinner.isHidden = wantsTap
         middle?.isActive = false; top?.isActive = false
         (wantsTap ? top : middle)?.isActive = true

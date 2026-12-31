@@ -14,7 +14,7 @@ struct SeriesBarAction {
     var loading = false
     var run: (() -> Void)?
 
-    static var loadingChapters: Self { SeriesBarAction(title: "Loading chapters…", symbol: "book", identifier: "manga-read-loading", loading: true) }
+    static var loadingChapters: Self { SeriesBarAction(title: L("Loading chapters…"), symbol: "book", identifier: "manga-read-loading", loading: true) }
 
     /// `place` is the last chapter opened and its page.
     static func reading(_ action: SeriesReadingAction, record: MangaReadingRecord?, chapters: [SourceMangaChapter], open: @escaping (SourceMangaChapter) -> Void) -> Self {
@@ -26,11 +26,11 @@ struct SeriesBarAction {
                                detail: [action.chapter.name, next].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "),
                                symbol: action.kind == .reread ? "arrow.counterclockwise" : "play.fill", identifier: "manga-read",
                                progress: count > 0 && !chapters.isEmpty ? Double(count) / Double(chapters.count) : nil,
-                               place: last.map { [$0.chapterName, $0.completed ? "Finished" : page($0)].compactMap { $0 }.joined(separator: " · ") } ?? "",
+                               place: last.map { [$0.chapterName, $0.completed ? L("Finished") : page($0)].compactMap { $0 }.joined(separator: " · ") } ?? "",
                                run: { open(action.chapter) })
     }
     private static func page(_ point: MangaReadingPosition) -> String? {
-        point.pageCount > 0 ? "Page \(point.pageIndex + 1) of \(point.pageCount)" : nil
+        point.pageCount > 0 ? L("Page \(point.pageIndex + 1) of \(point.pageCount)") : nil
     }
 }
 
@@ -117,14 +117,14 @@ struct SeriesActionBar: View {
             HStack(spacing: 6) {
                 primary
                 if !account.connected, series != nil || !tracking.isLocal {
-                    side("Connect", symbol: "person.crop.circle.badge.plus", tint: .primary, narrow: title != nil) { connecting = true }
+                    side(L("Connect"), symbol: "person.crop.circle.badge.plus", tint: .primary, narrow: title != nil) { connecting = true }
                         .accessibilityLabel("Connect MangaBaka").accessibilityIdentifier("series-connect")
                     if title != nil { saveButton(narrow: true) }
                 } else if let trackedID {
                     manage(trackedID, link: link, tracking: tracking)
                 } else {
                     saveButton(narrow: true)
-                    side("Link", symbol: "link.badge.plus", tint: LinkStyle.tint, narrow: true) { linking = true }
+                    side(L("Link"), symbol: "link.badge.plus", tint: LinkStyle.tint, narrow: true) { linking = true }
                         .accessibilityLabel("Link to MangaBaka").accessibilityIdentifier("manga-link-to-library")
                 }
             }
@@ -221,7 +221,7 @@ struct SeriesActionBar: View {
         Button(action: run) { sideLabel(text, symbol: symbol, tint: tint, narrow: narrow) }.buttonStyle(.plain)
     }
     private func saveButton(narrow: Bool) -> some View {
-        side(saved ? "Saved" : "Save", symbol: saved ? "bookmark.fill" : "bookmark", tint: saved ? MangaStyle.accent : .primary, narrow: narrow, run: save)
+        side(saved ? L("Saved") : L("Save"), symbol: saved ? "bookmark.fill" : "bookmark", tint: saved ? MangaStyle.accent : .primary, narrow: narrow, run: save)
             .disabled(reading.loading || reading.unreadable)
             .accessibilityLabel(saved ? "Saved series" : "Save series")
             .accessibilityHint(saved ? "Changes its categories or removes it" : "Saves it to My Library and asks for categories")
@@ -234,9 +234,9 @@ struct SeriesActionBar: View {
         let status = state.flatMap(MangaBakaReadingStatus.init(rawValue:))
         let tone = TrackingStatusTone(reading: state)
         let look: (text: String, symbol: String, tint: Color) = {
-            if tracking.syncFailed { return ("Not sent", "exclamationmark.triangle.fill", StatusPalette.orange) }
-            guard let state else { return ("Track", "bookmark", .primary) }
-            return (status == .planToRead ? "Planned" : status?.label ?? state.capitalized, "bookmark.fill", tone.color)
+            if tracking.syncFailed { return (L("Not sent"), "exclamationmark.triangle.fill", StatusPalette.orange) }
+            guard let state else { return (L("Track"), "bookmark", .primary) }
+            return (status == .planToRead ? L("Planned") : status?.label ?? tr(state.capitalized), "bookmark.fill", tone.color)
         }()
         return Menu {
             Section("MangaBaka status") {
@@ -282,7 +282,7 @@ struct SeriesActionBar: View {
             if working { ProgressView().frame(width: 80, height: 52) } else { sideLabel(look.text, symbol: look.symbol, tint: look.tint) }
         }
         .menuOrder(.fixed).buttonStyle(.plain).disabled(working)
-        .accessibilityLabel("Linked to MangaBaka, " + (state == nil ? "not in your list" : tracking.syncFailed ? look.text : status?.label ?? look.text))
+        .accessibilityLabel(L("Linked to MangaBaka, \(state == nil ? L("not in your list") : tracking.syncFailed ? look.text : status?.label ?? look.text)"))
         .accessibilityHint("Changes status, progress and categories")
         .accessibilityIdentifier("series-manage")
     }
@@ -326,7 +326,7 @@ struct SeriesActionBar: View {
         let chapter = MangaBakaTrackingCheck.localChapter(memberIDs.compactMap { reading.record($0) })
         run {
             try await account.setStatus(status, seriesID: id, readChapter: chapter)
-            show("MangaBaka · " + status.label)
+            show(L("MangaBaka · \(status.label)"))
         }
     }
     private func edit(_ id: Int) {
@@ -337,7 +337,7 @@ struct SeriesActionBar: View {
         let connection = account.connectionID
         run {
             let value = try await account.advanceChapterProgress(for: link, chapter: chapter, expectedConnection: connection) { links.link(for: link.library) == link }
-            show("MangaBaka is at chapter " + SeriesTrackingText.chapter(value))
+            show(L("MangaBaka is at chapter \(SeriesTrackingText.chapter(value))"))
         }
     }
 }
@@ -416,7 +416,7 @@ struct LinkedSeriesBar: View {
         }
         if extensions.loading || model.loading || (source != nil && allowed && !model.finished) { return .loadingChapters }
         if source == nil || !allowed {
-            return SeriesBarAction(title: "Source unavailable", detail: title.source.name, symbol: "puzzlepiece.extension",
+            return SeriesBarAction(title: L("Source unavailable"), detail: title.source.name, symbol: "puzzlepiece.extension",
                                    identifier: "manga-read-unavailable", run: showChapters)
         }
         return .notLoaded(failed: model.error != nil, run: showChapters)
@@ -425,7 +425,7 @@ struct LinkedSeriesBar: View {
 
 extension SeriesBarAction {
     static func notLoaded(failed: Bool, run: @escaping () -> Void) -> Self {
-        SeriesBarAction(title: failed ? "Chapters didn't load" : "No chapters yet", detail: failed ? "Tap to see why" : nil,
+        SeriesBarAction(title: failed ? L("Chapters didn't load") : L("No chapters yet"), detail: failed ? L("Tap to see why") : nil,
                         symbol: failed ? "exclamationmark.triangle" : "book", identifier: "manga-read-retry", run: run)
     }
 }

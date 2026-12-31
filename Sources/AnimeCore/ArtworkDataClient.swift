@@ -7,9 +7,9 @@ public enum ArtworkError: LocalizedError, Equatable {
     case invalidURL, invalidData, tooLarge
     public var errorDescription: String? {
         switch self {
-        case .invalidURL: return "This image address is unavailable."
-        case .invalidData: return "This image could not be opened."
-        case .tooLarge: return "This image is too large to open."
+        case .invalidURL: return L("This image address is unavailable.")
+        case .invalidData: return L("This image could not be opened.")
+        case .tooLarge: return L("This image is too large to open.")
         }
     }
 }

@@ -92,7 +92,7 @@ struct StreamEpisodeBar: View {
     let select: (Int) -> Void
     var body: some View {
         HStack(spacing: 0) {
-            step("chevron.left", "Previous episode", episode - 1)
+            step("chevron.left", L("Previous episode"), episode - 1)
             Button { choosing.toggle() } label: {
                 HStack(spacing: 7) {
                     Text("Episode \(episode)").font(.headline).lineLimit(1).monospacedDigit()
@@ -101,7 +101,7 @@ struct StreamEpisodeBar: View {
                 }.frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
             }.buttonStyle(SheetTap(.plain)).accessibilityLabel("Episode \(episode)").accessibilityHint("Shows all episodes")
                 .accessibilityIdentifier("playback-episode")
-            step("chevron.right", "Next episode", episode + 1)
+            step("chevron.right", L("Next episode"), episode + 1)
         }.background(Theme.secondarySurface, in: Capsule())
     }
     private func step(_ symbol: String, _ name: String, _ target: Int) -> some View {
@@ -178,7 +178,7 @@ struct StreamEpisodeGrid: View {
                 .background(selected ? Theme.accent : Color.clear, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .contentShape(Rectangle())
         }.buttonStyle(SheetTap(.plain)).id(number)
-            .accessibilityLabel("Episode \(number)" + (number <= watched ? ", watched" : (number >= (unaired ?? .max) ? ", not aired yet" : "")))
+            .accessibilityLabel(L("Episode \(number)") + (number <= watched ? L(", watched") : (number >= (unaired ?? .max) ? L(", not aired yet") : "")))
             .accessibilityAddTraits(selected ? .isSelected : []).accessibilityIdentifier("playback-episode-\(number)")
     }
     private func go() { guard let number = Int(text) else { return }; typing = false; select(number) }
@@ -197,7 +197,7 @@ struct StreamBestCard<Save: View>: View {
     let information: () -> Void
     @ViewBuilder let save: () -> Save
     private var named: Bool { pick.quality.height > 0 }
-    private var action: String { resume.map { restart ? "Play from the beginning" : "Resume at \($0)" } ?? "Play" }
+    private var action: String { resume.map { restart ? L("Play from the beginning") : L("Resume at \($0)") } ?? L("Play") }
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 8) {
@@ -300,10 +300,10 @@ struct StreamListHeading: View {
     @ViewBuilder private var controls: some View {
         Menu {
             Picker("Audio", selection: $audio) {
-                ForEach(StreamAudioFilter.allCases, id: \.self) { Text($0 == .all ? "Any audio" : $0.label).tag($0.rawValue) }
+                ForEach(StreamAudioFilter.allCases, id: \.self) { Text($0 == .all ? L("Any audio") : $0.label).tag($0.rawValue) }
             }
-        } label: { SpotlightChip(title: chosenAudio == .all ? "Any audio" : chosenAudio.label, opensMenu: true) }
-            .accessibilityLabel("Audio").accessibilityValue(chosenAudio == .all ? "Any audio" : chosenAudio.label).accessibilityIdentifier("playback-audio-filter")
+        } label: { SpotlightChip(title: chosenAudio == .all ? L("Any audio") : chosenAudio.label, opensMenu: true) }
+            .accessibilityLabel("Audio").accessibilityValue(chosenAudio == .all ? L("Any audio") : chosenAudio.label).accessibilityIdentifier("playback-audio-filter")
         if kind != nil || sort != nil {
             Menu {
                 if let kind {
@@ -312,9 +312,9 @@ struct StreamListHeading: View {
                 if let sort {
                     Picker("Sort torrents by", selection: sort) { ForEach(TorrentSort.allCases) { Text($0.label).tag($0.rawValue) } }.pickerStyle(.inline)
                 }
-            } label: { SpotlightChip(title: kind?.wrappedValue.label ?? "Sort", opensMenu: true) }
+            } label: { SpotlightChip(title: kind?.wrappedValue.label ?? L("Sort"), opensMenu: true) }
                 .accessibilityLabel(kind == nil ? "Sort torrents" : "Type")
-                .accessibilityValue([kind?.wrappedValue.label, sort == nil ? nil : "Torrents by \(chosenSort.label)"].compactMap { $0 }.joined(separator: ". "))
+                .accessibilityValue([kind?.wrappedValue.label, sort == nil ? nil : L("Torrents by \(chosenSort.label)")].compactMap { $0 }.joined(separator: ". "))
                 .accessibilityIdentifier(kind == nil ? "seanime-torrent-sort" : "playback-source-kind")
         }
         Button { searching = true; typing = true } label: {
@@ -424,7 +424,7 @@ struct StreamReleaseRow: View {
     var body: some View {
         let open = search.selected == choice.id
         StreamRow(pick: pick, first: first, last: last, open: open, busy: false,
-                  label: "\(pick.spoken) · \(open ? "Hide files" : "Show TorBox files")", identifier: "seanime-torrent-result", moreIdentifier: "seanime-release-more",
+                  label: pick.spoken + " · " + (open ? L("Hide files") : L("Show TorBox files")), identifier: "seanime-torrent-result", moreIdentifier: "seanime-release-more",
                   action: { search.selected = open ? nil : choice.id }) {
             Button("Information", systemImage: "info.circle", action: information).accessibilityIdentifier("seanime-release-info")
         } details: {
@@ -446,7 +446,7 @@ struct ReleaseInformationView: View {
                 Section(choice.provider.manifest.name) {
                     PlaybackAudioBadge(audio: choice.audio)
                     Text(choice.torrent.name).textSelection(.enabled)
-                    Text("\(choice.torrent.formattedSize ?? "Size unlisted") · \(choice.torrent.seederSummary)").font(.caption).foregroundStyle(.secondary)
+                    Text((choice.torrent.formattedSize ?? L("Size unlisted")) + " · " + choice.torrent.seederSummary).font(.caption).foregroundStyle(.secondary)
                 }
                 Section { Text("Release titles and audio hints are supplied by this provider. Verify the episode and file before playing.").font(.caption).foregroundStyle(.secondary) }
             }.navigationTitle("Release information").navigationBarTitleDisplayMode(.inline)
@@ -473,9 +473,9 @@ struct StreamPlace: Identifiable {
     var finished: Bool { switch state { case .waiting, .searching: return false; default: return true } }
     var label: String {
         switch state {
-        case .waiting: return "Waiting"
-        case .searching: return "Searching…"
-        case .found(let count): return provider == nil ? "\(count) \(count == 1 ? "stream" : "streams")" : "\(count) \(count == 1 ? "release" : "releases")"
+        case .waiting: return L("Waiting")
+        case .searching: return L("Searching…")
+        case .found(let count): return provider == nil ? L(count, "1 stream", "\(count) streams") : L(count, "1 release", "\(count) releases")
         case .failed(let message), .stopped(let message): return message
         }
     }
@@ -496,9 +496,9 @@ struct StreamSearchStatus: View {
     private var finished: Int { places.filter(\.finished).count }
     private var searching: Bool { finished < places.count }
     private var title: String {
-        if searching { return "Searched \(finished) of \(places.count) \(places.count == 1 ? "place" : "places")…" }
-        if failed > 0 { return places.count == 1 ? "\(places[0].name) didn't answer" : "\(failed) of \(places.count) places didn't answer" }
-        return "Searched \(places.count) \(places.count == 1 ? "place" : "places")"
+        if searching { return L(places.count, "Searched \(finished) of 1 place…", "Searched \(finished) of \(places.count) places…") }
+        if failed > 0 { return places.count == 1 ? L("\(places[0].name) didn't answer") : L("\(failed) of \(places.count) places didn't answer") }
+        return L(places.count, "Searched 1 place", "Searched \(places.count) places")
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -578,9 +578,9 @@ extension StreamPlace {
             case .failure(let error)?:
                 state = .failed(error.localizedDescription)
                 if snapshot?.issues.first(where: { $0.id == addon.id })?.usingSavedSources == true {
-                    note = "Showing what it sent before for episode \(episode)."
+                    note = L("Showing what it sent before for episode \(episode).")
                 }
-            case nil: state = loading ? .searching : .stopped("Not searched")
+            case nil: state = loading ? .searching : .stopped(L("Not searched"))
             }
             return StreamPlace(id: addon.id, name: addon.addon.manifest.name, state: state, note: note)
         }
@@ -593,9 +593,9 @@ extension StreamPlace {
             case .searching?: state = .searching
             case .complete(let count)?: state = .found(count)
             case .failed(let message)?: state = .failed(message)
-            case .paused?: state = .stopped("Paused · resumes on return")
-            case .cancelled?: state = .stopped("Cancelled")
-            case nil: state = .stopped(provider.needsConfiguration ? "Setup needed" : "Ready to search")
+            case .paused?: state = .stopped(L("Paused · resumes on return"))
+            case .cancelled?: state = .stopped(L("Cancelled"))
+            case nil: state = .stopped(provider.needsConfiguration ? L("Setup needed") : L("Ready to search"))
             }
             return StreamPlace(id: provider.id, name: provider.manifest.name, state: state, note: search.warnings[provider.id], provider: provider)
         }
@@ -637,7 +637,7 @@ struct StreamTorrentSetup: View {
                 Text("\(availability.restricted.count) enabled provider(s) are marked Adult. Review that provider's content setting in Configure, or enable Show adult anime in Settings.")
                     .font(.caption).foregroundStyle(.secondary)
                 ForEach(availability.restricted) { provider in
-                    NavigationLink("Configure " + provider.manifest.name) { SeanimeConfigurationView(installation: provider) }
+                    NavigationLink(L("Configure \(provider.manifest.name)")) { SeanimeConfigurationView(installation: provider) }
                 }
             } else {
                 Label(availability.installed.isEmpty ? "No torrent providers installed" : "All torrent providers are disabled", systemImage: "cloud").font(.subheadline.weight(.semibold))

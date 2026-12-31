@@ -284,8 +284,8 @@ public enum MangaReadingStorageError: LocalizedError {
     case unreadable, tooLarge
     public var errorDescription: String? {
         switch self {
-        case .unreadable: return "Saved manga reading data could not be opened. Existing data has been kept."
-        case .tooLarge: return "Reading data exceeds this device’s storage limit."
+        case .unreadable: return L("Saved manga reading data could not be opened. Existing data has been kept.")
+        case .tooLarge: return L("Reading data exceeds this device’s storage limit.")
         }
     }
 }

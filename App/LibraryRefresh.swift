@@ -130,21 +130,21 @@ final class LibraryRefreshCenter: ObservableObject {
 
     static func summary(list: String?, listFailed: Bool, sources: SourceResult) -> String {
         var parts: [String] = []
-        if listFailed { parts.append("Couldn't refresh the list") }
+        if listFailed { parts.append(L("Couldn't refresh the list")) }
         else if let list { parts.append(list) }
         let chapters = sources.newChapters.values.reduce(0, +), series = sources.newChapters.count
         if chapters > 0 {
-            parts.append(chapters == 1 ? "1 new chapter" : "\(chapters) new chapters"
-                         + (series > 1 ? " in \(series) series" : ""))
+            parts.append(chapters == 1 ? L("1 new chapter") : L("\(chapters) new chapters")
+                         + (series > 1 ? L(" in \(series) series") : ""))
         } else if sources.checked > 0, list == nil {
-            parts.append("No new chapters")
+            parts.append(L("No new chapters"))
         }
         if sources.verification > 0 {
-            parts.append(sources.verification == 1 ? "1 source needs website verification" : "\(sources.verification) sources need website verification")
+            parts.append(sources.verification == 1 ? L("1 source needs website verification") : L("\(sources.verification) sources need website verification"))
         }
         let unreachable = sources.failed - sources.verification
-        if unreachable > 0 { parts.append(unreachable == 1 ? "1 source couldn't be checked" : "\(unreachable) sources couldn't be checked") }
-        return parts.isEmpty ? "Library is up to date" : parts.joined(separator: " · ")
+        if unreachable > 0 { parts.append(unreachable == 1 ? L("1 source couldn't be checked") : L("\(unreachable) sources couldn't be checked")) }
+        return parts.isEmpty ? L("Library is up to date") : parts.joined(separator: " · ")
     }
 
     /// New episodes the list reload found: aired episodes that grew, per anime.
@@ -159,7 +159,7 @@ final class LibraryRefreshCenter: ObservableObject {
         let old = aired(before)
         let added = aired(after).reduce(0) { total, item in total + max(0, item.value - (old[item.key] ?? item.value)) }
         guard added > 0 else { return nil }
-        return added == 1 ? "1 new episode" : "\(added) new episodes"
+        return added == 1 ? L("1 new episode") : L("\(added) new episodes")
     }
 
     /// The reading sources behind MangaBaka entries: each linked source, with

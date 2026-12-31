@@ -103,7 +103,7 @@ extension HomeWidgetHeader where Trailing == EmptyView {
 struct HomeMoreButton: View {
     /// What VoiceOver says.
     let label: String
-    var title = "See all"
+    var title = L("See all")
     var symbol: String? = nil
     let action: () -> Void
     var body: some View {

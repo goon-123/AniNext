@@ -6,7 +6,7 @@ enum HomeArtworkSize: String, CaseIterable, Identifiable {
     static let storageKey = "home.ipadArtworkSize.v1"
     var id: String { rawValue }
     var title: String {
-        switch self { case .standard: return "Standard"; case .large: return "Large"; case .extraLarge: return "Extra large" }
+        switch self { case .standard: return L("Standard"); case .large: return L("Large"); case .extraLarge: return L("Extra large") }
     }
     var factor: CGFloat {
         switch self { case .standard: return 0; case .large: return 1; case .extraLarge: return 1.3 }

@@ -72,17 +72,17 @@ struct MangaCheckReportActions: View {
             Button {
                 do {
                     let url = try MangaCheckReportSharing.save(name: name, text: report())
-                    status = "Saved “\(url.lastPathComponent)” in Files › On My \(UIDevice.current.model) › AniNext › Check results."
+                    status = L("Saved “\(url.lastPathComponent)” in Files › On My \(UIDevice.current.model) › AniNext › Check results.")
                     MangaCheckReportSharing.export(url)
                 } catch {
-                    status = "Could not save the results: \(error.localizedDescription)"
+                    status = L("Could not save the results: \(error.localizedDescription)")
                 }
             } label: {
                 Label("Save to Files", systemImage: "folder")
             }.accessibilityIdentifier("\(identifier)-save")
             Button {
                 UIPasteboard.general.string = report()
-                status = "Results copied. Paste them into a message or note."
+                status = L("Results copied. Paste them into a message or note.")
             } label: {
                 Label("Copy results", systemImage: "doc.on.doc")
             }.accessibilityIdentifier("\(identifier)-copy")
@@ -90,7 +90,7 @@ struct MangaCheckReportActions: View {
                 do {
                     MangaCheckReportSharing.share(try MangaCheckReportSharing.save(name: name, text: report()))
                 } catch {
-                    status = "Could not prepare the results: \(error.localizedDescription)"
+                    status = L("Could not prepare the results: \(error.localizedDescription)")
                 }
             } label: {
                 Label("Share results", systemImage: "square.and.arrow.up")
@@ -139,7 +139,7 @@ extension MangaSourceCheck {
                 return MangaSourceCheckRecord(result: .failed, stage: stage.title, detail: message, extensionVersion: extensionVersion,
                                               checkedAt: date, origin: origin ?? .unknown, debug: debug)
             case .verification:
-                return MangaSourceCheckRecord(result: .verification, stage: stage.title, detail: "The website asked for verification.",
+                return MangaSourceCheckRecord(result: .verification, stage: stage.title, detail: L("The website asked for verification."),
                                               extensionVersion: extensionVersion, checkedAt: date, origin: .website, debug: debug)
             default: continue
             }
@@ -333,7 +333,7 @@ struct MangaSourceBatchCheckView: View {
                     }.accessibilityIdentifier("source-check-all-progress")
                     Button("Stop", role: .destructive) { batch.stop() }.accessibilityIdentifier("source-check-all-stop")
                 } else {
-                    Button(counts.unchecked == sources.count ? "Check \(sources.count == 1 ? "1 source" : "\(sources.count) sources")" : "Check all again") {
+                    Button(counts.unchecked == sources.count ? L(sources.count, "Check 1 source", "Check \(sources.count) sources") : L("Check all again")) {
                         if sources.count > 20 { confirming = true } else { start() }
                     }.disabled(sources.isEmpty).accessibilityIdentifier("source-check-all-run")
                     let unread = sources.filter { batch.records[$0.id].map { $0.result != .read } ?? false }
@@ -428,23 +428,23 @@ struct MangaSourceBatchCheckView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("source-check-all-\(source.sourceID)")
-        .accessibilityValue(isCurrent ? "Checking" : label(record))
+        .accessibilityValue(isCurrent ? L("Checking") : label(record))
     }
     private func detail(_ record: MangaSourceCheckRecord?) -> String? {
         guard let record else { return nil }
         let when = record.checkedAt.formatted(.relative(presentation: .named))
         switch record.result {
-        case .read: return "Read · \(record.detail) · \(when)"
+        case .read: return L("Read · \(record.detail) · \(when)")
         case .failed: return "\((record.origin ?? .unknown).title) · \(record.stage ?? "Check"): \(record.detail) · \(when)"
-        case .verification: return "\(record.stage ?? "Check") asked for website verification · \(when)"
+        case .verification: return L("\(record.stage ?? "Check") asked for website verification · \(when)")
         }
     }
     private func label(_ record: MangaSourceCheckRecord?) -> String {
         switch record?.result {
         case .read: "Read"
         case .failed: "Failed"
-        case .verification: "Needs verification"
-        case nil: "Not checked"
+        case .verification: L("Needs verification")
+        case nil: L("Not checked")
         }
     }
 }

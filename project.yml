@@ -59,6 +59,7 @@ targets:
             LSItemContentTypes:
               - public.json
         UIFileSharingEnabled: true
+        UIPrefersShowingLanguageSettings: true
         LSApplicationQueriesSchemes: [open-vidhub, outplayer, infuse]
         UIBackgroundModes: [audio, fetch]
         BGTaskSchedulerPermittedIdentifiers: [com.animecompanion.ios.news]

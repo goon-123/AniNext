@@ -5,16 +5,16 @@ public enum SeriesDetailPage: String, CaseIterable, Hashable, Sendable {
     public var storageKey: String { "series.layout.\(rawValue).v1" }
     public var title: String {
         switch self {
-        case .anime: return "Anime sections"
-        case .manga: return "Manga & novel sections"
-        case .reader: return "Reader sections"
+        case .anime: return L("Anime sections")
+        case .manga: return L("Manga & novel sections")
+        case .reader: return L("Reader sections")
         }
     }
     public var explanation: String {
         switch self {
-        case .anime: return "Show or hide header sections and arrange More Info. Episodes and recommendations have their own tabs."
-        case .manga: return "Drag the handles to arrange all manga and novel series pages."
-        case .reader: return "The cover, reading button and sources stay at the top, with genres beside the cover. Hide genres, or arrange the synopsis and chapters below."
+        case .anime: return L("Show or hide header sections and arrange More Info. Episodes and recommendations have their own tabs.")
+        case .manga: return L("Drag the handles to arrange all manga and novel series pages.")
+        case .reader: return L("The cover, reading button and sources stay at the top, with genres beside the cover. Hide genres, or arrange the synopsis and chapters below.")
         }
     }
     public var sections: [SeriesDetailSection] {
@@ -39,28 +39,28 @@ public enum SeriesDetailSection: String, Identifiable, Codable, Hashable, Sendab
     public var id: String { rawValue }
     public func title(on page: SeriesDetailPage) -> String {
         switch self {
-        case .watchlist: return page == .anime ? "Watchlist & progress" : "Library & progress"
-        case .synopsis: return page == .manga ? "The story" : "Synopsis"
-        case .information: return "Information"
-        case .broadcast: return "Original broadcast"
-        case .related: return page == .manga ? "Related & recommendations" : "Related entries"
-        case .recommendations: return page == .anime ? "Similar" : "You may also like"
-        case .artwork: return "Artwork & covers"
-        case .trailer: return "Trailer"
-        case .dubSchedule: return "English dub"
-        case .news: return "Series news"
-        case .discussions: return "Discussions"
-        case .reviews: return "Reviews & discussions"
-        case .links: return page == .anime ? "External links" : "Links"
-        case .reading: return page == .reader ? "Continue reading" : "Reading source"
-        case .publication: return "Publication & ratings"
-        case .adaptations: return "Related anime"
-        case .coverage: return "Anime chapter coverage"
-        case .tags: return "Tags"
-        case .chapters: return "Chapters"
-        case .genres: return "Genres"
-        case .sourceLink: return "Library link"
-        case .characters: return "Characters"
+        case .watchlist: return page == .anime ? L("Watchlist & progress") : L("Library & progress")
+        case .synopsis: return page == .manga ? L("The story") : L("Synopsis")
+        case .information: return L("Information")
+        case .broadcast: return L("Original broadcast")
+        case .related: return page == .manga ? L("Related & recommendations") : L("Related entries")
+        case .recommendations: return page == .anime ? L("Similar") : L("You may also like")
+        case .artwork: return L("Artwork & covers")
+        case .trailer: return L("Trailer")
+        case .dubSchedule: return L("English dub")
+        case .news: return L("Series news")
+        case .discussions: return L("Discussions")
+        case .reviews: return L("Reviews & discussions")
+        case .links: return page == .anime ? L("External links") : L("Links")
+        case .reading: return page == .reader ? L("Continue reading") : L("Reading source")
+        case .publication: return L("Publication & ratings")
+        case .adaptations: return L("Related anime")
+        case .coverage: return L("Anime chapter coverage")
+        case .tags: return L("Tags")
+        case .chapters: return L("Chapters")
+        case .genres: return L("Genres")
+        case .sourceLink: return L("Library link")
+        case .characters: return L("Characters")
         }
     }
 }

@@ -8,9 +8,9 @@ public struct SeriesReadingAction: Equatable, Sendable {
     public let chapter: SourceMangaChapter
     public var title: String {
         switch kind {
-        case .start: return "Start Reading"
-        case .resume: return "Continue Reading"
-        case .reread: return "Re-read"
+        case .start: return L("Start Reading")
+        case .resume: return L("Continue Reading")
+        case .reread: return L("Re-read")
         }
     }
 

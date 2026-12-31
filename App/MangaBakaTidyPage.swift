@@ -61,12 +61,12 @@ struct MangaBakaTidyInfo: View {
         func add(_ label: String, _ value: String?, _ list: Names? = nil) {
             if let value, !value.isEmpty { result.append(Fact(label: label, value: value, list: list)) }
         }
-        add("Story", series.authors.joined(separator: ", "))
-        add("Art", series.artists.joined(separator: ", "))
-        add("Began", series.publishedStart.map(MangaBakaPageText.date))
-        add("Ended", series.publishedEnd.map(MangaBakaPageText.date))
-        add(publishers.count == 1 ? "Publisher" : "Publishers", MangaBakaPageText.first(of: publishers), .publishers)
-        add(titles.count == 1 ? "Other title" : "Other titles", MangaBakaPageText.first(of: titles), .titles)
+        add(L("Story"), series.authors.joined(separator: ", "))
+        add(L("Art"), series.artists.joined(separator: ", "))
+        add(L("Began"), series.publishedStart.map(MangaBakaPageText.date))
+        add(L("Ended"), series.publishedEnd.map(MangaBakaPageText.date))
+        add(publishers.count == 1 ? L("Publisher") : L("Publishers"), MangaBakaPageText.first(of: publishers), .publishers)
+        add(titles.count == 1 ? L("Other title") : L("Other titles"), MangaBakaPageText.first(of: titles), .titles)
         return result
     }
     @ViewBuilder private var information: some View {
@@ -92,7 +92,7 @@ struct MangaBakaTidyInfo: View {
             } label: {
                 HStack { Text(publisher.name); Spacer(); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary) }
                     .frame(minHeight: 36).contentShape(Rectangle())
-            }.buttonStyle(SheetTapStyle()).accessibilityLabel("Browse series from " + publisher.name)
+            }.buttonStyle(SheetTapStyle()).accessibilityLabel(L("Browse series from \(publisher.name)"))
         }.navigationTitle("Publishers")
     }
     private var titleList: some View {
@@ -120,7 +120,7 @@ struct MangaBakaTidyInfo: View {
     private func ratingRow(_ rating: MangaBakaSourceRating) -> some View {
         let share = CGFloat(rating.score) / 100
         let shown = rating.score.formatted(.number.precision(.fractionLength(0))) + "%"
-        let spoken = rating.provider + ", " + rating.score.formatted(.number.precision(.fractionLength(0...1))) + " percent"
+        let spoken = rating.provider + ", " + L("\(rating.score.formatted(.number.precision(.fractionLength(0...1)))) percent")
         return GridRow {
             Text(rating.provider).font(.subheadline).lineLimit(1)
             Capsule().fill(Spotlight.panel).frame(height: 8)
@@ -216,7 +216,7 @@ struct MangaBakaTidySimilar: View {
                 }.accessibilityElement(children: .contain).accessibilityIdentifier("series-related")
             }
             Picker("Similar series", selection: $part) {
-                ForEach(Part.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                ForEach(Part.allCases, id: \.self) { Text(tr($0.rawValue)).tag($0) }
             }.pickerStyle(.segmented).controlSize(.large).accessibilityIdentifier("series-similar-picker")
             if part == .stacks { MangaBakaSeriesStacks(series: series) } else { grid(without: Set(related.map(\.id))) }
         }
@@ -241,9 +241,9 @@ struct MangaBakaTidySimilar: View {
         }
     }
     private func why(_ item: MangaBakaRelatedSeries) -> String? {
-        if part == .readers { return item.sharedReaders.map { MangaBakaPageText.short($0) + " readers" } }
+        if part == .readers { return item.sharedReaders.map { L("\(MangaBakaPageText.short($0)) readers") } }
         guard let tags = item.sharedTags else { return nil }
-        return tags == 1 ? "1 tag" : "\(tags) tags"
+        return tags == 1 ? L("1 tag") : L("\(tags) tags")
     }
     private func load(_ kind: MangaBakaRelatedKind) async {
         await model.load(kind, series: series, filter: filter, key: key, refresh: retry > 0 || refreshToken > 0, api: account.api)
@@ -256,7 +256,7 @@ private struct MangaBakaRelatedCard: View {
     let item: MangaBakaRelatedSeries
     var body: some View {
         let series = details.complete(item.series)
-        let facts = [series.statusLabel, series.totalChapters.map { $0.formatted() + " ch." }].compactMap { $0 }.joined(separator: ", ")
+        let facts = [series.statusLabel, series.totalChapters.map { L("\($0.formatted()) ch.") }].compactMap { $0 }.joined(separator: ", ")
         NavigationLink(value: MangaBakaSeriesRoute(series: item.series)) {
             HStack(spacing: 14) {
                 MangaBakaCover(series: series, width: 84, cornerRadius: 12)
@@ -281,7 +281,7 @@ private struct MangaBakaScore: View {
             HStack(spacing: 3) {
                 Image(systemName: "star.fill").imageScale(.small)
                 Text(rating.formatted(.number.precision(.fractionLength(0))) + "%").fontWeight(.semibold).monospacedDigit()
-            }.foregroundStyle(Theme.highlight).fixedSize().accessibilityElement(children: .ignore).accessibilityLabel(rating.formatted(.number.precision(.fractionLength(0))) + " percent")
+            }.foregroundStyle(Theme.highlight).fixedSize().accessibilityElement(children: .ignore).accessibilityLabel(L("\(rating.formatted(.number.precision(.fractionLength(0)))) percent"))
         }
     }
 }

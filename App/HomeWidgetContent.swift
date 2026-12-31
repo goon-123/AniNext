@@ -39,7 +39,7 @@ struct HomeWidgetContent: View {
         case .shortcuts: HomeShortcutsWidget(shortcuts: HomeShortcut.companion, labels: true)
         case .welcome:
             if needsWelcome { welcome }
-            else { HomeWidgetEmpty(symbol: "sparkles", title: "Welcome & setup", detail: "This widget appears when no library is connected.") }
+            else { HomeWidgetEmpty(symbol: "sparkles", title: L("Welcome & setup"), detail: L("This widget appears when no library is connected.")) }
         case .syncStatus: syncStatus
         case .weekly: AiringThisWeekView()
         case .news: HomeNewsSection(limit: limit, refreshID: refreshID)
@@ -79,7 +79,7 @@ struct HomeWidgetContent: View {
                 NoticeView(message: error) { Task { await books.loadLibrary(state: nil, refresh: true) } }
             }
             if editing && quiet {
-                HomeWidgetEmpty(symbol: "arrow.triangle.2.circlepath", title: "Library sync status", detail: "Loading and retry messages appear here when needed.")
+                HomeWidgetEmpty(symbol: "arrow.triangle.2.circlepath", title: L("Library sync status"), detail: L("Loading and retry messages appear here when needed."))
             } else if quiet {
                 Label("Libraries are up to date", systemImage: "checkmark.circle").font(.caption).foregroundStyle(.secondary)
             }
@@ -92,8 +92,8 @@ struct HomeWidgetContent: View {
                 Text("Connect a library to bring your watchlist and reading progress here. You can explore without an account.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            Button { settings = true } label: { SpotlightPill(title: "Connect a library") }.buttonStyle(.plain)
-            SpotlightFootButton(title: "Explore", symbol: "safari") { navigation.open(.explore) }
+            Button { settings = true } label: { SpotlightPill(title: L("Connect a library")) }.buttonStyle(.plain)
+            SpotlightFootButton(title: L("Explore"), symbol: "safari") { navigation.open(.explore) }
         }.accessibilityElement(children: .contain).accessibilityIdentifier("home-welcome")
     }
 }
@@ -113,10 +113,10 @@ struct HomeGreeting: View {
     }
     static func greeting(at date: Date) -> String {
         switch Calendar.current.component(.hour, from: date) {
-        case 5..<12: return "Good morning"
-        case 12..<17: return "Good afternoon"
-        case 17..<22: return "Good evening"
-        default: return "Good night"
+        case 5..<12: return L("Good morning")
+        case 12..<17: return L("Good afternoon")
+        case 17..<22: return L("Good evening")
+        default: return L("Good night")
         }
     }
 }

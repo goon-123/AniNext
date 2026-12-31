@@ -18,7 +18,7 @@ struct SeriesWebPage: Identifiable, Equatable {
     var id: String { profileKey + "|" + url.absoluteString }
 
     var icon: String { kind == .mangaBaka ? "books.vertical" : "globe" }
-    var origin: String { kind == .mangaBaka ? "MangaBaka page" : "Source website" }
+    var origin: String { kind == .mangaBaka ? L("MangaBaka page") : L("Source website") }
 
     /// The series page on its source's website, when the source gives a usable address.
     @MainActor static func source(_ title: MangaTitleReference, extensions: MangaExtensionStore) -> SeriesWebPage? {
@@ -34,7 +34,7 @@ struct SeriesWebPage: Identifiable, Equatable {
 
     /// The MangaBaka page of the series with this catalog ID.
     static func mangaBaka(id: Int) -> SeriesWebPage {
-        SeriesWebPage(kind: .mangaBaka, name: "MangaBaka", url: URL(string: "https://mangabaka.org/\(id)")!,
+        SeriesWebPage(kind: .mangaBaka, name: L("MangaBaka"), url: URL(string: "https://mangabaka.org/\(id)")!,
                       profileKey: "browse.mangabaka", seedsCookies: false)
     }
 

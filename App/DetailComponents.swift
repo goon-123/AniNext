@@ -53,7 +53,7 @@ struct AnimeOriginalBroadcast: View {
                         Text("Original broadcast").font(.subheadline.weight(.semibold))
                         Text("Next episode time not announced")
                             .font(.caption).foregroundStyle(.secondary)
-                        if let start = anime.startDate?.label { Text("First release · " + start).font(.caption2).foregroundStyle(.secondary) }
+                        if let start = anime.startDate?.label { Text(L("First release · \(start)")).font(.caption2).foregroundStyle(.secondary) }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }.companionPanel(padding: 14)
             }
@@ -72,7 +72,7 @@ struct BroadcastCountdown: View {
                     .frame(width: 38, height: 38).background(Theme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 11))
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Original broadcast").font(.subheadline.weight(.semibold))
-                    Text("Episode \(episode.episode) · " + episode.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))
+                    Text(L("Episode \(episode.episode) · \(episode.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()))"))
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     if textSize.isAccessibilitySize { countdown(seconds) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
@@ -84,7 +84,7 @@ struct BroadcastCountdown: View {
     }
     private func countdown(_ seconds: Int) -> some View {
         let days = seconds / 86400, hours = seconds % 86400 / 3600, minutes = seconds % 3600 / 60
-        let label = seconds == 0 ? "Time reached" : (days > 0 ? "In \(days)d \(hours)h" : (hours > 0 ? "In \(hours)h \(minutes)m" : (minutes > 0 ? "In \(minutes)m" : "Under 1m")))
+        let label = seconds == 0 ? L("Time reached") : (days > 0 ? L("In \(days)d \(hours)h") : (hours > 0 ? L("In \(hours)h \(minutes)m") : (minutes > 0 ? L("In \(minutes)m") : L("Under 1m"))))
         return Text(label).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(Theme.accent)
             .padding(.horizontal, 10).padding(.vertical, 7).background(Theme.accent.opacity(0.1), in: Capsule())
             .fixedSize().accessibilityIdentifier("detail-countdown")
@@ -118,7 +118,7 @@ struct RelatedAnimeCard: View {
                 AnimeCover(anime: Anime(related: anime), width: posterWidth,
                     cornerRadius: 14, identifierPrefix: "related")
             }
-            if let caption { Text(caption.replacingOccurrences(of: "_", with: " ").capitalized).font(.caption2).foregroundStyle(Theme.highlight).lineLimit(1) }
+            if let caption { Text(tr(caption.replacingOccurrences(of: "_", with: " ").capitalized)).font(.caption2).foregroundStyle(Theme.highlight).lineLimit(1) }
             Text(anime.displayTitle).font(.subheadline.weight(.semibold)).lineLimit(2, reservesSpace: true).foregroundStyle(.primary)
             // The same list status as Explore's cards, in the shared palette.
             if anime.type != "MANGA" { DiscoveryLibraryBadge(anime: Anime(related: anime), identifierPrefix: "related") }
@@ -140,17 +140,17 @@ struct AnimeDubSchedule: View {
     private var recorded: [ReleaseEvent] { events.filter { $0.certainty == .recorded }.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) } }
 
     var body: some View {
-        DetailCard(title: "English dub schedule") {
+        DetailCard(title: L("English dub schedule")) {
             DubStatusBadge(anime: anime, progress: progress).accessibilityIdentifier("detail-dub-count")
             if let sources = progress?.agreeingSources {
-                Text("Dub availability supported by \(sources) \(sources == 1 ? "source" : "sources") via MyDubList.")
+                Text(L(sources, "Dub availability supported by 1 source via MyDubList.", "Dub availability supported by \(sources) sources via MyDubList."))
                     .font(.caption).foregroundStyle(progress?.tone.color ?? .secondary).accessibilityIdentifier("detail-dub-source-count")
             }
             if loading { ProgressView("Checking this anime’s dub releases…") }
             if let error { Text(error).font(.caption).foregroundStyle(.orange) }
             if showExpandedDetails { scheduleDetails }
             else {
-                DetailDisclosure("Release dates, history and sources", identifier: "detail-dub-disclosure", isExpanded: $expandedSchedule) {
+                DetailDisclosure(L("Release dates, history and sources"), identifier: "detail-dub-disclosure", isExpanded: $expandedSchedule) {
                     scheduleDetails
                 }
             }
@@ -195,9 +195,9 @@ struct AnimeDubSchedule: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
                 if let date = event.date { Text(date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day().hour().minute()).font(.caption) }
-                else { Text(event.note ?? "Date not confirmed").font(.caption) }
+                else { Text(event.note ?? L("Date not confirmed")).font(.caption) }
                 if event.certainty == .unverified { Text("Estimated date").font(.caption2).foregroundStyle(.orange) }
-                if event.certainty == .delayed { Text(event.note ?? "Delayed").font(.caption2).foregroundStyle(.orange) }
+                if event.certainty == .delayed { Text(event.note ?? L("Delayed")).font(.caption2).foregroundStyle(.orange) }
                 if event.certainty == .recorded { Text("Reported released").font(.caption2).foregroundStyle(.mint) }
             }
         }.padding(.vertical, 3)

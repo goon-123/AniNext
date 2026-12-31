@@ -7,19 +7,19 @@ public enum PlaybackError: LocalizedError, Equatable {
     case invalidAddon, invalidManifest, unsupportedAnime, unsupportedResource, configurationRequired, http(Int), unavailable, invalidVideo, needsProxy, invalidCallback
     public var errorDescription: String? {
         switch self {
-        case .invalidAddon: return "Paste the add-on’s HTTPS install link or manifest URL."
-        case .invalidManifest: return "This link did not return a valid add-on response. Check the manifest link in your add-on’s settings."
-        case .unsupportedAnime: return "This add-on does not advertise support for this anime’s AniList or MyAnimeList ID."
-        case .unsupportedResource: return "No enabled add-on advertises support for this resource and video ID. Try an installed catalog or check the exact ID."
-        case .configurationRequired: return "Configure this add-on first, then use the install link from its configuration page."
+        case .invalidAddon: return L("Paste the add-on’s HTTPS install link or manifest URL.")
+        case .invalidManifest: return L("This link did not return a valid add-on response. Check the manifest link in your add-on’s settings.")
+        case .unsupportedAnime: return L("This add-on does not advertise support for this anime’s AniList or MyAnimeList ID.")
+        case .unsupportedResource: return L("No enabled add-on advertises support for this resource and video ID. Try an installed catalog or check the exact ID.")
+        case .configurationRequired: return L("Configure this add-on first, then use the install link from its configuration page.")
         case .http(let status):
-            if status == 401 || status == 403 { return "The add-on rejected this connection. Copy a fresh install link from its settings." }
-            if status == 429 { return "The add-on is busy. Wait a moment before trying again." }
-            return "The add-on returned HTTP \(status). Please try again."
-        case .unavailable: return "The add-on could not be reached or timed out. Check your connection and try again."
-        case .invalidVideo: return "This source does not provide a direct video URL for your video player."
-        case .needsProxy: return "This source requires special playback headers. Configure a proxy in your add-on before opening it in your video player."
-        case .invalidCallback: return "The video player returned incomplete playback information. Your saved progress has not changed."
+            if status == 401 || status == 403 { return L("The add-on rejected this connection. Copy a fresh install link from its settings.") }
+            if status == 429 { return L("The add-on is busy. Wait a moment before trying again.") }
+            return L("The add-on returned HTTP \(status). Please try again.")
+        case .unavailable: return L("The add-on could not be reached or timed out. Check your connection and try again.")
+        case .invalidVideo: return L("This source does not provide a direct video URL for your video player.")
+        case .needsProxy: return L("This source requires special playback headers. Configure a proxy in your add-on before opening it in your video player.")
+        case .invalidCallback: return L("The video player returned incomplete playback information. Your saved progress has not changed.")
         }
     }
 }
@@ -27,7 +27,7 @@ public enum PlaybackError: LocalizedError, Equatable {
 /// The full URL can contain account credentials. Keep it in Keychain, never logs or analytics.
 public struct AddonEndpoint: Codable, Hashable, Sendable {
     public let manifestURL: URL
-    public var displayHost: String { manifestURL.host ?? "Streaming add-on" }
+    public var displayHost: String { manifestURL.host ?? L("Streaming add-on") }
     public init(_ input: String) throws {
         let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.contains(where: { $0.isWhitespace }), var parts = URLComponents(string: trimmed) else { throw PlaybackError.invalidAddon }
@@ -121,9 +121,9 @@ public struct AddonManifest: Codable, Sendable {
         }
     }
     public var capabilitySummary: String {
-        let labels = ["catalog": "Catalogs", "meta": "Metadata", "stream": "Streams", "subtitles": "Subtitles", "addon_catalog": "Add-on directory"]
+        let labels = ["catalog": L("Catalogs"), "meta": L("Metadata"), "stream": L("Streams"), "subtitles": L("Subtitles"), "addon_catalog": "Add-on directory"]
         var seen = Set<String>()
-        return resources.filter { seen.insert($0.name).inserted }.map { labels[$0.name] ?? "Unsupported resource: \($0.name)" }.joined(separator: " · ")
+        return resources.filter { seen.insert($0.name).inserted }.map { labels[$0.name] ?? L("Unsupported resource: \($0.name)") }.joined(separator: " · ")
     }
 }
 
@@ -184,17 +184,17 @@ public struct StremioStream: Codable, Sendable {
     public let infoHash: String?
     public let behaviorHints: StreamBehavior?
     public let subtitles: [StreamSubtitle]?
-    public var displayName: String { PlaybackSourceText.clean(name, maximumLines: 1, maximumCharacters: 80) ?? "Video source" }
+    public var displayName: String { PlaybackSourceText.clean(name, maximumLines: 1, maximumCharacters: 80) ?? L("Video source") }
     public var details: String {
-        [description, title, behaviorHints?.filename].compactMap { PlaybackSourceText.clean($0) }.first ?? "Source details unavailable"
+        [description, title, behaviorHints?.filename].compactMap { PlaybackSourceText.clean($0) }.first ?? L("Source details unavailable")
     }
     public var videoURL: URL? { Self.networkURL(url) }
     public var unavailableReason: String? {
-        if behaviorHints?.proxyHeaders?.isRequired == true { return "Requires a playback proxy" }
+        if behaviorHints?.proxyHeaders?.isRequired == true { return L("Requires a playback proxy") }
         if videoURL != nil { return nil }
-        if infoHash != nil { return "Torrent-only source · needs a streaming service" }
-        if externalUrl != nil { return "Webpage link · no direct video URL" }
-        return "No supported video URL"
+        if infoHash != nil { return L("Torrent-only source · needs a streaming service") }
+        if externalUrl != nil { return L("Webpage link · no direct video URL") }
+        return L("No supported video URL")
     }
     public static func networkURL(_ value: String?) -> URL? {
         guard let value, let url = URL(string: value), ["https", "http"].contains(url.scheme?.lowercased() ?? ""),

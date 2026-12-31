@@ -8,7 +8,7 @@ import Foundation
 public struct TachimangaBackup: Equatable, Sendable {
     public enum Format: String, Sendable {
         case tachibk, tmb
-        public var label: String { self == .tmb ? "Full backup (.tmb)" : "Library backup (.tachibk)" }
+        public var label: String { self == .tmb ? L("Full backup (.tmb)") : L("Library backup (.tachibk)") }
     }
 
     public struct Source: Equatable, Hashable, Identifiable, Sendable {

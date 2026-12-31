@@ -13,7 +13,7 @@ private enum AddonKeychain {
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let data = result as? Data,
               let collection = try? JSONDecoder().decode(AddonCollection.self, from: data) else {
-            throw ServiceError.message("The saved add-on could not be read. Unlock your device and reopen the app.")
+            throw ServiceError.message(L("The saved add-on could not be read. Unlock your device and reopen the app."))
         }
         return (collection, (try? JSONDecoder().decode(InstalledAddon.self, from: data)) != nil)
     }
@@ -24,13 +24,13 @@ private enum AddonKeychain {
             var request = query; request[kSecValueData as String] = data
             request[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
             guard SecItemAdd(request as CFDictionary, nil) == errSecSuccess else {
-                throw ServiceError.message("The add-on could not be saved securely. Your previous setup has not changed.")
+                throw ServiceError.message(L("The add-on could not be saved securely. Your previous setup has not changed."))
             }
-        } else if status != errSecSuccess { throw ServiceError.message("The add-on could not be saved securely.") }
+        } else if status != errSecSuccess { throw ServiceError.message(L("The add-on could not be saved securely.")) }
     }
     static func remove() throws {
         let status = SecItemDelete(query as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw ServiceError.message("The saved add-on could not be removed.") }
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw ServiceError.message(L("The saved add-on could not be removed.")) }
     }
 }
 
@@ -189,7 +189,7 @@ final class PlaybackStore: ObservableObject {
         defer { openingPlayer = false }
         let start = restart ? 0 : saved(animeID: anime.id, episode: episode)?.position ?? 0
         let record = PendingPlayback(episode: PlaybackEpisode(animeID: anime.id, episode: episode),
-                                     title: anime.format == "MOVIE" ? anime.displayTitle : "\(anime.displayTitle) · Episode \(episode)",
+                                     title: anime.format == "MOVIE" ? anime.displayTitle : L("\(anime.displayTitle) · Episode \(episode)"),
                                      startPosition: start, player: player)
         do {
             let url = try ExternalPlayerPlayback.launchURL(stream: stream, pending: record, position: start, subtitle: subtitle)
@@ -220,7 +220,7 @@ final class PlaybackStore: ObservableObject {
             }
             if !opened {
                 clearPending()
-                playerMessage = "\(record.destination.label) could not be opened. Install or update \(record.destination.label) on this device, or choose another player in Settings → Video player."
+                playerMessage = L("\(record.destination.label) could not be opened. Install or update \(record.destination.label) on this device, or choose another player in Settings → Video player.")
             }
         } catch { clearPending(); playerMessage = error.localizedDescription }
     }
@@ -240,11 +240,11 @@ final class PlaybackStore: ObservableObject {
                 let watched = autoMarkEpisodes && (finished || reached)
                 progress[pending.episode.key] = PlaybackProgress(position: position, duration: duration, finished: watched)
                 defaults.set(try JSONEncoder().encode(progress), forKey: "playback.positions")
-                playerMessage = watched ? "Episode watched. Progress saved on this device." : "Resume position saved for \(pending.title)."
+                playerMessage = watched ? L("Episode watched. Progress saved on this device.") : L("Resume position saved for \(pending.title).")
                 if watched { completed = pending.episode }
-            case .cancelled: playerMessage = "Playback cancelled. Your saved position has not changed."
+            case .cancelled: playerMessage = L("Playback cancelled. Your saved position has not changed.")
             case .failed(let code):
-                playerMessage = pending.destination == .vidHub && code == 201 ? "VidHub is already playing another video. Close that playback and try again." : "\(pending.destination.label) could not play this video. Check the source connection or try another file."
+                playerMessage = pending.destination == .vidHub && code == 201 ? L("VidHub is already playing another video. Close that playback and try again.") : L("\(pending.destination.label) could not play this video. Check the source connection or try another file.")
             }
             clearPending()
             return completed
@@ -270,7 +270,7 @@ final class PlaybackStore: ObservableObject {
             let opened = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
                 UIApplication.shared.open(url, options: [:]) { continuation.resume(returning: $0) }
             }
-            playerMessage = opened ? "Opened in \(destination.label). Catalog playback does not change AniList or save a resume position here." : "\(destination.label) could not be opened. Install or update \(destination.label), or choose another player in Settings → Video player."
+            playerMessage = opened ? L("Opened in \(destination.label). Catalog playback does not change AniList or save a resume position here.") : L("\(destination.label) could not be opened. Install or update \(destination.label), or choose another player in Settings → Video player.")
         } catch { playerMessage = error.localizedDescription }
     }
     #if DEBUG

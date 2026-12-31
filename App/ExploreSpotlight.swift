@@ -27,15 +27,15 @@ struct ExploreCatalogSwitch: View {
     let change: () -> Void
     var body: some View {
         ViewThatFits(in: .horizontal) {
-            words(.title3, reading: "Manga & Novels")
-            words(.headline, reading: "Manga & Novels")
-            words(.headline, reading: "Manga")
+            words(.title3, reading: L("Manga & Novels"))
+            words(.headline, reading: L("Manga & Novels"))
+            words(.headline, reading: L("Manga"))
         }.dynamicTypeSize(...DynamicTypeSize.accessibility1)
             .accessibilityElement(children: .contain).accessibilityIdentifier("explore-media-switch")
     }
     private func words(_ font: Font, reading: String) -> some View {
         HStack(spacing: 16) {
-            word("Anime", value: "anime", font: font)
+            word(L("Anime"), value: "anime", font: font)
             word(reading, value: "written", font: font)
         }
     }
@@ -44,7 +44,7 @@ struct ExploreCatalogSwitch: View {
         return Button { if !selected { change() } } label: {
             Text(title).font(font.weight(.bold)).foregroundStyle(.primary.opacity(selected ? 1 : 0.6)).lineLimit(1).fixedSize()
                 .frame(minHeight: 44).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel(value == "written" ? "Manga & Novels" : title)
+        }.buttonStyle(.plain).accessibilityLabel(value == "written" ? L("Manga & Novels") : title)
             .accessibilityAddTraits(selected ? [.isSelected, .isHeader] : []).accessibilityIdentifier("explore-media-" + value)
     }
 }
@@ -220,8 +220,8 @@ enum SpotlightDate {
     /// "Tonight, 9:30 PM", "Tomorrow, 1:00 AM", "Friday, 9:30 PM", "January 4, 9:30 PM".
     static func airing(_ date: Date, now: Date) -> String {
         let calendar = Calendar.current, time = ", " + date.formatted(date: .omitted, time: .shortened)
-        if calendar.isDate(date, inSameDayAs: now) { return (calendar.component(.hour, from: date) >= 17 ? "Tonight" : "Today") + time }
-        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) { return "Tomorrow" + time }
+        if calendar.isDate(date, inSameDayAs: now) { return (calendar.component(.hour, from: date) >= 17 ? L("Tonight") : L("Today")) + time }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) { return L("Tomorrow") + time }
         return (date.timeIntervalSince(now) < 6 * 86400 ? date.formatted(.dateTime.weekday(.wide)) : date.formatted(.dateTime.month(.wide).day())) + time
     }
     /// "today", "tomorrow", "in 11 days", "in 3 months".
@@ -230,8 +230,8 @@ enum SpotlightDate {
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: date)).day ?? 0
         if days <= 0 { return "today" }
         if days == 1 { return "tomorrow" }
-        if days < 60 { return "in \(days) days" }
-        return "in \(days / 30) months"
+        if days < 60 { return L("in \(days) days") }
+        return L("in \(days / 30) months")
     }
 }
 

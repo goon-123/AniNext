@@ -16,7 +16,7 @@ private enum SeanimeKeychain {
         var value: CFTypeRef?
         let status = SecItemCopyMatching(request as CFDictionary, &value)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = value as? Data else { throw ServiceError.message("Seanime settings could not be read. Unlock this device and reopen the app.") }
+        guard status == errSecSuccess, let data = value as? Data else { throw ServiceError.message(L("Seanime settings could not be read. Unlock this device and reopen the app.")) }
         return data
     }
     static func save(_ data: Data) throws {
@@ -24,8 +24,8 @@ private enum SeanimeKeychain {
         if status == errSecItemNotFound {
             var request = query; request[kSecValueData as String] = data
             request[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            guard SecItemAdd(request as CFDictionary, nil) == errSecSuccess else { throw ServiceError.message("Seanime settings could not be saved securely. Previous settings are unchanged.") }
-        } else if status != errSecSuccess { throw ServiceError.message("Seanime settings could not be saved securely. Previous settings are unchanged.") }
+            guard SecItemAdd(request as CFDictionary, nil) == errSecSuccess else { throw ServiceError.message(L("Seanime settings could not be saved securely. Previous settings are unchanged.")) }
+        } else if status != errSecSuccess { throw ServiceError.message(L("Seanime settings could not be saved securely. Previous settings are unchanged.")) }
     }
 }
 
@@ -67,7 +67,7 @@ final class SeanimeStore: ObservableObject {
         client = SeanimeClient()
         do {
             if let data = try SeanimeKeychain.read() { saved = try JSONDecoder().decode(SeanimeSavedState.self, from: data) }
-        } catch { loadFailed = true; self.error = "Seanime settings could not be read. Unlock this device and reopen the app; existing saved data has not been replaced." }
+        } catch { loadFailed = true; self.error = L("Seanime settings could not be read. Unlock this device and reopen the app; existing saved data has not been replaced.") }
     }
     var installations: [SeanimeInstallation] { saved.installations }
     var hasTorBoxKey: Bool { !saved.torBoxKey.isEmpty }
@@ -126,10 +126,10 @@ final class SeanimeStore: ObservableObject {
     private func persist(_ state: SeanimeSavedState, invalidateSearch: Bool = true) -> Bool {
         do {
             try lifetime.check()
-            guard !loadFailed else { throw ServiceError.message("Saved Seanime settings must be readable before they can be changed. Unlock this device and reopen the app.") }
+            guard !loadFailed else { throw ServiceError.message(L("Saved Seanime settings must be readable before they can be changed. Unlock this device and reopen the app.")) }
             var compact = state; compact.installations = state.installations.map(\.storageSnapshot)
             let data = try JSONEncoder().encode(compact)
-            guard data.count <= 4_000_000, compact.installations.count <= 12 else { throw ServiceError.message("This device’s extension storage limit was reached. Remove an unused extension before adding another.") }
+            guard data.count <= 4_000_000, compact.installations.count <= 12 else { throw ServiceError.message(L("This device’s extension storage limit was reached. Remove an unused extension before adding another.")) }
             if !preview { try SeanimeKeychain.save(data) }
             saved = compact; if invalidateSearch { revision = UUID() }; error = nil; return true
         } catch { self.error = error.localizedDescription; return false }

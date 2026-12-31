@@ -28,7 +28,7 @@ struct ChapterRowLabel: View {
             }
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(chapter.name.isEmpty ? "Chapter" : chapter.name)
+                    Text(chapter.name.isEmpty ? L("Chapter") : chapter.name)
                         .font(.subheadline.weight(read ? .regular : .semibold))
                         .foregroundStyle(read ? Color.secondary : Color.primary)
                         .lineLimit(2).multilineTextAlignment(.leading)
@@ -79,15 +79,15 @@ struct ChapterSelectionBar: View {
     let bookmark: (_ on: Bool) -> Void
     var body: some View {
         HStack(spacing: 4) {
-            button("xmark", "Stop selecting", id: "chapter-selection-cancel", action: cancel)
+            button("xmark", L("Stop selecting"), id: "chapter-selection-cancel", action: cancel)
             Text(count == 0 ? "Select chapters" : "\(count) selected").font(.subheadline.weight(.semibold)).monospacedDigit()
                 .lineLimit(1).contentTransition(.numericText())
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("chapter-selection-count")
             Group {
-                button("checkmark.circle", "Mark as read", id: "chapter-selection-read") { mark(true) }
-                button("circle.dashed", "Mark as unread", id: "chapter-selection-unread") { mark(false) }
-                button("bookmark", "Bookmark", id: "chapter-selection-bookmark") { bookmark(true) }
+                button("checkmark.circle", L("Mark as read"), id: "chapter-selection-read") { mark(true) }
+                button("circle.dashed", L("Mark as unread"), id: "chapter-selection-unread") { mark(false) }
+                button("bookmark", L("Bookmark"), id: "chapter-selection-bookmark") { bookmark(true) }
             }.disabled(count == 0 || busy)
             Menu {
                 Button("Select all \(total) shown", systemImage: "checklist") { selectAll() }.accessibilityIdentifier("chapter-selection-all")

@@ -183,7 +183,7 @@ private struct SettingsDirectoryList: View {
                 row(.videoSources, videoSources, id: "settings-video-sources")
                 row(.player, playback.player.label, id: "settings-player")
                 row(.readingExtensions, mangaSources, id: "settings-manga-extensions")
-                row(.reader, reading.state.preferences.background.rawValue.capitalized, id: "settings-reader")
+                row(.reader, tr(reading.state.preferences.background.rawValue.capitalized), id: "settings-reader")
             }
             Section("Pages") {
                 row(.homeExplore, id: "settings-discovery")
@@ -195,9 +195,10 @@ private struct SettingsDirectoryList: View {
                 row(.storage, downloaded, id: "settings-storage")
             }
             Section {
+                row(.language, AppLanguage.current.title, id: "settings-language")
                 row(.setupGuide, id: "settings-setup-guide")
                 DiscordLink().accessibilityIdentifier("settings-discord")
-                row(.about, updates.available == nil ? "" : "Update available", id: "settings-about")
+                row(.about, updates.available == nil ? "" : L("Update available"), id: "settings-about")
             } footer: {
                 Text("AniNext \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · Build \(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")")
                     .font(.caption).frame(maxWidth: .infinity).padding(.top, 8)
@@ -231,13 +232,13 @@ private struct SettingsDirectoryList: View {
             }
         }.padding(.vertical, 4).privacySensitive()
     }
-    private var accountName: String { store.viewer?.name ?? mangaBaka.profile?.name ?? "Your accounts" }
+    private var accountName: String { store.viewer?.name ?? mangaBaka.profile?.name ?? L("Your accounts") }
     private var connections: String {
         switch (store.isSignedIn, mangaBaka.connected) {
-        case (true, true): return "AniList and MangaBaka connected"
-        case (true, false): return "AniList connected"
-        case (false, true): return "MangaBaka connected"
-        case (false, false): return "Connect AniList or MangaBaka"
+        case (true, true): return L("AniList and MangaBaka connected")
+        case (true, false): return L("AniList connected")
+        case (false, true): return L("MangaBaka connected")
+        case (false, false): return L("Connect AniList or MangaBaka")
         }
     }
 
@@ -246,21 +247,21 @@ private struct SettingsDirectoryList: View {
     private var videoSources: String {
         let on = playback.enabledAddons.filter { $0.addon.supportsAnime }
         if on.count == 1 { return on[0].addon.manifest.name }
-        if on.count > 1 { return "\(on.count) on" }
-        return status.seanimeConfigured ? "Torrents" : "Not set up"
+        if on.count > 1 { return L("\(on.count) on") }
+        return status.seanimeConfigured ? L("Torrents") : L("Not set up")
     }
     private var mangaSources: String {
         if manga.loading { return "" }
         let updates = manga.updates.count
-        if updates > 0 { return updates == 1 ? "1 update" : "\(updates) updates" }
+        if updates > 0 { return updates == 1 ? L("1 update") : L("\(updates) updates") }
         let count = manga.state.installations.filter(\.enabled).count
-        return count == 0 ? "None yet" : "\(count) on"
+        return count == 0 ? L("None yet") : L("\(count) on")
     }
     private var lastSaved: String {
-        guard let date = sync.connected ? sync.lastChecked : sync.backups.first?.date else { return sync.connected ? "On" : "Off" }
+        guard let date = sync.connected ? sync.lastChecked : sync.backups.first?.date else { return sync.connected ? L("On") : L("Off") }
         let time = date.formatted(date: .omitted, time: .shortened)
-        if Calendar.current.isDateInToday(date) { return beside ? time : "Today, " + time }
-        return Calendar.current.isDateInYesterday(date) ? "Yesterday" : date.formatted(.dateTime.month(.abbreviated).day())
+        if Calendar.current.isDateInToday(date) { return beside ? time : L("Today, \(time)") }
+        return Calendar.current.isDateInYesterday(date) ? L("Yesterday") : date.formatted(.dateTime.month(.abbreviated).day())
     }
     private var downloaded: String {
         let bytes = downloads.items.reduce(Int64(0)) { $0 + $1.received }
@@ -322,6 +323,7 @@ private struct SettingsPageContent: View {
         case .content: ContentPreferencesView(inSettings: true)
         case .sync: DeviceSyncSettingsView()
         case .storage: StorageSettingsView()
+        case .language: LanguageSettingsView()
         case .setupGuide: EmptyView() // Opens over Settings.
         case .about: AboutSettingsView()
         case .aniList: AniListSettingsView()
@@ -349,13 +351,13 @@ private struct HomeExploreSettingsView: View {
         Form {
             Section {
                 NavigationLink(value: SettingsRoute(page: .homeSections)) {
-                    SettingsCategoryLabel(title: "Home sections", detail: "What Home shows, and in what order", symbol: "house", tint: Theme.accent)
+                    SettingsCategoryLabel(title: L("Home sections"), detail: L("What Home shows, and in what order"), symbol: "house", tint: Theme.accent)
                 }.accessibilityIdentifier("settings-home-sections")
                 NavigationLink(value: SettingsRoute(page: .explore)) {
-                    SettingsCategoryLabel(title: "Explore settings", detail: "Rows and filters", symbol: "safari", tint: Theme.accent)
+                    SettingsCategoryLabel(title: L("Explore settings"), detail: L("Rows and filters"), symbol: "safari", tint: Theme.accent)
                 }.accessibilityIdentifier("settings-explore-design")
                 NavigationLink(value: SettingsRoute(page: .navigation)) {
-                    SettingsCategoryLabel(title: "Navigation", detail: "Which tabs show, and their order", symbol: SettingsPage.navigation.symbol, tint: Theme.accent)
+                    SettingsCategoryLabel(title: L("Navigation"), detail: L("Which tabs show, and their order"), symbol: SettingsPage.navigation.symbol, tint: Theme.accent)
                 }.accessibilityIdentifier("settings-bottom-tabs")
             }
         }.navigationTitle(SettingsPage.homeExplore.title).navigationBarTitleDisplayMode(.inline)
@@ -369,13 +371,13 @@ private struct AccountsSettingsView: View {
         Form {
             Section {
                 NavigationLink(value: SettingsRoute(page: .aniList)) {
-                    SettingsCategoryLabel(title: "AniList", detail: store.viewer.map { $0.name } ?? (store.isSignedIn ? "Connected" : "Connect your anime library"), symbol: "play.rectangle", tint: .blue)
+                    SettingsCategoryLabel(title: L("AniList"), detail: store.viewer.map { $0.name } ?? (store.isSignedIn ? L("Connected") : L("Connect your anime library")), symbol: "play.rectangle", tint: .blue)
                 }.accessibilityIdentifier("settings-account")
                 NavigationLink(value: SettingsRoute(page: .mangaBaka)) {
-                    SettingsCategoryLabel(title: "MangaBaka", detail: mangaBaka.profile?.name ?? (mangaBaka.connected ? "Connected" : "Connect manga & novels"), symbol: "checklist", tint: .teal)
+                    SettingsCategoryLabel(title: L("MangaBaka"), detail: mangaBaka.profile?.name ?? (mangaBaka.connected ? L("Connected") : L("Connect manga & novels")), symbol: "checklist", tint: .teal)
                 }.accessibilityIdentifier("settings-mangabaka-account")
                 NavigationLink(value: SettingsRoute(page: .switchAccount)) {
-                    SettingsCategoryLabel(title: "Switch account", detail: "Your connected libraries", symbol: "person.2.crop.square.stack", tint: Theme.accent)
+                    SettingsCategoryLabel(title: L("Switch account"), detail: L("Your connected libraries"), symbol: "person.2.crop.square.stack", tint: Theme.accent)
                 }.accessibilityIdentifier("settings-account-switcher")
             } footer: { Text("Each series' own page links it to MangaBaka and turns automatic progress on or off.") }
             Section {
@@ -495,7 +497,7 @@ struct AniListSettingsView: View {
         Form {
             Section("Connection") {
                 if store.isSignedIn {
-                    Label(store.viewer.map { "Signed in as \($0.name)" } ?? "Connected to AniList", systemImage: "checkmark.circle.fill").foregroundStyle(.mint)
+                    Label(store.viewer.map { L("Signed in as \($0.name)") } ?? L("Connected to AniList"), systemImage: "checkmark.circle.fill").foregroundStyle(.mint)
                     if let useAccount {
                         Button(action: useAccount) { Label("Open AniList library", systemImage: "play.rectangle") }
                             .foregroundStyle(.mint).accessibilityIdentifier("account-use-anilist")
@@ -613,7 +615,7 @@ private struct AboutSettingsView: View {
                 Link("Mapping contents license · DbCL 1.0", destination: URL(string: "https://opendatacommons.org/licenses/dbcl/1-0/")!)
                 NavigationLink("Artwork software credits") {
                     ScrollView {
-                        Text((Bundle.main.url(forResource: "VisualGalleryLicenses", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }) ?? "License notices are unavailable in this build.")
+                        Text((Bundle.main.url(forResource: "VisualGalleryLicenses", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }) ?? L("License notices are unavailable in this build."))
                             .font(.caption.monospaced()).textSelection(.enabled).padding()
                     }.navigationTitle("Artwork credits").navigationBarTitleDisplayMode(.inline)
                 }
@@ -629,7 +631,7 @@ private struct AboutSettingsView: View {
                 Link("On-device interpreter · dexvm", destination: URL(string: "https://github.com/tachibana-shin/dexvm")!)
                 NavigationLink("Runtime licenses") {
                     ScrollView {
-                        Text((Bundle.main.url(forResource: "MangaRuntimeLicenses", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }) ?? "License notices are unavailable in this build.")
+                        Text((Bundle.main.url(forResource: "MangaRuntimeLicenses", withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }) ?? L("License notices are unavailable in this build."))
                             .font(.caption.monospaced()).textSelection(.enabled).padding()
                     }.navigationTitle("Runtime licenses").navigationBarTitleDisplayMode(.inline)
                 }

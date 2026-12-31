@@ -66,7 +66,7 @@ import AnimeCore
         guard !Self.isPreview else { return }
         let content = UNMutableNotificationContent()
         content.title = event.anime.displayTitle
-        content.body = "Episode \(event.episode)" + (event.kind == .dub ? " is out in English." : " is airing now.")
+        content.body = event.kind == .dub ? L("Episode \(event.episode) is out in English.") : L("Episode \(event.episode) is airing now.")
         content.sound = .default
         content.threadIdentifier = "anime-\(event.anime.id)"
         content.userInfo = ["anime": event.anime.id, "date": date.timeIntervalSince1970]

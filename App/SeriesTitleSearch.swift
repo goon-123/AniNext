@@ -55,7 +55,7 @@ struct SeriesTitleSearchField: View {
     @Binding var query: String
     @Binding var searchesAll: Bool
     let options: [SeriesTitleOption]
-    var prompt = "Series title"
+    var prompt = L("Series title")
     var identifier = "manga-search"
     /// The title automatic translation starts from.
     var original: String? = nil
@@ -123,7 +123,7 @@ struct SeriesTitleSearchField: View {
     private var allChip: some View {
         let count = SeriesTitleOptions.searchAll(chips).count
         return Button { searchesAll = true; editing = false } label: {
-            label("All titles", note: "Search \(count) together", symbol: "square.stack.3d.down.right", selected: searchesAll)
+            label(L("All titles"), note: L("Search \(count) together"), symbol: "square.stack.3d.down.right", selected: searchesAll)
         }.buttonStyle(.plain).accessibilityAddTraits(searchesAll ? .isSelected : [])
             .accessibilityLabel("Search all titles").accessibilityValue("\(count) titles")
             .accessibilityIdentifier(identifier + "-all")
@@ -140,7 +140,7 @@ struct SeriesTitleSearchField: View {
     }
     private func translateChip(from language: Locale.Language) -> some View {
         Button { translationFailed = false; translating = true } label: {
-            label(translating ? "Translating…" : "Translate title", note: "On this device", symbol: "translate", selected: false)
+            label(translating ? L("Translating…") : L("Translate title"), note: L("On this device"), symbol: "translate", selected: false)
         }.buttonStyle(.plain).disabled(translating).accessibilityIdentifier(identifier + "-translate")
     }
     private func label(_ text: String, note: String, symbol: String?, selected: Bool) -> some View {

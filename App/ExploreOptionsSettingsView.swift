@@ -9,7 +9,7 @@ struct ExploreOptionsSettingsView: View {
                 NavigationLink("Manga & Novels page") { ExploreCustomizationView(surface: .readingPage) }
             }
             Section("Anime") {
-                PageLink("Browse seasons") { ExploreSeasonPickerView() }
+                PageLink(L("Browse seasons")) { ExploreSeasonPickerView() }
                 NavigationLink("Dub & library filters") { DubFiltersView() }
                 NavigationLink("Poster display") { DisplayOptionsView() }
             }

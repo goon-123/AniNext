@@ -204,12 +204,12 @@ struct WatchAnimeView: View {
         }
     }
     private func heading(_ list: StreamPickList, searching: Bool) -> String {
-        guard list.best != nil else { return list.others == 0 ? "Nothing found" : "\(list.others) found" }
-        return list.others > 0 ? "\(list.others) more" : (searching ? "Looking for more…" : "Only one found")
+        guard list.best != nil else { return list.others == 0 ? L("Nothing found") : L("\(list.others) found") }
+        return list.others > 0 ? L("\(list.others) more") : (searching ? L("Looking for more…") : L("Only one found"))
     }
     private func empty(nothing: Bool) -> some View {
         StreamPickerCard {
-            Text(nothing ? (isMovie ? "No streams found" : "No streams for this episode") : "Nothing matches").font(.subheadline.weight(.semibold))
+            Text(nothing ? (isMovie ? L("No streams found") : L("No streams for this episode")) : L("Nothing matches")).font(.subheadline.weight(.semibold))
                 .accessibilityIdentifier(nothing ? "playback-empty-results" : "playback-no-matches")
             Text(nothing ? "Try another episode, look again from the three dots, or check your add-ons." : "Unlisted audio may still include your language.").font(.footnote).foregroundStyle(.secondary)
             if !nothing {
@@ -221,7 +221,7 @@ struct WatchAnimeView: View {
     private func status(_ places: [StreamPlace], picks: [StreamPick]) -> some View {
         var notes: [String] = []
         if let error { notes.append(error) }
-        if let skipped = sourceResults?.skippedCount, skipped > 0 { notes.append("\(skipped) malformed source entries were skipped.") }
+        if let skipped = sourceResults?.skippedCount, skipped > 0 { notes.append(L("\(skipped) malformed source entries were skipped.")) }
         let opensItself = picks.isEmpty && (error != nil || places.contains(where: \.explains))
         let open = Binding<Bool>(get: { statusOpen ?? opensItself }, set: { statusOpen = $0 })
         return VStack(alignment: .leading, spacing: 0) {
@@ -237,10 +237,10 @@ struct WatchAnimeView: View {
         let direct = picks.filter { $0.kind == .direct && $0.problem == nil && $0.audio.english }.count
         let releases = picks.filter { $0.kind == .torrent && $0.audio.english }.count
         if !playback.ready || kind == .torrents {
-            return releases > 0 ? "English audio · \(releases) TorBox \(releases == 1 ? "release" : "releases")" : "No English audio listed yet"
+            return releases > 0 ? L(releases, "English audio · 1 TorBox release", "English audio · \(releases) TorBox releases") : L("No English audio listed yet")
         }
-        if hasTorrents && kind == .all { return "English audio · \(direct) direct · \(releases) TorBox" }
-        return direct > 0 ? "English audio · \(direct) playable \(direct == 1 ? "source" : "sources")" : "No playable English source listed"
+        if hasTorrents && kind == .all { return L("English audio · \(direct) direct · \(releases) TorBox") }
+        return direct > 0 ? L(direct, "English audio · 1 playable source", "English audio · \(direct) playable sources") : L("No playable English source listed")
     }
 
     // MARK: Rows
@@ -265,7 +265,7 @@ struct WatchAnimeView: View {
         if pick.problem == nil {
             Button("Play from the beginning", systemImage: "backward.end.fill") { play(source, pick, fromBeginning: true) }
             ForEach(Array((source.stream.subtitles ?? []).filter { $0.videoURL != nil }.enumerated()), id: \.offset) { index, subtitle in
-                Button("Play with \(subtitle.lang ?? "track \(index + 1)") subtitles", systemImage: "captions.bubble") { play(source, pick, subtitle: subtitle.videoURL) }
+                Button("Play with \(subtitle.lang ?? L("track \(index + 1)")) subtitles", systemImage: "captions.bubble") { play(source, pick, subtitle: subtitle.videoURL) }
             }
             if let request = download(source) {
                 Button("Download for offline", systemImage: "arrow.down.circle") { downloadNotice = request.start() }
@@ -282,18 +282,18 @@ struct WatchAnimeView: View {
 
     /// Under the title: how far the person is, or what the episode opens in.
     private func detail(_ entry: LibraryEntry?) -> String {
-        guard let entry else { return isMovie ? "Movie · \(playback.player.label)" : "Opens in \(playback.player.label)" }
+        guard let entry else { return isMovie ? L("Movie · \(playback.player.label)") : L("Opens in \(playback.player.label)") }
         return watched(entry.progressValue)
     }
     private func spoken(_ entry: LibraryEntry?) -> String {
-        guard let entry else { return "Opens in \(playback.player.label)" }
-        return "AniList · \(entry.progressValue) episodes watched" + (isComplete(entry.progressValue) ? " · Completed" : "")
+        guard let entry else { return L("Opens in \(playback.player.label)") }
+        return L("AniList · \(entry.progressValue) episodes watched") + (isComplete(entry.progressValue) ? L(" · Completed") : "")
     }
     private func isComplete(_ progress: Int) -> Bool { anime.episodes.map { $0 > 0 && progress >= $0 } ?? false }
     private func watched(_ progress: Int) -> String {
-        if isMovie { return progress > 0 ? "Watched" : "Movie · \(playback.player.label)" }
-        guard let total = anime.episodes, total > 0 else { return "\(progress) watched" }
-        return progress >= total ? "All \(total) watched" : "\(progress) of \(total) watched"
+        if isMovie { return progress > 0 ? L("Watched") : L("Movie · \(playback.player.label)") }
+        guard let total = anime.episodes, total > 0 else { return L("\(progress) watched") }
+        return progress >= total ? L("All \(total) watched") : L("\(progress) of \(total) watched")
     }
     private var episodeCount: Int {
         if let total = anime.episodes, total > 0 { return min(total, limit) }
@@ -375,7 +375,7 @@ struct WatchAnimeView: View {
         Task {
             do {
                 try await store.save(anime: anime, progress: progress, status: isComplete(progress) ? .completed : .watching)
-                playback.playerMessage = "Watched progress saved to AniList."
+                playback.playerMessage = L("Watched progress saved to AniList.")
             } catch { self.trackingError = error.localizedDescription }
         }
     }

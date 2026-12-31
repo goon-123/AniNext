@@ -94,7 +94,7 @@ struct MangaSourceLinkControl: View {
     }
     @ViewBuilder private func offer(_ target: MangaSourceLinkTarget, current: MangaSourceLink?) -> some View {
         Text(target.title).font(.subheadline.bold()).lineLimit(2)
-        if let current { Text("Linked to " + current.title.source.name + " now").font(.caption).foregroundStyle(.secondary) }
+        if let current { Text(L("Linked to \(current.title.source.name) now")).font(.caption).foregroundStyle(.secondary) }
         if let current {
             Button {
                 saving = true

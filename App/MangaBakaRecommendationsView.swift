@@ -46,7 +46,7 @@ struct MangaBakaRecommendationsView: View {
                 }.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 20).frame(maxWidth: 1180).frame(maxWidth: .infinity)
                     .background(SeriesScrollTitleObserver { searchFolded = !$0 })
             }.refreshable { await account.loadRecommendations(contentFilter: preferences.mangaBakaContent, refresh: true) }
-                .floatingSearch(text: $search, prompt: "Search your recommendations", folded: searchFolded) {
+                .floatingSearch(text: $search, prompt: L("Search your recommendations"), folded: searchFolded) {
                     SeriesCompactLayoutControl(.mangaDiscovery, identifier: "mangabaka-recommendations-layout", columnsIdentifier: "mangabaka-recommendations-columns")
                 }
         }.background(Theme.background).navigationTitle("For you").navigationBarTitleDisplayMode(.inline)

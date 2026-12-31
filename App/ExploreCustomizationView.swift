@@ -40,14 +40,14 @@ struct ExploreCustomizationView: View {
         List {
             if let done { Section { options(done) }.listSectionSeparator(.hidden) }
             Section {
-                heading("On this page", detail: page.isEmpty ? "Nothing. Turn on what you want to see below." : "Hold a row and drag to move it.")
+                heading(L("On this page"), detail: page.isEmpty ? L("Nothing. Turn on what you want to see below.") : L("Hold a row and drag to move it."))
                 if preferences.showsPicture { row(ExploreBlock([.catalog(.spotlight)]), preferences, page) }
                 ForEach(page) { block in row(block, preferences, page) }
                     .onMove { offsets, destination in update { $0.arrange(feeds: [], fromOffsets: offsets, toOffset: destination) } }
             }.listSectionSeparator(.hidden)
             if !off.isEmpty {
                 Section {
-                    heading("Turned off", detail: nil)
+                    heading(L("Turned off"), detail: nil)
                     ForEach(off) { block in hiddenRow(block) }
                 }.listSectionSeparator(.hidden)
             }
@@ -56,7 +56,7 @@ struct ExploreCustomizationView: View {
             // Before the header joins it, or the header's own names would be lost.
             .accessibilityIdentifier("explore-edit-sheet")
             .environment(\.defaultMinListRowHeight, 0)
-            .safeAreaInset(edge: .top, spacing: 0) { if let done { EditSheetHeader(title: "Explore options", fill: fill, identifier: "explore-options-done") { done(nil) } } }
+            .safeAreaInset(edge: .top, spacing: 0) { if let done { EditSheetHeader(title: L("Explore options"), fill: fill, identifier: "explore-options-done") { done(nil) } } }
             .navigationTitle(surface.shared == .anime ? "Anime page" : "Manga & Novels page").navigationBarTitleDisplayMode(.inline)
             .toolbar(done == nil ? .visible : .hidden, for: .navigationBar)
             .confirmationDialog("Restore this page?", isPresented: $confirmReset, titleVisibility: .visible) {
@@ -74,14 +74,14 @@ struct ExploreCustomizationView: View {
 
     @ViewBuilder private func options(_ done: @escaping (ExploreOptionsRequest?) -> Void) -> some View {
         if surface.shared == .anime {
-            option("Dub filters", value: dubFilters.selection.isActive ? dubFilters.selection.summary : "Off", "explore-dub-filter-toolbar") { done(.dubFilters) }
-            option("Display options", "explore-display-options") { done(.display) }
-            OptionChoiceRow(title: "Season tiles", identifier: "explore-season-tiles", choices: SeasonTilesLook.allCases, name: \.title,
+            option(L("Dub filters"), value: dubFilters.selection.isActive ? dubFilters.selection.summary : L("Off"), "explore-dub-filter-toolbar") { done(.dubFilters) }
+            option(L("Display options"), "explore-display-options") { done(.display) }
+            OptionChoiceRow(title: L("Season tiles"), identifier: "explore-season-tiles", choices: SeasonTilesLook.allCases, name: \.title,
                           selection: Binding(get: { SeasonTilesLook(saved: seasonLook) }, set: { seasonLook = $0.rawValue }))
                 .editRow(top: 0, bottom: 0)
         } else {
-            option("Content ratings", "explore-content-ratings") { done(.ratings) }
-            OptionChoiceRow(title: "Page style", identifier: "explore-page-style", choices: ReadingPageLook.allCases, name: \.title,
+            option(L("Content ratings"), "explore-content-ratings") { done(.ratings) }
+            OptionChoiceRow(title: L("Page style"), identifier: "explore-page-style", choices: ReadingPageLook.allCases, name: \.title,
                           selection: Binding(get: { ReadingPageLook(saved: readingLook) }, set: { readingLook = $0.rawValue }))
                 .editRow(top: 0, bottom: 0)
         }
@@ -101,9 +101,9 @@ struct ExploreCustomizationView: View {
         if surface.offersPicture {
             Toggle("Color pages from the picture", isOn: $takesColor).optionRow().accessibilityIdentifier("explore-page-color").editRow(top: 0, bottom: 0)
         }
-        action("Restore this page", "arrow.clockwise", "explore-restore") { confirmReset = true }
-        if !off.isEmpty { action("Turn everything on", "eye", "explore-show-all") { update { $0.setAllVisible(true) } } }
-        if let done { action("Settings", "gearshape", "explore-settings") { done(.settings) } }
+        action(L("Restore this page"), "arrow.clockwise", "explore-restore") { confirmReset = true }
+        if !off.isEmpty { action(L("Turn everything on"), "eye", "explore-show-all") { update { $0.setAllVisible(true) } } }
+        if let done { action(L("Settings"), "gearshape", "explore-settings") { done(.settings) } }
         Color.clear.frame(height: 24).editRow(top: 0, bottom: 0).accessibilityHidden(true)
     }
     private func action(_ title: String, _ symbol: String, _ identifier: String, _ run: @escaping () -> Void) -> some View {
@@ -125,10 +125,10 @@ struct ExploreCustomizationView: View {
             if hasOptions(block, preferences) {
                 Button { navigator?.open { [surface] in ExploreRowOptions(surface: surface, block: block) } } label: {
                     Image(systemName: "slider.horizontal.3").font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(width: 44, height: 44).contentShape(Rectangle())
-                }.buttonStyle(.borderless).accessibilityLabel("Options for " + title).accessibilityIdentifier("explore-options-" + block.id)
+                }.buttonStyle(.borderless).accessibilityLabel(L("Options for \(title)")).accessibilityIdentifier("explore-options-" + block.id)
             }
             Button { update { value in block.rows.forEach { value.setVisible($0, false) } } } label: { mark("minus") }
-                .buttonStyle(.borderless).accessibilityLabel("Turn off " + title).accessibilityIdentifier("explore-hide-" + block.id)
+                .buttonStyle(.borderless).accessibilityLabel(L("Turn off \(title)")).accessibilityIdentifier("explore-hide-" + block.id)
         }.frame(minHeight: 52).editRow(top: 6, bottom: 6, trailing: Spotlight.margin - 10, line: true)
     }
     private func hiddenRow(_ block: ExploreBlock) -> some View {
@@ -136,7 +136,7 @@ struct ExploreCustomizationView: View {
         return HStack(spacing: 4) {
             label(block, title, preferences).opacity(0.6).accessibilityElement(children: .combine).accessibilityIdentifier("explore-hidden-" + block.id)
             Button { update { $0.turnOn(block.rows) } } label: { mark("plus") }
-                .buttonStyle(.borderless).accessibilityLabel("Turn on " + title).accessibilityIdentifier("explore-show-" + block.id)
+                .buttonStyle(.borderless).accessibilityLabel(L("Turn on \(title)")).accessibilityIdentifier("explore-show-" + block.id)
         }.frame(minHeight: 52).editRow(top: 6, bottom: 6, trailing: Spotlight.margin - 10, line: true)
     }
     private func label(_ block: ExploreBlock, _ title: String, _ preferences: ExplorePreferences) -> some View {
@@ -162,14 +162,14 @@ struct ExploreCustomizationView: View {
         }
     }
     private func detail(_ block: ExploreBlock, _ preferences: ExplorePreferences) -> String? {
-        if !block.shelves.isEmpty, surface.groupsLists { return block.rows.count > 1 ? block.shelves.map(\.word).joined(separator: ", ") : "One of MangaBaka's lists" }
+        if !block.shelves.isEmpty, surface.groupsLists { return block.rows.count > 1 ? block.shelves.map(\.word).joined(separator: ", ") : L("One of MangaBaka's lists") }
         if block.rows.count > 1 { return nil }
         switch block.rows.first {
-        case .catalog(.spotlight)?: return "Always first"
+        case .catalog(.spotlight)?: return L("Always first")
         case .catalog(.personal)?:
             let known = Set(DiscoveryFeeds(saved: savedFeeds).items.map(\.id)), count = ExplorePreferences(surface: .reading, saved: savedPins).feeds.filter(known.contains).count
-            return count == 0 ? "Picks for you" : "Picks for you and \(count) feed\(count == 1 ? "" : "s")"
-        case .catalog(let catalog)?: return catalog.supportsCardSize ? preferences.cardSize(for: catalog).title + " cards" : nil
+            return count == 0 ? L("Picks for you") : L(count, "Picks for you and 1 feed", "Picks for you and \(count) feeds")
+        case .catalog(let catalog)?: return catalog.supportsCardSize ? L("\(preferences.cardSize(for: catalog).title) cards") : nil
         case .widget(let section)?: return section.detail
         default: return nil
         }
@@ -185,7 +185,7 @@ private extension ExploreSurface {
     /// What a part of the page is called where the page is arranged.
     func title(_ block: ExploreBlock) -> String {
         guard block.rows.count > 1 else { return block.rows.first.map(title) ?? "" }
-        return block.shelves.isEmpty ? "Formats and genres" : "Lists"
+        return block.shelves.isEmpty ? L("Formats and genres") : L("Lists")
     }
 }
 private extension ExploreBlock {

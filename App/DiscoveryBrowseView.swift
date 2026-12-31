@@ -80,7 +80,7 @@ struct DiscoveryBrowseView: View {
                     ProgressView("Checking English dubs…").frame(maxWidth: .infinity).padding()
                 }
                 if coverage == .unavailableDubs {
-                    NoticeView(message: "Some dub information is unavailable. Matches may be incomplete; previously loaded information is still shown.") {
+                    NoticeView(message: L("Some dub information is unavailable. Matches may be incomplete; previously loaded information is still shown.")) {
                         Task { await dubs.load(using: store.dubs, refresh: true); await fillFilteredPages() }
                     }.accessibilityIdentifier("discovery-dub-unavailable")
                     Button("Browse all anime") { dubFilters.selection.dub = .all }.buttonStyle(.bordered)
@@ -149,10 +149,10 @@ struct DiscoveryBrowseView: View {
             }
     }
     private var counted: String {
-        dubFilters.selection.isActive ? "\(visibleResults.count) matches · \(results.count) loaded" : "\(results.count) titles"
+        dubFilters.selection.isActive ? L("\(visibleResults.count) matches · \(results.count) loaded") : L("\(results.count) titles")
     }
     private var top: some View {
-        PhoneAnimeSearchTop(filters: $filters, opening: opening, prompt: isSearch ? "Search anime" : "Search this list", count: counted,
+        PhoneAnimeSearchTop(filters: $filters, opening: opening, prompt: isSearch ? L("Search anime") : L("Search this list"), count: counted,
                             layout: layoutChoice.binding, searching: $searching) { showFilters = true }.zIndex(1)
     }
     @ViewBuilder private func empty(_ title: String) -> some View {
@@ -300,7 +300,7 @@ struct AnimeFactsLine: View {
     let anime: Anime
     var body: some View {
         let parts = [anime.format?.replacingOccurrences(of: "_", with: " "), anime.seasonYear.map(String.init),
-                     anime.episodes.map { "\($0) ep" }].compactMap { $0 }
+                     anime.episodes.map { L("\($0) ep") }].compactMap { $0 }
         Text(parts.isEmpty ? " " : parts.joined(separator: " · "))
             .font(.caption).foregroundStyle(.secondary).monospacedDigit()
     }

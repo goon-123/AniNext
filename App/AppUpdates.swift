@@ -61,9 +61,9 @@ struct HomeAppUpdateBanner: View {
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }.accessibilityElement(children: .combine).accessibilityIdentifier("home-app-update-title")
                 HStack(spacing: 8) {
-                    Button { openURL(release.file ?? release.page) } label: { label("Download", filled: true) }.accessibilityIdentifier("home-app-update-download")
-                    Button { openURL(release.page) } label: { label("What's new") }.accessibilityIdentifier("home-app-update-notes")
-                    Button { withAnimation(.easeOut(duration: 0.2)) { updates.ignore(release) } } label: { label("Ignore") }
+                    Button { openURL(release.file ?? release.page) } label: { label(L("Download"), filled: true) }.accessibilityIdentifier("home-app-update-download")
+                    Button { openURL(release.page) } label: { label(L("What's new")) }.accessibilityIdentifier("home-app-update-notes")
+                    Button { withAnimation(.easeOut(duration: 0.2)) { updates.ignore(release) } } label: { label(L("Ignore")) }
                         .accessibilityHint("Hides this until the next version").accessibilityIdentifier("home-app-update-ignore")
                 }.buttonStyle(.plain)
             }.padding(14).panelBackground(20).padding(.horizontal, -4)
@@ -96,9 +96,9 @@ struct AppUpdateSettingsSection: View {
         } header: { Text("Updates") } footer: { Text(status) }
     }
     private var status: String {
-        if updates.failed { return "GitHub didn't answer. Try again later." }
-        guard updates.available == nil, let checked = updates.state.checked else { return "AniNext looks at its downloads on GitHub. Sign and install a new version over this one to keep your library." }
-        return "You have the newest version. Checked \(checked.formatted(date: .abbreviated, time: .shortened))."
+        if updates.failed { return L("GitHub didn't answer. Try again later.") }
+        guard updates.available == nil, let checked = updates.state.checked else { return L("AniNext looks at its downloads on GitHub. Sign and install a new version over this one to keep your library.") }
+        return L("You have the newest version. Checked \(checked.formatted(date: .abbreviated, time: .shortened)).")
     }
 }
 

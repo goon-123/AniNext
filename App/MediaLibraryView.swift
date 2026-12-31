@@ -10,10 +10,10 @@ enum LibrarySection: String, CaseIterable, Identifiable {
     /// Anime when nothing was chosen, or a part that is gone, such as All up to build 281.
     init(saved: String) { self = Self(rawValue: saved) ?? .anime }
     var title: String {
-        switch self { case .anime: return "Anime"; case .written: return "Manga & Novels"; case .saved: return "Local" }
+        switch self { case .anime: return L("Anime"); case .written: return L("Manga & Novels"); case .saved: return L("Local") }
     }
     /// For the bar, where the lists need the room.
-    var shortTitle: String { self == .written ? "Manga" : title }
+    var shortTitle: String { self == .written ? L("Manga") : title }
 }
 
 struct MediaLibraryView: View {

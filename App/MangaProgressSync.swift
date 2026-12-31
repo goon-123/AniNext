@@ -24,7 +24,7 @@ final class MangaProgressSyncModel: ObservableObject {
         guard let number = MangaProgressPolicy.automaticChapter(chapter) else {
             // Extras and half chapters aren't progress. Say so only when the source gives no number at all.
             if (chapter.chapterNumber ?? 0) <= 0, !chapter.name.contains(where: \.isNumber) {
-                message = "This chapter has no number, so MangaBaka wasn't updated."; failed = false
+                message = L("This chapter has no number, so MangaBaka wasn't updated."); failed = false
             }
             return
         }
@@ -42,15 +42,15 @@ final class MangaProgressSyncModel: ObservableObject {
         task = Task { [self] in
             defer { task = nil }
             while let attempt = pending {
-                pending = nil; failed = false; message = "Updating MangaBaka progress…"
+                pending = nil; failed = false; message = L("Updating MangaBaka progress…")
                 do {
                     let value = try await account.advanceChapterProgress(for: attempt.link, chapter: attempt.chapter, expectedConnection: attempt.connection) {
                         links.link(for: attempt.link.library) == attempt.link &&
                         MangaProgressPolicy.updatesAutomatically(attempt.link)
                     }
-                    message = "MangaBaka · Chapter " + String(format: "%g", value); retryAttempt = nil
+                    message = L("MangaBaka · Chapter \(String(format: "%g", value))"); retryAttempt = nil
                 } catch is CancellationError { message = nil; retryAttempt = nil }
-                catch { message = "MangaBaka: " + error.localizedDescription; failed = true; retryAttempt = attempt }
+                catch { message = L("MangaBaka: \(error.localizedDescription)"); failed = true; retryAttempt = attempt }
             }
         }
     }
@@ -155,7 +155,7 @@ struct MangaProgressSettingsView: View {
                 let value = try await account.advanceChapterProgress(for: link, chapter: chapter, expectedConnection: connection) { linked }
                 guard linked, connection == account.connectionID else { return }
                 remoteChapter = value; chapterText = String(format: "%g", value)
-                notice = "MangaBaka progress is up to date."
+                notice = L("MangaBaka progress is up to date.")
             } catch is CancellationError {} catch { self.error = error.localizedDescription }
         }
     }

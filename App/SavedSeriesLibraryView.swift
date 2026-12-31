@@ -172,7 +172,7 @@ struct SavedSeriesLibraryView: View {
         let titles = titles, library = titles.library, shown = titles.shown, recent = titles.recent
         let covers = showsCovers && filter != .duplicates && (reading.loading || !recent.isEmpty || !shown.isEmpty)
         let lists = LibraryLists(choices: titles.choices, chosen: titles.list ?? "", choose: { categoryID = $0; wide = false }, action: editCategories,
-                                 searchIdentifier: "saved-series-search", searchPrompt: "Find a saved series")
+                                 searchIdentifier: "saved-series-search", searchPrompt: L("Find a saved series"))
         LibraryPage(page: page, collection: .saved, startsWithCovers: covers, identifier: "manga-library", list: categoryID + filter.rawValue, lists: lists, selecting: selectButton(library),
                     refresh: { refreshSources(shown) }) { viewport in
             content(titles, viewport: viewport)
@@ -239,7 +239,7 @@ struct SavedSeriesLibraryView: View {
         case .editingCategories:
             AppNavigationStack { SavedCategoryEditor(savedIDs: Set(library.entries.map(\.primary.id))) }.presentationDetents([.medium, .large])
         case .choosingCategories(let ids):
-            AppNavigationStack { SavedCategoryPicker(seriesIDs: ids, title: "Categories") }.presentationDetents([.medium, .large])
+            AppNavigationStack { SavedCategoryPicker(seriesIDs: ids, title: L("Categories")) }.presentationDetents([.medium, .large])
         case .comparing(let id): LinkedSourcesSheet(titleID: id, loader: sourcesLoader) { sourceAction = (id, $0) }
         case .linking(let id): LinkSeriesPicker(titleID: id)
         case .migrating(let ids, let searching): SeriesMigrationView(preselected: ids, startsSearching: searching)
@@ -305,13 +305,13 @@ struct SavedSeriesLibraryView: View {
         let rest = count(Self.uncategorized)
         // Its own page stays when the last series there gets a category.
         if rest > 0 || own.isEmpty || (style == .list && categoryID == Self.uncategorized) {
-            all.append(LibraryBarChoice(id: Self.uncategorized, title: own.isEmpty ? "Saved series" : "Uncategorized", count: rest, identifier: "saved-category-none"))
+            all.append(LibraryBarChoice(id: Self.uncategorized, title: own.isEmpty ? L("Saved series") : L("Uncategorized"), count: rest, identifier: "saved-category-none"))
         }
         return all
     }
     private var editCategories: LibraryBarAction {
         let none = categories.categories.isEmpty
-        return LibraryBarAction(title: none ? "New category" : "Edit", symbol: none ? "plus" : "slider.horizontal.3", identifier: "saved-category-edit") { sheet = .editingCategories }
+        return LibraryBarAction(title: none ? L("New category") : L("Edit"), symbol: none ? "plus" : "slider.horizontal.3", identifier: "saved-category-edit") { sheet = .editingCategories }
     }
     /// Says why some series are missing, and shows them all again.
     @ViewBuilder private var activeFilter: some View {
@@ -319,19 +319,19 @@ struct SavedSeriesLibraryView: View {
             Button { withAnimation(AppMotion.content(reduceMotion)) { filter = .all } } label: {
                 HStack(spacing: 7) {
                     Image(systemName: filter.symbol).font(.caption.weight(.bold))
-                    Text(filter.rawValue)
+                    Text(tr(filter.rawValue))
                     Image(systemName: "xmark").font(.caption2.weight(.bold)).opacity(0.7)
                 }
                 .font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent).padding(.horizontal, 13).frame(minHeight: 34)
                 .background(Theme.accent.opacity(0.14), in: Capsule()).frame(minHeight: 44).contentShape(Rectangle())
             }
-            .buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, -5).accessibilityLabel("Showing \(filter.rawValue). Show all series")
+            .buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, -5).accessibilityLabel("Showing \(tr(filter.rawValue)). Show all series")
             .accessibilityIdentifier("saved-filter-clear").transition(.opacity)
         }
     }
     private func selectButton(_ library: SavedLibrary) -> LibrarySelecting? {
         guard !library.entries.isEmpty, filter != .duplicates else { return nil }
-        return LibrarySelecting(title: selecting ? "Done" : "Select", active: selecting) {
+        return LibrarySelecting(title: selecting ? L("Done") : L("Select"), active: selecting) {
             withAnimation(AppMotion.content(reduceMotion)) { if selecting { endSelection() } else { selecting = true } }
         }
     }
@@ -388,7 +388,7 @@ struct SavedSeriesLibraryView: View {
         return count > 0 && count != dismissedMissing && !selecting && query.isEmpty ? count : nil
     }
     private func missingText(_ count: Int) -> String {
-        count == 1 ? "1 linked series isn’t in your MangaBaka list" : "\(count) linked series aren’t in your MangaBaka list"
+        count == 1 ? L("1 linked series isn’t in your MangaBaka list") : L("\(count) linked series aren’t in your MangaBaka list")
     }
     private func wall(_ shown: [MangaLibraryEntry], library: SavedLibrary, width: CGFloat, underHeader: Bool) -> some View {
         let missing = missing(library), details = CoverDetails(.saved, saved: savedDetails)
@@ -402,7 +402,7 @@ struct SavedSeriesLibraryView: View {
         } extra: { place in
             if let missing {
                 Button { sheet = .checkingList } label: {
-                    CoverWallNotice(title: missingText(missing), action: "Review", symbol: "link", tint: Color(red: 0.50, green: 0.91, blue: 0.78), place: place)
+                    CoverWallNotice(title: missingText(missing), action: L("Review"), symbol: "link", tint: Color(red: 0.50, green: 0.91, blue: 0.78), place: place)
                 }.buttonStyle(.plain).accessibilityIdentifier("saved-series-tracking-notice")
                     .overlay(alignment: .topTrailing) {
                         Button { withAnimation(AppMotion.content(reduceMotion)) { dismissedMissing = missing } } label: {
@@ -482,29 +482,29 @@ struct SavedSeriesLibraryView: View {
 
     @ViewBuilder private func emptyState(_ titles: Titles) -> some View {
         if titles.library.entries.isEmpty {
-            LibraryEmpty(title: "Your next story belongs here", symbol: "books.vertical",
-                         detail: "Save series from a source to keep their covers and reading progress together, or bring your library over from Tachimanga.") {
+            LibraryEmpty(title: L("Your next story belongs here"), symbol: "books.vertical",
+                         detail: L("Save series from a source to keep their covers and reading progress together, or bring your library over from Tachimanga.")) {
                 NavigationLink("Browse sources", value: MangaReadingDestination.sources).buttonStyle(.borderedProminent).foregroundStyle(Theme.onAccent)
                 Button("Import from Tachimanga", systemImage: "tray.and.arrow.down") { sheet = .importing }.buttonStyle(.bordered)
                     .accessibilityIdentifier("saved-series-import")
             }
         } else if !query.isEmpty {
-            LibraryEmpty(title: "No results for “\(query)”", symbol: "magnifyingglass", detail: "Check the spelling or try another title.") {
+            LibraryEmpty(title: L("No results for “\(query)”"), symbol: "magnifyingglass", detail: L("Check the spelling or try another title.")) {
                 if titles.list != nil || filter != .all {
-                    LibraryLookWider(title: "Look in all series") { filter = .all; wide = true }
+                    LibraryLookWider(title: L("Look in all series")) { filter = .all; wide = true }
                 }
             }
         } else if let category = categories.categories.first(where: { $0.id.uuidString == titles.list }), filter == .all {
-            LibraryEmpty(title: "Nothing in \(category.name) yet", symbol: "folder", detail: "Touch and hold a series, or tap Select, to add series to this category.") {}
+            LibraryEmpty(title: L("Nothing in \(category.name) yet"), symbol: "folder", detail: L("Touch and hold a series, or tap Select, to add series to this category.")) {}
         } else if filter == .all {
-            LibraryEmpty(title: "Nothing here now", symbol: "tray", detail: "Every saved series is in a category.") {}
+            LibraryEmpty(title: L("Nothing here now"), symbol: "tray", detail: L("Every saved series is in a category.")) {}
         } else if filter == .several {
-            LibraryEmpty(title: "No series with several sources", symbol: "square.stack",
-                         detail: "When you save a series you already have from another source, choose Link to read both from one entry. You can also select series here and tap Link.") {
+            LibraryEmpty(title: L("No series with several sources"), symbol: "square.stack",
+                         detail: L("When you save a series you already have from another source, choose Link to read both from one entry. You can also select series here and tap Link.")) {
                 Button("Clear filter") { filter = .all }.buttonStyle(.bordered)
             }
         } else {
-            LibraryEmpty(title: "No series here", symbol: filter.symbol, detail: "No saved series match “\(filter.rawValue)”.") {
+            LibraryEmpty(title: L("No series here"), symbol: filter.symbol, detail: L("No saved series match “\(tr(filter.rawValue))”.")) {
                 Button("Clear filter") { filter = .all }.buttonStyle(.bordered)
             }
         }
@@ -565,8 +565,8 @@ struct SavedSeriesLibraryView: View {
     private func selectionBar(_ shown: [MangaLibraryEntry]) -> some View {
         let chosen = shown.filter { selection.contains($0.id) }
         let sourceCount = chosen.reduce(0) { $0 + $1.sources.count }, tooMany = sourceCount > MangaSeriesGroup.maximumMembers
-        let hint = chosen.isEmpty ? "Tap series to select them" : chosen.count == 1 ? "Select another to link them as one"
-            : tooMany ? "One series can link up to \(MangaSeriesGroup.maximumMembers) sources" : "Link as one series with \(sourceCount) sources"
+        let hint = chosen.isEmpty ? L("Tap series to select them") : chosen.count == 1 ? L("Select another to link them as one")
+            : tooMany ? L("One series can link up to \(MangaSeriesGroup.maximumMembers) sources") : L("Link as one series with \(sourceCount) sources")
         return VStack(spacing: 12) {
             HStack(spacing: 12) {
                 Button { withAnimation(AppMotion.content(reduceMotion)) { endSelection() } } label: { SpotlightRound(symbol: "xmark", size: 44) }
@@ -579,21 +579,21 @@ struct SavedSeriesLibraryView: View {
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44).disabled(shown.isEmpty).accessibilityIdentifier("saved-selection-all")
             }
             HStack(spacing: 6) {
-                SelectionAction(title: "Link", symbol: "link", prominent: chosen.count >= 2 && !tooMany) { linkingSelection = chosen }
+                SelectionAction(title: L("Link"), symbol: "link", prominent: chosen.count >= 2 && !tooMany) { linkingSelection = chosen }
                     .disabled(chosen.count < 2 || tooMany).accessibilityHint("Links the selected series as one series with several sources")
                     .accessibilityIdentifier("saved-selection-link")
                 Group {
-                    SelectionAction(title: "Categories", symbol: "folder") { sheet = .choosingCategories(chosen.flatMap(\.memberIDs)) }
+                    SelectionAction(title: L("Categories"), symbol: "folder") { sheet = .choosingCategories(chosen.flatMap(\.memberIDs)) }
                         .accessibilityIdentifier("saved-selection-categories")
-                    SelectionAction(title: "Migrate", symbol: "arrow.left.arrow.right") {
+                    SelectionAction(title: L("Migrate"), symbol: "arrow.left.arrow.right") {
                         withAnimation(AppMotion.content(reduceMotion)) { endSelection() }
                         sheet = .migrating(chosen.map(\.id), searching: true)
                     }.accessibilityHint("Moves the selected series to another source").accessibilityIdentifier("saved-selection-migrate")
-                    SelectionAction(title: "Update", symbol: "arrow.clockwise") {
+                    SelectionAction(title: L("Update"), symbol: "arrow.clockwise") {
                         refreshSources(chosen)
                         withAnimation(AppMotion.content(reduceMotion)) { endSelection() }
                     }.accessibilityHint("Checks the selected series for new chapters").accessibilityIdentifier("saved-selection-update")
-                    SelectionAction(title: "Remove", symbol: "bookmark.slash", destructive: true) { removal = chosen }
+                    SelectionAction(title: L("Remove"), symbol: "bookmark.slash", destructive: true) { removal = chosen }
                         .accessibilityIdentifier("saved-selection-remove")
                 }.disabled(chosen.isEmpty)
             }
@@ -613,7 +613,7 @@ struct SavedSeriesLibraryView: View {
     }
     private func endSelection() { selecting = false; selection = [] }
     private var removalTitle: String {
-        removal.count == 1 ? "Remove “\(removal[0].primary.title.manga.title)” from saved?" : "Remove \(removal.count) series from saved?"
+        removal.count == 1 ? L("Remove “\(removal[0].primary.title.manga.title)” from saved?") : L("Remove \(removal.count) series from saved?")
     }
 }
 

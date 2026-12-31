@@ -83,8 +83,8 @@ private struct StackCardBadges: View {
     let saved: Bool
     var body: some View {
         HStack(alignment: .top, spacing: 4) {
-            if stack.isFeatured { badge("Featured", symbol: "star.fill") }
-            if stack.isSpoiler { badge("Spoilers", symbol: "eye.slash") }
+            if stack.isFeatured { badge(L("Featured"), symbol: "star.fill") }
+            if stack.isSpoiler { badge(L("Spoilers"), symbol: "eye.slash") }
             Spacer(minLength: 0)
             if saved {
                 Image(systemName: "bookmark.fill").font(.caption.weight(.bold)).foregroundStyle(.white)
@@ -102,12 +102,12 @@ private struct StackCardBadges: View {
 
 /// Series count, then who made it.
 private func stackFacts(_ stack: MangaBakaStack) -> String {
-    var parts = [stack.entryCount == 1 ? "1 series" : "\(stack.entryCount.formatted()) series"]
-    if stack.voteCount > 0 { parts.append("\(stack.voteCount.formatted()) votes") }
+    var parts = [stack.entryCount == 1 ? L("1 series") : L("\(stack.entryCount.formatted()) series")]
+    if stack.voteCount > 0 { parts.append(L("\(stack.voteCount.formatted()) votes")) }
     return parts.joined(separator: " · ")
 }
 private func stackByline(_ stack: MangaBakaStack) -> String {
-    if let owner = stack.owner?.displayName { return "by " + owner }
+    if let owner = stack.owner?.displayName { return L("by \(owner)") }
     return stack.kindLabel ?? "MangaBaka"
 }
 
@@ -139,7 +139,7 @@ struct MangaBakaStackCard: View {
         .frame(width: width)
         .seriesCardChrome()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel([stack.displayTitle, stackFacts(stack), stackByline(stack), saved ? "Saved" : nil].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityLabel([stack.displayTitle, stackFacts(stack), stackByline(stack), saved ? L("Saved") : nil].compactMap { $0 }.joined(separator: ", "))
     }
 }
 
@@ -173,9 +173,9 @@ struct MangaBakaStackRow: View {
             }
         } footer: {
             SeriesTagRow {
-                if stack.isFeatured { SeriesTagChip(title: "Featured") }
+                if stack.isFeatured { SeriesTagChip(title: L("Featured")) }
                 if let kind = stack.kindLabel { SeriesTagChip(title: kind) }
-                if stack.isSpoiler { SeriesTagChip(title: "Spoilers") }
+                if stack.isSpoiler { SeriesTagChip(title: L("Spoilers")) }
                 if let rating = stack.rating, rating != .safe { SeriesTagChip(title: rating.label) }
             }
         }
@@ -220,8 +220,8 @@ struct MangaBakaStacksShelf: View {
     var body: some View {
         let savedIDs = saved.ids
         VStack(alignment: .leading, spacing: 14) {
-            HomeWidgetHeader(title: "Stacks", detail: tiles ? nil : "Reading lists made by MangaBaka members") {
-                NavigationLink(value: MangaBakaStacksRoute()) { SpotlightLink(title: "See all") }.buttonStyle(.plain)
+            HomeWidgetHeader(title: L("Stacks"), detail: tiles ? nil : L("Reading lists made by MangaBaka members")) {
+                NavigationLink(value: MangaBakaStacksRoute()) { SpotlightLink(title: L("See all")) }.buttonStyle(.plain)
                     .accessibilityLabel("See all MangaBaka Stacks").accessibilityIdentifier("explore-stacks-see-all")
             }
             if !stacks.isEmpty {
@@ -318,7 +318,7 @@ private struct StackFan: View {
     private var words: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(stack.displayTitle).font(.callout.weight(.bold)).lineLimit(2)
-            Text([stack.entryCount == 1 ? "1 title" : "\(stack.entryCount.formatted()) titles", stackByline(stack)].joined(separator: ", "))
+            Text([stack.entryCount == 1 ? L("1 title") : L("\(stack.entryCount.formatted()) titles"), stackByline(stack)].joined(separator: ", "))
                 .font(.subheadline).foregroundStyle(.secondary).lineLimit(1).monospacedDigit()
             if stack.isSpoiler { Label("Spoilers", systemImage: "eye.slash").font(.footnote).foregroundStyle(.secondary).lineLimit(1) }
         }.multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -454,8 +454,8 @@ struct MangaBakaStacksView: View {
             .accessibilityIdentifier("stack-card-\(stack.id)")
     }
     private func countLabel(_ count: Int) -> String {
-        if shelf == .saved { return count == 1 ? "1 saved stack" : "\(count) saved stacks" }
-        return count == 1 ? "1 stack" : "\(count) stacks"
+        if shelf == .saved { return count == 1 ? L("1 saved stack") : L("\(count) saved stacks") }
+        return count == 1 ? L("1 stack") : L("\(count) stacks")
     }
     /// The first page again: a different list or content settings start
     /// empty, with the saved copy shown at once; a pull to refresh keeps the
@@ -543,7 +543,7 @@ struct MangaBakaStackView: View {
                 } else {
                     SeriesControlsRow(.stacks, identifier: "stack-series-layout", columnsIdentifier: "stack-series-columns") {
                         Menu {
-                            Picker("Show", selection: $filter) { ForEach(StackFilter.allCases) { Text($0.rawValue).tag($0) } }
+                            Picker("Show", selection: $filter) { ForEach(StackFilter.allCases) { Text(tr($0.rawValue)).tag($0) } }
                         } label: {
                             Label(filter == .all ? "\(entries.count) series" : "\(shown.count) of \(entries.count)",
                                   systemImage: filter == .all ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
@@ -607,9 +607,9 @@ struct MangaBakaStackView: View {
                 }
             }
             HStack(spacing: 6) {
-                if current.isFeatured { SeriesTagChip(title: "Featured") }
+                if current.isFeatured { SeriesTagChip(title: L("Featured")) }
                 if let kind = current.kindLabel { SeriesTagChip(title: kind) }
-                if current.isSpoiler { SeriesTagChip(title: "Spoilers") }
+                if current.isSpoiler { SeriesTagChip(title: L("Spoilers")) }
             }
             if let description = current.description {
                 VStack(alignment: .leading, spacing: 6) {

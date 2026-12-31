@@ -16,15 +16,15 @@ public enum MangaBakaStackSort: String, CaseIterable, Codable, Hashable, Sendabl
     case name = "name_asc"
     public var label: String {
         switch self {
-        case .trending: return "Trending this week"
-        case .trendingMonth: return "Trending this month"
-        case .votes: return "Most voted"
-        case .saves: return "Most saved"
-        case .updated: return "Recently updated"
-        case .newest: return "Newest"
-        case .mostSeries: return "Most series"
-        case .fewestSeries: return "Fewest series"
-        case .name: return "Name"
+        case .trending: return L("Trending this week")
+        case .trendingMonth: return L("Trending this month")
+        case .votes: return L("Most voted")
+        case .saves: return L("Most saved")
+        case .updated: return L("Recently updated")
+        case .newest: return L("Newest")
+        case .mostSeries: return L("Most series")
+        case .fewestSeries: return L("Fewest series")
+        case .name: return L("Name")
         }
     }
 }
@@ -35,11 +35,11 @@ public enum MangaBakaStackShelf: String, CaseIterable, Codable, Hashable, Identi
     public var id: String { rawValue }
     public var label: String {
         switch self {
-        case .featured: return "Featured"
-        case .trending: return "Trending"
-        case .top: return "Top"
-        case .new: return "New"
-        case .saved: return "Saved"
+        case .featured: return L("Featured")
+        case .trending: return L("Trending")
+        case .top: return L("Top")
+        case .new: return L("New")
+        case .saved: return L("Saved")
         }
     }
     /// The search order for a shelf that searches; nil for Featured and Saved.
@@ -170,7 +170,7 @@ public struct MangaBakaStack: Codable, Hashable, Identifiable, Sendable {
         return nil
     }
 
-    public var displayTitle: String { title.isEmpty ? "Untitled stack" : title }
+    public var displayTitle: String { title.isEmpty ? L("Untitled stack") : title }
     /// The stack's page on MangaBaka's website.
     public var webURL: URL {
         if let canonicalURL, let url = MangaBakaSeries.publicURL(canonicalURL) { return url }
@@ -184,9 +184,9 @@ public struct MangaBakaStack: Codable, Hashable, Identifiable, Sendable {
     }
     public var kindLabel: String? {
         switch kind {
-        case "official": return "Official"
-        case "community": return "Community"
-        case "personal": return "Personal"
+        case "official": return L("Official")
+        case "community": return L("Community")
+        case "personal": return L("Personal")
         default: return nil
         }
     }

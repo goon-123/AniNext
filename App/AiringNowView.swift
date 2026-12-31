@@ -76,8 +76,8 @@ struct AiringNowView: View {
                     if visible.isEmpty && !store.loadingLibrary && !(store.airingProgressSource == .dub && dubs.loading) {
                         ContentUnavailableView(behindOnly ? "No confirmed episodes behind" : "No airing titles yet",
                             systemImage: behindOnly ? "checkmark.circle" : "antenna.radiowaves.left.and.right",
-                            description: Text(behindOnly ? "None of your airing titles have confirmed episodes left to catch up on." :
-                                (store.airingProgressSource == .dub ? "No ongoing English dub schedule is listed for your watching list. Try Original broadcast or browse the weekly schedule." : "Add a currently airing title to your watching list to see its progress and next release here.")))
+                            description: Text(behindOnly ? L("None of your airing titles have confirmed episodes left to catch up on.") :
+                                (store.airingProgressSource == .dub ? L("No ongoing English dub schedule is listed for your watching list. Try Original broadcast or browse the weekly schedule.") : L("Add a currently airing title to your watching list to see its progress and next release here."))))
                     }
                     if let notice = dubs.notice { Text(notice).font(.caption).foregroundStyle(.secondary) }
                     Text("Times in \(TimeZone.current.identifier). Progress uses released episodes; unconfirmed counts stay neutral.")
@@ -141,7 +141,7 @@ struct AiringNowView: View {
                 } label: {
                     Image(systemName: layout == "grid" ? "square.grid.2x2" : "list.bullet")
                         .frame(minWidth: 44, minHeight: 44)
-                }.accessibilityLabel("Airing Now layout").accessibilityValue(layout == "grid" ? "Grid" : "List")
+                }.accessibilityLabel("Airing Now layout").accessibilityValue(layout == "grid" ? L("Grid") : L("List"))
                     .accessibilityIdentifier("schedule-airing-layout")
             }
             ViewThatFits(in: .horizontal) {
@@ -217,7 +217,7 @@ private struct AiringReleaseProgress: View {
                 Image(systemName: status.state.symbol).accessibilityHidden(true)
                 Text(status.label).accessibilityIdentifier("library-airing-status-\(animeID)")
             }.font(.caption.weight(.semibold)).foregroundStyle(color)
-            Text("Watched Ep \(status.watched)" + (status.released.map { " · Aired Ep \($0)" } ?? ""))
+            Text(L("Watched Ep \(status.watched)") + (status.released.map { L(" · Aired Ep \($0)") } ?? ""))
                 .font(.caption2).foregroundStyle(.secondary)
                 .accessibilityIdentifier("library-airing-progress-\(animeID)")
             if let released = status.released, released > 0 {
@@ -225,7 +225,7 @@ private struct AiringReleaseProgress: View {
                     .tint(color).accessibilityLabel("\(status.watched) watched, \(released) aired")
             }
             if let next = status.nextEpisode, let date = status.nextDate {
-                Text("Next \(status.source.shortLabel)\(status.estimatedDate ? " estimate" : "") · Ep \(next) · \(date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))")
+                Text("Next \(status.source.shortLabel)\(status.estimatedDate ? L(" estimate") : "") · Ep \(next) · \(date.formatted(.dateTime.weekday(.abbreviated).hour().minute()))")
                     .font(.caption2).foregroundStyle(.secondary)
                     .accessibilityIdentifier("library-airing-next-\(animeID)")
             } else {

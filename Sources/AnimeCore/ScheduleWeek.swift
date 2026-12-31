@@ -81,7 +81,7 @@ public struct ScheduleTitleReleases: Identifiable, Sendable {
     public var episodes: String {
         let numbers = events.map(\.episode), low = numbers.min() ?? 0, high = numbers.max() ?? 0
         let kinds = Set(events.map(\.kind))
-        return "Ep \(low)" + (high > low ? "–\(high)" : "") + (kinds.count > 1 ? " · Sub & Dub" : kinds.contains(.dub) ? " · Dub" : "")
+        return L("Ep \(low)") + (high > low ? "–\(high)" : "") + (kinds.count > 1 ? L(" · Sub & Dub") : kinds.contains(.dub) ? L(" · Dub") : "")
     }
     /// The next release still to come, or the last one out.
     public func current(at now: Date) -> ReleaseEvent? {
@@ -91,12 +91,12 @@ public struct ScheduleTitleReleases: Identifiable, Sendable {
 
 public enum ScheduleCountdown {
     public static func label(for event: ReleaseEvent, at now: Date = Date(), compact: Bool = false) -> String {
-        if event.certainty == .delayed { return "Delayed" }
-        guard let date = event.date else { return "Unconfirmed" }
+        if event.certainty == .delayed { return L("Delayed") }
+        guard let date = event.date else { return L("Unconfirmed") }
         let remaining = date.timeIntervalSince(now)
         if remaining <= 0, event.certainty != .unverified {
-            if compact { return "Aired" }
-            if remaining > -60 { return "Aired just now" }
+            if compact { return L("Aired") }
+            if remaining > -60 { return L("Aired just now") }
         }
         let minutes = max(1, Int(remaining > 0 ? ceil(remaining / 60) : floor(-remaining / 60)))
         let duration: String
@@ -105,7 +105,7 @@ public enum ScheduleCountdown {
         } else if minutes >= 60 {
             duration = "\(minutes / 60)h" + (minutes % 60 > 0 ? " \(minutes % 60)m" : "")
         } else { duration = "\(minutes)m" }
-        if event.certainty == .unverified { return "Est. \(duration)" + (remaining <= 0 ? " ago" : "") }
-        return remaining > 0 ? (compact ? duration : "In \(duration)") : "Aired \(duration) ago"
+        if event.certainty == .unverified { return remaining <= 0 ? L("Est. \(duration) ago") : L("Est. \(duration)") }
+        return remaining > 0 ? (compact ? duration : L("In \(duration)")) : L("Aired \(duration) ago")
     }
 }

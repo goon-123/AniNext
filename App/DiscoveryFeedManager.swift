@@ -150,7 +150,7 @@ struct DiscoveryFeedManagerView: View {
                         Spacer()
                         Image(systemName: "plus.circle.fill").font(.title3).foregroundStyle(example.accent.color)
                     }.contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityLabel("Add " + example.name)
+                }.buttonStyle(.plain).accessibilityLabel(L("Add \(example.name)"))
             }
         } header: { Text("Try one") } footer: { Text("Adds the feed to Manga Explore. You can change everything later.") }
     }
@@ -167,13 +167,13 @@ struct DiscoveryFeedShortcuts: View {
         let feeds = DiscoveryFeeds(saved: savedFeeds).arranged
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                NavigationLink(value: MangaBakaBrowseRoute(query: .init())) { SpotlightChip(title: "Filters", symbol: "slider.horizontal.3") }
+                NavigationLink(value: MangaBakaBrowseRoute(query: .init())) { SpotlightChip(title: L("Filters"), symbol: "slider.horizontal.3") }
                     .accessibilityLabel("Search MangaBaka with filters").accessibilityIdentifier("mangabaka-search")
                 ForEach(names ? feeds : []) { feed in
                     NavigationLink(value: DiscoveryFeedRoute(id: feed.id)) { SpotlightChip(title: feed.name, symbol: feed.symbol, tint: feed.accent.color) }
                 }
                 NavigationLink(value: DiscoveryFeedManagerRoute()) {
-                    SpotlightChip(title: feeds.isEmpty ? "Create a feed" : "Manage feeds", symbol: feeds.isEmpty ? "plus" : "rectangle.stack")
+                    SpotlightChip(title: feeds.isEmpty ? L("Create a feed") : L("Manage feeds"), symbol: feeds.isEmpty ? "plus" : "rectangle.stack")
                 }.accessibilityIdentifier("discovery-feeds-manage")
             }.buttonStyle(.plain)
         }.contentMargins(.horizontal, inset, for: .scrollContent)

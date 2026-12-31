@@ -37,7 +37,7 @@ public struct MangaBakaSite: Hashable, Identifiable, Sendable {
                                 "yenpress.com": "Yen Press", "kodansha.us": "Kodansha", "sevenseasentertainment.com": "Seven Seas", "bookwalker.jp": "BOOK☆WALKER",
                                 "global.bookwalker.jp": "BOOK☆WALKER", "x.com": "X", "twitter.com": "X"]
     public static func name(of url: URL) -> String {
-        guard let full = url.host?.lowercased() else { return "Website" }
+        guard let full = url.host?.lowercased() else { return L("Website") }
         var parts = full.split(separator: ".").map(String.init)
         if parts.first == "www" { parts.removeFirst() }
         let host = parts.joined(separator: ".")
@@ -92,7 +92,7 @@ extension MangaBakaSeries {
 
 /// Short wording for the page.
 public enum MangaBakaPageText {
-    private static let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
+    private static let months = [L("January"), L("February"), L("March"), L("April"), L("May"), L("June"), L("July"), L("August"), L("September"), L("October"), L("November"), L("December")]
     /// "2022-02-07" as "February 7, 2022"; a month or a year alone stays one.
     public static func date(_ value: String) -> String {
         let parts = value.prefix { $0 != "T" && $0 != " " }.split(separator: "-").map { Int($0) }
@@ -106,7 +106,7 @@ public enum MangaBakaPageText {
     /// "Harbor Press and 10 more".
     public static func first(of names: [String]) -> String {
         guard let first = names.first else { return "" }
-        return names.count == 1 ? first : "\(first) and \(names.count - 1) more"
+        return names.count == 1 ? first : L("\(first) and \(names.count - 1) more")
     }
     /// 940 stays, 1240 is "1.2k".
     public static func short(_ count: Int) -> String {
@@ -118,8 +118,8 @@ public enum MangaBakaPageText {
     /// "spin_off" as "Spin-off".
     public static func relation(_ value: String?) -> String {
         let words = (value ?? "").replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ").trimmingCharacters(in: .whitespaces).lowercased()
-        if words.isEmpty { return "Related" }
-        if words == "spin off" { return "Spin-off" }
+        if words.isEmpty { return L("Related") }
+        if words == "spin off" { return L("Spin-off") }
         return words.prefix(1).uppercased() + words.dropFirst()
     }
     /// Why a source's title is taken for this series: "Same title and author".
@@ -128,20 +128,20 @@ public enum MangaBakaPageText {
         var same: [String] = [], start: [String] = []
         for reason in SeriesMatch.Reason.allCases where match.reasons.contains(reason) {
             switch reason {
-            case .title: same.append("title")
-            case .cover: same.append("cover")
-            case .creator: same.append("author")
-            case .year: same.append("year")
-            case .kind: same.append("type")
-            case .status: same.append("status")
+            case .title: same.append(L("title"))
+            case .cover: same.append(L("cover"))
+            case .creator: same.append(L("author"))
+            case .year: same.append(L("year"))
+            case .kind: same.append(L("type"))
+            case .status: same.append(L("status"))
             case .alternativeTitle, .similarTitle, .similarCover: start.append(reason.label)
             case .catalog, .differentCreator, .differentKind: break
             }
         }
         same = Array(same.prefix(start.isEmpty ? 3 : 2))
-        let list = same.count < 2 ? same.joined() : same.dropLast().joined(separator: ", ") + " and " + same[same.count - 1]
+        let list = same.count < 2 ? same.joined() : L("\(same.dropLast().joined(separator: ", ")) and \(same[same.count - 1])")
         let caution = match.reasons.filter(\.isCaution).map { $0.label.lowercased() }
-        let text = (start.prefix(1) + (list.isEmpty ? [] : [(start.isEmpty ? "Same " : "same ") + list]) + caution).joined(separator: ", ")
+        let text = (start.prefix(1) + (list.isEmpty ? [] : [L("Same \(list)").prefix(1).lowercased() + L("Same \(list)").dropFirst()]) + caution).joined(separator: ", ")
         return text.isEmpty ? match.confidence.label : text.prefix(1).uppercased() + text.dropFirst()
     }
 }

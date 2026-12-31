@@ -159,7 +159,7 @@ struct MangaBakaLinkSheet: View {
                     }), searchesAll: Binding(get: { searchesAll }, set: { value in
                         if value { automatic = false }
                         searchesAll = value
-                    }), options: options, prompt: "Search MangaBaka", identifier: "manga-link-search", original: title.manga.title)
+                    }), options: options, prompt: L("Search MangaBaka"), identifier: "manga-link-search", original: title.manga.title)
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0)).listRowBackground(Color.clear).listRowSeparator(.hidden)
                 }
                 matches
@@ -223,7 +223,7 @@ struct MangaBakaLinkSheet: View {
                 if best.isEmpty || showsOthers { ForEach(others) { row($0) } }
                 else {
                     Button { withAnimation { showsOthers = true } } label: {
-                        Label("Show \(others.count) other \(others.count == 1 ? "result" : "results")", systemImage: "chevron.down")
+                        Label(L(others.count, "Show 1 other result", "Show \(others.count) other results"), systemImage: "chevron.down")
                     }.accessibilityIdentifier("manga-link-other-results")
                 }
             } header: { Text(best.isEmpty ? "MangaBaka results" : "Other results") }
@@ -255,7 +255,7 @@ struct MangaBakaLinkSheet: View {
                     Button { picked = series } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(series.displayTitle).foregroundStyle(.primary)
-                            if let name = linkedSource(series) { Text("Linked: " + name).font(.caption).foregroundStyle(.secondary) }
+                            if let name = linkedSource(series) { Text(L("Linked: \(name)")).font(.caption).foregroundStyle(.secondary) }
                         }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityIdentifier("manga-link-library-entry-\(series.id)")
                 }
@@ -296,7 +296,7 @@ struct MangaBakaLinkSheet: View {
                         Label("In your reading list", systemImage: "checklist").font(.caption2).foregroundStyle(StatusPalette.green)
                     }
                     if let name = linkedSource(series) {
-                        Label("Linked to " + name, systemImage: "link").font(.caption2).foregroundStyle(LinkStyle.tint)
+                        Label(L("Linked to \(name)"), systemImage: "link").font(.caption2).foregroundStyle(LinkStyle.tint)
                     }
                 }
                 Spacer(minLength: 0)
@@ -386,7 +386,7 @@ private struct MangaBakaLinkConfirmation: View {
                         .disabled(joins).tint(MangaStyle.accent).accessibilityIdentifier("manga-link-save")
                 }
                 if let entry {
-                    Label(MangaBakaReadingStatus(rawValue: entry.state).map { "In your reading list as \($0.label)" } ?? "In your reading list", systemImage: "checklist").font(.subheadline).foregroundStyle(.secondary)
+                    Label(MangaBakaReadingStatus(rawValue: entry.state).map { L("In your reading list as \($0.label)") } ?? L("In your reading list"), systemImage: "checklist").font(.subheadline).foregroundStyle(.secondary)
                 } else {
                     Picker(selection: $adds) {
                         Text("Don't add").tag(MangaBakaReadingStatus?.none)

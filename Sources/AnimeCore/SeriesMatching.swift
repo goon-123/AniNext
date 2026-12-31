@@ -118,18 +118,18 @@ public struct SeriesMatch: Identifiable, Equatable, Sendable {
         /// A short phrase for a chip.
         public var label: String {
             switch self {
-            case .catalog: return "Same catalog entry"
-            case .title: return "Same title"
-            case .alternativeTitle: return "Alternative title"
-            case .similarTitle: return "Similar title"
-            case .cover: return "Same cover"
-            case .similarCover: return "Similar cover"
-            case .creator: return "Same author"
-            case .differentCreator: return "Different authors"
-            case .year: return "Same year"
-            case .kind: return "Same type"
-            case .status: return "Same status"
-            case .differentKind: return "Different type"
+            case .catalog: return L("Same catalog entry")
+            case .title: return L("Same title")
+            case .alternativeTitle: return L("Alternative title")
+            case .similarTitle: return L("Similar title")
+            case .cover: return L("Same cover")
+            case .similarCover: return L("Similar cover")
+            case .creator: return L("Same author")
+            case .differentCreator: return L("Different authors")
+            case .year: return L("Same year")
+            case .kind: return L("Same type")
+            case .status: return L("Same status")
+            case .differentKind: return L("Different type")
             }
         }
         /// True for reasons that argue against the match.
@@ -141,9 +141,9 @@ public struct SeriesMatch: Identifiable, Equatable, Sendable {
         public static func < (a: Self, b: Self) -> Bool { a.rawValue < b.rawValue }
         public var label: String {
             switch self {
-            case .possible: return "Possible match"
-            case .likely: return "Likely the same"
-            case .veryLikely: return "Very likely the same"
+            case .possible: return L("Possible match")
+            case .likely: return L("Likely the same")
+            case .veryLikely: return L("Very likely the same")
             }
         }
         init?(score: Int) {

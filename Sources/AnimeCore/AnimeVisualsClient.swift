@@ -80,7 +80,7 @@ public actor AnimeVisualsClient {
         if !record.complete, let old = cache[record.key], !old.images.isEmpty,
            Date().timeIntervalSince(old.fetchedAt) < 7 * 86400 {
             result = Record(key: record.key, images: Array(merged(record.images, old.images).prefix(500)),
-                notice: "LiveChart could not refresh. Previously loaded LiveChart artwork has been kept.",
+                notice: L("LiveChart could not refresh. Previously loaded LiveChart artwork has been kept."),
                 fetchedAt: record.images.isEmpty ? old.fetchedAt : record.fetchedAt, complete: false,
                 checkedAt: Date())
         }
@@ -98,7 +98,7 @@ public actor AnimeVisualsClient {
     }
     private func fetch(_ key: Key) async throws -> Record {
         var images: [AnimeVisual] = []
-        var reason = "LiveChart artwork could not load. Try refreshing later."
+        var reason = L("LiveChart artwork could not load. Try refreshing later.")
         var complete = false
         do {
             if let id = try await mapping.id(aniListID: key.aniList, malID: key.mal) {
@@ -106,17 +106,17 @@ public actor AnimeVisualsClient {
                 images = result.images; complete = !result.partial
                 if !images.isEmpty {
                     return Record(key: key, images: images,
-                        notice: result.partial ? "Some LiveChart visuals could not load. Pull to refresh later." : nil,
+                        notice: result.partial ? L("Some LiveChart visuals could not load. Pull to refresh later.") : nil,
                         fetchedAt: Date(), complete: complete)
                 }
-                reason = "This title has no LiveChart visuals listed yet."
+                reason = L("This title has no LiveChart visuals listed yet.")
                 complete = !result.partial
-            } else { reason = "No matching LiveChart gallery is available for this title." }
+            } else { reason = L("No matching LiveChart gallery is available for this title.") }
         } catch is CancellationError { throw CancellationError()
         } catch AnimeVisualsError.http(let status) where [401, 403, 429].contains(status) {
-            reason = "LiveChart is temporarily limiting artwork requests. Try refreshing later."
+            reason = L("LiveChart is temporarily limiting artwork requests. Try refreshing later.")
         } catch AnimeVisualsError.coolingDown {
-            reason = "LiveChart is temporarily limiting artwork requests. Try refreshing later."
+            reason = L("LiveChart is temporarily limiting artwork requests. Try refreshing later.")
         } catch {
             try Task.checkCancellation()
             // A failed request is different from a confirmed empty gallery.

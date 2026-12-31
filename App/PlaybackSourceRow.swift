@@ -7,10 +7,10 @@ struct PlaybackAudioBadge: View {
     private var color: Color { audio.english ? .green : (audio.japanese ? .secondary : .orange) }
     private var title: String {
         guard compact else { return audio.label }
-        if audio.english && audio.japanese { return "EN + JA" }
-        if audio.english { return "EN audio" }
-        if audio.japanese { return "JA audio" }
-        return audio.multiAudio ? "Multi · Unconfirmed" : "Audio unlisted"
+        if audio.english && audio.japanese { return L("EN + JA") }
+        if audio.english { return L("EN audio") }
+        if audio.japanese { return L("JA audio") }
+        return audio.multiAudio ? L("Multi · Unconfirmed") : L("Audio unlisted")
     }
     var body: some View {
         Text(title).font(compact ? .caption.weight(.semibold) : .subheadline.weight(.semibold)).foregroundStyle(color)
@@ -49,7 +49,7 @@ struct PlaybackSourceRow: View {
                     }.font(.caption)
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 2).contentShape(Rectangle())
             }.buttonStyle(SheetTap(.plain)).disabled(stream.unavailableReason != nil || openingPlayer)
-                .accessibilityLabel([stream.displayName, metadata.audio.label, metadata.technicalSummary, stream.details, addonName.map { "From \($0)" }].compactMap { $0 }.joined(separator: " · "))
+                .accessibilityLabel([stream.displayName, metadata.audio.label, metadata.technicalSummary, stream.details, addonName.map { L("From \($0)") }].compactMap { $0 }.joined(separator: " · "))
                 .accessibilityIdentifier("playback-source-\(index)")
             Button(action: information) { Image(systemName: "info.circle").frame(width: 44, height: 44) }
                 .buttonStyle(SheetTap(.borderless)).accessibilityLabel("Source information")

@@ -130,7 +130,7 @@ struct AnimeVisualsView: View {
             guard store.includeAdult == includeAdult else { return }
             details = value
         } catch is CancellationError {} catch {
-            detailError = "Additional artwork and trailer information could not load. Your existing artwork is still available."
+            detailError = L("Additional artwork and trailer information could not load. Your existing artwork is still available.")
         }
     }
 }

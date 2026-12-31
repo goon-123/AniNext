@@ -106,7 +106,7 @@ struct LibraryBar<Above: View>: View {
 
     private var prompt: String {
         if let searchPrompt = lists.searchPrompt { return searchPrompt }
-        return choices.first { $0.id == chosen }.map { "Search in \($0.title)" } ?? "Search"
+        return choices.first { $0.id == chosen }.map { L("Search in \($0.title)") } ?? L("Search")
     }
     private var search: some View {
         HStack(spacing: 6) {
@@ -168,7 +168,7 @@ struct LibrarySectionChoices: View {
                 if let count = count(value) { Text(count == 1 ? "1 title" : "\(count) titles") }
                 if value == LibrarySection(saved: mode) { Image(systemName: "checkmark") }
             }
-            .accessibilityLabel(value == .saved ? "Local, saved on this device" : value.title)
+            .accessibilityLabel(value == .saved ? L("Local, saved on this device") : value.title)
             .accessibilityIdentifier("library-section-" + value.rawValue)
         }
     }

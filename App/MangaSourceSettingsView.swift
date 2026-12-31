@@ -24,7 +24,7 @@ struct MangaSourceSettingsView: View {
                 } else {
                     ContentUnavailableView {
                         Label("Settings unavailable", systemImage: "slider.horizontal.3")
-                    } description: { Text(error ?? "Try opening source settings again.") }
+                    } description: { Text(error ?? L("Try opening source settings again.")) }
                     actions: { Button("Try again") { Task { await load() } } }
                 }
             }
@@ -110,9 +110,9 @@ struct MangaSourceSettingsView: View {
     private func choiceLabel(_ setting: MangaSourceSetting) -> String {
         if setting.control == .multiChoice {
             let selected = Set(value(setting)?.strings ?? [])
-            return selected.isEmpty ? "None" : "\(selected.count) selected"
+            return selected.isEmpty ? L("None") : L("\(selected.count) selected")
         }
-        return setting.choices.first { $0.value == value(setting)?.text }?.label ?? "Choose"
+        return setting.choices.first { $0.value == value(setting)?.text }?.label ?? L("Choose")
     }
     private struct SettingGroup: Identifiable {
         let id: Int
@@ -122,7 +122,7 @@ struct MangaSourceSettingsView: View {
     private func groups(_ schema: MangaSourceSettingsSchema) -> [SettingGroup] {
         var result: [SettingGroup] = []
         for setting in schema.settings {
-            let title = setting.section ?? "Source options"
+            let title = setting.section ?? L("Source options")
             if result.last?.title == title { result[result.count - 1].items.append(setting) }
             else { result.append(SettingGroup(id: result.count, title: title, items: [setting])) }
         }

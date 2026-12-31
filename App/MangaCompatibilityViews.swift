@@ -48,10 +48,10 @@ extension MangaCompatibilityStatus {
     /// Short text for crowded rows.
     var shortLabel: String {
         switch self {
-        case .tested: return "Tested"
-        case .partial: return "Partial"
-        case .testedEarlier: return "Tested before"
-        case .knownIssue: return "Known issue"
+        case .tested: return L("Tested")
+        case .partial: return L("Partial")
+        case .testedEarlier: return L("Tested before")
+        case .knownIssue: return L("Known issue")
         }
     }
 }
@@ -99,7 +99,7 @@ struct MangaCompatibilitySection: View {
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         } header: { Text("Compatibility") } footer: {
-            Text("From AniNext’s offline test of the Keiyoushi catalog\(generated.map { " on \($0)" } ?? ""). A website can still be down or ask for a security check.")
+            Text(generated.map { L("From AniNext’s offline test of the Keiyoushi catalog on \($0). A website can still be down or ask for a security check.") } ?? L("From AniNext’s offline test of the Keiyoushi catalog. A website can still be down or ask for a security check."))
         }
     }
 }

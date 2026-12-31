@@ -185,7 +185,7 @@ struct AnimeDetailView: View {
             ForEach(tabs, id: \.self) { tab in
                 Button { withAnimation(AppMotion.page(reduceMotion)) { selectedTab = tab } } label: {
                     VStack(spacing: 12) {
-                        Text(style == .classic && tab == .info ? "Info" : tab.rawValue).font(.subheadline.weight(selectedTab == tab ? .bold : .medium))
+                        Text(style == .classic && tab == .info ? L("Info") : tr(tab.rawValue)).font(.subheadline.weight(selectedTab == tab ? .bold : .medium))
                             .multilineTextAlignment(.center).frame(maxWidth: .infinity, minHeight: 44)
                             .foregroundStyle(selectedTab == tab ? Color.primary : Color.secondary)
                         ZStack {
@@ -279,7 +279,7 @@ struct AnimeDetailView: View {
         let entry = store.entry(for: anime.id)
         let episode = PlaybackEpisodeSelection.initial(anime: anime, entry: entry, resumeEpisode: playback.resumeEpisode(animeID: anime.id))
         let finished = anime.episodes.map { $0 > 0 && (entry?.progressValue ?? 0) >= $0 } ?? false
-        return anime.format == "MOVIE" ? "Watch movie" : (finished ? "Replay episode \(episode)" : ((entry?.progressValue ?? 0) > 0 ? "Resume episode \(episode)" : "Watch episode \(episode)"))
+        return anime.format == "MOVIE" ? L("Watch movie") : (finished ? L("Replay episode \(episode)") : ((entry?.progressValue ?? 0) > 0 ? L("Resume episode \(episode)") : L("Watch episode \(episode)")))
     }
     private func synopsis(_ anime: Anime) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -301,15 +301,15 @@ struct AnimeDetailView: View {
             }
             Text(anime.displayTitle).font(.subheadline.weight(.semibold)).lineLimit(2)
             HStack(spacing: 16) {
-                Label(anime.episodes.map { "\($0) episodes" } ?? "Episodes TBA", systemImage: "rectangle.stack")
+                Label(anime.episodes.map { L("\($0) episodes") } ?? L("Episodes TBA"), systemImage: "rectangle.stack")
                 if let duration = anime.duration { Label("\(duration) min", systemImage: "clock") }
             }.font(.caption).foregroundStyle(.secondary)
             studioLinks(anime)
             AnimeEpisodeFacts(anime: anime, entry: store.entry(for: anime.id), dub: dubs.progress(for: anime))
             DisclosureGroup("Dates & rankings") {
                 VStack(alignment: .leading, spacing: 10) {
-                    fact("Broadcast", (anime.startDate?.label ?? "Not announced") + (anime.endDate?.year == nil ? "" : " – " + (anime.endDate?.label ?? "")))
-                    HStack { fact("Popularity", anime.popularity.map { $0.formatted() } ?? "Not listed"); Spacer(); fact("Favourites", anime.favourites.map { $0.formatted() } ?? "Not listed") }
+                    fact(L("Broadcast"), (anime.startDate?.label ?? L("Not announced")) + (anime.endDate?.year == nil ? "" : " – " + (anime.endDate?.label ?? "")))
+                    HStack { fact(L("Popularity"), anime.popularity.map { $0.formatted() } ?? L("Not listed")); Spacer(); fact(L("Favourites"), anime.favourites.map { $0.formatted() } ?? L("Not listed")) }
                     ForEach(Array((anime.rankings ?? []).prefix(4))) { rank in
                         Label(rank.label, systemImage: rank.type == "POPULAR" ? "heart.fill" : "star.fill").font(.caption).foregroundStyle(Theme.highlight)
                     }
@@ -341,18 +341,18 @@ struct AnimeDetailView: View {
             guard let media = edge.node, store.includeAdult || media.isAdult != true else { return nil }
             return .init(anime: media, caption: edge.relationType)
         }
-        if !rows.isEmpty { RelatedSeriesShelf(title: "Related", items: rows) }
+        if !rows.isEmpty { RelatedSeriesShelf(title: L("Related"), items: rows) }
     }
     @ViewBuilder private func recommendations(_ anime: Anime) -> some View {
         let entries = (anime.recommendations?.nodes ?? []).filter { (store.includeAdult || $0.mediaRecommendation?.isAdult != true) && $0.mediaRecommendation != nil }
         if !entries.isEmpty {
-            RelatedSeriesShelf(title: style == .classic ? "Similar" : nil,
+            RelatedSeriesShelf(title: style == .classic ? L("Similar") : nil,
                 items: entries.compactMap { $0.mediaRecommendation.map { RelatedSeriesShelf.Item(anime: $0, caption: nil) } })
         } else { ContentUnavailableView("No similar titles yet", systemImage: "sparkles") }
     }
     @ViewBuilder private func trailer(_ anime: Anime) -> some View {
         if let trailer = anime.trailer, let url = trailer.url {
-            sectionTitle("Trailer")
+            sectionTitle(L("Trailer"))
             Link(destination: url) {
                 ZStack {
                     ArtworkImage(url: URL(string: trailer.thumbnail ?? "")) { image in image.resizable().scaledToFill() } placeholder: { Theme.surface }
@@ -375,7 +375,7 @@ struct AnimeDetailView: View {
                 if let raw = review.siteUrl, let url = URL(string: raw), url.scheme == "https" {
                     Link(destination: url) {
                         HStack {
-                            Text(TextSanitizer.plain(review.summary ?? "Read review on AniList")).font(.subheadline).multilineTextAlignment(.leading).lineLimit(3)
+                            Text(TextSanitizer.plain(review.summary ?? L("Read review on AniList"))).font(.subheadline).multilineTextAlignment(.leading).lineLimit(3)
                             Spacer()
                             if let score = review.score { Text("\(score)/100").font(.caption.bold()).foregroundStyle(Theme.highlight) }
                             Image(systemName: "arrow.up.right").font(.caption)
@@ -388,7 +388,7 @@ struct AnimeDetailView: View {
     @ViewBuilder private func externalLinks(_ anime: Anime) -> some View {
         let links = (anime.externalLinks ?? []).filter { $0.safeURL != nil }
         if !links.isEmpty {
-            sectionTitle("External links")
+            sectionTitle(L("External links"))
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 115), alignment: .leading)], alignment: .leading, spacing: 10) {
                 ForEach(links) { link in
                     if let url = link.safeURL {

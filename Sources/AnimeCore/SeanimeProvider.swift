@@ -7,16 +7,16 @@ public enum SeanimeError: LocalizedError, Equatable {
     case invalidManifest, unsupportedType, invalidSource, invalidNetwork, networkHost(String), unavailable, runtime, timeout, invalidResults, adultProvider
     public var errorDescription: String? {
         switch self {
-        case .invalidManifest: return "This is not a valid Seanime torrent-provider manifest."
-        case .unsupportedType: return "Only anime-torrent-provider extensions are supported. UI plugins, manga and online-streaming providers use different APIs."
-        case .invalidSource: return "This extension has no supported JavaScript/TypeScript source."
-        case .invalidNetwork: return "Extensions can make read-only HTTPS requests to approved public hosts only."
-        case .networkHost(let host): return "This extension needs network access to \(host). Add that host in its configuration only if you trust it."
-        case .unavailable: return "The extension source or provider could not be reached."
-        case .runtime: return "The provider reported an error or used an unsupported runtime API. This is not a successful empty search."
-        case .timeout: return "The provider exceeded its execution limit. Its worker was stopped."
-        case .invalidResults: return "The provider returned malformed torrent results."
-        case .adultProvider: return "This provider advertises adult content. Enable Show adult anime before searching it."
+        case .invalidManifest: return L("This is not a valid Seanime torrent-provider manifest.")
+        case .unsupportedType: return L("Only anime-torrent-provider extensions are supported. UI plugins, manga and online-streaming providers use different APIs.")
+        case .invalidSource: return L("This extension has no supported JavaScript/TypeScript source.")
+        case .invalidNetwork: return L("Extensions can make read-only HTTPS requests to approved public hosts only.")
+        case .networkHost(let host): return L("This extension needs network access to \(host). Add that host in its configuration only if you trust it.")
+        case .unavailable: return L("The extension source or provider could not be reached.")
+        case .runtime: return L("The provider reported an error or used an unsupported runtime API. This is not a successful empty search.")
+        case .timeout: return L("The provider exceeded its execution limit. Its worker was stopped.")
+        case .invalidResults: return L("The provider returned malformed torrent results.")
+        case .adultProvider: return L("This provider advertises adult content. Enable Show adult anime before searching it.")
         }
     }
 }
@@ -139,8 +139,8 @@ public struct SeanimeTorrent: Codable, Identifiable, Sendable {
         isBatch = (try? values.decode(Bool.self, forKey: .isBatch)) ?? text(.isBatch).flatMap { $0 == "true" ? true : ($0 == "false" ? false : nil) }
     }
     public var seederSummary: String {
-        guard let seeders, seeders >= 0 else { return "Seeders unlisted" }
-        return "\(seeders) seeders"
+        guard let seeders, seeders >= 0 else { return L("Seeders unlisted") }
+        return L("\(seeders) seeders")
     }
     public var id: String {
         // Stable presentation/job key, not a security hash. Keep configured URLs

@@ -44,28 +44,28 @@ public struct DiscoveryFeedQuery: Codable, Hashable, Sendable {
         let live = query
         var values: [String] = []
         if let format = live.format { values.append(format.label) }
-        values += genres.map(\.label) + tags.map { MangaBakaTag(id: $0.id, name: $0.name).label }
+        values += genres.map { tr($0.label) } + tags.map { MangaBakaTag(id: $0.id, name: $0.name).label }
         if let publisher { values.append(publisher.name) }
         if let status = live.status { values.append(PublicationStatus(name: status).label) }
         values += live.contentRatings.sorted { $0.rawValue < $1.rawValue }.map(\.label)
         if !text.isEmpty { values.append("“\(text)”") }
-        values += excludedTags.map { "Not " + MangaBakaTag(id: $0.id, name: $0.name).label }
+        values += excludedTags.map { L("Not ") + MangaBakaTag(id: $0.id, name: $0.name).label }
         return values
     }
 
     /// The sort a feed uses. Searching by text is always by relevance.
-    public var sortLabel: String { text.isEmpty ? query.shelf.label : "Relevance" }
+    public var sortLabel: String { text.isEmpty ? query.shelf.label : L("Relevance") }
 
     /// A starting name, so saving takes one tap: "Action & Cultivation".
     public var suggestedName: String {
         let live = query
-        let named = genres.map(\.label) + tags.map { MangaBakaTag(id: $0.id, name: $0.name).label }
+        let named = genres.map { tr($0.label) } + tags.map { MangaBakaTag(id: $0.id, name: $0.name).label }
         if !named.isEmpty {
             let base = named.prefix(2).joined(separator: " & ")
             return live.format.map { base + " " + $0.label } ?? base
         }
         if let publisher { return publisher.name }
-        if !text.isEmpty { return text.capitalized }
+        if !text.isEmpty { return tr(text.capitalized) }
         if let format = live.format { return live.shelf == .popular ? format.label : live.shelf.label + " · " + format.label }
         return live.shelf.label
     }
@@ -79,20 +79,20 @@ public enum DiscoveryFeedStyle: String, Codable, CaseIterable, Identifiable, Sen
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .carousel: return "Carousel"
-        case .shelf: return "Cover strip"
-        case .grid: return "Grid"
-        case .featured: return "Featured card"
-        case .compact: return "Compact card"
+        case .carousel: return L("Carousel")
+        case .shelf: return L("Cover strip")
+        case .grid: return L("Grid")
+        case .featured: return L("Featured card")
+        case .compact: return L("Compact card")
         }
     }
     public var detail: String {
         switch self {
-        case .carousel: return "A row of covers to swipe through."
-        case .shelf: return "Small covers in a low strip, without titles."
-        case .grid: return "A tidy grid of small covers."
-        case .featured: return "A large card with a cover collage."
-        case .compact: return "One slim row that opens the feed."
+        case .carousel: return L("A row of covers to swipe through.")
+        case .shelf: return L("Small covers in a low strip, without titles.")
+        case .grid: return L("A tidy grid of small covers.")
+        case .featured: return L("A large card with a cover collage.")
+        case .compact: return L("One slim row that opens the feed.")
         }
     }
     public var symbol: String {
@@ -110,7 +110,7 @@ public enum DiscoveryFeedStyle: String, Codable, CaseIterable, Identifiable, Sen
 public enum DiscoveryFeedAccent: String, Codable, CaseIterable, Identifiable, Sendable {
     case mint, teal, sky, indigo, violet, pink, rose, orange, amber, lime
     public var id: String { rawValue }
-    public var title: String { rawValue.capitalized }
+    public var title: String { tr(rawValue.capitalized) }
     /// sRGB components for the app to turn into a color.
     public var rgb: (red: Double, green: Double, blue: Double) {
         switch self {
@@ -245,8 +245,8 @@ public struct DiscoveryFeeds: Equatable, Sendable {
         guard !isFull, let index = items.firstIndex(where: { $0.id == id }) else { return nil }
         let original = items[index]
         let base = String(original.name.prefix(DiscoveryFeed.nameLimit - 7))
-        var name = base + " copy", number = 2
-        while items.contains(where: { $0.name == name }) { name = base + " copy \(number)"; number += 1 }
+        var name = L("\(base) copy"), number = 2
+        while items.contains(where: { $0.name == name }) { name = L("\(base) copy \(number)"); number += 1 }
         let copy = DiscoveryFeed(name: name, symbol: original.symbol, accent: original.accent, query: original.query,
             style: original.style, favorite: false, excludeLibrary: original.excludeLibrary, created: now)
         items.insert(copy, at: index + 1)

@@ -39,7 +39,7 @@ struct HomeShortcutsWidget: View {
     var body: some View {
         Group {
             if shortcuts.isEmpty {
-                SpotlightFootButton(title: "Choose shortcuts", symbol: "plus") { customize?() }.accessibilityIdentifier("home-edit-shortcuts")
+                SpotlightFootButton(title: L("Choose shortcuts"), symbol: "plus") { customize?() }.accessibilityIdentifier("home-edit-shortcuts")
             } else if style == .list || textSize.isAccessibilitySize {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: textSize.isAccessibilitySize ? 260 : 150), spacing: 10)], spacing: 10) {
                     ForEach(shortcuts) { shortcut in link(shortcut) { row(shortcut) } }

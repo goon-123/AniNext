@@ -10,27 +10,27 @@ public enum TorBoxError: LocalizedError, Equatable {
     case rejected(status: Int, code: String?)
     public var errorDescription: String? {
         switch self {
-        case .missingKey: return "Enter your API key in Settings → TorBox."
-        case .unauthorized: return "TorBox rejected the API key. Check it in your TorBox account."
-        case .rateLimited: return "TorBox is rate limiting requests. Wait before retrying."
-        case .notCached: return "This torrent is not cached on TorBox. Choose Download with TorBox to download it to your account."
-        case .quota: return "TorBox could not add this torrent because of an account, storage or download limit. Check your TorBox dashboard."
-        case .unavailable: return "The connection to TorBox failed. Check your connection and TorBox service status before retrying."
-        case .offline: return "This device is offline. Reconnect to the internet, then retry."
-        case .timedOut: return "TorBox took too long to respond. Check your TorBox dashboard before submitting the torrent again."
-        case .planRestricted: return "Your TorBox plan does not support this request. Check your plan in the TorBox dashboard."
-        case .missingTorrent: return "This torrent or file is no longer available in TorBox. Check your dashboard and forget the local reference if it was deleted."
+        case .missingKey: return L("Enter your API key in Settings → TorBox.")
+        case .unauthorized: return L("TorBox rejected the API key. Check it in your TorBox account.")
+        case .rateLimited: return L("TorBox is rate limiting requests. Wait before retrying.")
+        case .notCached: return L("This torrent is not cached on TorBox. Choose Download with TorBox to download it to your account.")
+        case .quota: return L("TorBox could not add this torrent because of an account, storage or download limit. Check your TorBox dashboard.")
+        case .unavailable: return L("The connection to TorBox failed. Check your connection and TorBox service status before retrying.")
+        case .offline: return L("This device is offline. Reconnect to the internet, then retry.")
+        case .timedOut: return L("TorBox took too long to respond. Check your TorBox dashboard before submitting the torrent again.")
+        case .planRestricted: return L("Your TorBox plan does not support this request. Check your plan in the TorBox dashboard.")
+        case .missingTorrent: return L("This torrent or file is no longer available in TorBox. Check your dashboard and forget the local reference if it was deleted.")
         case let .rejected(status, code):
             let reason = code.map { " · \($0)" } ?? ""
-            return "TorBox returned HTTP \(status)\(reason). Check your TorBox dashboard or try another release."
-        case .invalidResponse: return "TorBox returned an unexpected response."
-        case .playbackResponse: return "TorBox's playback-link response could not be read. Refresh the files and try again."
-        case .missingPlaybackLink: return "TorBox returned no playback link for this file. Refresh the files and try again."
-        case .invalidPlaybackLink: return "TorBox returned an unsupported playback address. Try another file or check your TorBox CDN setting."
-        case .privatePlaybackLink: return "TorBox returned an account link instead of a temporary video link. It could not be sent to your video player."
-        case .invalidTorrent: return "This result has no valid BitTorrent v1 magnet or info hash."
-        case .notReady: return "TorBox is still preparing this torrent. Check readiness again later; it has not been added a second time."
-        case .invalidFile: return "Choose an available video file from this torrent. Archives, infected files and other file types are not playable here."
+            return L("TorBox returned HTTP \(status)\(reason). Check your TorBox dashboard or try another release.")
+        case .invalidResponse: return L("TorBox returned an unexpected response.")
+        case .playbackResponse: return L("TorBox's playback-link response could not be read. Refresh the files and try again.")
+        case .missingPlaybackLink: return L("TorBox returned no playback link for this file. Refresh the files and try again.")
+        case .invalidPlaybackLink: return L("TorBox returned an unsupported playback address. Try another file or check your TorBox CDN setting.")
+        case .privatePlaybackLink: return L("TorBox returned an account link instead of a temporary video link. It could not be sent to your video player.")
+        case .invalidTorrent: return L("This result has no valid BitTorrent v1 magnet or info hash.")
+        case .notReady: return L("TorBox is still preparing this torrent. Check readiness again later; it has not been added a second time.")
+        case .invalidFile: return L("Choose an available video file from this torrent. Archives, infected files and other file types are not playable here.")
         }
     }
 }

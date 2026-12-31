@@ -21,7 +21,7 @@ struct MangaTitleSearchView: View {
             VStack(alignment: .leading, spacing: 20) {
                 if let origin { originCard(origin) }
                 else if let linkingTo {
-                    Label("Link a source for " + linkingTo.title, systemImage: "link").font(.subheadline).foregroundStyle(.secondary)
+                    Label(L("Link a source for \(linkingTo.title)"), systemImage: "link").font(.subheadline).foregroundStyle(.secondary)
                 }
                 SeriesTitleSearchField(query: $query, searchesAll: $searchesAll, options: options,
                                        original: origin?.manga.title ?? options.first?.text)
@@ -51,7 +51,7 @@ struct MangaTitleSearchView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Other sources for").font(.caption).foregroundStyle(.secondary)
                 Text(origin.manga.title).font(.subheadline.weight(.semibold)).lineLimit(2)
-                Text("Now reading on " + origin.source.name).font(.caption).foregroundStyle(MangaStyle.accent).lineLimit(1)
+                Text(L("Now reading on \(origin.source.name)")).font(.caption).foregroundStyle(MangaStyle.accent).lineLimit(1)
             }
             Spacer(minLength: 0)
         }

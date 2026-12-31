@@ -128,7 +128,7 @@ extension MangaReadingRecord {
 
     static func chapterName(_ number: Double) -> String {
         let text = number == number.rounded() && abs(number) < 1e15 ? String(Int(number)) : String(number)
-        return "Chapter " + text
+        return L("Chapter \(text)")
     }
 }
 

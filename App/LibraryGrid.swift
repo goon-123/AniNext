@@ -76,7 +76,7 @@ struct SeriesGridDensity: DynamicProperty {
         guard let width, width > 0 else { return isRegular ? 3...10 : 2...5 }
         return SeriesGridLayout.choices(width: Double(width), accessible: accessible)
     }
-    var label: String { preferred == 0 ? "Automatic" : "\(preferred) per row" }
+    var label: String { preferred == 0 ? L("Automatic") : L("\(preferred) per row") }
 
     /// Back to Automatic, for Display options' reset.
     static func resetAll(_ collections: [SeriesCollection] = SeriesCollection.allCases) {
@@ -297,10 +297,10 @@ struct SeriesGridSizeMenu: View {
         let choices = density.choices(width: widths.widths[density.collection])
         Menu {
             Section("Titles per row") {
-                MenuChoice(title: "Automatic", selected: density.preferred == 0) { choose(0) }
+                MenuChoice(title: L("Automatic"), selected: density.preferred == 0) { choose(0) }
                     .accessibilityIdentifier("\(optionPrefix)-0")
                 ForEach(Array(choices), id: \.self) { count in
-                    MenuChoice(title: "\(count) per row", selected: density.preferred == count) { choose(count) }
+                    MenuChoice(title: L("\(count) per row"), selected: density.preferred == count) { choose(count) }
                         .accessibilityIdentifier("\(optionPrefix)-\(count)")
                 }
             }
@@ -315,7 +315,7 @@ struct SeriesGridSizeMenu: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: icon)
-                Text(showsTitle ? density.label : density.preferred == 0 ? "Auto" : "\(density.preferred)")
+                Text(showsTitle ? density.label : density.preferred == 0 ? L("Auto") : "\(density.preferred)")
                     .monospacedDigit()
                     .contentTransition(.numericText())
                 if showsTitle { Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary) }

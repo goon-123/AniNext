@@ -26,21 +26,21 @@ public enum CommunityFilter: String, CaseIterable, Identifiable, Sendable {
     public static let pageCases: [Self] = [.myShows, .season, .saved]
     public var feedFilter: Self { Self.feedCases.contains(self) ? self : .season }
     public var title: String {
-        switch self { case .general: return "General Anime"; case .season: return "This Season"; case .myShows: return "My Shows"; case .episodes: return "Episode Discussions"; case .saved: return "Saved" }
+        switch self { case .general: return L("General Anime"); case .season: return L("This Season"); case .myShows: return L("My Shows"); case .episodes: return L("Episode Discussions"); case .saved: return L("Saved") }
     }
 }
 
 public enum CommunityThreadSort: String, CaseIterable, Identifiable, Sendable {
     case active, newest, comments
     public var id: String { rawValue }
-    public var title: String { self == .active ? "Active" : (self == .newest ? "Newest" : "Most replies") }
+    public var title: String { self == .active ? L("Active") : (self == .newest ? L("Newest") : L("Most replies")) }
     public var aniListValue: String { self == .active ? "REPLIED_AT_DESC" : (self == .newest ? "ID_DESC" : "REPLY_COUNT_DESC") }
 }
 
 public enum CommunityCommentSort: String, CaseIterable, Identifiable, Sendable {
     case top, newest, oldest
     public var id: String { rawValue }
-    public var title: String { self == .top ? "Most liked" : (self == .oldest ? "Oldest first" : "Newest first") }
+    public var title: String { self == .top ? L("Most liked") : (self == .oldest ? L("Oldest first") : L("Newest first")) }
     /// AniList can't order by likes: those pages are read oldest first and ordered here.
     public var aniListValue: String { self == .newest ? "ID_DESC" : "ID" }
 }
@@ -94,7 +94,7 @@ public struct CommunityThread: Identifiable, Hashable, Codable, Sendable {
     }
     public func previewTitle(progress: [Int: Int], mappedEpisode: Int? = nil, mediaID: Int? = nil) -> String {
         guard hidesPreview(progress: progress, mappedEpisode: mappedEpisode, mediaID: mediaID) else { return title }
-        let label = (mappedEpisode ?? episode).map { "Episode \($0) discussion" } ?? "Episode discussion"
+        let label = (mappedEpisode ?? episode).map { L("Episode \($0) discussion") } ?? L("Episode discussion")
         return seriesName.map { "\($0) · \(label)" } ?? label
     }
 }
@@ -212,7 +212,7 @@ struct AniListCommunityThread: Decodable, Sendable {
     let mediaCategories: [CommunityMedia]?
     var likes: CommunityLikes? { likeCount.map { CommunityLikes(count: $0, isLiked: isLiked == true) } }
     var value: CommunityThread {
-        CommunityThread(source: .aniList, threadID: id, title: title ?? "Untitled discussion", author: user?.name,
+        CommunityThread(source: .aniList, threadID: id, title: title ?? L("Untitled discussion"), author: user?.name,
             activityAt: (repliedAt ?? createdAt).map { Date(timeIntervalSince1970: Double($0)) }, commentCount: replyCount,
             media: mediaCategories ?? [], url: URL(string: "https://anilist.co/forum/thread/\(id)")!, body: body)
     }
@@ -227,7 +227,7 @@ struct AniListCommunityComment: Decodable, Sendable {
     var isLiked: Bool? = nil
     let childComments: [AniListCommunityComment]?
     func value(depth: Int = 0) -> CommunityComment {
-        CommunityComment(id: id, author: user?.name ?? "Deleted user", body: comment ?? "[Comment unavailable]",
+        CommunityComment(id: id, author: user?.name ?? L("Deleted user"), body: comment ?? L("[Comment unavailable]"),
             createdAt: createdAt.map { Date(timeIntervalSince1970: Double($0)) }, score: likeCount, isLiked: isLiked == true,
             replies: depth < 30 ? (childComments ?? []).map { $0.value(depth: depth + 1) } : [])
     }

@@ -4,7 +4,7 @@ public enum MangaChapterFilter: String, CaseIterable, Identifiable, Sendable {
     case all, unread, read, bookmarked
     public var id: String { rawValue }
     public var title: String {
-        switch self { case .all: return "All"; case .unread: return "Unread"; case .read: return "Read"; case .bookmarked: return "Bookmarked" }
+        switch self { case .all: return L("All"); case .unread: return L("Unread"); case .read: return L("Read"); case .bookmarked: return L("Bookmarked") }
     }
 }
 

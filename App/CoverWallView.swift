@@ -137,9 +137,9 @@ struct CoverWallTile<Cover: View, Corner: View>: View {
     /// Read aloud whole, also where a part of it is turned off.
     private var cardWords: String {
         var words = [text.title]
-        if let left = text.caption?.left { words.append("\(left) left") } else if let caption = text.caption { words.append(caption.text) }
-        if text.airing { words.append("Airing") }
-        if text.dub { words.append("Dub") }
+        if let left = text.caption?.left { words.append(L("\(left) left")) } else if let caption = text.caption { words.append(caption.text) }
+        if text.airing { words.append(L("Airing")) }
+        if text.dub { words.append(L("Dub")) }
         return words.joined(separator: ", ")
     }
 

@@ -174,12 +174,12 @@ enum SyncFileError: LocalizedError {
     case access, downloading, automaticUnavailable, accountChanged, notFolder, notWritable
     var errorDescription: String? {
         switch self {
-        case .access: return "The sync folder is unavailable. Check Files or choose the folder again. Your local data is kept."
-        case .downloading: return "iCloud Drive is downloading your sync files. The app will try again while open."
-        case .automaticUnavailable: return "Automatic iCloud is unavailable in this copy of the app. Turn on iCloud Drive in iPhone Settings. If it is already on, the app needs signing with iCloud enabled. Use GitHub or an iCloud Drive folder instead."
-        case .accountChanged: return "The iCloud account changed. Sync is paused. Tap Enable Automatic iCloud again to connect this account; your local data is kept."
-        case .notFolder: return "Choose a folder in Files, rather than a file. The app will create its sync folder inside it."
-        case .notWritable: return "This folder does not allow writing. Choose a writable folder in iCloud Drive. Your previous sync connection is kept."
+        case .access: return L("The sync folder is unavailable. Check Files or choose the folder again. Your local data is kept.")
+        case .downloading: return L("iCloud Drive is downloading your sync files. The app will try again while open.")
+        case .automaticUnavailable: return L("Automatic iCloud is unavailable in this copy of the app. Turn on iCloud Drive in iPhone Settings. If it is already on, the app needs signing with iCloud enabled. Use GitHub or an iCloud Drive folder instead.")
+        case .accountChanged: return L("The iCloud account changed. Sync is paused. Tap Enable Automatic iCloud again to connect this account; your local data is kept.")
+        case .notFolder: return L("Choose a folder in Files, rather than a file. The app will create its sync folder inside it.")
+        case .notWritable: return L("This folder does not allow writing. Choose a writable folder in iCloud Drive. Your previous sync connection is kept.")
         }
     }
 }

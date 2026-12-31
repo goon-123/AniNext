@@ -59,7 +59,7 @@ struct TrackingEditorView: View {
                 }
                 Section("Your rating") {
                     Stepper(value: $score, in: 0...10, step: 0.5) {
-                        Text(score == 0 ? "Not rated" : String(format: "%.1f / 10", score))
+                        Text(score == 0 ? L("Not rated") : String(format: "%.1f / 10", score))
                     }.accessibilityIdentifier("tracking-score")
                     Text("Displayed out of 10; AniList converts this to your account’s score format.").font(.caption).foregroundStyle(.secondary)
                     if score > 0 { Button("Clear rating") { score = 0 } }

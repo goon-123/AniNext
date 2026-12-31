@@ -20,11 +20,11 @@ struct HomeWatchingWidget: View {
         let shows = self.shows
         VStack(alignment: .leading, spacing: 14) {
             HomeWidgetHeader(title: HomeSection.watching.title) {
-                HomeMoreButton(label: "Continue watching, see all") { navigation.open(.library) }
+                HomeMoreButton(label: L("Continue watching, see all")) { navigation.open(.library) }
             }
             if shows.isEmpty {
                 if anime.restoring || anime.loadingLibrary { HomeRowPlaceholder(height: visuals.value(136, 180)) }
-                else { HomeWidgetEmpty(symbol: "play.rectangle", title: "Your watching list starts here.", detail: "Add an anime from Explore, or connect AniList.") }
+                else { HomeWidgetEmpty(symbol: "play.rectangle", title: L("Your watching list starts here."), detail: L("Add an anime from Explore, or connect AniList.")) }
             } else if textSize.isAccessibilitySize {
                 // Large text needs the whole width, whatever style is chosen.
                 list(shows)
@@ -61,7 +61,7 @@ private struct EpisodeSummary {
     let item: ContinueWatchingItem
     init?(_ item: ContinueWatchingItem) { guard let anime = item.entry.media else { return nil }; self.anime = anime; self.item = item }
     var isMovie: Bool { anime.format == "MOVIE" }
-    var episode: String { isMovie ? "Movie" : "Ep \(item.episode)" + (anime.episodes.map { " of \($0)" } ?? "") }
+    var episode: String { isMovie ? L("Movie") : anime.episodes.map { L("Ep \(item.episode) of \($0)") } ?? L("Ep \(item.episode)") }
     var timeLeft: String? { item.resume.flatMap(HomeCountdown.remaining) }
     /// Inside the episode once it was started, else through the show.
     var progress: Double? {
@@ -70,7 +70,7 @@ private struct EpisodeSummary {
         return Double(item.entry.progressValue) / Double(total)
     }
     var detail: String { [episode, timeLeft].compactMap { $0 }.joined(separator: " · ") }
-    var action: String { isMovie ? "Watch \(anime.displayTitle)" : "Continue \(anime.displayTitle), episode \(item.episode)" }
+    var action: String { isMovie ? L("Watch \(anime.displayTitle)") : L("Continue \(anime.displayTitle), episode \(item.episode)") }
     var canPlay: Bool { anime.status != "NOT_YET_RELEASED" }
 }
 
@@ -164,7 +164,7 @@ private struct HomeWatchingHero: View {
     }
     private func resume(_ summary: EpisodeSummary) -> some View {
         Button(action: play) {
-            Label(summary.isMovie ? "Watch" : (item.resume == nil ? "Play" : "Resume"), systemImage: "play.fill")
+            Label(summary.isMovie ? L("Watch") : (item.resume == nil ? L("Play") : L("Resume")), systemImage: "play.fill")
                 .font(.subheadline.weight(.bold)).foregroundStyle(Theme.onAccent).padding(.horizontal, 16).frame(minHeight: 40)
                 .background(Theme.accent, in: Capsule()).frame(minHeight: 44).contentShape(Rectangle())
         }.buttonStyle(.plain).disabled(!summary.canPlay)

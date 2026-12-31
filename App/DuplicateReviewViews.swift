@@ -108,7 +108,7 @@ struct DuplicateReviewList: View {
                             }
                         } header: {
                             HStack(spacing: 8) {
-                                Text(level == .possible ? "Possible matches" : level.label).font(.headline)
+                                Text(level == .possible ? L("Possible matches") : level.label).font(.headline)
                                 Text("\(shown.count)").font(.caption.weight(.semibold)).monospacedDigit()
                                     .padding(.horizontal, 8).padding(.vertical, 3)
                                     .background(.white.opacity(0.08), in: Capsule()).foregroundStyle(.secondary)
@@ -223,7 +223,7 @@ struct SeriesMatchCard: View {
                     .frame(maxWidth: coverWidth)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Open " + record.title.manga.title)
+            .accessibilityLabel(L("Open \(record.title.manga.title)"))
             Text(record.title.manga.title).font(.subheadline.weight(.semibold)).lineLimit(3)
             Text(entry.hasSeveralSources ? "\(record.title.source.name) +\(entry.sources.count - 1)" : record.title.source.name)
                 .font(.caption.weight(.medium)).foregroundStyle(MangaStyle.accent).lineLimit(1)
@@ -233,7 +233,7 @@ struct SeriesMatchCard: View {
                     .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             if let url = record.lastChapterURL, let point = record.position(for: url) {
-                Text("Read to " + point.chapterName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(L("Read to \(point.chapterName)")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

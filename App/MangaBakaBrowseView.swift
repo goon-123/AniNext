@@ -33,7 +33,7 @@ private final class MangaBakaBrowseModel: ObservableObject {
             guard attempt == generation else { return }
             var known = Set(next ? items.map(\.id) : [])
             let additions = response.items.filter { known.insert($0.id).inserted }
-            guard !next || !additions.isEmpty || !response.hasNext else { throw MangaBakaError.message("No new titles on this page. Try again.") }
+            guard !next || !additions.isEmpty || !response.hasNext else { throw MangaBakaError.message(L("No new titles on this page. Try again.")) }
             items = next ? items + additions : additions
             total = response.total; hasMore = response.hasNext; page = requested
         } catch is CancellationError {} catch { if attempt == generation { self.error = error.localizedDescription } }
@@ -57,7 +57,7 @@ struct MangaBakaBrowseView: View {
     private var key: MBBrowseKey { .init(query: query, contentFilter: preferences.mangaBakaContent) }
     private var visible: [MangaBakaSeries] { model.items.filter { query.includes($0, contentFilter: preferences.mangaBakaContent) } }
     private var title: String {
-        query.publisher?.name ?? query.genres.first?.label ?? query.tags.first?.label ?? (query.contentRatings.count == 1 ? query.contentRatings.first?.label : nil) ?? query.format?.label ?? query.shelf.label
+        query.publisher?.name ?? query.genres.first?.shown ?? query.tags.first?.label ?? (query.contentRatings.count == 1 ? query.contentRatings.first?.label : nil) ?? query.format?.label ?? query.shelf.label
     }
     var body: some View {
         GeometryReader { geometry in
@@ -102,7 +102,7 @@ struct MangaBakaBrowseView: View {
                 }.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 20).frame(maxWidth: 1180).frame(maxWidth: .infinity)
                     .background(SeriesScrollTitleObserver { searchFolded = !$0 })
             }.refreshable { await load(refresh: true) }
-                .floatingSearch(text: $query.text, prompt: "Search titles in every format", folded: searchFolded) {
+                .floatingSearch(text: $query.text, prompt: L("Search titles in every format"), folded: searchFolded) {
                     SeriesCompactLayoutControl(.mangaDiscovery, identifier: "mangabaka-browse-layout", columnsIdentifier: "mangabaka-browse-columns")
                 }
         }.background(Theme.background).navigationTitle(title)
@@ -139,9 +139,9 @@ struct MangaBakaBrowseView: View {
     private var filterSummary: String {
         var parts: [String] = [query.format?.label, query.status.map { PublicationStatus(name: $0).label }].compactMap { $0 }
         if let publisher = query.publisher { parts.append(publisher.name) }
-        parts += query.genres.map(\.label)
+        parts += query.genres.map(\.shown)
         parts += query.tags.map(\.label)
-        parts += query.excludedTags.map { "Exclude " + $0.label }
+        parts += query.excludedTags.map { L("Exclude \($0.label)") }
         parts += MangaBakaContentRating.allCases.filter { query.contentRatings.contains($0) }.map(\.label)
         return parts.joined(separator: " · ")
     }
@@ -149,12 +149,12 @@ struct MangaBakaBrowseView: View {
         Menu {
             Button("Every format") { query.format = nil; regularQuery() }
             ForEach(MangaBakaFormat.allCases, id: \.self) { format in Button(format.label) { query.format = format; regularQuery() } }
-        } label: { Label(query.format?.label ?? "All formats", systemImage: "books.vertical") }
+        } label: { Label(query.format?.label ?? L("All formats"), systemImage: "books.vertical") }
     }
     private var sortPicker: some View {
         Menu {
             ForEach(MangaBakaShelf.allCases.filter { !$0.isCurated }, id: \.self) { shelf in Button(shelf.label) { query.shelf = shelf } }
-        } label: { Label(query.text.isEmpty ? query.shelf.label : "Relevance", systemImage: "arrow.up.arrow.down") }
+        } label: { Label(query.text.isEmpty ? query.shelf.label : L("Relevance"), systemImage: "arrow.up.arrow.down") }
             .disabled(!query.text.isEmpty)
     }
     private var statusPicker: some View {
@@ -163,7 +163,7 @@ struct MangaBakaBrowseView: View {
             ForEach(["releasing", "completed", "hiatus", "cancelled", "upcoming"], id: \.self) { status in
                 Button(PublicationStatus(name: status).label) { query.status = status; regularQuery() }
             }
-        } label: { Label(query.status.map { PublicationStatus(name: $0).label } ?? "Any status", systemImage: "line.3.horizontal.decrease") }
+        } label: { Label(query.status.map { PublicationStatus(name: $0).label } ?? L("Any status"), systemImage: "line.3.horizontal.decrease") }
     }
     private func regularQuery() { if query.shelf.isCurated { query.shelf = .popular } }
     private func load(refresh: Bool = false, next: Bool = false) async { await model.load(api: account.api, key: key, refresh: refresh, next: next) }

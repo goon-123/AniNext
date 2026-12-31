@@ -56,9 +56,9 @@ struct SeriesBadge: View {
     }
     private var label: String {
         var parts: [String] = []
-        if sources > 1 { parts.append("\(sources) linked sources") }
+        if sources > 1 { parts.append(L("\(sources) linked sources")) }
         if let text = SeriesTrackingText.accessibility(tracking) { parts.append(text) }
-        if syncFailed { parts.append("Last MangaBaka sync failed") }
+        if syncFailed { parts.append(L("Last MangaBaka sync failed")) }
         return parts.joined(separator: ", ")
     }
 }
@@ -68,18 +68,18 @@ enum SeriesTrackingText {
     static func accessibility(_ state: MangaBakaTrackingState) -> String? {
         switch state {
         case .local: return nil
-        case .otherAccount: return "Linked through another MangaBaka account"
-        case .unchecked: return "Linked to MangaBaka, list not checked"
-        case .notInList: return "Linked to MangaBaka, not in your list"
-        case .tracked(let entry): return entry.label + " in your MangaBaka list"
+        case .otherAccount: return L("Linked through another MangaBaka account")
+        case .unchecked: return L("Linked to MangaBaka, list not checked")
+        case .notInList: return L("Linked to MangaBaka, not in your list")
+        case .tracked(let entry): return L("\(entry.label) in your MangaBaka list")
         }
     }
     /// A short line for cards; nil where the badge says enough.
     static func card(_ state: MangaBakaTrackingState) -> String? {
         switch state {
         case .local, .otherAccount, .unchecked: return nil
-        case .notInList: return "Not in MangaBaka list"
-        case .tracked(let entry): return entry.label + (entry.chapter.map { $0 > 0 ? " · Ch. " + chapter($0) : "" } ?? "")
+        case .notInList: return L("Not in MangaBaka list")
+        case .tracked(let entry): return entry.label + (entry.chapter.map { $0 > 0 ? L(" · Ch. \(chapter($0))") : "" } ?? "")
         }
     }
     static func chapter(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...2))) }
@@ -89,10 +89,10 @@ enum SeriesTrackingText {
 
 enum LinkedSourceText {
     static func number(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(0...1))) }
-    static func chapterCount(_ count: Int) -> String { count == 1 ? "1 chapter" : "\(count.formatted()) chapters" }
-    static func chapterGap(_ gap: Double) -> String { gap == 1 ? "1 chapter" : number(gap) + " chapters" }
+    static func chapterCount(_ count: Int) -> String { count == 1 ? L("1 chapter") : L("\(count.formatted()) chapters") }
+    static func chapterGap(_ gap: Double) -> String { gap == 1 ? L("1 chapter") : L("\(number(gap)) chapters") }
     static func latest(number: Double?, name: String?) -> String? {
-        if let number { return "Ch. " + Self.number(number) }
+        if let number { return L("Ch. \(Self.number(number))") }
         if let name, !name.isEmpty { return name }
         return nil
     }
@@ -104,11 +104,11 @@ enum LinkedSourceText {
     static func summary(_ record: MangaReadingRecord) -> String {
         if let digest = record.chapterDigest {
             var parts = [chapterCount(digest.count)]
-            if let latest = latest(number: digest.latestNumber, name: digest.latestName) { parts.append("Latest " + latest) }
+            if let latest = latest(number: digest.latestNumber, name: digest.latestName) { parts.append(L("Latest \(latest)")) }
             return parts.joined(separator: " · ")
         }
         if let count = record.chapterURLs?.count, count > 0 { return chapterCount(count) }
-        return "Chapters not loaded yet"
+        return L("Chapters not loaded yet")
     }
 }
 
@@ -166,7 +166,7 @@ final class LinkedSourcesLoader: ObservableObject {
         } catch {
             guard !quiet else { return }
             errors[title.id] = MangaExtensionError.needsWebsiteVerification(error)
-                ? "Needs website verification. Open this source to verify."
+                ? L("Needs website verification. Open this source to verify.")
                 : error.localizedDescription
         }
     }
@@ -216,19 +216,19 @@ struct SeriesSourceSet {
         self.sources = sources
         comparison = MangaSourceComparison(sources: sources, syncsProgress: group?.syncsProgress ?? true)
     }
-    func name(_ id: String) -> String { sources.first { $0.id == id }?.title.source.name ?? "Another source" }
+    func name(_ id: String) -> String { sources.first { $0.id == id }?.title.source.name ?? L("Another source") }
     /// How the other sources compare with the one being read. Notable when another has more to read.
     func hint(for id: String) -> (text: String, notable: Bool) {
-        guard sources.count > 1 else { return ("Find, link or switch sources", false) }
+        guard sources.count > 1 else { return (L("Find, link or switch sources"), false) }
         switch comparison.hint(for: id) {
         case .newer(let source, let chapters):
             let count = LinkedSourceText.number(chapters)
-            return ("\(name(source)) has \(count) newer \(chapters == 1 ? "chapter" : "chapters")", true)
+            return (L(chapters, "\(name(source)) has \(count) newer chapter", "\(name(source)) has \(count) newer chapters"), true)
         case .moreChapters(let source, let more):
-            return ("\(name(source)) lists \(more.formatted()) more \(more == 1 ? "chapter" : "chapters")", true)
-        case .upToDate: return ("Reading from the most up-to-date source", false)
-        case .differentNumbering: return ("Linked sources number chapters differently", false)
-        case nil: return ("Compare \(sources.count) linked sources", false)
+            return (L(more, "\(name(source)) lists 1 more chapter", "\(name(source)) lists \(more.formatted()) more chapters"), true)
+        case .upToDate: return (L("Reading from the most up-to-date source"), false)
+        case .differentNumbering: return (L("Linked sources number chapters differently"), false)
+        case nil: return (L("Compare \(sources.count) linked sources"), false)
         }
     }
 }
@@ -282,7 +282,7 @@ struct SourceSelector: View {
                 Button(action: open) {
                     HStack(spacing: 7) {
                         SourceIcon(source: title.source, size: 22)
-                        Text(several ? title.source.name : "Manage source").font(.footnote.weight(.semibold)).lineLimit(1)
+                        Text(several ? title.source.name : L("Manage source")).font(.footnote.weight(.semibold)).lineLimit(1)
                         SourceCount(count: set.sources.count)
                         if loader.busy { ProgressView().controlSize(.mini) }
                         if several { Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary) }
@@ -335,7 +335,7 @@ struct SourceMenuDescription: ViewModifier {
     var managesOne = false
     func body(content: Content) -> some View {
         content.accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
-            .accessibilityLabel((managesOne && count < 2 ? "Manage source, " : "Source, ") + name + (count > 1 ? ", \(count) linked sources" : ""))
+            .accessibilityLabel((managesOne && count < 2 ? L("Manage source, ") : L("Source, ")) + name + (count > 1 ? L(", \(count) linked sources") : ""))
             .accessibilityValue(hint)
             .accessibilityHint("Compares, switches and manages sources")
             .accessibilityIdentifier("manga-source-menu")
@@ -401,7 +401,7 @@ struct LinkedSourcesSheet: View {
                 let unchecked = set.sources.filter { $0.chapterDigest == nil && $0.id != titleID }.map(\.title)
                 await loader.refresh(unchecked, extensions: extensions, reading: reading, quiet: true)
             }
-            .confirmationDialog(unlinking.map { "Unlink \($0.title.source.name)?" } ?? "Unlink source?",
+            .confirmationDialog(unlinking.map { L("Unlink \($0.title.source.name)?") } ?? L("Unlink source?"),
                                 isPresented: Binding(get: { unlinking != nil }, set: { if !$0 { unlinking = nil } }),
                                 titleVisibility: .visible) {
                 if let source = unlinking {
@@ -529,13 +529,13 @@ struct LinkedSourcesSheet: View {
         if current || preferred || !readable || info?.hasLatestChapter == true || info?.hasMostChapters == true
             || info?.isMostComplete == true || info?.isMostRecent == true {
             MangaBakaFlowLayout(spacing: 5) {
-                if current { tag("Currently selected", MangaStyle.accent) }
-                if preferred { tag("Preferred source", StatusPalette.yellow, symbol: "star.fill") }
-                if !readable { tag("Source unavailable", StatusPalette.orange) }
-                if info?.hasLatestChapter == true { tag("Latest chapter", StatusPalette.green) }
-                if info?.isMostComplete == true { tag("Most complete", StatusPalette.green) }
-                if info?.hasMostChapters == true { tag("Most chapters", StatusPalette.blue) }
-                if info?.isMostRecent == true { tag("Recently updated", StatusPalette.blue) }
+                if current { tag(L("Currently selected"), MangaStyle.accent) }
+                if preferred { tag(L("Preferred source"), StatusPalette.yellow, symbol: "star.fill") }
+                if !readable { tag(L("Source unavailable"), StatusPalette.orange) }
+                if info?.hasLatestChapter == true { tag(L("Latest chapter"), StatusPalette.green) }
+                if info?.isMostComplete == true { tag(L("Most complete"), StatusPalette.green) }
+                if info?.hasMostChapters == true { tag(L("Most chapters"), StatusPalette.blue) }
+                if info?.isMostRecent == true { tag(L("Recently updated"), StatusPalette.blue) }
             }
         }
     }
@@ -551,13 +551,13 @@ struct LinkedSourcesSheet: View {
     @ViewBuilder private func facts(_ source: MangaReadingRecord, info: MangaSourceComparison.Row?) -> some View {
         if let info, info.loaded {
             let latest = LinkedSourceText.latest(number: info.latest, name: info.latestName)
-            let count = info.count.map { LinkedSourceText.chapterCount($0) + (info.repeated > 0 ? " (\(info.repeated.formatted()) repeated)" : "") }
-            Text([latest.map { "Latest " + $0 }, count].compactMap { $0 }.joined(separator: " · "))
+            let count = info.count.map { LinkedSourceText.chapterCount($0) + (info.repeated > 0 ? L(" (\(info.repeated.formatted()) repeated)") : "") }
+            Text([latest.map { L("Latest \($0)") }, count].compactMap { $0 }.joined(separator: " · "))
                 .font(.caption.weight(.medium)).monospacedDigit().lineLimit(2)
-            Text(["\(info.read.formatted()) read", info.unread.map { "\($0.formatted()) unread" }].compactMap { $0 }.joined(separator: " · "))
+            Text([L("\(info.read.formatted()) read"), info.unread.map { L("\($0.formatted()) unread") }].compactMap { $0 }.joined(separator: " · "))
                 .font(.caption).monospacedDigit().foregroundStyle(.secondary)
-            Text([info.updatedAt.map { "Released " + $0.formatted(.relative(presentation: .named)) },
-                  info.checkedAt.map { "checked " + $0.formatted(.relative(presentation: .named)) }].compactMap { $0 }.joined(separator: " · "))
+            Text([info.updatedAt.map { L("Released \($0.formatted(.relative(presentation: .named)))") },
+                  info.checkedAt.map { L("checked \($0.formatted(.relative(presentation: .named)))") }].compactMap { $0 }.joined(separator: " · "))
                 .font(.caption2).foregroundStyle(.secondary).lineLimit(2)
         } else {
             Text("Not checked yet. Refresh to compare.").font(.caption).foregroundStyle(.secondary)
@@ -571,11 +571,11 @@ struct LinkedSourcesSheet: View {
                 if own.comparable, info.comparable, let mine = own.latest, let theirs = info.latest {
                     let gap = theirs - mine
                     if gap != 0 {
-                        Label(LinkedSourceText.chapterGap(abs(gap)) + (gap > 0 ? " ahead of " : " behind ") + set.name(titleID),
+                        Label(gap > 0 ? L("\(LinkedSourceText.chapterGap(abs(gap))) ahead of \(set.name(titleID))") : L("\(LinkedSourceText.chapterGap(abs(gap))) behind \(set.name(titleID))"),
                               systemImage: gap > 0 ? "arrow.up.right" : "arrow.down.right")
                             .font(.caption.weight(.medium)).foregroundStyle(gap > 0 ? StatusPalette.green : StatusPalette.orange)
                     } else {
-                        Label("Same latest chapter as " + set.name(titleID), systemImage: "equal").font(.caption).foregroundStyle(.secondary)
+                        Label(L("Same latest chapter as \(set.name(titleID))"), systemImage: "equal").font(.caption).foregroundStyle(.secondary)
                     }
                 } else {
                     Label("Can't be compared with \(set.name(titleID)) by chapter", systemImage: "number").font(.caption).foregroundStyle(.secondary)
@@ -594,34 +594,34 @@ struct LinkedSourcesSheet: View {
         let saved = set.sources.contains(where: \.saved)
         Section {
             if onMangaBaka {
-                Button { finish(.page) } label: { action("Open \(set.name(titleID)) page", "book") }
+                Button { finish(.page) } label: { action(L("Open \(set.name(titleID)) page"), "book") }
                     .accessibilityIdentifier("manga-open-source-page")
             }
             Button { finish(.search) } label: {
-                action("Search all sources", "sparkle.magnifyingglass", note: onMangaBaka ? "Change the source this page reads from" : nil)
+                action(L("Search all sources"), "sparkle.magnifyingglass", note: onMangaBaka ? L("Change the source this page reads from") : nil)
             }.accessibilityIdentifier("manga-source-global-search")
             if saved {
-                Button { linking = true } label: { action("Link another saved series", "link.badge.plus") }
+                Button { linking = true } label: { action(L("Link another saved series"), "link.badge.plus") }
                     .disabled(set.sources.count >= MangaSeriesGroup.maximumMembers).accessibilityIdentifier("manga-link-series")
-                Button { finish(.migrate) } label: { action("Migrate to another source", "arrow.triangle.swap", note: "Moves progress, bookmarks and categories") }
+                Button { finish(.migrate) } label: { action(L("Migrate to another source"), "arrow.triangle.swap", note: L("Moves progress, bookmarks and categories")) }
                     .accessibilityIdentifier("manga-source-migrate")
             }
             if let group = set.group, set.sources.count > 1 {
                 Picker(selection: Binding(get: { group.preferred }, set: { id in Task { await reading.setPreferred(id) } })) {
                     ForEach(set.sources) { Text($0.title.source.name).tag($0.id) }
-                } label: { action("Preferred source", "star") }
+                } label: { action(L("Preferred source"), "star") }
                     .accessibilityIdentifier("linked-sources-preferred")
                 Menu {
                     ForEach(set.sources) { source in Button(source.title.source.name, role: .destructive) { unlinking = source } }
-                } label: { action("Unlink a source", "link.badge.minus") }
+                } label: { action(L("Unlink a source"), "link.badge.minus") }
                     .accessibilityIdentifier("linked-sources-unlink")
             }
             if let open = set.sources.first(where: { $0.id == titleID }), let page = SeriesWebPage.source(open.title, extensions: extensions) {
-                Button { finish(.web(page)) } label: { action("Open in WebView", "globe", note: page.name + " website") }
+                Button { finish(.web(page)) } label: { action(L("Open in WebView"), "globe", note: L("\(page.name) website")) }
                     .accessibilityIdentifier("manga-source-webview")
             }
             if let mangaBakaPage {
-                Button { finish(.web(mangaBakaPage)) } label: { action("Open MangaBaka page", "books.vertical") }
+                Button { finish(.web(mangaBakaPage)) } label: { action(L("Open MangaBaka page"), "books.vertical") }
                     .accessibilityIdentifier("manga-source-mangabaka-web")
             }
             if onMangaBaka {
@@ -714,7 +714,7 @@ struct LinkSeriesPicker: View {
             }
             .navigationTitle("Link a series").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(working) } }
-            .confirmationDialog(confirming.map { "Link “\($0.primary.title.manga.title)”?" } ?? "Link series?",
+            .confirmationDialog(confirming.map { L("Link “\($0.primary.title.manga.title)”?") } ?? L("Link series?"),
                                 isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
                                 titleVisibility: .visible) {
                 if let entry = confirming {
@@ -761,7 +761,7 @@ struct LinkSeriesPicker: View {
                     if let match { MatchConfidenceLabel(confidence: match.confidence).scaleEffect(0.9, anchor: .leading) }
                     Text(entry.primary.title.manga.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(2)
                     Text(entry.sources.map(\.title.source.name).joined(separator: ", ")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    Text(fits ? LinkedSourceText.summary(entry.primary) : "Too many sources to link")
+                    Text(fits ? LinkedSourceText.summary(entry.primary) : L("Too many sources to link"))
                         .font(.caption2).foregroundStyle(fits ? Color.secondary : Color.orange).lineLimit(1)
                     if let match {
                         Text(match.reasons.map(\.label).joined(separator: " · ")).font(.caption2)
@@ -832,13 +832,13 @@ struct DuplicateSaveSheet: View {
                             .frame(width: 54, height: 54).background(MangaStyle.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                             .accessibilityHidden(true)
                         Text("Already in your library?").font(.title3.bold())
-                        Text(savedFrom.map { "This looks like a series you saved from \($0)." } ?? "This looks like a series you already saved.")
+                        Text(savedFrom.map { L("This looks like a series you saved from \($0).") } ?? L("This looks like a series you already saved."))
                             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     }
                     if let match {
                         HStack(alignment: .top, spacing: 14) {
-                            card("In your library", title: match.primary.title, detail: existingDetail(match), accent: false)
-                            card("Adding", title: request.title, detail: newDetail, accent: true)
+                            card(L("In your library"), title: match.primary.title, detail: existingDetail(match), accent: false)
+                            card(L("Adding"), title: request.title, detail: newDetail, accent: true)
                         }
                         .id(match.id).transition(.opacity)
                         if let detail = request.details[match.id] {
@@ -883,16 +883,16 @@ struct DuplicateSaveSheet: View {
     private func existingDetail(_ match: MangaLibraryEntry) -> [String] {
         var lines = [match.hasSeveralSources ? "\(match.primary.title.source.name) +\(match.sources.count - 1)" : match.primary.title.source.name,
                      LinkedSourceText.summary(match.primary)]
-        if let url = match.primary.lastChapterURL, let point = match.primary.position(for: url) { lines.append("Read to " + point.chapterName) }
+        if let url = match.primary.lastChapterURL, let point = match.primary.position(for: url) { lines.append(L("Read to \(point.chapterName)")) }
         return lines
     }
 
     private var newDetail: [String] {
         var lines = [request.title.source.name]
-        if request.chapters.isEmpty { lines.append("Chapters not loaded yet") }
+        if request.chapters.isEmpty { lines.append(L("Chapters not loaded yet")) }
         else {
             var text = LinkedSourceText.chapterCount(request.chapters.count)
-            if let last = request.chapters.last, !last.name.isEmpty { text += " · Latest " + last.name }
+            if let last = request.chapters.last, !last.name.isEmpty { text += L(" · Latest \(last.name)") }
             lines.append(text)
         }
         return lines

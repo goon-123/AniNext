@@ -123,7 +123,7 @@ struct AnimeSeriesNewsWidget: View {
         if let related { archive = related }
         if feed == nil || related == nil || related?.unavailable == true || related?.isStale == true ||
             feed?.isStale == true || feed?.unavailableSources.isEmpty == false {
-            notice = "Some publishers couldn't be refreshed. Showing available stories."
+            notice = L("Some publishers couldn't be refreshed. Showing available stories.")
         }
         appliedRefreshID = refreshID
     }

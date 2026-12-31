@@ -100,11 +100,11 @@ final class DeviceSyncStore: ObservableObject {
             let id = defaults.string(forKey: Self.deviceKey)!
             journal = await files.loadJournal(deviceID: id)
             if location == .github {
-                folderName = "GitHub"
+                folderName = L("GitHub")
             } else if location == .automatic {
                 guard let identity = defaults.data(forKey: Self.identityKey) else { throw SyncFileError.accountChanged }
                 let cloud = try await files.automaticFolder(matching: identity)
-                folder = cloud.url; cloudIdentity = cloud.identity; folderName = "Automatic iCloud"
+                folder = cloud.url; cloudIdentity = cloud.identity; folderName = L("Automatic iCloud")
             } else if let bookmark = defaults.data(forKey: Self.bookmarkKey) {
                 let resolved = try await files.resolveBookmark(bookmark)
                 folder = resolved.url; folderName = resolved.url.lastPathComponent
@@ -203,7 +203,7 @@ final class DeviceSyncStore: ObservableObject {
     func connectAutomatically() async {
         guard ready, !syncing, !stopped else { return }
         scheduler.deactivate(); syncing = true; error = nil; setupError = nil
-        message = "Setting up iCloud…"
+        message = L("Setting up iCloud…")
         do {
             // An explicit enable also consents to the currently signed-in
             // iCloud account, after an account-change pause.
@@ -221,7 +221,7 @@ final class DeviceSyncStore: ObservableObject {
     func connectGitHub(token pasted: String) async -> Bool {
         guard ready, !syncing, !stopped else { return false }
         guard let token = GitHubSync.clean(pasted) else {
-            setupError = "That doesn't look like a GitHub token. Copy the whole line that starts with ghp_."; return false
+            setupError = L("That doesn't look like a GitHub token. Copy the whole line that starts with ghp_."); return false
         }
         scheduler.deactivate(); syncing = true; error = nil; setupError = nil
         do {
@@ -259,7 +259,7 @@ final class DeviceSyncStore: ObservableObject {
         defaults.set(location.rawValue, forKey: Self.locationKey)
         self.location = location; folder = url; cloudIdentity = identity; journal = next
         connectionGeneration &+= 1
-        folderName = location == .automatic ? "Automatic iCloud" : location == .github ? "GitHub" : url?.lastPathComponent ?? ""
+        folderName = location == .automatic ? L("Automatic iCloud") : location == .github ? L("GitHub") : url?.lastPathComponent ?? ""
         sent = nil; seen = nil
         error = nil; setupError = nil; message = nil
     }
@@ -282,7 +282,7 @@ final class DeviceSyncStore: ObservableObject {
     private func performSync() async {
         guard ready, connected, let session, journal != nil, !stopped, lifetime.isCurrent else { return }
         guard !syncing, !Task.isCancelled else { return }
-        syncing = true; error = nil; message = "Checking for changes…"
+        syncing = true; error = nil; message = L("Checking for changes…")
         retry?.cancel()
         defer { syncing = false }
         do {
@@ -291,7 +291,7 @@ final class DeviceSyncStore: ObservableObject {
                 guard let identity = cloudIdentity ?? UserDefaults.standard.data(forKey: Self.identityKey) else { throw SyncFileError.accountChanged }
                 let cloud = try await files.automaticFolder(matching: identity)
                 guard generation == connectionGeneration else { throw CancellationError() }
-                folder = cloud.url; cloudIdentity = cloud.identity; folderName = "Automatic iCloud"
+                folder = cloud.url; cloudIdentity = cloud.identity; folderName = L("Automatic iCloud")
             }
             let target = folder, onGitHub = location == .github
             guard onGitHub || target != nil else { throw SyncFileError.access }
@@ -343,10 +343,10 @@ final class DeviceSyncStore: ObservableObject {
             sent = document; seen = remote
             finish(locked)
             // What is done so far is saved and shared; the rest follows right away.
-            if moreExtensions { message = "Getting more sources…"; scheduler.requestNow() }
+            if moreExtensions { message = L("Getting more sources…"); scheduler.requestNow() }
         } catch is CancellationError { message = nil }
         catch {
-            self.error = error.localizedDescription; message = "Local changes are kept and will retry while the app is open."
+            self.error = error.localizedDescription; message = L("Local changes are kept and will retry while the app is open.")
             tryAgainLater()
         }
     }
@@ -388,7 +388,7 @@ final class DeviceSyncStore: ObservableObject {
     private func finish(_ locked: Int) {
         failures = 0
         lastChecked = Date(); UserDefaults.standard.set(lastChecked, forKey: Self.checkedKey)
-        message = locked == 0 ? "Up to date." : "Another device uses a different GitHub token. Paste the same one on both."
+        message = locked == 0 ? L("Up to date.") : L("Another device uses a different GitHub token. Paste the same one on both.")
     }
     /// The order of files says nothing.
     private nonisolated static func same(_ a: [DeviceSyncDocument], _ b: [DeviceSyncDocument]) -> Bool {
@@ -398,7 +398,7 @@ final class DeviceSyncStore: ObservableObject {
     // MARK: Backups
 
     private func currentBackup() async throws -> DeviceSyncBackup {
-        guard let session, ready else { throw ServiceError.message("Your library is still loading. Try again in a moment.") }
+        guard let session, ready else { throw ServiceError.message(L("Your library is still loading. Try again in a moment.")) }
         return DeviceSyncBackup(values: try await snapshot(session), device: Self.device,
             deviceValues: Self.preferences(DeviceSyncPreferences.deviceKeys),
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
@@ -409,7 +409,7 @@ final class DeviceSyncStore: ObservableObject {
         guard !backingUp else { return }
         backingUp = true; backupError = nil; backupMessage = nil
         defer { backingUp = false }
-        do { backups = try await folderOfBackups.save(currentBackup(), as: .manual); backupMessage = "Backed up." }
+        do { backups = try await folderOfBackups.save(currentBackup(), as: .manual); backupMessage = L("Backed up.") }
         catch { backupError = error.localizedDescription }
     }
     /// Once a day, when the app is opened. A library that can't be read is never saved over.
@@ -419,7 +419,7 @@ final class DeviceSyncStore: ObservableObject {
         guard BackupFiles.isDue(last: kept.first { $0.kind == .automatic }?.date), !backingUp, !stopped else { return }
         backingUp = true; defer { backingUp = false }
         do { backups = try await folderOfBackups.save(currentBackup(), as: .automatic); backupError = nil }
-        catch { backupError = "Today's backup couldn't be made: " + error.localizedDescription }
+        catch { backupError = L("Today's backup couldn't be made: \(error.localizedDescription)") }
     }
     func deleteBackup(_ file: BackupFile) async {
         do { backups = try await folderOfBackups.remove(file) } catch { backupError = error.localizedDescription; await refreshBackups() }
@@ -431,13 +431,13 @@ final class DeviceSyncStore: ObservableObject {
     }
     /// Returns what went wrong, if anything did.
     func restore(_ backup: DeviceSyncBackup, parts: Set<DeviceSyncBackupPart>) async -> String? {
-        guard ready, !syncing, let session, !stopped else { return "AniNext is still syncing. Try again in a moment." }
-        syncing = true; error = nil; backupMessage = nil; message = "Saving a backup of this device…"
+        guard ready, !syncing, let session, !stopped else { return L("AniNext is still syncing. Try again in a moment.") }
+        syncing = true; error = nil; backupMessage = nil; message = L("Saving a backup of this device…")
         defer { syncing = false; message = nil; if active && connected { scheduler.requestNow() } }
         do {
             try lifetime.check()
             backups = try await folderOfBackups.save(currentBackup(), as: .beforeRestore)
-            message = "Restoring…"
+            message = L("Restoring…")
             let baseline = try await snapshot(session), incoming = backup.values(for: parts)
             if journal == nil {
                 journal = DeviceSyncJournal(deviceID: UserDefaults.standard.string(forKey: Self.deviceKey) ?? UUID().uuidString)
@@ -460,7 +460,7 @@ final class DeviceSyncStore: ObservableObject {
             try lifetime.check()
             try await accept(try await snapshot(session), baseline: baseline, desired: desired)
             try await files.saveJournal(journal!)
-            backupMessage = extensionNotice.map { "Restored. " + $0 } ?? "Restored."
+            backupMessage = extensionNotice.map { L("Restored. \($0)") } ?? L("Restored.")
             if !connected { extensionNotice = nil }
             return nil
         } catch { return error.localizedDescription }
@@ -494,7 +494,7 @@ final class DeviceSyncStore: ObservableObject {
     private func snapshot(_ session: Session) async throws -> [String: Data] {
         guard !session.reading.loading, !session.reading.unreadable, !session.links.loading, !session.links.unreadable,
               !session.extensions.loading, !session.extensions.unreadableState else {
-            throw ServiceError.message("Local data could not be read yet. Reopen the app before syncing; existing files are kept.")
+            throw ServiceError.message(L("Local data could not be read yet. Reopen the app before syncing; existing files are kept."))
         }
         var payload = DeviceSyncPayload()
         payload.reading = session.reading.state; payload.links = session.links.state
@@ -561,7 +561,7 @@ final class DeviceSyncStore: ObservableObject {
 private final class SyncBackgroundTime {
     private var id = UIBackgroundTaskIdentifier.invalid
     func begin() {
-        id = UIApplication.shared.beginBackgroundTask(withName: "Sync") { [weak self] in
+        id = UIApplication.shared.beginBackgroundTask(withName: L("Sync")) { [weak self] in
             Task { @MainActor in self?.end() }
         }
     }

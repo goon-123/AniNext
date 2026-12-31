@@ -25,7 +25,7 @@ struct LibraryControls: View {
                     if grid { LibraryGridColumnsControl(collection: section.collection, regular: regular) }
                     else {
                         LibraryColumnsControl(collection: section.collection, regular: regular, detail: shelves
-                            ? "For the lists in \(section.title), opened with See all." : "For \(section.title). Each part of My Library keeps its own.")
+                            ? L("For the lists in \(section.title), opened with See all.") : L("For \(section.title). Each part of My Library keeps its own."))
                     }
                     order
                     if section == .saved { SavedFilterControl() }
@@ -41,7 +41,7 @@ struct LibraryControls: View {
             // Before the header joins it, so the header's button keeps its own name.
             .accessibilityIdentifier("library-controls-page")
             .safeAreaInset(edge: .top, spacing: 0) {
-                EditSheetHeader(title: "Library options", fill: Theme.surface, identifier: "library-controls-done") { page.controls = false }
+                EditSheetHeader(title: L("Library options"), fill: Theme.surface, identifier: "library-controls-done") { page.controls = false }
                     .frame(maxWidth: 700).frame(maxWidth: .infinity).background(Theme.surface)
             }
             .background(Theme.surface.ignoresSafeArea())
@@ -172,11 +172,11 @@ private struct LibraryLayoutControl: View {
     let page: LibraryPageState
     @AppStorage(LibraryLook.storageKey) private var look = ""
     var body: some View {
-        ControlsGroup(title: "Layout") {
+        ControlsGroup(title: L("Layout")) {
             HStack(spacing: 9) {
-                tile("Shelves", "A row per list", .shelves).accessibilityIdentifier("library-look-shelves")
-                tile("Wall", "Edge to edge", .wall).accessibilityIdentifier("library-look-wall")
-                tile("Grid", "Big covers", .grid).accessibilityIdentifier("library-look-grid")
+                tile(L("Shelves"), L("A row per list"), .shelves).accessibilityIdentifier("library-look-shelves")
+                tile(L("Wall"), L("Edge to edge"), .wall).accessibilityIdentifier("library-look-wall")
+                tile(L("Grid"), L("Big covers"), .grid).accessibilityIdentifier("library-look-grid")
             }
         }.sensoryFeedback(.selection, trigger: look)
     }
@@ -198,7 +198,7 @@ private struct LibraryLayoutControl: View {
             .background(selected ? Theme.accent : Color.primary.opacity(0.085), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }.buttonStyle(SheetTapStyle()).dynamicTypeSize(...DynamicTypeSize.accessibility1)
-            .accessibilityLabel(title + " layout, " + detail).accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityLabel(L("\(title) layout, \(detail)")).accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -249,9 +249,9 @@ private struct LibraryColumnsControl: View {
         layout = SeriesLayoutChoice(collection); density = SeriesGridDensity(collection, regular: regular)
     }
     var body: some View {
-        ControlsGroup(title: layout.isGrid ? "Covers per row" : "Shown as a list", detail: detail) {
+        ControlsGroup(title: layout.isGrid ? L("Covers per row") : L("Shown as a list"), detail: detail) {
             Button { change { layout.mode = layout.isGrid ? .list : .grid } } label: {
-                ControlsLink(title: layout.isGrid ? "Show as a list" : "Show covers", symbol: layout.isGrid ? "list.bullet" : "square.grid.2x2")
+                ControlsLink(title: layout.isGrid ? L("Show as a list") : L("Show covers"), symbol: layout.isGrid ? "list.bullet" : "square.grid.2x2")
             }.buttonStyle(SheetTapStyle()).accessibilityIdentifier("library-layout-switch")
         } content: {
             let counts = [0] + Array(density.choices(width: widths.widths[collection]))
@@ -337,7 +337,7 @@ private struct LibraryOrderControl: View {
     let turn: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        ControlsGroup(title: "Order") {
+        ControlsGroup(title: L("Order")) {
             Button { withAnimation(AppMotion.content(reduceMotion), turn) } label: { ControlsLink(title: direction, symbol: "arrow.up.arrow.down") }
                 .buttonStyle(SheetTapStyle()).accessibilityLabel("Direction").accessibilityValue(direction).accessibilityHint("Turns the order around")
                 .accessibilityIdentifier("library-order-direction")
@@ -366,10 +366,10 @@ private struct SavedFilterControl: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         let library = SavedLibrary(reading: reading, account: account, links: links, showMature: preferences.mangaBakaContent.allowsMatureSources)
-        ControlsGroup(title: "Show") {
+        ControlsGroup(title: L("Show")) {
             MangaBakaFlowLayout(spacing: 8) {
                 ForEach(SavedSeriesFilter.allCases) { value in
-                    ControlsChip(title: value.rawValue, count: value == .duplicates ? catalog.pairs(in: library.entries).count : library.count(value), selected: filter == value) {
+                    ControlsChip(title: tr(value.rawValue), count: value == .duplicates ? catalog.pairs(in: library.entries).count : library.count(value), selected: filter == value) {
                         withAnimation(AppMotion.content(reduceMotion)) { filter = value }
                     }.accessibilityIdentifier("saved-filter-" + value.rawValue)
                 }
@@ -393,7 +393,7 @@ private struct LibraryCoverControl: View {
     private var details: CoverDetails { CoverDetails(collection, saved: saved) }
     var body: some View {
         if layout.isGrid {
-            ControlsGroup(title: "On each cover") {
+            ControlsGroup(title: L("On each cover")) {
                 MangaBakaFlowLayout(spacing: 8) {
                     ForEach(CoverDetails.offered(collection)) { detail in
                         ControlsChip(title: CoverDetails.title(detail, in: collection), selected: details.shows(detail), checks: true) {
@@ -404,7 +404,7 @@ private struct LibraryCoverControl: View {
                 }
             }.sensoryFeedback(.selection, trigger: saved)
         } else {
-            ControlsGroup(title: "Cover width in lists") {
+            ControlsGroup(title: L("Cover width in lists")) {
                 HStack(spacing: 14) {
                     Slider(value: posters.$listWidth, in: 60...240, step: 4).tint(Theme.accent).accessibilityLabel("Cover width in lists")
                         .accessibilityValue("\(Int(posters.listWidth)) points").accessibilityIdentifier("library-list-size")
@@ -419,7 +419,7 @@ private struct LibraryCoverControl: View {
 private struct LibraryMarksControl: View {
     @AppStorage(LibraryMarksLook.storageKey) private var saved = ""
     var body: some View {
-        ControlsGroup(title: "Airing and Dub") {
+        ControlsGroup(title: L("Airing and Dub")) {
             HStack(spacing: 8) {
                 ForEach(LibraryMarksLook.allCases, id: \.self) { look in
                     ControlsChip(title: look.title, selected: LibraryMarksLook(saved: saved) == look) { saved = look.rawValue }
@@ -452,14 +452,14 @@ private struct LibraryMoreControls: View {
             switch section {
             case .anime:
                 LibraryOpensOnRow(scope: .anime, shelves: shelves)
-                row("TorBox files", .torBox).accessibilityIdentifier("library-torbox-files")
-                if anime.isSignedIn { row("Sync with AniList", .sync, value: ago(anime.savedAt)).accessibilityIdentifier("library-sync") }
+                row(L("TorBox files"), .torBox).accessibilityIdentifier("library-torbox-files")
+                if anime.isSignedIn { row(L("Sync with AniList"), .sync, value: ago(anime.savedAt)).accessibilityIdentifier("library-sync") }
             case .written:
                 LibraryOpensOnRow(scope: .reading, shelves: shelves)
                 ratings
                 readingRows
-                if books.connected { row("Sync with MangaBaka", .sync, value: ago(books.librarySyncedAt)).accessibilityIdentifier("library-sync") }
-                else { row("Connect MangaBaka", .connectReading) }
+                if books.connected { row(L("Sync with MangaBaka"), .sync, value: ago(books.librarySyncedAt)).accessibilityIdentifier("library-sync") }
+                else { row(L("Connect MangaBaka"), .connectReading) }
             case .saved: saved
             }
             Spotlight.line.frame(height: 1).padding(.vertical, 6).accessibilityHidden(true)
@@ -478,22 +478,22 @@ private struct LibraryMoreControls: View {
         let missing = library.count(.notInList)
         // The wall has them in its bar.
         if shelves {
-            row("Edit categories", .categories, value: categories.categories.isEmpty ? nil : "\(categories.categories.count)")
+            row(L("Edit categories"), .categories, value: categories.categories.isEmpty ? nil : "\(categories.categories.count)")
                 .accessibilityIdentifier("saved-series-edit-categories")
         }
         readingRows
-        row("Check MangaBaka list", .checkList, value: missing > 0 ? "\(missing) missing" : nil).accessibilityIdentifier("saved-series-check-list")
-        row("Move to another source", .migrate).accessibilityIdentifier("saved-series-migrate")
-        row("Import from Tachimanga", .importLibrary).accessibilityIdentifier("saved-series-import-tool")
+        row(L("Check MangaBaka list"), .checkList, value: missing > 0 ? L("\(missing) missing") : nil).accessibilityIdentifier("saved-series-check-list")
+        row(L("Move to another source"), .migrate).accessibilityIdentifier("saved-series-migrate")
+        row(L("Import from Tachimanga"), .importLibrary).accessibilityIdentifier("saved-series-import-tool")
     }
     /// Searching and managing sources are on the page of installed sources.
     @ViewBuilder private var readingRows: some View {
-        row("Reading history", .history).accessibilityIdentifier("saved-series-history")
-        row("Installed sources", .sources, value: "\(sourceCount)").accessibilityIdentifier("saved-series-sources")
+        row(L("Reading history"), .history).accessibilityIdentifier("saved-series-history")
+        row(L("Installed sources"), .sources, value: "\(sourceCount)").accessibilityIdentifier("saved-series-sources")
     }
     private var ratings: some View {
         Button { navigator?.open { MangaBakaContentSettingsView().toolbar(.visible, for: .navigationBar) } } label: {
-            ControlsRow(title: "Content ratings", value: anime.mangaBakaContent.summary)
+            ControlsRow(title: L("Content ratings"), value: anime.mangaBakaContent.summary)
         }.buttonStyle(SheetTapStyle()).accessibilityIdentifier("library-content-ratings")
     }
     private var sourceCount: Int {
@@ -505,7 +505,7 @@ private struct LibraryMoreControls: View {
     }
     private func ago(_ date: Date?) -> String? {
         guard let date else { return nil }
-        return Date().timeIntervalSince(date) < 60 ? "Just now" : date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated))
+        return Date().timeIntervalSince(date) < 60 ? L("Just now") : date.formatted(.relative(presentation: .named, unitsStyle: .abbreviated))
     }
 }
 
@@ -524,7 +524,7 @@ private struct LibraryOpensOnRow: View {
                 MenuChoice(title: name(status), selected: chosen?.id == status.id) { saved = status.id }
                     .accessibilityIdentifier("library-default-choice-" + scope.rawValue + "-" + status.id)
             }
-        } label: { ControlsRow(title: shelves ? "First shelf" : "Opens on", value: chosen.map(name)) }
+        } label: { ControlsRow(title: shelves ? L("First shelf") : L("Opens on"), value: chosen.map(name)) }
             .buttonStyle(.plain).accessibilityIdentifier("library-default-" + scope.rawValue)
     }
     private func name(_ status: LibraryScope.Status) -> String {

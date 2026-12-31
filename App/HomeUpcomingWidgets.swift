@@ -22,17 +22,17 @@ struct HomeUpNextWidget: View {
         TimelineView(.periodic(from: .now, by: 60)) { timeline in
             let items = upcoming(at: timeline.date)
             VStack(alignment: .leading, spacing: 14) {
-                HomeWidgetHeader(title: HomeSection.airing.title, detail: "Still to air") {
-                    HomeMoreButton(label: "Up next, see all", title: "Calendar") { navigation.openSchedule() }
+                HomeWidgetHeader(title: HomeSection.airing.title, detail: L("Still to air")) {
+                    HomeMoreButton(label: L("Up next, see all"), title: L("Calendar")) { navigation.openSchedule() }
                 }
                 if items.isEmpty {
-                    HomeWidgetEmpty(symbol: "calendar", title: "See what’s airing.", detail: "Upcoming original broadcasts from your watching list will appear here.")
+                    HomeWidgetEmpty(symbol: "calendar", title: L("See what’s airing."), detail: L("Upcoming original broadcasts from your watching list will appear here."))
                 } else if style == .carousel && !textSize.isAccessibilitySize {
                     HomeShelf {
                         ForEach(items) { value in
                             if let next = value.nextAiringEpisode {
                                 link(value) {
-                                    HomePosterTile(artwork: .anime(value), title: value.displayTitle, detail: "Ep \(next.episode)", note: day(next.date, now: timeline.date),
+                                    HomePosterTile(artwork: .anime(value), title: value.displayTitle, detail: L("Ep \(next.episode)"), note: day(next.date, now: timeline.date),
                                                    badge: HomeCountdown.label(to: next.date, now: timeline.date), width: visuals.poster(.poster))
                                 }
                             }
@@ -43,7 +43,7 @@ struct HomeUpNextWidget: View {
                         if let next = value.nextAiringEpisode {
                             HStack(spacing: 6) {
                                 link(value) {
-                                    HomeCompactRow(artwork: .anime(value), title: value.displayTitle, detail: "Ep \(next.episode) · " + day(next.date, now: timeline.date)) {
+                                    HomeCompactRow(artwork: .anime(value), title: value.displayTitle, detail: L("Ep \(next.episode) · \(day(next.date, now: timeline.date))")) {
                                         Text(HomeCountdown.label(to: next.date, now: timeline.date)).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(Spotlight.time)
                                     }
                                 }
@@ -62,8 +62,8 @@ struct HomeUpNextWidget: View {
     private func day(_ date: Date, now: Date) -> String {
         let calendar = Calendar.current
         let time = date.formatted(.dateTime.hour().minute())
-        if calendar.isDate(date, inSameDayAs: now) { return "Today " + time }
-        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) { return "Tomorrow " + time }
+        if calendar.isDate(date, inSameDayAs: now) { return L("Today \(time)") }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) { return L("Tomorrow \(time)") }
         return date.formatted(.dateTime.weekday(.abbreviated).hour().minute())
     }
 }
@@ -83,12 +83,12 @@ struct HomeCatchUpWidget: View {
             let all = anime.isSignedIn ? HomeLibraryContent.catchUp(anime.visibleEntries, now: timeline.date) : []
             let items = Array(all.prefix(limit)), waiting = all.reduce(0) { $0 + $1.remaining }
             VStack(alignment: .leading, spacing: 14) {
-                HomeWidgetHeader(title: HomeSection.catchUp.title, detail: waiting > 0 ? "\(waiting) episode\(waiting == 1 ? "" : "s") out now" : nil) {
-                    HomeMoreButton(label: "Catch up, see all") { navigation.openSchedule(page: .airing) }
+                HomeWidgetHeader(title: HomeSection.catchUp.title, detail: waiting > 0 ? L(waiting, "1 episode out now", "\(waiting) episodes out now") : nil) {
+                    HomeMoreButton(label: L("Catch up, see all")) { navigation.openSchedule(page: .airing) }
                 }
                 if items.isEmpty {
-                    HomeWidgetEmpty(symbol: "checkmark.circle", title: anime.isSignedIn ? "No confirmed episodes behind." : "Connect your watching list.",
-                                    detail: "Uses originally aired episodes, regardless of your dub preference.")
+                    HomeWidgetEmpty(symbol: "checkmark.circle", title: anime.isSignedIn ? L("No confirmed episodes behind.") : L("Connect your watching list."),
+                                    detail: L("Uses originally aired episodes, regardless of your dub preference."))
                 } else if style == .list || textSize.isAccessibilitySize {
                     HomeRows(items: items) { item in
                         HStack(spacing: 6) {
@@ -111,16 +111,16 @@ struct HomeCatchUpWidget: View {
             }
         }.sheet(item: $watching) { WatchAnimeView(anime: $0) }
     }
-    private func next(_ item: HomeCatchUpItem) -> String { "Next: Ep \(item.entry.progressValue + 1) · \(item.aired) aired" }
+    private func next(_ item: HomeCatchUpItem) -> String { L("Next: Ep \(item.entry.progressValue + 1) · \(item.aired) aired") }
     private func progress(_ item: HomeCatchUpItem) -> Double { item.aired > 0 ? Double(item.entry.progressValue) / Double(item.aired) : 0 }
-    private func playLabel(_ item: HomeCatchUpItem) -> String { "Play \(item.anime.displayTitle), episode \(item.entry.progressValue + 1)" }
+    private func playLabel(_ item: HomeCatchUpItem) -> String { L("Play \(item.anime.displayTitle), episode \(item.entry.progressValue + 1)") }
     private func link<Label: View>(_ item: HomeCatchUpItem, @ViewBuilder label: () -> Label) -> some View {
         AnimeLink(id: item.id, label: label).buttonStyle(.plain).accessibilityIdentifier("home-catch-up-\(item.id)")
     }
     private func tile(_ item: HomeCatchUpItem, width: CGFloat?) -> some View {
         link(item) {
-            HomePosterTile(artwork: .anime(item.anime), title: item.anime.displayTitle, detail: "Next: Ep \(item.entry.progressValue + 1)",
-                           progress: progress(item), badge: "\(item.remaining) waiting", badgeColor: .orange, width: width)
+            HomePosterTile(artwork: .anime(item.anime), title: item.anime.displayTitle, detail: L("Next: Ep \(item.entry.progressValue + 1)"),
+                           progress: progress(item), badge: L("\(item.remaining) waiting"), badgeColor: .orange, width: width)
         }.overlay(alignment: .topTrailing) {
             // Below the count, clear of the title and the progress bar.
             HomePlayButton(size: 28) { watching = item.anime }.padding(.top, 22).padding(.trailing, -4)

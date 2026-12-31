@@ -3,7 +3,7 @@ import Foundation
 public enum StreamAudioFilter: String, Codable, CaseIterable, Sendable {
     case all, english, japanese
     public var label: String {
-        switch self { case .all: return "All audio"; case .english: return "English"; case .japanese: return "Japanese" }
+        switch self { case .all: return L("All audio"); case .english: return L("English"); case .japanese: return L("Japanese") }
     }
     public func includes(_ audio: StreamAudioInfo) -> Bool {
         switch self { case .all: return true; case .english: return audio.english; case .japanese: return audio.japanese }
@@ -16,10 +16,10 @@ public struct StreamAudioInfo: Equatable, Sendable {
     public let japanese: Bool
     public let multiAudio: Bool
     public var label: String {
-        if english && japanese { return "EN + JA · English & Japanese audio" }
-        if english { return "EN · English audio" }
-        if japanese { return "JA · Japanese audio" }
-        return multiAudio ? "Multi audio · English unconfirmed" : "Audio language unlisted"
+        if english && japanese { return L("EN + JA · English & Japanese audio") }
+        if english { return L("EN · English audio") }
+        if japanese { return L("JA · Japanese audio") }
+        return multiAudio ? L("Multi audio · English unconfirmed") : L("Audio language unlisted")
     }
     public var searchableText: String { label + (english ? " eng" : "") + (japanese ? " jpn" : "") }
 

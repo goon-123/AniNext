@@ -11,9 +11,9 @@ enum PhoneSourceOrder: String, CaseIterable {
     static let offered: [PhoneSourceOrder] = [.alphabetical, .recent, .language]
     var label: String {
         switch self {
-        case .alphabetical, .extensionPackage: return "By name"
-        case .recent: return "Recently used"
-        case .language: return "By language"
+        case .alphabetical, .extensionPackage: return L("By name")
+        case .recent: return L("Recently used")
+        case .language: return L("By language")
         }
     }
 }

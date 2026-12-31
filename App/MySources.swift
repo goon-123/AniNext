@@ -16,11 +16,11 @@ enum SourceHealth: Equatable {
     }
     var word: String {
         switch self {
-        case .works: return "Works"
-        case .verify: return "Needs verification"
-        case .failed: return "Didn’t work"
-        case .unchecked: return "Not checked"
-        case .off: return "Off"
+        case .works: return L("Works")
+        case .verify: return L("Needs verification")
+        case .failed: return L("Didn’t work")
+        case .unchecked: return L("Not checked")
+        case .off: return L("Off")
         }
     }
     var symbol: String {
@@ -47,15 +47,15 @@ extension MangaSourceCheckRecord {
     var trouble: String? {
         switch result {
         case .read: return nil
-        case .verification: return "Needs verification"
+        case .verification: return L("Needs verification")
         case .failed:
             switch MangaSourceCheck.Stage.allCases.first(where: { $0.title == stage }) {
-            case .catalog: return "Its list didn’t open"
-            case .series: return "Series didn’t open"
-            case .pages: return "Chapters didn’t open"
-            case .image: return "Pages didn’t load"
-            case .search: return "Search didn’t work"
-            case nil: return "Didn’t work"
+            case .catalog: return L("Its list didn’t open")
+            case .series: return L("Series didn’t open")
+            case .pages: return L("Chapters didn’t open")
+            case .image: return L("Pages didn’t load")
+            case .search: return L("Search didn’t work")
+            case nil: return L("Didn’t work")
             }
         }
     }
@@ -63,17 +63,17 @@ extension MangaSourceCheckRecord {
     var reason: String? {
         switch result {
         case .read: return nil
-        case .verification: return "The website wants its own check first."
+        case .verification: return L("The website wants its own check first.")
         case .failed:
             let who: String
             switch origin ?? .unknown {
-            case .aniNext: who = " AniNext has to fix this."
-            case .website: who = " It’s the website, not AniNext."
-            case .source: who = " The extension needs an update."
-            case .connection: who = " This device was offline."
+            case .aniNext: who = L(" AniNext has to fix this.")
+            case .website: who = L(" It’s the website, not AniNext.")
+            case .source: who = L(" The extension needs an update.")
+            case .connection: who = L(" This device was offline.")
             case .unknown: who = ""
             }
-            return (trouble ?? "Didn’t work") + "." + who
+            return (trouble ?? L("Didn’t work")) + "." + who
         }
     }
 }
@@ -83,7 +83,7 @@ struct MySourcesView: View {
         case installed, add, health
         var id: String { rawValue }
         var title: String {
-            switch self { case .installed: return "Installed"; case .add: return "Add"; case .health: return "Health" }
+            switch self { case .installed: return L("Installed"); case .add: return L("Add"); case .health: return L("Health") }
         }
     }
     /// What leaving the card for another page or sheet does once it has closed.
@@ -209,7 +209,7 @@ struct MySourcesView: View {
     private var installedPage: some View {
         let entries = shown, updates = entries.filter { store.update(for: $0) != nil }
         return List {
-            CatalogSearchField(text: $query, prompt: "Find an installed source", identifier: "my-sources-search", clear: "Clear the search", searching: $searching,
+            CatalogSearchField(text: $query, prompt: L("Find an installed source"), identifier: "my-sources-search", clear: L("Clear the search"), searching: $searching,
                                submit: { if !words.isEmpty { navigator?.open(MangaSearchRoute(titles: [words])) } })
                 .padding(.vertical, MySourcesAdd.corner).listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
             MySourcesStatus(stop: { updateTask?.cancel() })
@@ -237,7 +237,7 @@ struct MySourcesView: View {
                     Text(updates.count == 1 ? "1 update" : "\(updates.count) updates").font(.body.weight(.semibold))
                     Text(updates.map(\.descriptor.name).joined(separator: ", ")).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                Button { updateTask = Task { await store.updateAll(includeAdult: mature) } } label: { SourcePill(title: "Update all", strong: true) }
+                Button { updateTask = Task { await store.updateAll(includeAdult: mature) } } label: { SourcePill(title: L("Update all"), strong: true) }
                     .buttonStyle(.plain).disabled(store.busy).accessibilityIdentifier("manga-update-all")
             }.accessibilityElement(children: .contain)
         }.listRowBackground(Theme.accent.opacity(0.14).background(Theme.background))
@@ -268,7 +268,7 @@ struct MySourcesView: View {
         case .language:
             return Dictionary(grouping: entries) { entry in
                 let codes = MangaLanguages.options(entry.activeSources.map(\.language))
-                return codes.count == 1 ? MangaLanguages.name(codes[0]) : "Several languages"
+                return codes.count == 1 ? MangaLanguages.name(codes[0]) : L("Several languages")
             }.map { SourceGroup(title: $0.key, items: arranged($0.value)) }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
         }
     }
@@ -338,14 +338,14 @@ struct MySourcesView: View {
         let records = entry.enabled ? entry.references.map { ($0, batch.records[$0.id]) } : []
         if store.installing == entry.id { ProgressView() }
         else if let blocked = records.first(where: { $0.1?.result == .verification })?.0 {
-            Button { verifying = blocked } label: { SourcePill(title: "Verify", strong: true) }.buttonStyle(.plain).disabled(batch.running)
-                .accessibilityLabel("Verify " + entry.descriptor.name).accessibilityIdentifier("my-sources-verify-" + entry.id)
+            Button { verifying = blocked } label: { SourcePill(title: L("Verify"), strong: true) }.buttonStyle(.plain).disabled(batch.running)
+                .accessibilityLabel(L("Verify \(entry.descriptor.name)")).accessibilityIdentifier("my-sources-verify-" + entry.id)
         } else if let update = store.update(for: entry) {
-            Button { Task { await store.install(update) } } label: { SourcePill(title: "Update") }.buttonStyle(.plain).disabled(store.busy || !update.supportsRuntime)
-                .accessibilityLabel("Update " + entry.descriptor.name).accessibilityIdentifier("manga-update-" + entry.id)
+            Button { Task { await store.install(update) } } label: { SourcePill(title: L("Update")) }.buttonStyle(.plain).disabled(store.busy || !update.supportsRuntime)
+                .accessibilityLabel(L("Update \(entry.descriptor.name)")).accessibilityIdentifier("manga-update-" + entry.id)
         } else if records.contains(where: { $0.1?.result == .failed }) {
-            Button { check(records.filter { $0.1?.result == .failed }.map(\.0)) } label: { SourcePill(title: "Try again") }.buttonStyle(.plain).disabled(batch.running)
-                .accessibilityLabel("Check " + entry.descriptor.name + " again").accessibilityIdentifier("my-sources-again-" + entry.id)
+            Button { check(records.filter { $0.1?.result == .failed }.map(\.0)) } label: { SourcePill(title: L("Try again")) }.buttonStyle(.plain).disabled(batch.running)
+                .accessibilityLabel(L("Check \(entry.descriptor.name) again")).accessibilityIdentifier("my-sources-again-" + entry.id)
         } else {
             Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
         }
@@ -400,7 +400,7 @@ struct SourceStateLine: View {
             let health = entry.enabled ? SourceHealth.of(records) : .off
             // Only where no check here says otherwise.
             let known = health == .unchecked && MangaCompatibilityData.status(entry.descriptor) == .knownIssue
-            let word = known ? "Known issue" : Self.word(health, records)
+            let word = known ? L("Known issue") : Self.word(health, records)
             HStack(spacing: 5) {
                 Image(systemName: known ? "exclamationmark.triangle" : health.symbol).font(.caption.weight(.bold)).foregroundStyle(known ? .orange : health.color).accessibilityHidden(true)
                 Text([word, MangaLanguages.summary(entry.activeSources.map(\.language)), entry.descriptor.adult ? "18+" : nil].compactMap { $0 }.joined(separator: " · "))
@@ -480,7 +480,7 @@ struct MySourceCard: View {
         .sheet(isPresented: $choosingLanguages) {
             if let entry = store.installed(id) {
                 AppNavigationStack {
-                    MangaLanguageSelectionView(name: entry.descriptor.name, languages: entry.availableLanguages, initial: entry.languages, confirmTitle: "Save") { languages in
+                    MangaLanguageSelectionView(name: entry.descriptor.name, languages: entry.availableLanguages, initial: entry.languages, confirmTitle: L("Save")) { languages in
                         Task { await store.setLanguages(entry.id, languages) }
                     }
                 }
@@ -503,8 +503,8 @@ struct MySourceCard: View {
     }
     private func facts(_ entry: InstalledMangaExtension) -> String {
         let last = entry.references.compactMap { batch.records[$0.id]?.checkedAt }.max()
-        let version = "Version \(entry.descriptor.versionName)"
-        return last.map { "\(version) · checked \($0.formatted(.relative(presentation: .named)))" } ?? version
+        let version = L("Version \(entry.descriptor.versionName)")
+        return last.map { L("\(version) · checked \($0.formatted(.relative(presentation: .named)))") } ?? version
     }
 
     // MARK: What it needs
@@ -512,12 +512,12 @@ struct MySourceCard: View {
     @ViewBuilder private func alert(_ entry: InstalledMangaExtension) -> some View {
         let records = entry.enabled ? entry.references.map { ($0, batch.records[$0.id]) } : []
         if let blocked = records.first(where: { $0.1?.result == .verification })?.0 {
-            note("Its website wants a check from you first.", action: "Verify", id: "my-source-verify", disabled: batch.running) { verify(blocked) }
+            note(L("Its website wants a check from you first."), action: L("Verify"), id: "my-source-verify", disabled: batch.running) { verify(blocked) }
         }
         if let update = store.update(for: entry) {
             if store.installing == entry.id { HStack(spacing: 12) { ProgressView(); Text("Updating…").font(.subheadline) }.padding(.vertical, 8) }
             else {
-                note(update.supportsRuntime ? "Version \(update.versionName) is out." : "Version \(update.versionName) needs a newer AniNext.", action: "Update", id: "my-source-update",
+                note(update.supportsRuntime ? L("Version \(update.versionName) is out.") : L("Version \(update.versionName) needs a newer AniNext."), action: L("Update"), id: "my-source-update",
                      disabled: store.busy || !update.supportsRuntime) { Task { await store.install(update) } }
             }
         }
@@ -553,16 +553,16 @@ struct MySourceCard: View {
         let pinned = main.map { reading.state.pinnedSources.contains($0.id) } ?? false
         let website = entry.sources.lazy.compactMap { URL(string: $0.homeURL) }.first { $0.scheme == "https" }
         return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: textSize.isAccessibilitySize ? 2 : 4), spacing: 8) {
-            tile("Open", "book", id: main.map { "manga-source-" + $0.sourceID } ?? "my-source-open", disabled: main == nil) {
+            tile(L("Open"), "book", id: main.map { "manga-source-" + $0.sourceID } ?? "my-source-open", disabled: main == nil) {
                 if let main { leave { navigator?.open(MangaSourceBrowseRoute(source: main)) } }
             }
-            tile("Check", "waveform.path.ecg", id: "my-source-check", disabled: batch.running || !entry.enabled) { check(entry.references) }
-            tile("Settings", "gearshape", id: "my-source-settings") { leave { navigator?.open { MangaExtensionDetailView(store: store, descriptor: entry.descriptor) } } }
-            tile("Languages", "globe", id: "my-source-languages", disabled: store.busy || entry.availableLanguages.count < 2) { choosingLanguages = true }
-            tile("Website", "safari", id: "my-source-website", disabled: website == nil) { if let website { openURL(website) } }
-            tile(pinned ? "Unpin" : "Pin", pinned ? "pin.slash" : "pin", id: "my-source-pin", disabled: main == nil) { if let main { Task { await reading.pin(main) } } }
-            tile(entry.enabled ? "Turn off" : "Turn on", "power", id: "my-source-enabled", disabled: store.busy) { Task { await store.setEnabled(entry.id, !entry.enabled) } }
-            tile("Remove", "trash", id: "my-source-remove", color: .red, disabled: store.busy) { removing = true }
+            tile(L("Check"), "waveform.path.ecg", id: "my-source-check", disabled: batch.running || !entry.enabled) { check(entry.references) }
+            tile(L("Settings"), "gearshape", id: "my-source-settings") { leave { navigator?.open { MangaExtensionDetailView(store: store, descriptor: entry.descriptor) } } }
+            tile(L("Languages"), "globe", id: "my-source-languages", disabled: store.busy || entry.availableLanguages.count < 2) { choosingLanguages = true }
+            tile(L("Website"), "safari", id: "my-source-website", disabled: website == nil) { if let website { openURL(website) } }
+            tile(pinned ? L("Unpin") : L("Pin"), pinned ? "pin.slash" : "pin", id: "my-source-pin", disabled: main == nil) { if let main { Task { await reading.pin(main) } } }
+            tile(entry.enabled ? L("Turn off") : L("Turn on"), "power", id: "my-source-enabled", disabled: store.busy) { Task { await store.setEnabled(entry.id, !entry.enabled) } }
+            tile(L("Remove"), "trash", id: "my-source-remove", color: .red, disabled: store.busy) { removing = true }
         }
     }
     private func tile(_ title: String, _ symbol: String, id: String, color: Color? = nil, disabled: Bool = false, action: @escaping () -> Void) -> some View {
@@ -578,8 +578,8 @@ struct MySourceCard: View {
             Text(entry.activeSources.count == 1 ? "Remove \(entry.descriptor.name) from this device? Your reading history stays."
                  : "Remove \(entry.descriptor.name) and its \(entry.activeSources.count) sources from this device? Your reading history stays.").font(.subheadline)
             HStack(spacing: 10) {
-                Button { removing = false } label: { choice("Keep it", .primary, Color.primary.opacity(0.1)) }.accessibilityIdentifier("my-source-keep")
-                Button { Task { await store.remove(entry.id) } } label: { choice("Remove", .white, .red) }.disabled(store.busy).accessibilityIdentifier("my-source-remove-confirm")
+                Button { removing = false } label: { choice(L("Keep it"), .primary, Color.primary.opacity(0.1)) }.accessibilityIdentifier("my-source-keep")
+                Button { Task { await store.remove(entry.id) } } label: { choice(L("Remove"), .white, .red) }.disabled(store.busy).accessibilityIdentifier("my-source-remove-confirm")
             }.buttonStyle(SheetTap(.plain))
         }.padding(16).background(Color.red.opacity(0.13), in: shape)
     }
@@ -632,15 +632,15 @@ private struct MySourcesHealth: View {
             if !needs.isEmpty {
                 Section { ForEach(needs) { row($0) } } header: {
                     HStack {
-                        title("Needs you")
+                        title(L("Needs you"))
                         if !batch.running && needs.count > 1 {
                             Button("Check these") { check(needs) }.font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 32).accessibilityIdentifier("source-check-all-retry")
                         }
                     }.textCase(nil)
                 }.listRowBackground(Theme.surface)
             }
-            if !works.isEmpty { Section { ForEach(works) { row($0) } } header: { title("Working") }.listRowBackground(Theme.surface) }
-            if !rest.isEmpty { Section { ForEach(rest) { row($0) } } header: { title("Not checked yet") }.listRowBackground(Theme.surface) }
+            if !works.isEmpty { Section { ForEach(works) { row($0) } } header: { title(L("Working")) }.listRowBackground(Theme.surface) }
+            if !rest.isEmpty { Section { ForEach(rest) { row($0) } } header: { title(L("Not checked yet")) }.listRowBackground(Theme.surface) }
             Section {
                 if counts.unchecked < sources.count {
                     MangaCheckReportActions(name: "AniNext source check", identifier: "source-check-all") {
@@ -648,7 +648,7 @@ private struct MySourcesHealth: View {
                     }.buttonStyle(.borderless)
                 }
                 PageLink { MangaCatalogCheckView() } label: { Label("Check the whole catalog", systemImage: "globe") }.disabled(store.catalog == nil).accessibilityIdentifier("manga-check-catalog")
-            } header: { title("More") } footer: {
+            } header: { title(L("More")) } footer: {
                 if counts.unchecked < sources.count { Text("Results stay on this device. They hold source names, versions and errors, nothing from your library.") }
             }.listRowBackground(Theme.surface)
         }.listSectionSpacing(18).contentMargins(.top, 4, for: .scrollContent).accessibilityIdentifier("my-sources-health")
@@ -661,8 +661,8 @@ private struct MySourcesHealth: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(headline).font(.title.weight(.bold)).accessibilityAddTraits(.isHeader)
-                Text(needs == 0 ? (counts.unchecked == 0 ? "Nothing needs you" : counts.unchecked == sources.count ? "Run a check to see which ones work" : "\(counts.unchecked) not checked yet")
-                     : needs == 1 ? "1 needs you" : "\(needs) need you").font(.subheadline).foregroundStyle(.secondary)
+                Text(needs == 0 ? (counts.unchecked == 0 ? L("Nothing needs you") : counts.unchecked == sources.count ? L("Run a check to see which ones work") : L("\(counts.unchecked) not checked yet"))
+                     : needs == 1 ? L("1 needs you") : L("\(needs) need you")).font(.subheadline).foregroundStyle(.secondary)
             }
             if !sources.isEmpty { SourceHealthBar(states: sources.map { $0.id == batch.current ? nil : SourceHealth.of([batch.records[$0.id]]) }) }
             if batch.running { progress }
@@ -675,8 +675,8 @@ private struct MySourcesHealth: View {
         }.padding(.vertical, 8)
     }
     private var headline: String {
-        if sources.isEmpty { return "No sources yet" }
-        return counts.unchecked == sources.count ? "Not checked yet" : "\(counts.read) of \(sources.count) work"
+        if sources.isEmpty { return L("No sources yet") }
+        return counts.unchecked == sources.count ? L("Not checked yet") : L("\(counts.read) of \(sources.count) work")
     }
     private var progress: some View {
         let total = Double(max(batch.total, 1))
@@ -686,12 +686,12 @@ private struct MySourcesHealth: View {
                     Text("Checking \(min(batch.checked + 1, batch.total)) of \(batch.total)").font(.body.weight(.semibold)).monospacedDigit()
                     // Between two sources there is a short pause.
                     if let current = batch.current {
-                        let name = sources.first { $0.id == current }?.name ?? "Source"
+                        let name = sources.first { $0.id == current }?.name ?? L("Source")
                         (Text(name + " · " + (batch.step ?? .catalog).title + " · ") + Text(batch.stepBegan, style: .timer))
                             .font(.subheadline).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
                     } else { Text("Next source…").font(.subheadline).foregroundStyle(.secondary) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-                Button { batch.stop() } label: { SourcePill(title: "Stop") }.buttonStyle(.plain).accessibilityIdentifier("source-check-all-stop")
+                Button { batch.stop() } label: { SourcePill(title: L("Stop")) }.buttonStyle(.plain).accessibilityIdentifier("source-check-all-stop")
             }
             ProgressView(value: min(batch.progress, total), total: total).tint(Theme.accent).accessibilityIdentifier("source-check-all-progress")
         }
@@ -709,15 +709,15 @@ private struct MySourcesHealth: View {
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }.frame(minHeight: 48).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
-                .accessibilityValue(current ? "Checking" : value(record)).accessibilityIdentifier("source-check-all-" + source.sourceID)
+                .accessibilityValue(current ? L("Checking") : value(record)).accessibilityIdentifier("source-check-all-" + source.sourceID)
             if !current {
                 switch record?.result {
                 case .verification:
-                    Button { verify(source) } label: { SourcePill(title: "Verify", strong: true) }.buttonStyle(.plain).disabled(batch.running)
-                        .accessibilityLabel("Verify " + source.name).accessibilityIdentifier("source-check-verify-" + source.sourceID)
+                    Button { verify(source) } label: { SourcePill(title: L("Verify"), strong: true) }.buttonStyle(.plain).disabled(batch.running)
+                        .accessibilityLabel(L("Verify \(source.name)")).accessibilityIdentifier("source-check-verify-" + source.sourceID)
                 case .failed:
-                    Button { check([source]) } label: { SourcePill(title: "Try again") }.buttonStyle(.plain).disabled(batch.running)
-                        .accessibilityLabel("Check " + source.name + " again").accessibilityIdentifier("source-check-again-" + source.sourceID)
+                    Button { check([source]) } label: { SourcePill(title: L("Try again")) }.buttonStyle(.plain).disabled(batch.running)
+                        .accessibilityLabel(L("Check \(source.name) again")).accessibilityIdentifier("source-check-again-" + source.sourceID)
                 case .read, nil: Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
                 }
             }
@@ -725,7 +725,7 @@ private struct MySourcesHealth: View {
     }
     private func line(_ source: MangaSourceReference, _ record: MangaSourceCheckRecord?) -> some View {
         let health = SourceHealth.of([record])
-        let when = record.map { "checked " + $0.checkedAt.formatted(.relative(presentation: .named)) }
+        let when = record.map { L("checked \($0.checkedAt.formatted(.relative(presentation: .named)))") }
         return HStack(alignment: .firstTextBaseline, spacing: 5) {
             Image(systemName: health.symbol).font(.caption.weight(.bold)).foregroundStyle(health.color).accessibilityHidden(true)
             Text(record?.reason ?? [MangaInstalledSourcesView.languageLabel(source.language), when].compactMap { $0 }.joined(separator: " · "))
@@ -734,10 +734,10 @@ private struct MySourcesHealth: View {
     }
     private func value(_ record: MangaSourceCheckRecord?) -> String {
         switch record?.result {
-        case .read: return "Read"
-        case .failed: return "Failed"
-        case .verification: return "Needs verification"
-        case nil: return "Not checked"
+        case .read: return L("Read")
+        case .failed: return L("Failed")
+        case .verification: return L("Needs verification")
+        case nil: return L("Not checked")
         }
     }
 }
@@ -828,7 +828,7 @@ private struct MySourcesAdd: View {
         .sheet(item: $choosingLanguages) { entry in
             AppNavigationStack {
                 MangaLanguageSelectionView(name: entry.name, languages: entry.selectableLanguages, initial: MangaLanguageSelectionView.suggested(for: entry.selectableLanguages),
-                                           confirmTitle: "Install") { languages in
+                                           confirmTitle: L("Install")) { languages in
                     added.insert(entry.id)
                     Task { await store.install(entry, languages: languages) }
                 }
@@ -838,7 +838,7 @@ private struct MySourcesAdd: View {
     @ViewBuilder private func finding(_ languages: [String], chosen: String) -> some View {
         Section {
             VStack(alignment: .leading, spacing: 10) {
-                CatalogSearchField(text: $query, prompt: "Find a source by name", identifier: "my-sources-add-search", clear: "Clear the search", searching: $searching)
+                CatalogSearchField(text: $query, prompt: L("Find a source by name"), identifier: "my-sources-add-search", clear: L("Clear the search"), searching: $searching)
                 if languages.count > 1 { chips(languages, chosen: chosen) }
             }.padding(.vertical, Self.corner)
         }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
@@ -855,7 +855,7 @@ private struct MySourcesAdd: View {
         return ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(spacing: 8) {
                 ForEach(codes, id: \.self) { code in
-                    Button { language = code } label: { SpotlightChip(title: code.isEmpty ? "All languages" : MangaLanguages.name(code), selected: chosen == code) }.buttonStyle(.plain)
+                    Button { language = code } label: { SpotlightChip(title: code.isEmpty ? L("All languages") : MangaLanguages.name(code), selected: chosen == code) }.buttonStyle(.plain)
                         .accessibilityAddTraits(chosen == code ? .isSelected : []).accessibilityIdentifier("my-sources-language-" + (code.isEmpty ? "any" : code))
                 }
             }.frame(height: 44)
@@ -888,13 +888,13 @@ private struct MySourcesAdd: View {
             else if store.installed(entry.id) != nil {
                 Label("Added", systemImage: "checkmark").font(.subheadline.weight(.semibold)).foregroundStyle(.green).fixedSize()
             } else {
-                Button { add(entry) } label: { SourcePill(title: "Add") }.buttonStyle(.plain)
+                Button { add(entry) } label: { SourcePill(title: L("Add")) }.buttonStyle(.plain)
                     .disabled(store.busy || !entry.supportsRuntime).accessibilityLabel("Add \(entry.name)").accessibilityIdentifier("manga-install-" + entry.id)
             }
         }.accessibilityElement(children: .contain)
     }
     private func detail(_ entry: MangaExtensionDescriptor) -> String {
-        [MangaLanguages.summary(entry.languages), entry.supportsRuntime ? MangaCompatibilityData.status(entry)?.label.lowercased() : "needs a newer AniNext", entry.adult ? "18+" : nil]
+        [MangaLanguages.summary(entry.languages), entry.supportsRuntime ? MangaCompatibilityData.status(entry)?.label.lowercased() : L("needs a newer AniNext"), entry.adult ? "18+" : nil]
             .compactMap { $0 }.joined(separator: " · ")
     }
     /// A source with several languages asks which to keep first.

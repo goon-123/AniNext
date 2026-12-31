@@ -441,7 +441,7 @@ private struct MangaTitleDetailContent: View {
                     if others.count > 1, !showsEveryTitle { Text("+\(others.count - 1)").monospacedDigit().fontWeight(.semibold).layoutPriority(1) }
                 }.font(.caption).foregroundStyle(.secondary).contentShape(Rectangle())
             }.buttonStyle(.plain)
-                .accessibilityLabel("Also known as " + others.joined(separator: ", "))
+                .accessibilityLabel(L("Also known as \(others.joined(separator: ", "))"))
                 .accessibilityIdentifier("manga-alternative-titles")
         }
     }
@@ -453,7 +453,7 @@ private struct MangaTitleDetailContent: View {
                 HStack(spacing: 5) {
                     Image(systemName: model.manga.publicationStatus.symbol).foregroundStyle(model.manga.publicationStatus.color).accessibilityHidden(true)
                     Text(model.manga.publicationStatus.label).lineLimit(1)
-                        .accessibilityLabel("Publication status: " + model.manga.publicationStatus.label)
+                        .accessibilityLabel(L("Publication status: \(model.manga.publicationStatus.label)"))
                         .accessibilityIdentifier("manga-publication-status")
                 }
             }
@@ -646,7 +646,7 @@ private struct MangaTitleDetailContent: View {
                             first: Bool, last: Bool, alternates: [SourceMangaChapter]) -> some View {
         let isRead = point?.completed == true
         let isBookmarked = record?.bookmarks?.contains(chapter.url) == true
-        let part = point.flatMap { !$0.completed && $0.pageCount > 0 && ($0.pageIndex > 0 || $0.fraction > 0) ? "Page \($0.pageIndex + 1) of \($0.pageCount)" : nil }
+        let part = point.flatMap { !$0.completed && $0.pageCount > 0 && ($0.pageIndex > 0 || $0.fraction > 0) ? L("Page \($0.pageIndex + 1) of \($0.pageCount)") : nil }
         let picked = selection.map { $0.contains(chapter.url) }
         let locked = updatingChapters || reading.loading || reading.unreadable
         let shape = UnevenRoundedRectangle(topLeadingRadius: first ? 16 : 0, bottomLeadingRadius: last ? 16 : 0,
@@ -661,7 +661,7 @@ private struct MangaTitleDetailContent: View {
                                 isNew: ChapterList.isNew(chapter, read: isRead), progress: part,
                                 group: showsGroup ? MangaChapterBrowsing.scanlator(chapter.scanlator) : nil, picked: picked)
             }.buttonStyle(.plain)
-                .accessibilityValue(isRead ? "Read" : part ?? "Unread")
+                .accessibilityValue(isRead ? L("Read") : part ?? L("Unread"))
                 .accessibilityAddTraits(picked == true ? .isSelected : [])
                 .accessibilityIdentifier("manga-chapter-\(index)")
             if !alternates.isEmpty && selection == nil {
@@ -678,7 +678,7 @@ private struct MangaTitleDetailContent: View {
                         .background(MangaStyle.accent.opacity(0.14), in: Capsule()).foregroundStyle(MangaStyle.accent)
                         .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                 }.padding(.trailing, 6)
-                    .accessibilityLabel("\(alternates.count) other \(alternates.count == 1 ? "version" : "versions")")
+                    .accessibilityLabel(L(alternates.count, "1 other version", "\(alternates.count) other versions"))
                     .accessibilityIdentifier("manga-chapter-versions")
             }
         }
@@ -737,7 +737,7 @@ private struct MangaTitleDetailContent: View {
         ContentUnavailableView {
             Label(installed?.enabled == false ? "Reading source disabled" : "Reading source unavailable", systemImage: "puzzlepiece.extension")
         } description: {
-            Text("Saved source: " + title.source.name + ". Enable or install it to read again. You can change the source link from your library entry.")
+            Text(L("Saved source: \(title.source.name). Enable or install it to read again. You can change the source link from your library entry."))
         } actions: {
             if installed?.enabled == false {
                 Button("Enable source") { Task { await extensions.setEnabled(title.source.extensionID, true) } }.disabled(extensions.busy)

@@ -66,7 +66,7 @@ struct LibraryNextEpisodeLabel: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let broadcast = LibraryBroadcastSummary(anime: anime, watched: entry.progressValue, now: context.date)
-            let countdown = broadcast.countdown(at: context.date) ?? (anime.isCurrentlyAiring ? "Next airing TBA" : nil)
+            let countdown = broadcast.countdown(at: context.date) ?? (anime.isCurrentlyAiring ? L("Next airing TBA") : nil)
             Text(LibraryWatchProgress(anime: anime, entry: entry).label + (countdown.map { " · \($0)" } ?? ""))
                 .font(.caption.weight(.semibold)).foregroundStyle(broadcast.state.color)
                 .fixedSize(horizontal: false, vertical: true)

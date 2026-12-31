@@ -1,3 +1,4 @@
+import AnimeCore
 import SwiftUI
 import UIKit
 import ImageIO
@@ -12,7 +13,7 @@ final class MangaAnimation: @unchecked Sendable {
     /// Frame decoding for every animation on screen shares two workers.
     static let queue: OperationQueue = {
         let queue = OperationQueue()
-        queue.name = "Manga animation frames"
+        queue.name = L("Manga animation frames")
         queue.maxConcurrentOperationCount = 2
         queue.qualityOfService = .userInitiated
         return queue

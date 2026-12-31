@@ -41,7 +41,7 @@ struct HomeSeasonWidget: View {
                             }.buttonStyle(.plain).accessibilityIdentifier("home-\(section.rawValue)-\(anime.id)")
                         }
                     } else if loading {
-                        HomeWidgetEmpty(symbol: section.symbol, title: "Your next favorites await.", detail: "The seasonal lineup is loading.")
+                        HomeWidgetEmpty(symbol: section.symbol, title: L("Your next favorites await."), detail: L("The seasonal lineup is loading."))
                     } else { emptyState(countdown) }
                 }
                 if failed {
@@ -76,38 +76,38 @@ struct HomeSeasonWidget: View {
     private func heading(_ countdown: HomeSeasonCountdown) -> some View {
         HomeWidgetHeader(title: section.title, detail: subtitle(countdown)) {
             if section == .tonightPick {
-                HomeMoreButton(label: "Choose another anime for tonight", symbol: "shuffle") { pickOffset += 1 }
+                HomeMoreButton(label: L("Choose another anime for tonight"), symbol: "shuffle") { pickOffset += 1 }
             } else if needsLineup {
-                NavigationLink(value: DiscoveryRoute(category: .seasonal, selection: countdown.next)) { SpotlightLink(title: "See all") }
-                    .buttonStyle(.plain).accessibilityLabel("Browse " + countdown.next.label)
+                NavigationLink(value: DiscoveryRoute(category: .seasonal, selection: countdown.next)) { SpotlightLink(title: L("See all")) }
+                    .buttonStyle(.plain).accessibilityLabel(L("Browse \(countdown.next.label)"))
             }
         }
     }
     private func subtitle(_ countdown: HomeSeasonCountdown) -> String {
         switch section {
-        case .nextSeason: return countdown.next.label + ", a first look"
-        case .returningSeries: return "Sequels and saved premieres in " + countdown.next.label
-        case .hallOfFame: return "What you finished, by your own scores"
-        default: return "From your lists, new every day"
+        case .nextSeason: return L("\(countdown.next.label), a first look")
+        case .returningSeries: return L("Sequels and saved premieres in \(countdown.next.label)")
+        case .hallOfFame: return L("What you finished, by your own scores")
+        default: return L("From your lists, new every day")
         }
     }
     /// Why this one, on tonight's card.
     private func reason(_ anime: Anime) -> String {
         let watched = store.entry(for: anime.id)?.progressValue ?? 0
         guard watched > 0 else {
-            if anime.format == "MOVIE" { return "A movie from your plan-to-watch list" }
-            return "On your plan-to-watch list" + (anime.episodes.map { $0 == 1 ? "" : ", \($0) episodes" } ?? "")
+            if anime.format == "MOVIE" { return L("A movie from your plan-to-watch list") }
+            return L("On your plan-to-watch list") + (anime.episodes.map { $0 == 1 ? "" : L(", \($0) episodes") } ?? "")
         }
-        guard let total = anime.episodes, total > watched else { return "Continue with episode \(watched + 1)" }
-        return total - watched == 1 ? "Only the last episode is left" : "\(total - watched) episodes left, next is \(watched + 1)"
+        guard let total = anime.episodes, total > watched else { return L("Continue with episode \(watched + 1)") }
+        return total - watched == 1 ? L("Only the last episode is left") : L("\(total - watched) episodes left, next is \(watched + 1)")
     }
     private func caption(_ anime: Anime) -> String {
         if section == .hallOfFame {
-            if let score = store.entry(for: anime.id)?.score, score > 0 { return "You gave it \(Int(score.rounded())) out of 100" }
-            return "Finished"
+            if let score = store.entry(for: anime.id)?.score, score > 0 { return L("You gave it \(Int(score.rounded())) out of 100") }
+            return L("Finished")
         }
-        if let date = anime.startDate, date.year != nil { return "Premieres " + date.label }
-        return "Premiere date to be announced"
+        if let date = anime.startDate, date.year != nil { return L("Premieres \(date.label)") }
+        return L("Premiere date to be announced")
     }
     @ViewBuilder private func badge(_ anime: Anime) -> some View {
         if section == .hallOfFame, let score = store.entry(for: anime.id)?.score, score > 0 {
@@ -122,17 +122,17 @@ struct HomeSeasonWidget: View {
     }
     private var emptyTitle: String {
         switch section {
-        case .returningSeries: return "The next chapter is still taking shape."
-        case .hallOfFame: return "Your favorites deserve a spotlight."
-        case .tonightPick: return "A new story is waiting."
-        default: return "The next lineup is on its way."
+        case .returningSeries: return L("The next chapter is still taking shape.")
+        case .hallOfFame: return L("Your favorites deserve a spotlight.")
+        case .tonightPick: return L("A new story is waiting.")
+        default: return L("The next lineup is on its way.")
         }
     }
     private func emptyDetail(_ countdown: HomeSeasonCountdown) -> String {
         switch section {
-        case .returningSeries: return "No matches in the loaded popular lineup yet. Add next-season anime to your library, or check back as sequels are announced."
-        case .hallOfFame: return "Complete anime in AniList to build your hall of fame. Your own scores decide the order."
-        case .tonightPick: return "Add a released anime to Watching or Plan to Watch. Only confirmed available episodes become a pick."
+        case .returningSeries: return L("No matches in the loaded popular lineup yet. Add next-season anime to your library, or check back as sequels are announced.")
+        case .hallOfFame: return L("Complete anime in AniList to build your hall of fame. Your own scores decide the order.")
+        case .tonightPick: return L("Add a released anime to Watching or Plan to Watch. Only confirmed available episodes become a pick.")
         default: return countdown.next.label + " premieres appear here as they are announced."
         }
     }
@@ -186,13 +186,13 @@ struct HomeSeasonCountdownCard: View {
     let artwork: [Anime]
     private var left: String { "\(countdown.days)d \(countdown.hours)h" + (countdown.days == 0 || layout == .banner ? " \(countdown.minutes)m" : "") }
     private var words: String {
-        countdown.days > 0 ? "in \(countdown.days) day\(countdown.days == 1 ? "" : "s")" : "in \(countdown.hours) hour\(countdown.hours == 1 ? "" : "s")"
+        countdown.days > 0 ? L(countdown.days, "in 1 day", "in \(countdown.days) days") : L(countdown.hours, "in 1 hour", "in \(countdown.hours) hours")
     }
     var body: some View {
         if layout == .compact {
             VStack(alignment: .leading, spacing: 9) {
                 HStack(spacing: 8) {
-                    Text(countdown.next.label + " begins").foregroundStyle(.primary)
+                    Text(L("\(countdown.next.label) begins")).foregroundStyle(.primary)
                     Spacer(minLength: 0)
                     Text(words).foregroundStyle(Theme.accent)
                 }.font(.callout.weight(.semibold))
@@ -207,7 +207,7 @@ struct HomeSeasonCountdownCard: View {
                     HomeCountdownText(left, size: layout == .poster ? 60 : 72).foregroundStyle(Theme.accent).environment(\.colorScheme, .dark)
                     Spacer(minLength: 2)
                     Text(countdown.next.label).wideText(20).lineLimit(1).minimumScaleFactor(0.8)
-                    Text(countdown.startsAt.formatted(.dateTime.month(.wide).day().year()) + ", premieres vary").font(.subheadline).foregroundStyle(.white.opacity(0.88)).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(L("\(countdown.startsAt.formatted(.dateTime.month(.wide).day().year())), premieres vary")).font(.subheadline).foregroundStyle(.white.opacity(0.88)).lineLimit(1).minimumScaleFactor(0.8)
                     HomeProgressBar(value: countdown.progress, height: 4).environment(\.colorScheme, .dark).padding(.top, 12)
                 }.padding(18).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }.accessibilityElement(children: .ignore)

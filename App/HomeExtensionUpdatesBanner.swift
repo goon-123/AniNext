@@ -20,17 +20,17 @@ struct HomeExtensionUpdatesBanner: View {
         return extensions.updatingAll || finished != nil || (!pending.isEmpty && signature != dismissed)
     }
     private var title: String {
-        if extensions.updatingAll { return "Updating sources…" }
+        if extensions.updatingAll { return L("Updating sources…") }
         if let finished { return finished }
-        return pending.count == 1 ? "\(pending[0].name) has an update" : "\(pending.count) source updates"
+        return pending.count == 1 ? L("\(pending[0].name) has an update") : L("\(pending.count) source updates")
     }
     private var detail: String {
         if extensions.updatingAll { return extensions.updateProgress }
         if finished != nil {
-            return pending.isEmpty ? "Your sources are on their latest versions." : "Some updates didn’t finish. Review them in Extensions."
+            return pending.isEmpty ? L("Your sources are on their latest versions.") : L("Some updates didn’t finish. Review them in Extensions.")
         }
-        guard pending.count > 1 else { return "Version \(pending.first?.versionName ?? "") is ready" }
-        return pending.prefix(2).map(\.name).joined(separator: ", ") + (pending.count > 2 ? ", \(pending.count - 2) more" : "")
+        guard pending.count > 1 else { return L("Version \(pending.first?.versionName ?? "") is ready") }
+        return pending.prefix(2).map(\.name).joined(separator: ", ") + (pending.count > 2 ? L(", \(pending.count - 2) more") : "")
     }
     var body: some View {
         if visible {
@@ -73,7 +73,7 @@ struct HomeExtensionUpdatesBanner: View {
         Task {
             let count = pending.count
             await extensions.updateAll(includeAdult: contentPreferences.mangaBakaContent.allowsMatureSources)
-            finished = pending.isEmpty ? (count == 1 ? "Source updated" : "\(count) sources updated") : "Updates finished"
+            finished = pending.isEmpty ? (count == 1 ? L("Source updated") : L("\(count) sources updated")) : L("Updates finished")
         }
     }
 }

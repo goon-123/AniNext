@@ -2,7 +2,7 @@ import Foundation
 
 public enum AnimeSeason: String, Codable, CaseIterable, Sendable {
     case winter = "WINTER", spring = "SPRING", summer = "SUMMER", fall = "FALL"
-    public var label: String { rawValue.capitalized }
+    public var label: String { tr(rawValue.capitalized) }
 }
 
 public struct SeasonSelection: Hashable, Sendable {
@@ -58,7 +58,7 @@ public struct Anime: Codable, Identifiable, Hashable, Sendable {
     public let streamingEpisodes: [AnimeStreamingEpisode]?
     public var displayTitle: String { title?.english ?? title?.userPreferred ?? title?.romaji ?? "Anime #\(id)" }
     public var coverURL: URL? { coverImage?.preferredURL }
-    public var synopsis: String { TextSanitizer.synopsis(description ?? "Synopsis not available.") }
+    public var synopsis: String { TextSanitizer.synopsis(description ?? L("Synopsis not available.")) }
     /// Already broadcast episodes, distinct from the season's planned episode total.
     public func releasedEpisodeCount(at now: Date = Date()) -> Int? {
         if status == "NOT_YET_RELEASED" { return 0 }
@@ -166,7 +166,7 @@ public struct AnimeDate: Codable, Hashable, Sendable {
     public let month: Int?
     public let day: Int?
     public var label: String {
-        guard let year, year > 0 else { return "Not announced" }
+        guard let year, year > 0 else { return L("Not announced") }
         guard let month, (1...12).contains(month) else { return String(year) }
         let formatter = DateFormatter(); formatter.locale = .current
         let name = formatter.shortMonthSymbols[month - 1]
@@ -183,8 +183,8 @@ public struct AnimeRank: Codable, Hashable, Identifiable, Sendable {
     public let season: AnimeSeason?
     public let allTime: Bool?
     public var label: String {
-        let period = allTime == true ? "All time" : [season?.label, year.map(String.init)].compactMap { $0 }.joined(separator: " ")
-        return "#\(rank) · \(context.capitalized)" + (period.isEmpty ? "" : " · \(period)")
+        let period = allTime == true ? L("All time") : [season?.label, year.map(String.init)].compactMap { $0 }.joined(separator: " ")
+        return "#\(rank) · \(tr(context.capitalized))" + (period.isEmpty ? "" : " · \(period)")
     }
 }
 public struct AnimeStaff: Codable, Hashable, Identifiable, Sendable {
@@ -228,12 +228,12 @@ public enum LibraryStatus: String, Codable, CaseIterable, Identifiable, Sendable
     public var id: String { rawValue }
     public var label: String {
         switch self {
-        case .watching: return "Watching"
-        case .planning: return "Planning"
-        case .completed: return "Completed"
-        case .paused: return "Paused"
-        case .dropped: return "Dropped"
-        case .rewatching: return "Rewatching"
+        case .watching: return L("Watching")
+        case .planning: return L("Planning")
+        case .completed: return L("Completed")
+        case .paused: return L("Paused")
+        case .dropped: return L("Dropped")
+        case .rewatching: return L("Rewatching")
         }
     }
 }
@@ -283,10 +283,10 @@ public enum DubAvailability: String, Sendable {
     case unknown, notReported, partial, dubbed
     public var label: String {
         switch self {
-        case .unknown: return "Dub status unknown"
-        case .notReported: return "No English dub reported"
-        case .partial: return "Partially dubbed"
-        case .dubbed: return "English dub reported"
+        case .unknown: return L("Dub status unknown")
+        case .notReported: return L("No English dub reported")
+        case .partial: return L("Partially dubbed")
+        case .dubbed: return L("English dub reported")
         }
     }
 }

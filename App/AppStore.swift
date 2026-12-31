@@ -227,7 +227,7 @@ final class AppStore: ObservableObject {
         #endif
         do {
             guard let stored = try KeychainTokenStore.load() else { return }
-            guard !stored.isExpired else { try KeychainTokenStore.delete(); accountError = "Your AniList connection expired. Please sign in again."; return }
+            guard !stored.isExpired else { try KeychainTokenStore.delete(); accountError = L("Your AniList connection expired. Please sign in again."); return }
             token = stored
             let attempt = generation
             if let cached = await libraryCache.load(credential: stored.accessToken), generation == attempt {
@@ -286,7 +286,7 @@ final class AppStore: ObservableObject {
     #endif
     func connect() async {
         guard !connecting else { return }
-        guard let clientID = AppConfiguration.clientID else { accountError = "Add an AniList app ID in Settings, Accounts, AniList first."; return }
+        guard let clientID = AppConfiguration.clientID else { accountError = L("Add an AniList app ID in Settings, Accounts, AniList first."); return }
         connecting = true; accountError = nil
         defer { connecting = false }
         let attempt = generation
@@ -347,7 +347,7 @@ final class AppStore: ObservableObject {
         try await aniList.startThread(title: title, body: body, mediaIDs: anime.map { [$0.id] } ?? [], token: talkingToken())
     }
     private func talkingToken() throws -> String {
-        guard let communityToken else { throw ServiceError.message("Connect AniList to like and reply.") }
+        guard let communityToken else { throw ServiceError.message(L("Connect AniList to like and reply.")) }
         return communityToken
     }
     private func validToken() throws -> OAuthToken {
@@ -398,7 +398,7 @@ final class AppStore: ObservableObject {
     func markNextWatched(anime: Anime) async throws {
         let existing = entry(for: anime.id)
         guard anime.episodes.map({ $0 <= 0 || (existing?.progressValue ?? 0) < $0 }) ?? true else {
-            throw ServiceError.message("All known episodes are already marked watched.")
+            throw ServiceError.message(L("All known episodes are already marked watched."))
         }
         try await save(anime: anime, edit: .next(entry: existing, total: anime.episodes, automaticallyComplete: automaticallyComplete))
     }
@@ -416,8 +416,8 @@ final class AppStore: ObservableObject {
     }
     func canUndo(_ mediaID: Int) -> Bool { undoRecords[mediaID] != nil }
     func save(anime: Anime, edit: TrackingEdit, rememberUndo: Bool = true) async throws {
-        guard !savingMedia.contains(anime.id), !loadingLibrary else { throw ServiceError.message("AniList is syncing. Try again when it finishes.") }
-        guard savedAt != nil else { throw ServiceError.message("Refresh your AniList library before editing progress.") }
+        guard !savingMedia.contains(anime.id), !loadingLibrary else { throw ServiceError.message(L("AniList is syncing. Try again when it finishes.")) }
+        guard savedAt != nil else { throw ServiceError.message(L("Refresh your AniList library before editing progress.")) }
         let edit = try edit.validated(total: anime.episodes)
         let credential = try validToken()
         let existing = entry(for: anime.id)
@@ -434,7 +434,7 @@ final class AppStore: ObservableObject {
             if rememberUndo {
                 undoRecords[anime.id] = UndoRecord(previous: existing, confirmed: saved)
             } else { undoRecords.removeValue(forKey: anime.id) }
-            trackingMessages[anime.id] = rememberUndo ? "Saved to AniList" : "Change undone in AniList"
+            trackingMessages[anime.id] = rememberUndo ? L("Saved to AniList") : L("Change undone in AniList")
             lastTrackedAnime = anime
             await persistLibrary()
         } catch {
@@ -445,15 +445,15 @@ final class AppStore: ObservableObject {
     func undo(anime: Anime) async throws {
         guard let record = undoRecords[anime.id], let current = entry(for: anime.id),
               current.hasSameTracking(as: record.confirmed) else {
-            throw ServiceError.message("Refresh your library before undoing this change.")
+            throw ServiceError.message(L("Refresh your library before undoing this change."))
         }
         if let previous = record.previous {
             // Restore the previous confirmed values; no completion normalization on Undo.
             try await restoreTracking(anime: anime, previous: previous)
-        } else { try await remove(anime: anime); trackingMessages[anime.id] = "Addition undone in AniList" }
+        } else { try await remove(anime: anime); trackingMessages[anime.id] = L("Addition undone in AniList") }
     }
     private func restoreTracking(anime: Anime, previous: LibraryEntry) async throws {
-        guard !savingMedia.contains(anime.id), !loadingLibrary else { throw ServiceError.message("AniList is syncing. Try again when it finishes.") }
+        guard !savingMedia.contains(anime.id), !loadingLibrary else { throw ServiceError.message(L("AniList is syncing. Try again when it finishes.")) }
         let credential = try validToken(); let attempt = generation
         libraryRevision += 1
         savingMedia.insert(anime.id)
@@ -463,12 +463,12 @@ final class AppStore: ObservableObject {
             scoreRaw: Int((previous.score ?? 0).rounded()), notes: previous.notes ?? "", repeatCount: previous.repeatCount ?? 0)
         guard generation == attempt else { throw CancellationError() }
         entries.removeAll { $0.mediaId == anime.id }; entries.insert(saved, at: 0); savedAt = Date()
-        undoRecords.removeValue(forKey: anime.id); trackingMessages[anime.id] = "Change undone in AniList"
+        undoRecords.removeValue(forKey: anime.id); trackingMessages[anime.id] = L("Change undone in AniList")
         await persistLibrary()
     }
     func remove(anime: Anime) async throws {
         guard !savingMedia.contains(anime.id), !loadingLibrary, let existing = entry(for: anime.id) else {
-            throw ServiceError.message("Refresh your library before removing this entry.")
+            throw ServiceError.message(L("Refresh your library before removing this entry."))
         }
         let credential = try validToken(); let attempt = generation
         libraryRevision += 1
@@ -477,7 +477,7 @@ final class AppStore: ObservableObject {
         try await aniList.delete(entryId: existing.id, token: credential.accessToken)
         guard generation == attempt else { throw CancellationError() }
         entries.removeAll { $0.mediaId == anime.id }; savedAt = Date()
-        undoRecords.removeValue(forKey: anime.id); trackingMessages[anime.id] = "Removed from AniList"
+        undoRecords.removeValue(forKey: anime.id); trackingMessages[anime.id] = L("Removed from AniList")
         await persistLibrary()
     }
     private func persistLibrary() async {

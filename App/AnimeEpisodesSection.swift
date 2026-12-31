@@ -161,7 +161,7 @@ struct AnimeEpisodesSection: View {
     private func layoutSwitch(_ count: Int) -> ChapterListToolbar.LayoutSwitch? {
         let numbers = layout == .numbers
         guard numbers || count > AnimeEpisodeLayout.longSeries else { return nil }
-        return .init(symbol: numbers ? "list.bullet" : "square.grid.3x3", label: numbers ? "Show as a list" : "Show as numbers",
+        return .init(symbol: numbers ? "list.bullet" : "square.grid.3x3", label: numbers ? L("Show as a list") : L("Show as numbers"),
                      id: "episode-layout-switch", action: { changeLayout { $0.setNumbers(!numbers, for: anime.id) } })
     }
     private func episodeHeader(now: Date) -> some View {
@@ -194,15 +194,15 @@ struct AnimeEpisodesSection: View {
     }
     private func emptyMessage(_ groups: AnimeEpisodeReleaseGroups) -> String {
         if groups.aired.isEmpty {
-            return groups.hasUpcoming ? "No released episodes are listed yet." : "Episode details have not been announced."
+            return groups.hasUpcoming ? L("No released episodes are listed yet.") : L("Episode details have not been announced.")
         }
         if listFilter == .unwatched && query.isEmpty {
             if let released = anime.releasedEpisodeCount(), watched >= released {
-                return "You're caught up. Use the filters to view watched episodes."
+                return L("You're caught up. Use the filters to view watched episodes.")
             }
-            if more { return "No unwatched episodes in the pages loaded so far." }
+            if more { return L("No unwatched episodes in the pages loaded so far.") }
         }
-        return "No released episodes match these filters."
+        return L("No released episodes match these filters.")
     }
     private func actions(_ number: Int, released: Bool) -> EpisodeActions {
         EpisodeActions(number: number, watched: number <= watched, released: released,
@@ -229,12 +229,12 @@ struct AnimeEpisodesSection: View {
                     .font(.caption).foregroundStyle(.secondary)
             } else if let next = groups.upcoming.first {
                 Text("Upcoming: Episode \(next.number)").font(.subheadline.weight(.semibold))
-                Text(next.dateLabel.map { "Airs \($0)" } ?? "Air date not announced")
+                Text(next.dateLabel.map { L("Airs \($0)") } ?? L("Air date not announced"))
                     .font(.caption).foregroundStyle(.secondary)
             } else {
                 Text("Upcoming episodes").font(.subheadline.weight(.semibold))
             }
-            Text(groups.unairedCount.map { "\($0) unaired · Expand for details" } ?? "Expand upcoming episode details")
+            Text(groups.unairedCount.map { L("\($0) unaired · Expand for details") } ?? L("Expand upcoming episode details"))
                 .font(.caption2).foregroundStyle(.secondary)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -260,7 +260,7 @@ struct AnimeEpisodesSection: View {
     private var moreWanted: Bool { more && (anime.releasedEpisodeCount() == nil || !searchText.isEmpty) }
     @ViewBuilder private var attribution: some View {
         if let source {
-            Link("Episode metadata · " + source.source, destination: source.sourceURL).font(.caption2).foregroundStyle(.secondary)
+            Link(L("Episode metadata · \(source.source)"), destination: source.sourceURL).font(.caption2).foregroundStyle(.secondary)
             if let notice = source.notice { Text(notice).font(.caption2).foregroundStyle(.secondary) }
         }
     }
@@ -326,7 +326,7 @@ struct AnimeEpisodesSection: View {
                 guard requestID == attempt else { return }
                 var ids = Set(rows.map(\.number))
                 let additions = result.episodes.filter { ids.insert($0.number).inserted }
-                if additions.isEmpty && result.hasMore { throw ServiceError.message("No new episode details were returned. Try again.") }
+                if additions.isEmpty && result.hasMore { throw ServiceError.message(L("No new episode details were returned. Try again.")) }
                 rows += additions
                 rows.sort { $0.number < $1.number }
                 source = result; page = next; more = result.hasMore
@@ -452,7 +452,7 @@ private struct AnimeEpisodeCard: View {
             }
             if let title = episode.title { Text(title).font(.subheadline).foregroundStyle(.secondary).lineLimit(3) }
             else if episode.overview == nil { Text("Episode details not supplied").font(.caption).foregroundStyle(.secondary) }
-            let facts = [episode.dateLabel, episode.runtime.map { "\($0) min" }].compactMap { $0 }
+            let facts = [episode.dateLabel, episode.runtime.map { L("\($0) min") }].compactMap { $0 }
             if !facts.isEmpty { Text(facts.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
             if let rating = episode.rating {
                 Label(rating.formatted(.number.precision(.fractionLength(1))) + "/10", systemImage: "star.fill")

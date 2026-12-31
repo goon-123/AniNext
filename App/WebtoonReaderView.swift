@@ -190,7 +190,7 @@ final class WebtoonReaderModel: ObservableObject {
                 guard revision == extensions.searchRevision(self.title.source) else {
                     self.finishNext(.idle)
                     if restartOnChange { self.requestNext(next, extensions: extensions, restartOnChange: false) }
-                    else { self.nextLoad = .failed("The source session changed while loading. Try again.", needsVerification: false) }
+                    else { self.nextLoad = .failed(L("The source session changed while loading. Try again."), needsVerification: false) }
                     return
                 }
                 self.preparedNext = PreparedChapter(chapter: next, pages: values, revision: revision)
@@ -205,7 +205,7 @@ final class WebtoonReaderModel: ObservableObject {
             do { try await Task.sleep(for: nextChapterLimit) } catch { return }
             guard let self, self.nextTask?.id == id else { return }
             self.nextTask?.task.cancel()
-            self.finishNext(.failed("The source is taking too long to load this chapter.", needsVerification: false))
+            self.finishNext(.failed(L("The source is taking too long to load this chapter."), needsVerification: false))
         }
     }
     private func finishNext(_ state: WebtoonNextChapterLoad) {
@@ -256,7 +256,7 @@ final class WebtoonReaderModel: ObservableObject {
 
 private enum WebtoonReaderError: LocalizedError {
     case empty
-    var errorDescription: String? { "This source returned no pages for the chapter. Try refreshing it." }
+    var errorDescription: String? { L("This source returned no pages for the chapter. Try refreshing it.") }
 }
 
 struct WebtoonReaderView: View {
@@ -558,7 +558,7 @@ struct WebtoonReaderView: View {
             Button { preferences.autoScrollSpeed = WebtoonScrollSpeed.slower(than: preferences.autoScrollSpeed) } label: { Image(systemName: "minus").frame(width: 40, height: 44) }
                 .disabled(preferences.autoScrollSpeed <= WebtoonScrollSpeed.levels[0])
                 .accessibilityLabel("Scroll slower").accessibilityIdentifier("webtoon-scroll-slower")
-            WebtoonSpeedMenu(name: "Auto-scroll speed", speed: $preferences.autoScrollSpeed)
+            WebtoonSpeedMenu(name: L("Auto-scroll speed"), speed: $preferences.autoScrollSpeed)
             Button { preferences.autoScrollSpeed = WebtoonScrollSpeed.faster(than: preferences.autoScrollSpeed) } label: { Image(systemName: "plus").frame(width: 40, height: 44) }
                 .disabled(preferences.autoScrollSpeed >= WebtoonPreferences.scrollSpeedRange.upperBound)
                 .sensoryFeedback(.selection, trigger: preferences.autoScrollSpeed) { _, _ in preferences.speedHaptics }
@@ -632,7 +632,7 @@ struct WebtoonSettingsSections: View {
         Section {
             Toggle("Hold to scroll", isOn: $preferences.holdToScroll).settingsAnchor(.readerHold).accessibilityIdentifier("webtoon-hold-to-scroll")
             if preferences.holdToScroll {
-                WebtoonSpeedRow(name: "Hold speed", speed: $preferences.holdScrollSpeed, identifier: "webtoon-hold-speed")
+                WebtoonSpeedRow(name: L("Hold speed"), speed: $preferences.holdScrollSpeed, identifier: "webtoon-hold-speed")
                 Picker("Speed up by sliding", selection: $preferences.holdInverted) {
                     Text("Down").tag(false)
                     Text("Up").tag(true)
@@ -640,10 +640,10 @@ struct WebtoonSettingsSections: View {
                 Toggle("Haptic feedback", isOn: $preferences.speedHaptics).accessibilityIdentifier("webtoon-speed-haptics")
             }
         } header: { Text("Hold to scroll") }
-        footer: { Text("Hold a finger on the page to scroll. Slide it \(preferences.holdInverted ? "up" : "down") to go faster or \(preferences.holdInverted ? "down" : "up") to go slower, and lift it to stop. The reader remembers the speed.") }
+        footer: { Text(preferences.holdInverted ? "Hold a finger on the page to scroll. Slide it up to go faster or down to go slower, and lift it to stop. The reader remembers the speed." : "Hold a finger on the page to scroll. Slide it down to go faster or up to go slower, and lift it to stop. The reader remembers the speed.") }
         Section {
             if let autoScroll { Toggle("Auto-scroll", isOn: autoScroll).accessibilityIdentifier("webtoon-auto-scroll") }
-            WebtoonSpeedRow(name: "Auto-scroll speed", speed: $preferences.autoScrollSpeed, identifier: "webtoon-auto-speed").settingsAnchor(.readerAutoScroll)
+            WebtoonSpeedRow(name: L("Auto-scroll speed"), speed: $preferences.autoScrollSpeed, identifier: "webtoon-auto-speed").settingsAnchor(.readerAutoScroll)
         } header: { Text("Auto-scroll") }
         footer: { Text("Rest a finger on the page to pause or move around; it carries on when you let go. A quick tap opens the controls, and it waits until you tap them away. Leaving the app turns it off.") }
         Section {

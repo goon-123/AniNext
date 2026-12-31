@@ -4,7 +4,7 @@ import Foundation
 public struct MangaBakaAccountIdentity: Identifiable, Equatable, Sendable {
     public let id: UUID
     public let profile: MangaBakaProfile?
-    public var name: String { profile?.name ?? "Saved MangaBaka account" }
+    public var name: String { profile?.name ?? L("Saved MangaBaka account") }
 }
 
 /// Persist the complete registry only in the device Keychain. Selection and
@@ -54,7 +54,7 @@ public struct MangaBakaAccounts: Codable, Equatable, Sendable {
         return selectedID!
     }
     public mutating func select(_ id: UUID) throws {
-        guard sessions.contains(where: { $0.id == id }) else { throw MangaBakaError.message("This MangaBaka account is no longer saved.") }
+        guard sessions.contains(where: { $0.id == id }) else { throw MangaBakaError.message(L("This MangaBaka account is no longer saved.")) }
         selectedID = id
     }
     public mutating func updateCredential(_ credential: MangaBakaCredential, for id: UUID) throws {

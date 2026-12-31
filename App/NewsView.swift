@@ -87,7 +87,7 @@ private struct NewsScreen: View {
     var body: some View {
         Group {
             if let anime, !store.isVisible(anime) { ContentUnavailableView("Adult content is hidden", systemImage: "eye.slash") }
-            else if anime != nil { headlines.searchable(text: $query.text, prompt: "Search stories and publishers") }
+            else if anime != nil { headlines.searchable(text: $query.text, prompt: L("Search stories and publishers")) }
             else { frontPage }
         }
         .navigationTitle(anime == nil ? "Anime News" : "Headlines")
@@ -161,7 +161,7 @@ private struct NewsScreen: View {
                     VStack(alignment: .leading, spacing: 12) {
                         if searching {
                             HStack(spacing: 10) {
-                                SourceSearchField(text: $query.text, prompt: "Search stories and publishers", identifier: "news-search-field", opensKeyboard: true) {}
+                                SourceSearchField(text: $query.text, prompt: L("Search stories and publishers"), identifier: "news-search-field", opensKeyboard: true) {}
                                 Button("Cancel") { searching = false; query.text = "" }.font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44).accessibilityIdentifier("news-search-cancel")
                             }
                         }
@@ -174,7 +174,7 @@ private struct NewsScreen: View {
                     if query.collection == .history { readingHighlights }
                     if !mine.isEmpty {
                         VStack(alignment: .leading, spacing: 10) {
-                            HomeWidgetHeader(title: "About your library")
+                            HomeWidgetHeader(title: L("About your library"))
                             HomeShelf { ForEach(mine) { story in NewsLibraryCard(story: story, isRead: isRead(story), width: viewport.isWide ? 300 : 236, open: open) } }
                         }
                     }
@@ -201,9 +201,9 @@ private struct NewsScreen: View {
     }
     private var doors: some View {
         HStack(spacing: 12) {
-            Button { navigator?.openSchedule() } label: { NewsDoor(title: "Schedules", detail: "What airs this week", symbol: "calendar", picture: doorPicture(0)) }
+            Button { navigator?.openSchedule() } label: { NewsDoor(title: L("Schedules"), detail: L("What airs this week"), symbol: "calendar", picture: doorPicture(0)) }
                 .accessibilityLabel("Schedules").accessibilityIdentifier("news-open-schedule")
-            NavigationLink(value: AnimeVisualsRoute(anime: nil)) { NewsDoor(title: "Visuals", detail: "New key art", symbol: "photo.on.rectangle", picture: doorPicture(1)) }
+            NavigationLink(value: AnimeVisualsRoute(anime: nil)) { NewsDoor(title: L("Visuals"), detail: L("New key art"), symbol: "photo.on.rectangle", picture: doorPicture(1)) }
                 .accessibilityLabel("Visuals").accessibilityIdentifier("news-open-visuals")
         }.buttonStyle(.plain)
     }
@@ -216,8 +216,8 @@ private struct NewsScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(query.collection == .latest ? "Headlines" : query.collection.label).wideText(21).accessibilityAddTraits(.isHeader)
-                    if page != nil { Text(countText(count) + (stories.isEmpty && count > 0 ? ", at the top of the page" : "")).font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("news-results-count") }
+                    Text(query.collection == .latest ? L("Headlines") : query.collection.label).wideText(21).accessibilityAddTraits(.isHeader)
+                    if page != nil { Text(countText(count) + (stories.isEmpty && count > 0 ? L(", at the top of the page") : "")).font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("news-results-count") }
                 }
                 Spacer(minLength: 6)
                 if loading { ProgressView().controlSize(.small) }
@@ -225,7 +225,7 @@ private struct NewsScreen: View {
             }
             if query.collection == .forYou {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Stories about your anime, manga and novels, and the topics you follow." + (mangaBaka.hasMoreLibrary ? " Load more of your written library for more matches." : "")).font(.subheadline).foregroundStyle(.secondary)
+                    Text(L("Stories about your anime, manga and novels, and the topics you follow.") + (mangaBaka.hasMoreLibrary ? L(" Load more of your written library for more matches.") : "")).font(.subheadline).foregroundStyle(.secondary)
                     Button("Choose your interests") { feedSettings = true }.font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).buttonStyle(.plain).frame(minHeight: 44).accessibilityIdentifier("news-choose-interests")
                 }
             }
@@ -241,7 +241,7 @@ private struct NewsScreen: View {
         }
     }
     private func countText(_ count: Int) -> String {
-        "\(count) \(count == 1 ? "story" : "stories")" + (query.source.map { " · " + $0.label } ?? "") + (unreadFilter.wrappedValue && query.collection != .history ? " · Unread" : "")
+        L(count, "1 story", "\(count) stories") + (query.source.map { " · " + $0.label } ?? "") + (unreadFilter.wrappedValue && query.collection != .history ? L(" · Unread") : "")
     }
     private func row(_ story: NewsStory) -> some View {
         NewsHeadlineRow(story: story, title: page?.titles[story.id], followed: query.collection == .forYou && page?.titles[story.id] == nil ? followedTopic(story) : nil,
@@ -255,7 +255,7 @@ private struct NewsScreen: View {
     private func isRead(_ story: NewsStory) -> Bool { story.articles.contains(where: reader.isRead) }
     private func isSaved(_ story: NewsStory) -> Bool { story.articles.contains(where: reader.isSaved) }
     private func followedTopic(_ story: NewsStory) -> String? {
-        NewsTopic.allCases.first { topic in topic != .all && preferences.followedTopics.contains(topic) && story.articles.contains(where: topic.matches) }.map { "You follow \($0.label)" }
+        NewsTopic.allCases.first { topic in topic != .all && preferences.followedTopics.contains(topic) && story.articles.contains(where: topic.matches) }.map { L("You follow \($0.label)") }
     }
     /// The story behind a tapped notification.
     private func openAlert() {
@@ -274,7 +274,7 @@ private struct NewsScreen: View {
     private func plan(for story: NewsStory) -> NewsPlanState? {
         guard let name = story.articles.lazy.compactMap(NewsAnnouncement.title).first else { return nil }
         if let done = planned[story.id] { return NewsPlanState(name: name, label: done, isDone: true, isBusy: false) }
-        return NewsPlanState(name: name, label: "Add to Planning", isDone: false, isBusy: planning.contains(story.id))
+        return NewsPlanState(name: name, label: L("Add to Planning"), isDone: false, isBusy: planning.contains(story.id))
     }
     @MainActor private func addToPlanning(_ story: NewsStory) async {
         guard let name = plan(for: story)?.name, planned[story.id] == nil, planning.insert(story.id).inserted else { return }
@@ -282,9 +282,9 @@ private struct NewsScreen: View {
         do {
             let found = (try await store.aniList.search(name, includeAdult: store.includeAdult).media ?? []).filter { store.isVisible($0) }
             if let anime = NewsAnnouncement.match(name, in: found) {
-                if store.entry(for: anime.id) != nil { planned[story.id] = "In your library"; return }
+                if store.entry(for: anime.id) != nil { planned[story.id] = L("In your library"); return }
                 try await store.save(anime: anime, progress: 0, status: .planning)
-                planned[story.id] = "In Planning"
+                planned[story.id] = L("In Planning")
             } else { choosing = NewsPlanningChoice(id: story.id, name: name, found: found) }
         } catch is CancellationError {} catch { planProblem = error.localizedDescription }
     }
@@ -397,7 +397,7 @@ private struct NewsScreen: View {
                         Text("· \(NewsSource.allCases.count - snapshot.unavailableSources.count) publishers available")
                     }
                     if !snapshot.unavailableSources.isEmpty {
-                        Text((snapshot.isStale ? "Keeping cached headlines. Unavailable: " : "Temporarily unavailable: ") + snapshot.unavailableSources.joined(separator: ", "))
+                        Text((snapshot.isStale ? L("Keeping cached headlines. Unavailable: ") : L("Temporarily unavailable: ")) + snapshot.unavailableSources.joined(separator: ", "))
                     }
                 }
             }.font(.caption2).foregroundStyle(.secondary).accessibilityIdentifier("news-feed-status")
@@ -464,20 +464,20 @@ private struct NewsScreen: View {
         }
     }
     private var emptyTitle: String {
-        if hasFilters { return "No stories match these filters" }
-        if anime != nil { return "No matching series headlines" }
-        switch query.collection { case .saved: return "Keep a story for later"; case .history: return "Your reading starts here"; case .forYou: return "Let’s tune your feed"; case .latest: return "No headlines yet" }
+        if hasFilters { return L("No stories match these filters") }
+        if anime != nil { return L("No matching series headlines") }
+        switch query.collection { case .saved: return L("Keep a story for later"); case .history: return L("Your reading starts here"); case .forYou: return L("Let’s tune your feed"); case .latest: return L("No headlines yet") }
     }
     private var emptyMessage: String {
-        if hasFilters { return "Try another topic, publisher or date range, or clear your filters." }
+        if hasFilters { return L("Try another topic, publisher or date range, or clear your filters.") }
         if anime != nil {
-            return "No matching stories are available from the recent feeds or publisher title search. Check your publisher preferences or open the publisher archive."
+            return L("No matching stories are available from the recent feeds or publisher title search. Check your publisher preferences or open the publisher archive.")
         }
         switch query.collection {
-        case .saved: return "Tap a bookmark on any story. Saved headlines and excerpts stay here even after leaving the feeds. Full articles open on the publisher’s website."
-        case .history: return "Stories you open appear here, so you can find them again."
-        case .forYou: return "Follow a few topics or add series to your libraries. Matches appear when those titles are mentioned in the current headlines."
-        case .latest: return preferences.enabledSources.isEmpty ? "Enable a publisher in Customize news to fill your feed." : "Pull down to refresh or try again a little later."
+        case .saved: return L("Tap a bookmark on any story. Saved headlines and excerpts stay here even after leaving the feeds. Full articles open on the publisher’s website.")
+        case .history: return L("Stories you open appear here, so you can find them again.")
+        case .forYou: return L("Follow a few topics or add series to your libraries. Matches appear when those titles are mentioned in the current headlines.")
+        case .latest: return preferences.enabledSources.isEmpty ? L("Enable a publisher in Customize news to fill your feed.") : L("Pull down to refresh or try again a little later.")
         }
     }
     private func resetFilters() { let collection = query.collection; query = NewsFeedQuery(); query.collection = collection; unreadFilter.wrappedValue = false }
@@ -529,7 +529,7 @@ private struct NewsScreen: View {
             if let series { seriesSnapshot = series }
             articles = (snapshot?.articles ?? []) + (seriesSnapshot?.articles ?? [])
             if snapshot == nil && seriesSnapshot?.unavailable != false {
-                error = "Series headlines are temporarily unavailable. Pull to refresh."
+                error = L("Series headlines are temporarily unavailable. Pull to refresh.")
             }
             return
         }

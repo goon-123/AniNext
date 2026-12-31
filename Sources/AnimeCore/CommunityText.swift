@@ -46,7 +46,7 @@ public enum CommunityText {
             for element in try document.select("img") {
                 if let url = imageURL(try element.attr("src")) {
                     let alt = try element.attr("alt")
-                    try element.before("\n" + token(.image(url, alt: alt.isEmpty ? "Discussion image" : alt)) + "\n")
+                    try element.before("\n" + token(.image(url, alt: alt.isEmpty ? L("Discussion image") : alt)) + "\n")
                 }
                 try element.remove()
             }
@@ -73,7 +73,7 @@ public enum CommunityText {
             for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
                 let group = index == 0 ? 2 : 1
                 guard let whole = Range(match.range, in: text), let link = Range(match.range(at: group), in: text), let url = imageURL(String(text[link])) else { continue }
-                let alt = index == 0 ? Range(match.range(at: 1), in: text).map { String(text[$0]) } ?? "Discussion image" : "Discussion image"
+                let alt = index == 0 ? Range(match.range(at: 1), in: text).map { String(text[$0]) } ?? L("Discussion image") : L("Discussion image")
                 let replacement = "\n" + token(.image(url, alt: alt)) + "\n"
                 text.replaceSubrange(whole, with: replacement)
             }
@@ -84,7 +84,7 @@ public enum CommunityText {
             return [.spoiler(reveal)]
         }
         func restore(_ value: String, depth: Int = 0) -> String {
-            guard depth < 8 else { return "[Nested spoiler]" }
+            guard depth < 8 else { return L("[Nested spoiler]") }
             var result = value
             for index in stored.indices {
                 let marker = "AC\(nonce)S\(index)END"
@@ -110,7 +110,7 @@ public enum CommunityText {
             cursor = range.upperBound
         }
         if cursor < text.endIndex { appendText(String(text[cursor...]), to: &pieces) }
-        return pieces.isEmpty ? [.text("[No text]")] : pieces
+        return pieces.isEmpty ? [.text(L("[No text]"))] : pieces
     }
     public static func preview(_ raw: String, limit: Int = 180) -> String {
         let visible = segments(raw).compactMap { piece -> String? in if case .text(let value) = piece { return value }; return nil }.joined(separator: " ")

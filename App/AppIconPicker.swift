@@ -12,11 +12,11 @@ struct AppIconChoice: Equatable {
         var id: String { rawValue }
         var label: String {
             switch self {
-            case .bookshelf: return "Bookshelf"
-            case .turningPage: return "Turning page"
-            case .twoPages: return "Two pages"
-            case .books: return "Books"
-            case .volumes: return "Volumes"
+            case .bookshelf: return L("Bookshelf")
+            case .turningPage: return L("Turning page")
+            case .twoPages: return L("Two pages")
+            case .books: return L("Books")
+            case .volumes: return L("Volumes")
             }
         }
     }
@@ -24,7 +24,7 @@ struct AppIconChoice: Equatable {
         /// The design's first look, which turns dark on a dark home screen.
         case original = "", cream = "Cream", red = "Red", yellow = "Yellow", green = "Green", blue = "Blue", black = "Black"
         var id: String { rawValue }
-        var label: String { self == .original ? "Original" : rawValue }
+        var label: String { self == .original ? L("Original") : tr(rawValue) }
         /// The icon's background, the same as in Tools/AppIcons/make.cjs.
         var color: Color? {
             switch self {
@@ -129,8 +129,8 @@ struct AppIconSection: View {
                     .buttonStyle(.borderless)
                     .settingsAnchor(.appIcon, announces: false)
             } header: { Text("App icon") } footer: {
-                Text(problem ?? (picked.tint == .original ? "Original turns dark when your home screen is dark. The colors stay as they are."
-                                 : "This color stays when your home screen is dark."))
+                Text(problem ?? (picked.tint == .original ? L("Original turns dark when your home screen is dark. The colors stay as they are.")
+                                 : L("This color stays when your home screen is dark.")))
             }
             .onAppear { current = .current; if !changing { picked = current } }
         }
@@ -158,7 +158,7 @@ struct AppIconSection: View {
             }
             current = .current
             UserDefaults.standard.set(current.name, forKey: AppIconChoice.changedKey)
-            if let failure { problem = "iOS didn't change the icon: \(failure.localizedDescription) Try again in a moment." }
+            if let failure { problem = L("iOS didn't change the icon: \(failure.localizedDescription) Try again in a moment.") }
         }
     }
 }

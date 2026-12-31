@@ -46,7 +46,7 @@ public struct MangaBakaProgressUpdate: Encodable, Sendable {
     public let chapter: Double
     public init(chapter: Double) throws {
         guard chapter.isFinite, chapter > 0, chapter <= MangaProgressPolicy.maximumChapter else {
-            throw MangaBakaError.message("Enter a chapter greater than 0 and no higher than 10,000.")
+            throw MangaBakaError.message(L("Enter a chapter greater than 0 and no higher than 10,000."))
         }
         self.chapter = chapter
     }

@@ -24,7 +24,7 @@ public enum LibraryLook: String, CaseIterable, Sendable {
     public func resolved(in view: DeviceView) -> LibraryLook { self != .matching ? self : view == .phone ? .shelves : .wall }
     public func usesShelves(in view: DeviceView) -> Bool { resolved(in: view) == .shelves }
     public var title: String {
-        switch self { case .matching: return "Same as the view"; case .shelves: return "Shelves"; case .wall: return "Wall of covers"; case .grid: return "Grid" }
+        switch self { case .matching: return L("Same as the view"); case .shelves: return L("Shelves"); case .wall: return L("Wall of covers"); case .grid: return L("Grid") }
     }
 }
 
@@ -37,7 +37,7 @@ public enum ReadingPageLook: String, CaseIterable, Sendable {
     /// Up to build 264 (v1) each device started with a page of its own.
     public static let storageKey = "explore.reading.look.v2"
     public init(saved: String?) { self = saved.flatMap(Self.init(rawValue:)) ?? .tiles }
-    public var title: String { self == .tiles ? "Tiles" : "Spotlight" }
+    public var title: String { self == .tiles ? L("Tiles") : L("Spotlight") }
 }
 
 /// Where an iPad's navigation stands, and whether pages stand side by side.

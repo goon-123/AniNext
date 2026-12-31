@@ -79,7 +79,7 @@ struct DiscoveryFeedEditor: View {
                             }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(isNew ? (PhoneDesign.isOn ? "Create" : "Save") : "Done") { save() }.fontWeight(.semibold).disabled(full)
+                        Button(isNew ? (PhoneDesign.isOn ? L("Create") : L("Save")) : L("Done")) { save() }.fontWeight(.semibold).disabled(full)
                             .accessibilityIdentifier("discovery-feed-save")
                     }
                 }
@@ -130,7 +130,7 @@ struct DiscoveryFeedEditor: View {
 
     private var previewSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("Preview", detail: previewDetail)
+            sectionTitle(L("Preview"), detail: previewDetail)
             DiscoveryFeedSection(feed: named, inset: 0, preview: preview)
                 .allowsHitTesting(false)
                 .animation(AppMotion.content(reduceMotion), value: draft.style)
@@ -140,14 +140,14 @@ struct DiscoveryFeedEditor: View {
         }
     }
     private var previewDetail: String {
-        if previewLoading && preview.isEmpty { return "Finding series…" }
-        if preview.isEmpty && previewError == nil { return "No series match these filters yet. The feed fills in as series are added." }
-        return "Live results. The feed keeps itself up to date."
+        if previewLoading && preview.isEmpty { return L("Finding series…") }
+        if preview.isEmpty && previewError == nil { return L("No series match these filters yet. The feed fills in as series are added.") }
+        return L("Live results. The feed keeps itself up to date.")
     }
 
     private var nameSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("Name")
+            sectionTitle(L("Name"))
             HStack(spacing: 12) {
                 DiscoveryFeedIcon(feed: draft, size: 44)
                 TextField(draft.query.suggestedName, text: $draft.name)
@@ -166,7 +166,7 @@ struct DiscoveryFeedEditor: View {
 
     private var lookSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionTitle("Icon & color")
+            sectionTitle(L("Icon & color"))
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 12) {
                     ForEach(DiscoveryFeedAccent.allCases) { accent in
@@ -196,7 +196,7 @@ struct DiscoveryFeedEditor: View {
 
     private var styleSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("Display")
+            sectionTitle(L("Display"))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: sizeClass == .regular ? 4 : 2), spacing: 10) {
                 ForEach(DiscoveryFeedStyle.allCases) { style in
                     Button { withAnimation(AppMotion.content(reduceMotion)) { draft.style = style } } label: {
@@ -217,7 +217,7 @@ struct DiscoveryFeedEditor: View {
 
     private var placementSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("Show on", detail: "Each page keeps its own place for the feed. Move it with Edit Home. On Explore it is inside For you.")
+            sectionTitle(L("Show on"), detail: L("Each page keeps its own place for the feed. Move it with Edit Home. On Explore it is inside For you."))
             VStack(spacing: 0) {
                 Toggle(isOn: $home) { Label("Home", systemImage: "house") }.padding(.vertical, 10)
                     .accessibilityIdentifier("discovery-feed-pin-home")
@@ -238,12 +238,12 @@ struct DiscoveryFeedEditor: View {
 
     private var filterSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("Filters & sort")
+            sectionTitle(L("Filters & sort"))
             MangaBakaFlowLayout(spacing: 7) {
                 ForEach(Array(draft.query.chips.enumerated()), id: \.offset) { _, chip in
                     Text(chip).font(.caption.weight(.semibold)).padding(.horizontal, 10).padding(.vertical, 6)
-                        .foregroundStyle(chip.hasPrefix("Not ") ? Color.secondary : draft.accent.color)
-                        .background((chip.hasPrefix("Not ") ? Color.secondary : draft.accent.color).opacity(0.12), in: Capsule())
+                        .foregroundStyle(chip.hasPrefix(L("Not ")) ? Color.secondary : draft.accent.color)
+                        .background((chip.hasPrefix(L("Not ")) ? Color.secondary : draft.accent.color).opacity(0.12), in: Capsule())
                 }
                 if draft.query.chips.isEmpty { Text("Every series").font(.caption).foregroundStyle(.secondary) }
             }
@@ -272,7 +272,7 @@ struct DiscoveryFeedEditor: View {
                     draft.query = DiscoveryFeedQuery(query)
                 }
             }
-        } label: { Label(draft.query.query.format?.label ?? "All formats", systemImage: "books.vertical") }
+        } label: { Label(draft.query.query.format?.label ?? L("All formats"), systemImage: "books.vertical") }
     }
     /// Filters, then genres and tags, push inside the editor's own stack: no
     /// second sheet on top of this one, so nothing there can close the editor,
@@ -311,7 +311,7 @@ struct DiscoveryFeedEditor: View {
             guard !Task.isCancelled else { return }
             // What an earlier choice found isn't what this one finds.
             preview = []; total = nil
-            previewError = error.isCancellation ? "The search was interrupted." : error.localizedDescription
+            previewError = error.isCancellation ? L("The search was interrupted.") : error.localizedDescription
         }
         previewLoading = false
     }

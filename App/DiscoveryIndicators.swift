@@ -89,8 +89,8 @@ final class ExploreDubStore: ObservableObject {
         index = newIndex ?? index
         refreshFailed = newSnapshot == nil || newIndex == nil || newSnapshot?.historyProvider == nil || newSnapshot?.scheduleProvider == nil
         var warnings = newSnapshot?.warnings() ?? snapshot?.warnings() ?? []
-        if newSnapshot == nil { warnings.insert("Dub releases could not be refreshed. Showing previously loaded information where available.", at: 0) }
-        if newIndex == nil { warnings.append("Dub availability could not be refreshed.") }
+        if newSnapshot == nil { warnings.insert(L("Dub releases could not be refreshed. Showing previously loaded information where available."), at: 0) }
+        if newIndex == nil { warnings.append(L("Dub availability could not be refreshed.")) }
         notice = warnings.isEmpty ? nil : warnings.joined(separator: "\n")
         unavailable = notice != nil
         var next: [Int: ReleaseEvent] = [:]
@@ -130,10 +130,10 @@ struct DiscoveryLibraryBadge: View {
     }
     private var entry: LibraryEntry? { store.entry(for: anime.id) }
     private var libraryLabel: String {
-        if let entry { return entry.status?.label ?? "In library" }
-        if store.loadingLibrary { return "Syncing list…" }
-        if store.libraryError != nil { return "List unavailable" }
-        return "Not on list"
+        if let entry { return entry.status?.label ?? L("In library") }
+        if store.loadingLibrary { return L("Syncing list…") }
+        if store.libraryError != nil { return L("List unavailable") }
+        return L("Not on list")
     }
 }
 
@@ -164,7 +164,7 @@ struct DiscoveryDataNote: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Green dot: currently airing. DUB on a poster means English audio is available. Star badges show AniList ratings out of 10. List status: yellow is watching, green completed, red dropped. Open details for dub announcements, episode counts and dates.")
             if dubs.unavailable {
-                Text(dubs.notice ?? "Some dub information is temporarily unavailable.")
+                Text(dubs.notice ?? L("Some dub information is temporarily unavailable."))
                 Button("Retry dub information") { Task { await dubs.load(using: store.dubs, refresh: true) } }.disabled(dubs.loading)
             }
             Text("Metadata · AniList   Dubs · AniSchedule / MyDubList")
@@ -188,7 +188,7 @@ struct DubStatusBadge: View {
     let progress: LibraryDubProgress?
     private var color: Color { (progress?.tone ?? .neutral).color }
     var body: some View {
-        Label(progress?.label(for: anime) ?? "Checking dub…", systemImage: "mic.fill")
+        Label(progress?.label(for: anime) ?? L("Checking dub…"), systemImage: "mic.fill")
             .font(.caption.weight(.semibold)).foregroundStyle(color)
             .padding(.horizontal, 8).padding(.vertical, 5)
             .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 6))

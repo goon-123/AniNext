@@ -30,8 +30,8 @@ struct DiscoveryFeedChips: View {
             ForEach(Array(chips.prefix(limit).enumerated()), id: \.offset) { _, chip in
                 Text(chip).font(.caption2.weight(.semibold)).lineLimit(1)
                     .padding(.horizontal, 7).padding(.vertical, 3)
-                    .foregroundStyle(chip.hasPrefix("Not ") ? Color.secondary : feed.accent.color)
-                    .background((chip.hasPrefix("Not ") ? Color.secondary : feed.accent.color).opacity(0.13), in: Capsule())
+                    .foregroundStyle(chip.hasPrefix(L("Not ")) ? Color.secondary : feed.accent.color)
+                    .background((chip.hasPrefix(L("Not ")) ? Color.secondary : feed.accent.color).opacity(0.13), in: Capsule())
             }
             if chips.count > limit {
                 Text("+\(chips.count - limit)").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
@@ -137,8 +137,8 @@ struct DiscoveryFeedSection: View {
             }.padding(.top, 8)
             Spacer(minLength: 6)
             if state?.loading == true && !items.isEmpty { ProgressView().controlSize(.small).frame(height: 44) }
-            NavigationLink(value: DiscoveryFeedRoute(id: feed.id)) { SpotlightLink(title: "See all") }
-                .buttonStyle(.plain).accessibilityLabel("See all of " + feed.name).accessibilityIdentifier("discovery-feed-view-all")
+            NavigationLink(value: DiscoveryFeedRoute(id: feed.id)) { SpotlightLink(title: L("See all")) }
+                .buttonStyle(.plain).accessibilityLabel(L("See all of \(feed.name)")).accessibilityIdentifier("discovery-feed-view-all")
         }
     }
     private func freshCount(_ items: [MangaBakaSeries]) -> Int? {
@@ -188,7 +188,7 @@ struct DiscoveryFeedSection: View {
                     HStack(spacing: 14) {
                         ForEach(0..<5, id: \.self) { _ in RoundedRectangle(cornerRadius: 14).fill(feed.accent.color.opacity(0.10)).frame(width: 128, height: 186) }
                     }.padding(.horizontal, inset)
-                }.disabled(true).accessibilityLabel("Loading " + feed.name)
+                }.disabled(true).accessibilityLabel(L("Loading \(feed.name)"))
             }
             status(items).padding(.horizontal, inset)
         }
@@ -309,10 +309,10 @@ struct DiscoveryFeedSection: View {
     }
 
     private func summary(_ items: [MangaBakaSeries]) -> String {
-        if items.isEmpty { return state?.loading == true || state == nil ? "Loading…" : "No series yet" }
-        let count = items.count >= DiscoveryFeedLoader.pageLimit ? "\(items.count)+ series" : "\(items.count) series"
+        if items.isEmpty { return state?.loading == true || state == nil ? L("Loading…") : L("No series yet") }
+        let count = items.count >= DiscoveryFeedLoader.pageLimit ? L("\(items.count)+ series") : L("\(items.count) series")
         guard let updated = state?.updated else { return count }
-        return count + " · updated " + updated.formatted(.relative(presentation: .named))
+        return count + L(" · updated \(updated.formatted(.relative(presentation: .named)))")
     }
     @ViewBuilder private func newMark(_ series: MangaBakaSeries) -> some View {
         if state?.fresh.contains(series.id) == true {
@@ -401,7 +401,7 @@ struct DiscoveryFeedView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     hero(feed, items: items, state: state, narrow: geometry.size.width < 600)
                     if let error = state?.error {
-                        NoticeView(message: items.isEmpty ? error : "Showing saved results. Couldn't refresh: " + error) {
+                        NoticeView(message: items.isEmpty ? error : L("Showing saved results. Couldn't refresh: \(error)")) {
                             Task { await reload(feed) }
                         }
                     }
@@ -526,7 +526,7 @@ struct DiscoveryFeedView: View {
         }.font(.caption).foregroundStyle(.secondary).labelStyle(.titleAndIcon)
         // Its line is there from the start: the page below would move down when it came.
         HStack(spacing: 4) {
-            Text(state?.updated.map { "Updated " + $0.formatted(.relative(presentation: .named)) } ?? " ")
+            Text(state?.updated.map { L("Updated \($0.formatted(.relative(presentation: .named)))") } ?? " ")
             if state?.loading == true, state?.updated != nil { ProgressView().controlSize(.mini) }
         }.font(.caption2).foregroundStyle(.tertiary).frame(minHeight: 16)
     }

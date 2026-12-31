@@ -34,7 +34,7 @@ struct HomeLibraryWidget: View {
     }
     private var heading: some View {
         HomeWidgetHeader(title: section.title) {
-            HomeMoreButton(label: section.title + ", open library", title: "Library") { navigation.openAccountLibrary(.aniList) }
+            HomeMoreButton(label: L("\(section.title), open library"), title: L("Library")) { navigation.openAccountLibrary(.aniList) }
         }
     }
     /// Four numbers on one line, or two by two when the space is narrow. They
@@ -45,10 +45,10 @@ struct HomeLibraryWidget: View {
             if visuals.shared { heading } else { HomeLine() }
             Button { navigation.openAccountLibrary(.aniList) } label: {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .leading), count: columns), alignment: .leading, spacing: 16) {
-                    SpotlightFigure(value: entries.filter { $0.status == .watching || $0.status == .rewatching }.count, label: "Watching", color: Spotlight.watching)
-                    SpotlightFigure(value: visibleBooks.filter { ["reading", "rereading"].contains($0.state) }.count, label: "Reading", color: Spotlight.reading)
-                    SpotlightFigure(value: planned.count, label: "Planned", color: Spotlight.planned)
-                    SpotlightFigure(value: entries.filter { $0.status == .completed }.count, label: "Finished", color: Spotlight.finished)
+                    SpotlightFigure(value: entries.filter { $0.status == .watching || $0.status == .rewatching }.count, label: L("Watching"), color: Spotlight.watching)
+                    SpotlightFigure(value: visibleBooks.filter { ["reading", "rereading"].contains($0.state) }.count, label: L("Reading"), color: Spotlight.reading)
+                    SpotlightFigure(value: planned.count, label: L("Planned"), color: Spotlight.planned)
+                    SpotlightFigure(value: entries.filter { $0.status == .completed }.count, label: L("Finished"), color: Spotlight.finished)
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityHint("Opens your library").accessibilityIdentifier("home-library-numbers")
         }
@@ -56,7 +56,7 @@ struct HomeLibraryWidget: View {
     @ViewBuilder private var plannedShelf: some View {
         let shown = Array(planned.compactMap(\.media).prefix(limit))
         if shown.isEmpty {
-            HomeWidgetEmpty(symbol: "bookmark", title: "Your next favorites go here.", detail: "Add titles to Plan to watch in AniList or your library.")
+            HomeWidgetEmpty(symbol: "bookmark", title: L("Your next favorites go here."), detail: L("Add titles to Plan to watch in AniList or your library."))
         } else if style == .list || textSize.isAccessibilitySize {
             HomeRows(items: shown) { value in
                 AnimeLink(id: value.id) { HomeCompactRow(artwork: .anime(value), title: value.displayTitle, detail: plannedDetail(value)) }.buttonStyle(.plain)
@@ -68,8 +68,8 @@ struct HomeLibraryWidget: View {
         }
     }
     private func plannedDetail(_ value: Anime) -> String {
-        if value.status == "NOT_YET_RELEASED" { return "Not yet aired" }
-        return value.episodes.map { $0 == 1 ? "1 episode" : "\($0) episodes" } ?? "Saved for later"
+        if value.status == "NOT_YET_RELEASED" { return L("Not yet aired") }
+        return value.episodes.map { $0 == 1 ? L("1 episode") : L("\($0) episodes") } ?? L("Saved for later")
     }
     private func plannedTile(_ value: Anime, width: CGFloat?) -> some View {
         AnimeLink(id: value.id) { HomePosterTile(artwork: .anime(value), title: value.displayTitle, detail: plannedDetail(value), width: width) }.buttonStyle(.plain)
@@ -77,14 +77,14 @@ struct HomeLibraryWidget: View {
     @ViewBuilder private var randomPick: some View {
         if let value = candidates.first(where: { $0.id == pickedID }) ?? candidates.first {
             HStack(spacing: 4) {
-                AnimeLink(id: value.id) { HomeCompactRow(artwork: .anime(value), title: value.displayTitle, detail: "From your plan-to-watch list") }.buttonStyle(.plain)
+                AnimeLink(id: value.id) { HomeCompactRow(artwork: .anime(value), title: value.displayTitle, detail: L("From your plan-to-watch list")) }.buttonStyle(.plain)
                 Button { pickedID = candidates.filter { $0.id != value.id }.randomElement()?.id } label: {
                     Image(systemName: "shuffle").font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(width: 44, height: 44).contentShape(Rectangle())
                 }.buttonStyle(.plain).disabled(candidates.count < 2).accessibilityLabel("Another pick").accessibilityIdentifier("home-shuffle-pick")
             }.padding(.leading, 12).padding(.trailing, 6).padding(.vertical, 12).panelBackground(20)
                 .onAppear { if pickedID == nil { pickedID = candidates.randomElement()?.id } }
         } else {
-            HomeWidgetEmpty(symbol: "shuffle", title: "Save a few possibilities.", detail: "Shuffle picks from your planned titles with confirmed aired episodes.")
+            HomeWidgetEmpty(symbol: "shuffle", title: L("Save a few possibilities."), detail: L("Shuffle picks from your planned titles with confirmed aired episodes."))
         }
     }
 }
@@ -102,8 +102,8 @@ struct HomeActivityWidget: View {
         let value = activity ?? HomeActivity(records: [], playback: [:]), large = textSize.isAccessibilitySize
         let layout = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 18)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: 26))
         VStack(alignment: .leading, spacing: 14) {
-            HomeWidgetHeader(title: "Your last seven days") {
-                HomeMoreButton(label: "Reading history", title: "History") { navigation.openReadingHistory() }
+            HomeWidgetHeader(title: L("Your last seven days")) {
+                HomeMoreButton(label: L("Reading history"), title: L("History")) { navigation.openReadingHistory() }
             }
             layout {
                 VStack(alignment: .leading, spacing: 0) {
@@ -131,7 +131,7 @@ struct HomeActivityWidget: View {
             Text(day.date, format: .dateTime.weekday(.narrow)).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
         }.accessibilityElement(children: .ignore)
             .accessibilityLabel(day.date.formatted(.dateTime.weekday(.wide)))
-            .accessibilityValue("\(day.episodes) episode\(day.episodes == 1 ? "" : "s"), \(day.chapters) chapter\(day.chapters == 1 ? "" : "s")")
+            .accessibilityValue(L(day.episodes, "1 episode", "\(day.episodes) episodes") + ", " + L(day.chapters, "1 chapter", "\(day.chapters) chapters"))
     }
     private func bar(_ count: Int, of busiest: Int, _ color: Color, top: Bool) -> some View {
         UnevenRoundedRectangle(topLeadingRadius: top ? 4 : 0, topTrailingRadius: top ? 4 : 0, style: .continuous).fill(color)

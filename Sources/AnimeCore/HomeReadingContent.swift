@@ -71,7 +71,7 @@ public enum HomeCountdown {
     /// "3d 4h", "5h 12m", "9m", or "Now" once it is due.
     public static func label(to date: Date, now: Date) -> String {
         let seconds = date.timeIntervalSince(now)
-        guard seconds.isFinite, seconds > 0 else { return "Now" }
+        guard seconds.isFinite, seconds > 0 else { return L("Now") }
         let minutes = Int((seconds / 60).rounded(.up))
         let days = minutes / 1440, hours = minutes % 1440 / 60, rest = minutes % 60
         if days > 0 { return hours > 0 ? "\(days)d \(hours)h" : "\(days)d" }
@@ -82,6 +82,6 @@ public enum HomeCountdown {
     public static func remaining(_ resume: PlaybackProgress) -> String? {
         guard let duration = resume.duration, duration.isFinite, duration > 0, resume.position.isFinite, resume.position < duration else { return nil }
         let minutes = Int(((duration - max(0, resume.position)) / 60).rounded(.up))
-        return minutes >= 60 ? "\(minutes / 60) hr \(minutes % 60) min left" : "\(minutes) min left"
+        return minutes >= 60 ? L("\(minutes / 60) hr \(minutes % 60) min left") : L("\(minutes) min left")
     }
 }

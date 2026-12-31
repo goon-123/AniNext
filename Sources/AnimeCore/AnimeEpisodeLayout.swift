@@ -10,7 +10,7 @@ public enum AnimeEpisodeLayout: String, CaseIterable, Identifiable, Sendable {
     case cards
     public var id: String { rawValue }
     public var title: String {
-        switch self { case .rows: return "Slim rows"; case .numbers: return "Numbers"; case .cards: return "Cards" }
+        switch self { case .rows: return L("Slim rows"); case .numbers: return L("Numbers"); case .cards: return L("Cards") }
     }
     /// The looks that count for every anime. Numbers is picked for one anime at a time.
     public static let styles: [AnimeEpisodeLayout] = [.rows, .cards]

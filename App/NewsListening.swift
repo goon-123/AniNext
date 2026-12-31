@@ -119,9 +119,9 @@ struct NewsListeningBar: View {
                         Text(listening.paused ? "Paused" : "Reading aloud").font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
                         Text(story.title).font(.subheadline.weight(.semibold)).lineLimit(1).accessibilityIdentifier("news-listening-title")
                     }.frame(maxWidth: .infinity, alignment: .leading)
-                    control(listening.paused ? "play.fill" : "pause.fill", listening.paused ? "Go on reading" : "Pause", "news-listening-pause") { listening.togglePause() }
-                    control("forward.fill", "Next headline", "news-listening-next") { listening.next() }.disabled(listening.isLast).opacity(listening.isLast ? 0.35 : 1)
-                    control("xmark", "Stop reading", "news-listening-stop") { listening.stop() }
+                    control(listening.paused ? "play.fill" : "pause.fill", listening.paused ? L("Go on reading") : L("Pause"), "news-listening-pause") { listening.togglePause() }
+                    control("forward.fill", L("Next headline"), "news-listening-next") { listening.next() }.disabled(listening.isLast).opacity(listening.isLast ? 0.35 : 1)
+                    control("xmark", L("Stop reading"), "news-listening-stop") { listening.stop() }
                 }.padding(.leading, 18).padding(.trailing, 6).padding(.vertical, 6).frame(maxWidth: 520)
                     .background(.regularMaterial, in: Capsule()).overlay { Capsule().strokeBorder(Spotlight.line) }
                     .shadow(color: .black.opacity(0.25), radius: 14, y: 6).padding(.horizontal, 14)

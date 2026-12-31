@@ -39,7 +39,7 @@ final class AppResetCoordinator: ObservableObject {
 
     func start() {
         guard !isResetting else { return }
-        guard let domain = Bundle.main.bundleIdentifier else { error = "The app could not identify its local storage."; return }
+        guard let domain = Bundle.main.bundleIdentifier else { error = L("The app could not identify its local storage."); return }
         let setupKey = FirstRunSetupState.lifecycleKey
         AppDataEpoch.shared.beginReset()
         UserDefaults.standard.set(true, forKey: Self.pendingKey)
@@ -90,7 +90,7 @@ final class AppResetCoordinator: ObservableObject {
                 AppDataEpoch.shared.finishReset()
                 sessionID = UUID(); needsRecovery = false; isResetting = false
             } catch {
-                self.error = "Some local data could not be cleared. Unlock this device and retry. The reset will also resume if you reopen the app."
+                self.error = L("Some local data could not be cleared. Unlock this device and retry. The reset will also resume if you reopen the app.")
                 needsRecovery = true; isResetting = false
             }
         }
@@ -105,7 +105,7 @@ enum AppResetKeychain {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound { return }
-        guard status == errSecSuccess else { throw ServiceError.message("Saved connections could not be read for reset.") }
+        guard status == errSecSuccess else { throw ServiceError.message(L("Saved connections could not be read for reset.")) }
         let entries = (result as? [[String: Any]]) ?? (result as? [String: Any]).map { [$0] } ?? []
         for entry in entries {
             guard let service = entry[kSecAttrService as String] as? String, service.hasPrefix(servicePrefix) else { continue }
@@ -115,7 +115,7 @@ enum AppResetKeychain {
             if let group = entry[kSecAttrAccessGroup as String] { deletion[kSecAttrAccessGroup as String] = group }
             let removed = SecItemDelete(deletion as CFDictionary)
             guard removed == errSecSuccess || removed == errSecItemNotFound else {
-                throw ServiceError.message("A saved connection could not be removed.")
+                throw ServiceError.message(L("A saved connection could not be removed."))
             }
         }
     }

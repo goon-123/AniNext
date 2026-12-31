@@ -7,12 +7,12 @@ public enum GitHubSyncError: LocalizedError, Equatable {
     case token, permission, busy, offline, tooLarge, unexpected
     public var errorDescription: String? {
         switch self {
-        case .token: return "GitHub didn't accept this token. It may have expired or been copied in part. Make a new one and paste it on every device."
-        case .permission: return "This token can't save gists. Make a new one with \u{201C}gist\u{201D} ticked."
-        case .busy: return "GitHub asked AniNext to wait. It will try again by itself."
-        case .offline: return "GitHub can't be reached. AniNext will try again by itself."
-        case .tooLarge: return "This library is too large for GitHub sync. Use an iCloud Drive folder instead."
-        case .unexpected: return "GitHub sent an answer AniNext didn't understand. It will try again by itself."
+        case .token: return L("GitHub didn't accept this token. It may have expired or been copied in part. Make a new one and paste it on every device.")
+        case .permission: return L("This token can't save gists. Make a new one with \u{201C}gist\u{201D} ticked.")
+        case .busy: return L("GitHub asked AniNext to wait. It will try again by itself.")
+        case .offline: return L("GitHub can't be reached. AniNext will try again by itself.")
+        case .tooLarge: return L("This library is too large for GitHub sync. Use an iCloud Drive folder instead.")
+        case .unexpected: return L("GitHub sent an answer AniNext didn't understand. It will try again by itself.")
         }
     }
 }

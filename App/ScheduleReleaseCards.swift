@@ -39,7 +39,7 @@ struct ScheduleReleaseRow: View {
     private var episodeAndKind: some View {
         HStack(spacing: 6) {
             Text("Episode \(event.episode)")
-            Text(event.kind.rawValue.uppercased()).fontWeight(.semibold)
+            Text(tr(event.kind.rawValue).uppercased()).fontWeight(.semibold)
                 .foregroundStyle(event.kind == .dub ? Color.mint : Theme.accent)
         }.fixedSize(horizontal: true, vertical: true)
     }
@@ -75,7 +75,7 @@ struct ScheduleReleaseGridCard: View {
                 if let date = event.date {
                     Text(date, format: .dateTime.hour().minute()).font(.caption.weight(.medium)).foregroundStyle(Theme.accent)
                 }
-                Text("Ep \(event.episode) · \(event.kind.rawValue.uppercased())").font(.caption2).foregroundStyle(.secondary)
+                Text("Ep \(event.episode) · \(tr(event.kind.rawValue).uppercased())").font(.caption2).foregroundStyle(.secondary)
                 ScheduleReleaseNotice(event: event)
             }.frame(maxWidth: .infinity, alignment: .topLeading).contentShape(Rectangle())
         }.buttonStyle(.plain).episodeDiscussionActions(anime: event.anime, episode: event.episode)
@@ -88,8 +88,8 @@ private struct ScheduleReleaseNotice: View {
     var body: some View {
         Group {
             if event.certainty == .unverified { Text("Estimated date").foregroundStyle(Theme.highlight) }
-            if event.certainty == .delayed { Text(event.note ?? "Delayed · date unconfirmed").foregroundStyle(Theme.highlight) }
-            else if event.date == nil { Text(event.note ?? "Date not confirmed").foregroundStyle(.secondary) }
+            if event.certainty == .delayed { Text(event.note ?? L("Delayed · date unconfirmed")).foregroundStyle(Theme.highlight) }
+            else if event.date == nil { Text(event.note ?? L("Date not confirmed")).foregroundStyle(.secondary) }
         }.font(.caption2).fixedSize(horizontal: false, vertical: true)
     }
 }

@@ -47,7 +47,7 @@ public enum AppLocalDataReset {
         for directory in directories {
             let path = directory.standardizedFileURL.resolvingSymlinksInPath().path
             guard path.hasPrefix(base), path != String(base.dropLast()) else {
-                throw ServiceError.message("The reset storage location is outside this app.")
+                throw ServiceError.message(L("The reset storage location is outside this app."))
             }
         }
         for directory in directories where fileManager.fileExists(atPath: directory.path) {

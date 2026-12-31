@@ -98,7 +98,7 @@ private struct AddonCatalogView: View {
     }
     private var requiredApplied: Bool { catalog.extras.filter { $0.isRequired == true }.allSatisfy { applied[$0.name]?.isEmpty == false } }
     @ViewBuilder private func extraField(_ extra: AddonCatalogExtra) -> some View {
-        let label = extra.name.capitalized + (extra.isRequired == true ? " (required)" : "")
+        let label = tr(extra.name.capitalized) + (extra.isRequired == true ? L(" (required)") : "")
         let value = Binding(get: { fields[extra.name] ?? "" }, set: { fields[extra.name] = $0 })
         if let options = extra.options, !options.isEmpty {
             Picker(label, selection: value) {
@@ -140,7 +140,7 @@ private struct AddonCatalogRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(meta.displayName).font(.headline)
                 Text(meta.type).font(.caption).foregroundStyle(.secondary)
-                if let genres = meta.genres { Text(genres.prefix(3).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
+                if let genres = meta.genres { Text(genres.prefix(3).map(tr).joined(separator: " · ")).font(.caption).foregroundStyle(.secondary) }
             }
         }
     }
@@ -205,7 +205,7 @@ private struct AddonMetaView: View {
                     try Task.checkCancellation(); loaded = result; metadataProviderID = provider.id; notice = nil; return
                 }
             } catch is CancellationError { return }
-            catch { notice = "Some metadata could not load. Showing available catalog information." }
+            catch { notice = L("Some metadata could not load. Showing available catalog information.") }
         }
     }
 }
@@ -283,7 +283,7 @@ struct AddonVideoSourcesView: View {
                     if let embedded {
                         if let provider = enabled.first(where: { $0.id == embeddedProviderID }) {
                             snapshot = AddonStreamSnapshot.embedded(embedded, addonID: provider.id, addonName: provider.addon.manifest.name)
-                        } else { error = "The provider of these embedded video sources is disabled, removed, or hidden by your content setting." }
+                        } else { error = L("The provider of these embedded video sources is disabled, removed, or hidden by your content setting.") }
                     } else {
                         snapshot = try await playback.client.streams(installations: enabled, request: request) { update in
                             guard !Task.isCancelled else { return }
@@ -313,7 +313,7 @@ private struct AddonSubtitlePicker: View {
         List {
             Button("Play without external subtitles") { play(nil) }
             ForEach(Array(tracks.enumerated()), id: \.offset) { index, track in
-                Button("Play with \(track.lang ?? "track \(index + 1)") subtitles") { play(track.videoURL) }
+                Button("Play with \(track.lang ?? L("track \(index + 1)")) subtitles") { play(track.videoURL) }
             }
             if loading { ProgressView("Checking subtitle add-ons…") }
             if !loading && tracks.isEmpty { Text("No external subtitle tracks returned. Embedded video tracks may still be available in \(playback.player.label).").font(.caption).foregroundStyle(.secondary) }

@@ -96,7 +96,7 @@ struct MangaBakaTrackingCheckView: View {
             ProgressView().controlSize(.large)
             Text("Checking your MangaBaka list…").font(.headline)
             if account.listCheckLoaded > 0 {
-                Text(account.listCheckTotal.map { "Read \(account.listCheckLoaded) of \($0) entries" } ?? "Read \(account.listCheckLoaded) entries")
+                Text(account.listCheckTotal.map { L("Read \(account.listCheckLoaded) of \($0) entries") } ?? L("Read \(account.listCheckLoaded) entries"))
                     .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
             }
         }.frame(maxWidth: .infinity, maxHeight: .infinity).accessibilityIdentifier("tracking-checking")
@@ -117,16 +117,16 @@ struct MangaBakaTrackingCheckView: View {
     private func results(_ check: MangaBakaTrackingCheck) -> some View {
         List {
             Section {
-                summaryRow("In your MangaBaka list", count: check.tracked.count, symbol: "checklist", tint: StatusPalette.green)
+                summaryRow(L("In your MangaBaka list"), count: check.tracked.count, symbol: "checklist", tint: StatusPalette.green)
                     .accessibilityIdentifier("tracking-summary-tracked")
-                summaryRow("Linked, not in your list", count: candidates.filter { !isSettled($0) }.count, symbol: "link", tint: LinkStyle.tint)
+                summaryRow(L("Linked, not in your list"), count: candidates.filter { !isSettled($0) }.count, symbol: "link", tint: LinkStyle.tint)
                     .accessibilityIdentifier("tracking-summary-missing")
-                summaryRow("Not linked to MangaBaka", count: check.unlinked, symbol: "bookmark", tint: .secondary)
+                summaryRow(L("Not linked to MangaBaka"), count: check.unlinked, symbol: "bookmark", tint: .secondary)
                 if check.otherAccount > 0 {
-                    summaryRow("Linked with another account", count: check.otherAccount, symbol: "person.2", tint: .secondary)
+                    summaryRow(L("Linked with another account"), count: check.otherAccount, symbol: "person.2", tint: .secondary)
                 }
             } header: { Text("Saved series") } footer: {
-                Text("Checked " + check.checkedAt.formatted(.relative(presentation: .named)) + ". A MangaBaka link only says which series it is; tracking means it's in your list.")
+                Text(L("Checked \(check.checkedAt.formatted(.relative(presentation: .named))). A MangaBaka link only says which series it is; tracking means it's in your list."))
             }
             if account.checkingList { Section { Label("Checking again…", systemImage: "arrow.clockwise") } }
             if let error = account.listCheckError {
@@ -198,7 +198,7 @@ struct MangaBakaTrackingCheckView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(item.name).font(.subheadline.weight(.semibold)).lineLimit(2).foregroundStyle(.primary)
-                    Text(item.title.source.name + " · " + (item.localChapter.map { "read to ch. " + SeriesTrackingText.chapter($0) } ?? "not started here"))
+                    Text(item.title.source.name + " · " + (item.localChapter.map { L("read to ch. \(SeriesTrackingText.chapter($0))") } ?? L("not started here")))
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     outcomeLine(item, selected: selected)
                 }
@@ -214,7 +214,7 @@ struct MangaBakaTrackingCheckView: View {
     @ViewBuilder private func outcomeLine(_ item: MangaBakaTrackingCheck.Item, selected: Bool) -> some View {
         switch outcomes[item.id] {
         case .added(let entry):
-            Label("Added as " + entry.label, systemImage: "checkmark").font(.caption.weight(.semibold))
+            Label(L("Added as \(entry.label)"), systemImage: "checkmark").font(.caption.weight(.semibold))
                 .foregroundStyle(TrackingStatusTone(reading: entry.state).color)
         case .alreadyInList(let entry):
             Text("Already in your list as \(entry.label). Left unchanged.").font(.caption).foregroundStyle(.secondary)
@@ -226,7 +226,7 @@ struct MangaBakaTrackingCheckView: View {
             if selected {
                 let status = MangaBakaTrackingCheck.status(for: item, choice: choice)
                 let chapter = (try? MangaBakaTrackingCheck.update(for: item, choice: choice, isPrivate: isPrivate))?.chapter
-                Text("Will add as " + status.label + (chapter.map { " · ch. " + SeriesTrackingText.chapter($0) } ?? ""))
+                Text(L("Will add as \(status.label)") + (chapter.map { L(" · ch. \(SeriesTrackingText.chapter($0))") } ?? ""))
                     .font(.caption.weight(.medium)).foregroundStyle(TrackingStatusTone(reading: status.rawValue).color)
             }
         }
@@ -300,12 +300,12 @@ struct MangaBakaTrackingCheckView: View {
 
     // MARK: Adding
 
-    private var confirmTitle: String { chosen.count == 1 ? "Add 1 series to your MangaBaka list?" : "Add \(chosen.count) series to your MangaBaka list?" }
+    private var confirmTitle: String { chosen.count == 1 ? L("Add 1 series to your MangaBaka list?") : L("Add \(chosen.count) series to your MangaBaka list?") }
     private var confirmMessage: String {
         let counts = Dictionary(grouping: chosen) { MangaBakaTrackingCheck.status(for: $0, choice: choice) }
-        let parts = Self.choices.compactMap { status in counts[status].map { "\($0.count) as \(status.label)" } }
-        return parts.joined(separator: ", ") + (isPrivate ? ", as private entries. " : ". ")
-            + "Each one is checked first: any already in your list is left as it is. Reading progress on this device doesn't change."
+        let parts = Self.choices.compactMap { status in counts[status].map { L("\($0.count) as \(status.label)") } }
+        return parts.joined(separator: ", ") + (isPrivate ? L(", as private entries. ") : ". ")
+            + L("Each one is checked first: any already in your list is left as it is. Reading progress on this device doesn't change.")
     }
     /// Added or already in the list: nothing more to do for it.
     private func isSettled(_ item: MangaBakaTrackingCheck.Item) -> Bool {

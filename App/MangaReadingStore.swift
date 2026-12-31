@@ -60,7 +60,7 @@ final class MangaReadingStore: ObservableObject {
             guard let self else { return }
             defer { loading = false; loadTask = nil }
             do { state = try await storage.load() }
-            catch { unreadable = true; self.error = "Saved reading data could not be opened. Your existing data has been kept." }
+            catch { unreadable = true; self.error = L("Saved reading data could not be opened. Your existing data has been kept.") }
         }
         loadTask = task; await task.value
     }
@@ -160,7 +160,7 @@ final class MangaReadingStore: ObservableObject {
         let existing = Set((record(title.id)?.positions ?? []).map(\.chapterURL))
         let selected = Set(chapters.map(\.url).filter { !$0.isEmpty })
         guard existing.union(selected).count <= 10000 else {
-            error = "This selection contains too many chapter records. Mark a smaller group instead."; return
+            error = L("This selection contains too many chapter records. Mark a smaller group instead."); return
         }
         await change { $0.mark(title, chapters: chapters, read: read) }
     }
@@ -280,7 +280,7 @@ final class MangaReadingStore: ObservableObject {
             if value.revision >= state.revision { quiet = quietly; state = value; quiet = false }
             return true
         } catch {
-            self.error = "Your reading changes could not be saved. Try again."
+            self.error = L("Your reading changes could not be saved. Try again.")
             return false
         }
     }

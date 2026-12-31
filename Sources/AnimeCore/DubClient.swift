@@ -89,19 +89,19 @@ public struct DubSnapshot: Sendable {
     }
     public func warnings(now: Date = Date()) -> [String] {
         var messages: [String] = []
-        if scheduleProvider == nil { messages.append("Upcoming dub dates could not be loaded.") }
-        if historyProvider == nil { messages.append("Dub episode history could not be loaded. Counts may be estimated.") }
+        if scheduleProvider == nil { messages.append(L("Upcoming dub dates could not be loaded.")) }
+        if historyProvider == nil { messages.append(L("Dub episode history could not be loaded. Counts may be estimated.")) }
         if scheduleProvider == .legacy || historyProvider == .legacy {
-            messages.append("Using the alternate AniSchedule source as a fallback.")
+            messages.append(L("Using the alternate AniSchedule source as a fallback."))
         }
         if DubRefreshPolicy.isStale(historyUpdatedAt, now: now) {
-            messages.append("The dub release feed has not updated for over three days. Counts may be behind.")
+            messages.append(L("The dub release feed has not updated for over three days. Counts may be behind."))
         }
         if DubRefreshPolicy.isStale(scheduleUpdatedAt, now: now) {
-            messages.append("The dub schedule has not updated for over three days. Dates may be out of date.")
+            messages.append(L("The dub schedule has not updated for over three days. Dates may be out of date."))
         }
         if (scheduleProvider != nil && scheduleUpdatedAt == nil) || (historyProvider != nil && historyUpdatedAt == nil) {
-            messages.append("Source update times could not be checked.")
+            messages.append(L("Source update times could not be checked."))
         }
         return messages
     }
@@ -162,7 +162,7 @@ public struct DubSnapshot: Sendable {
                 let certainty: ScheduleCertainty = indefinite || postponed ? .delayed : (item.verified == true ? .verified : .unverified)
                 let releaseDate = postponed && episode == item.episodeNumber ? item.delayedUntil?.date : date
                 let event = ReleaseEvent(anime: anime, episode: episode, kind: .dub, date: indefinite ? nil : releaseDate,
-                    certainty: certainty, note: indefinite ? (item.delayedText ?? "Delayed; no confirmed date") : item.delayedText)
+                    certainty: certainty, note: indefinite ? (item.delayedText ?? L("Delayed; no confirmed date")) : item.delayedText)
                 if byEpisode[event.id] == nil { byEpisode[event.id] = event }
             }
         }
@@ -249,7 +249,7 @@ public actor DubClient {
         var schedule = primarySchedule
         var history = primaryHistory
         try Task.checkCancellation()
-        guard schedule != nil || history != nil else { throw ServiceError.message("Dub release sources are temporarily unavailable.") }
+        guard schedule != nil || history != nil else { throw ServiceError.message(L("Dub release sources are temporarily unavailable.")) }
         let legacyUpdates: DubUpdateManifest?
         if schedule?.provider == .legacy || history?.provider == .legacy
             || DubRefreshPolicy.isStale(updates?.dubbed.schedule?.date)
@@ -291,7 +291,7 @@ public actor DubClient {
         async let supplemental = try? load(DubSourceCounts.self, from: Self.countsURL)
         let (base, counts) = await (complete, supplemental)
         try Task.checkCancellation()
-        guard base != nil || counts != nil else { throw ServiceError.message("Dub availability sources are temporarily unavailable.") }
+        guard base != nil || counts != nil else { throw ServiceError.message(L("Dub availability sources are temporarily unavailable.")) }
         let corroborated = Set(counts?.sources.filter { $0.value >= 2 }.map(\.key) ?? [])
         return DubIndex(dubbed: (base?.dubbed ?? []).union(corroborated),
                         partial: (base?.partial ?? []).union(counts?.partial ?? []), sourceCounts: counts?.sources ?? [:])
@@ -383,34 +383,34 @@ public struct LibraryDubProgress: Sendable, Equatable {
     }
     public var explanation: String {
         switch confidence {
-        case .reported: return "Reported released through episode \(released ?? 0) in the dub episode feed. This is separate from the original broadcast."
+        case .reported: return L("Reported released through episode \(released ?? 0) in the dub episode feed. This is separate from the original broadcast.")
         case .estimated:
             return completeListing
-                ? "Estimated from a completed title’s dub listing and its episode total; an episode-by-episode count is not supplied."
-                : "Estimated from the next listed dub episode. Earlier episodes may be available; the streaming catalog has not been verified."
+                ? L("Estimated from a completed title’s dub listing and its episode total; an episode-by-episode count is not supplied.")
+                : L("Estimated from the next listed dub episode. Earlier episodes may be available; the streaming catalog has not been verified.")
         case .unknown:
             if availability == .unknown, (agreeingSources ?? 0) > 0 {
-                return "A source reports an English dub, but the availability index has not corroborated it. No episode count is supplied."
+                return L("A source reports an English dub, but the availability index has not corroborated it. No episode count is supplied.")
             }
-            return announced ? "A dub is scheduled, but no released-episode count is supplied yet."
-                : "Availability listings report whether a dub exists. They do not always include episode totals or a release schedule."
+            return announced ? L("A dub is scheduled, but no released-episode count is supplied yet.")
+                : L("Availability listings report whether a dub exists. They do not always include episode totals or a release schedule.")
         }
     }
     public func label(for anime: Anime, now: Date = Date()) -> String {
         if let released {
-            let prefix = confidence == .estimated ? "Dub ~\(released)" : "Dub \(released)"
-            let suffix = confidence == .estimated ? " · estimated" : " released"
+            let prefix = confidence == .estimated ? L("Dub ~\(released)") : L("Dub \(released)")
+            let suffix = confidence == .estimated ? L(" · estimated") : L(" released")
             if let aired = anime.releasedEpisodeCount(at: now), aired >= released {
                 return "\(prefix)/\(aired)\(suffix)"
             }
             return prefix + suffix
         }
-        if announced { return "Dub announced · episodes not listed" }
+        if announced { return L("Dub announced · episodes not listed") }
         switch availability {
-        case .notReported: return "No dub reported yet"
-        case .partial: return "Partial dub · episodes not listed"
-        case .dubbed: return "Dub available · episodes not listed"
-        case .unknown: return (agreeingSources ?? 0) > 0 ? "Dub reported · unconfirmed" : "Dub status unknown"
+        case .notReported: return L("No dub reported yet")
+        case .partial: return L("Partial dub · episodes not listed")
+        case .dubbed: return L("Dub available · episodes not listed")
+        case .unknown: return (agreeingSources ?? 0) > 0 ? L("Dub reported · unconfirmed") : L("Dub status unknown")
         }
     }
 }

@@ -212,8 +212,8 @@ final class MangaAutoVerifier: ObservableObject {
     private func conclude() {
         let left = total - passed
         leftSome = left > 0
-        let text = left == 0 ? (passed == 1 ? "Website verified" : "\(passed) websites verified")
-            : (passed == 0 ? "" : "\(passed) verified · ") + (left == 1 ? "1 needs you" : "\(left) need you")
+        let text = left == 0 ? (passed == 1 ? L("Website verified") : L("\(passed) websites verified"))
+            : (passed == 0 ? "" : L("\(passed) verified · ")) + (left == 1 ? L("1 needs you") : L("\(left) need you"))
         summary = text
         Task {
             try? await Task.sleep(for: .seconds(3))
@@ -309,7 +309,7 @@ struct WebsiteCheckPill: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// "Verifying Hiperdex and HotComics": the sources being checked now.
     private var name: String {
-        verifier.checking.isEmpty ? "Verifying websites" : "Verifying " + verifier.checking.formatted(.list(type: .and))
+        verifier.checking.isEmpty ? L("Verifying websites") : L("Verifying \(verifier.checking.formatted(.list(type: .and)))")
     }
     var body: some View {
         ZStack {

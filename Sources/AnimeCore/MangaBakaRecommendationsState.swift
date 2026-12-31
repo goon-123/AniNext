@@ -90,14 +90,14 @@ public struct MangaBakaRecommendationsState: Sendable {
     public mutating func reset() { self = Self() }
 
     public var emptyMessage: String {
-        if !hasResult { return "Recommendations haven’t loaded yet. Tap Refresh to try again." }
-        if unverifiedCount > 0 { return "Some recommended series are missing content details. Tap Refresh to try loading them again." }
-        if receivedCount > 0 { return "No recommended titles match your current content settings. Refresh to request a new selection." }
+        if !hasResult { return L("Recommendations haven’t loaded yet. Tap Refresh to try again.") }
+        if unverifiedCount > 0 { return L("Some recommended series are missing content details. Tap Refresh to try loading them again.") }
+        if receivedCount > 0 { return L("No recommended titles match your current content settings. Refresh to request a new selection.") }
         if status?.coldStart == true {
-            let count = status?.libraryCount.map { " (\($0.formatted()) titles in your MangaBaka library)" } ?? ""
-            return "MangaBaka is still building your recommendation profile\(count). Add or rate titles in My Library, then tap Refresh."
+            let count = status?.libraryCount.map { L(" (\($0.formatted()) titles in your MangaBaka library)") } ?? ""
+            return L("MangaBaka is still building your recommendation profile\(count). Add or rate titles in My Library, then tap Refresh.")
         }
-        if status?.profileStale == true { return "MangaBaka is updating your recommendation profile. Tap Refresh to check again." }
-        return "MangaBaka returned no recommendations right now. Try Refresh, or check your recommendations on the website."
+        if status?.profileStale == true { return L("MangaBaka is updating your recommendation profile. Tap Refresh to check again.") }
+        return L("MangaBaka returned no recommendations right now. Try Refresh, or check your recommendations on the website.")
     }
 }

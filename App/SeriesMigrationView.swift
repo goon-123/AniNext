@@ -224,7 +224,7 @@ final class SeriesMigrationModel: ObservableObject {
         let print = SeriesFingerprint(title: reading.record(item.from.id)?.title ?? item.from, identity: catalog.identities[item.from.id])
         let targets = sources.filter { !item.excluded.contains($0.id) }
         guard !targets.isEmpty else {
-            items[index].search = again ? item.search : .failed("No other installed source is turned on.")
+            items[index].search = again ? item.search : .failed(L("No other installed source is turned on."))
             return
         }
         let sessions = targets.map { extensions.searchRevision($0) }
@@ -251,7 +251,7 @@ final class SeriesMigrationModel: ObservableObject {
         guard let at = items.firstIndex(where: { $0.id == id }) else { return }
         items[at].candidates = ranked.prefix(12).map { Candidate(title: $0.title, match: $0.match) }
         if again && ranked.isEmpty { items[at].search = item.search }
-        else { items[at].search = ranked.isEmpty && failed == targets.count ? .failed("Every source failed to search. Try again later.") : .done }
+        else { items[at].search = ranked.isEmpty && failed == targets.count ? .failed(L("Every source failed to search. Try again later.")) : .done }
         // A website verified during the search left its answers out of it.
         let renewed = zip(targets, sessions).filter { extensions.searchRevision($0) != $1 }.map { $0.0 }
         if !renewed.isEmpty { askAgain(renewed, extensions: extensions, reading: reading, catalog: catalog) }
@@ -291,7 +291,7 @@ final class SeriesMigrationModel: ObservableObject {
             let stopped = MangaExtensionError.needsWebsiteVerification(error)
             if stopped { note([title.source], extensions: extensions) }
             items[at].bookError = stopped
-                ? "\(title.source.name) wants a website check before its chapters load."
+                ? L("\(title.source.name) wants a website check before its chapters load.")
                 : error.localizedDescription
         }
     }
@@ -318,7 +318,7 @@ final class SeriesMigrationModel: ObservableObject {
                                                          mode: item.mode ?? batch, reading: reading, links: links)
                 guard let self else { continue }
                 if let outcome { self.moved.append(outcome) }
-                else { self.failures.append(Failure(id: item.id, title: item.from.manga.title, message: "Nothing was changed for this series.")) }
+                else { self.failures.append(Failure(id: item.id, title: item.from.manga.title, message: L("Nothing was changed for this series."))) }
                 self.applied += 1
             }
             self?.step = .done
@@ -468,7 +468,7 @@ struct SeriesMigrationView: View {
                 Section {
                     ForEach(attention) { row($0) }
                 } header: {
-                    sectionHeader("Needs attention", count: attention.count, entries: attention)
+                    sectionHeader(L("Needs attention"), count: attention.count, entries: attention)
                 } footer: {
                     if attention.contains(where: { model.health(model.source(toReplace: $0, extensions: extensions), extensions: extensions).mayBeTemporary }) {
                         Text("A website that's down or asking for a check may come back on its own. These series stay where they are unless you move them.")
@@ -540,7 +540,7 @@ struct SeriesMigrationView: View {
                 MangaCover(title: entry.primary.title, width: 44).frame(width: 44, height: 64).clipShape(RoundedRectangle(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(entry.primary.title.manga.title).font(.subheadline.weight(.semibold)).lineLimit(2).foregroundStyle(.primary)
-                    Text(entry.hasSeveralSources ? "\(source.title.source.name) · \(entry.sources.count) sources" : source.title.source.name)
+                    Text(entry.hasSeveralSources ? L("\(source.title.source.name) · \(entry.sources.count) sources") : source.title.source.name)
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     if health != .ok { SourceHealthBadge(health: health) }
                 }
@@ -655,20 +655,20 @@ struct SeriesMigrationView: View {
 
     private func status(_ item: SeriesMigrationModel.Item) -> String {
         switch item.search {
-        case .waiting: return "Waiting to search"
-        case .searching where item.chosen == nil: return "Searching…"
+        case .waiting: return L("Waiting to search")
+        case .searching where item.chosen == nil: return L("Searching…")
         case .failed(let message): return message
         default: break
         }
-        if item.loadingBook { return "Loading chapters…" }
+        if item.loadingBook { return L("Loading chapters…") }
         if let error = item.bookError { return error }
-        guard item.chosen != nil else { return item.candidates.isEmpty ? "No match found" : "\(item.candidates.count) possible matches" }
+        guard item.chosen != nil else { return item.candidates.isEmpty ? L("No match found") : L("\(item.candidates.count) possible matches") }
         var parts: [String] = []
         if let match = item.chosenMatch { parts.append(match.confidence.label) }
-        if let book = item.book { parts.append("\(book.chapters.count) chapters") }
+        if let book = item.book { parts.append(L("\(book.chapters.count) chapters")) }
         if let transfer = model.transfer(for: item, reading: reading) {
-            if !transfer.compatible && transfer.hasProgress { parts.append("chapter numbers differ") }
-            else if transfer.readBefore > 0 { parts.append("\(transfer.readMatched) of \(transfer.readBefore) read carry over") }
+            if !transfer.compatible && transfer.hasProgress { parts.append(L("chapter numbers differ")) }
+            else if transfer.readBefore > 0 { parts.append(L("\(transfer.readMatched) of \(transfer.readBefore) read carry over")) }
         }
         return parts.joined(separator: " · ")
     }
@@ -740,9 +740,9 @@ struct SeriesMigrationView: View {
                   systemImage: model.undone ? "arrow.uturn.backward.circle.fill" : "checkmark.circle.fill")
                 .font(.headline).foregroundStyle(model.undone ? Color.secondary : Color.green)
             HStack(spacing: 16) {
-                stat("\(moved)", "Moved", .green)
-                stat("\(review)", "To review", .orange)
-                stat("\(failed)", "Failed", failed > 0 ? .red : .secondary)
+                stat("\(moved)", L("Moved"), .green)
+                stat("\(review)", L("To review"), .orange)
+                stat("\(failed)", L("Failed"), failed > 0 ? .red : .secondary)
             }
         }
         .padding(.vertical, 4)
@@ -778,7 +778,7 @@ struct SeriesMigrationView: View {
     @ViewBuilder private var bottomBar: some View {
         switch model.step {
         case .choose:
-            barButton(model.selection.isEmpty ? "Select series to migrate" : model.selection.count == 1 ? "Find a replacement" : "Find replacements for \(model.selection.count) series",
+            barButton(model.selection.isEmpty ? L("Select series to migrate") : model.selection.count == 1 ? L("Find a replacement") : L("Find replacements for \(model.selection.count) series"),
                       systemImage: "magnifyingglass", prominent: !model.selection.isEmpty) {
                 let chosen = entries.filter { model.selection.contains($0.id) }
                 model.findReplacements(for: chosen, extensions: extensions, reading: reading, catalog: catalog, allowMature: allowMature)
@@ -786,7 +786,7 @@ struct SeriesMigrationView: View {
             .disabled(model.selection.isEmpty)
             .accessibilityIdentifier("migration-find")
         case .review:
-            barButton(model.readyCount == 0 ? "Choose series to move" : model.readyCount == 1 ? "Migrate 1 series" : "Migrate \(model.readyCount) series",
+            barButton(model.readyCount == 0 ? L("Choose series to move") : model.readyCount == 1 ? L("Migrate 1 series") : L("Migrate \(model.readyCount) series"),
                       systemImage: "arrow.triangle.swap", prominent: model.readyCount > 0) { confirming = true }
                 .disabled(model.readyCount == 0)
                 .accessibilityIdentifier("migration-apply")
@@ -794,7 +794,7 @@ struct SeriesMigrationView: View {
             EmptyView()
         case .done:
             if !model.moved.isEmpty && !model.undone {
-                barButton(model.undoing ? "Undoing…" : "Undo migration", systemImage: "arrow.uturn.backward", prominent: false) {
+                barButton(model.undoing ? L("Undoing…") : L("Undo migration"), systemImage: "arrow.uturn.backward", prominent: false) {
                     Task { await model.undoAll(reading: reading, links: links) }
                 }
                 .disabled(model.undoing)
@@ -903,7 +903,7 @@ struct MigrationItemReview: View {
             }
         }
         .background(Theme.background)
-        .navigationTitle(item?.from.manga.title ?? "Series").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(item?.from.manga.title ?? L("Series")).navigationBarTitleDisplayMode(.inline)
         .seriesWebBrowser($web)
         .sheet(item: $verifying) { source in
             // A new session asks the source again; the page behind sees to it.

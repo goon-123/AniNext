@@ -272,7 +272,7 @@ private struct HomeOfferCard<Picture: View>: View {
                     Text(detail).font(.footnote).foregroundStyle(.secondary).lineLimit(3)
                 }.multilineTextAlignment(.leading)
             }.foregroundStyle(Color.primary).frame(maxWidth: .infinity, alignment: .topLeading).opacity(shown ? 0.55 : 1).contentShape(Rectangle())
-        }.buttonStyle(SheetTapStyle()).accessibilityLabel(title + (shown ? ", on Home" : "")).accessibilityValue(detail).accessibilityHint("Shows it with its styles and sizes")
+        }.buttonStyle(SheetTapStyle()).accessibilityLabel(title + (shown ? L(", on Home") : "")).accessibilityValue(detail).accessibilityHint("Shows it with its styles and sizes")
             .accessibilityIdentifier("home-gallery-" + identifier)
             .overlay(alignment: .topTrailing) {
                 ZStack(alignment: .bottomTrailing) {
@@ -284,7 +284,7 @@ private struct HomeOfferCard<Picture: View>: View {
                         Button(action: add) {
                             Image(systemName: "plus").font(.body.weight(.bold)).foregroundStyle(Theme.onAccent).frame(width: 44, height: 44).background(Theme.accent, in: Circle())
                                 .contentShape(Circle())
-                        }.buttonStyle(SheetTapStyle()).accessibilityLabel("Add " + title).accessibilityIdentifier("home-add-" + identifier)
+                        }.buttonStyle(SheetTapStyle()).accessibilityLabel(L("Add \(title)")).accessibilityIdentifier("home-add-" + identifier)
                     }
                 }.padding(8).frame(maxWidth: .infinity).frame(height: 104)
             }
@@ -322,7 +322,7 @@ struct HomeWidgetGallery: View {
                 }
                 if groups.isEmpty && feedMatches.isEmpty { ContentUnavailableView.search(text: query) }
                 if !feedMatches.isEmpty {
-                    group("Your feeds") {
+                    group(L("Your feeds")) {
                         ForEach(feedMatches) { feed in
                             HomeFeedCard(feed: feed, shown: preferences.feeds.contains(feed.id)) { navigator?.open(DiscoveryFeedRoute(id: feed.id)) }
                                 add: { update { $0.pinFeed(feed.id) } }
@@ -330,7 +330,7 @@ struct HomeWidgetGallery: View {
                     }
                 }
                 if query.isEmpty {
-                    Button { editor = .new(home: true, explore: false) } label: { SpotlightChip(title: "New feed", symbol: "plus") }
+                    Button { editor = .new(home: true, explore: false) } label: { SpotlightChip(title: L("New feed"), symbol: "plus") }
                         .buttonStyle(SheetTapStyle()).disabled(feeds.isFull).accessibilityIdentifier("home-new-feed")
                 }
             }.padding(20)
@@ -377,7 +377,7 @@ struct HomeGalleryDetail: View {
                 if shown {
                     Label("On your Home", systemImage: "checkmark.circle.fill").font(.headline).foregroundStyle(Theme.accent).frame(maxWidth: .infinity, minHeight: 50)
                 } else {
-                    Button { add() } label: { SpotlightPill(title: "Add to Home", symbol: "plus") }.buttonStyle(.plain).accessibilityIdentifier("home-gallery-add")
+                    Button { add() } label: { SpotlightPill(title: L("Add to Home"), symbol: "plus") }.buttonStyle(.plain).accessibilityIdentifier("home-gallery-add")
                 }
             }.padding(.horizontal, 20).padding(.vertical, 10).background(.bar)
         }.navigationTitle(section.title).navigationBarTitleDisplayMode(.inline)

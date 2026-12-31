@@ -49,7 +49,7 @@ private final class UnifiedExploreSearchModel: ObservableObject {
                 var known = Set(next ? anime.map(\.id) : [])
                 let values = (response.media ?? []).filter { known.insert($0.id).inserted }
                 hasMore = response.pageInfo?.hasNextPage == true
-                guard !next || !values.isEmpty || !hasMore else { throw ServiceError.message("No new anime on this page. Retry or change your search.") }
+                guard !next || !values.isEmpty || !hasMore else { throw ServiceError.message(L("No new anime on this page. Retry or change your search.")) }
                 anime = next ? anime + values : values
             case .reading:
                 let response = try await books.browse(key.books, page: page, limit: 24, contentFilter: key.contentFilter, refresh: refresh)
@@ -57,7 +57,7 @@ private final class UnifiedExploreSearchModel: ObservableObject {
                 var known = Set(next ? reading.map(\.id) : [])
                 let values = response.items.filter { known.insert($0.id).inserted }
                 hasMore = response.hasNext
-                guard !next || !values.isEmpty || !hasMore else { throw ServiceError.message("No new books on this page. Retry or change your search.") }
+                guard !next || !values.isEmpty || !hasMore else { throw ServiceError.message(L("No new books on this page. Retry or change your search.")) }
                 reading = next ? reading + values : values
             }
             pages[provider] = page
@@ -115,15 +115,15 @@ struct UnifiedExploreSearchView: View {
                          includeAdult: anime.includeAdult, contentFilter: anime.mangaBakaContent).filter(scope.includes)
     }
     private var recent: RecentSearches { RecentSearches(saved: recentSearches) }
-    private var prompt: String { place == .reading ? "Search manga & novels" : "Search anime, manga & novels" }
+    private var prompt: String { place == .reading ? L("Search manga & novels") : L("Search anime, manga & novels") }
     private var hint: String {
         switch scope {
-        case .sources: return "Looks in all your sources at once."
-        case .reading: return "Looks in MangaBaka and your sources at once."
-        case .manga, .novels: return "Looks in MangaBaka."
-        case .anime: return "Looks in AniList."
-        case .all: return "Looks in AniList, MangaBaka and your sources at once."
-        case .catalogs: return "Looks in AniList and MangaBaka at once."
+        case .sources: return L("Looks in all your sources at once.")
+        case .reading: return L("Looks in MangaBaka and your sources at once.")
+        case .manga, .novels: return L("Looks in MangaBaka.")
+        case .anime: return L("Looks in AniList.")
+        case .all: return L("Looks in AniList, MangaBaka and your sources at once.")
+        case .catalogs: return L("Looks in AniList and MangaBaka at once.")
         }
     }
 
@@ -180,7 +180,7 @@ struct UnifiedExploreSearchView: View {
     private var controls: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
-                CatalogSearchField(text: $text, prompt: prompt, identifier: "story-search-field", clear: "Clear search", searching: $searching, submit: remember)
+                CatalogSearchField(text: $text, prompt: prompt, identifier: "story-search-field", clear: L("Clear search"), searching: $searching, submit: remember)
                 if filterable {
                     CatalogFilterButton(count: filterCount, identifier: "story-search-filters") { searching = false; showFilters = true }
                 }
@@ -221,9 +221,9 @@ struct UnifiedExploreSearchView: View {
         var items: [CatalogFilterChips.Item] = []
         if let format = filters.format { items.append(chip("format", format.label) { filters.format = nil }) }
         if let status = filters.status { items.append(chip("status", PublicationStatus(name: status).label) { filters.status = nil }) }
-        items += filters.genres.map { genre in chip("genre-" + genre.value, genre.label) { filters.genres.removeAll { $0.value == genre.value } } }
+        items += filters.genres.map { genre in chip("genre-" + genre.value, genre.shown) { filters.genres.removeAll { $0.value == genre.value } } }
         items += filters.tags.map { tag in chip("tag-" + tag.name, tag.label) { filters.tags.removeAll { $0 == tag } } }
-        items += filters.excludedTags.map { tag in chip("without-" + tag.name, "No " + tag.label) { filters.excludedTags.removeAll { $0 == tag } } }
+        items += filters.excludedTags.map { tag in chip("without-" + tag.name, L("No \(tag.label)")) { filters.excludedTags.removeAll { $0 == tag } } }
         return items
     }
 
@@ -238,7 +238,7 @@ struct UnifiedExploreSearchView: View {
                 HStack {
                     Text("Recent").font(.headline).accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 8)
-                    Button { recentSearches = "" } label: { SpotlightLink(title: "Clear") }.buttonStyle(.plain)
+                    Button { recentSearches = "" } label: { SpotlightLink(title: L("Clear")) }.buttonStyle(.plain)
                         .accessibilityLabel("Clear recent searches").accessibilityIdentifier("search-recent-clear")
                 }
                 ForEach(items, id: \.self) { item in
@@ -283,7 +283,7 @@ struct UnifiedExploreSearchView: View {
                 }
                 ForEach(activeProviders, id: \.self) { provider in
                     if let error = model.errors[provider] {
-                        NoticeView(message: (provider == .anime ? "Anime: " : "Manga & novels: ") + error) {
+                        NoticeView(message: (provider == .anime ? L("Anime: ") : L("Manga & novels: ")) + error) {
                             Task { await load(provider, next: model.more.contains(provider), refresh: true) }
                         }.accessibilityIdentifier("unified-search-error-" + provider.rawValue)
                     }
@@ -306,11 +306,11 @@ struct UnifiedExploreSearchView: View {
         }
     }
     private func count(_ results: [ExploreStory]) -> String {
-        if results.isEmpty { return model.loading.isEmpty && key == modelKey ? "No titles" : "Searching…" }
+        if results.isEmpty { return model.loading.isEmpty && key == modelKey ? L("No titles") : L("Searching…") }
         let shows = results.filter { if case .anime = $0 { return true }; return false }.count, books = results.count - shows
         var parts: [String] = []
-        if shows > 0 { parts.append("\(shows) anime") }
-        if books > 0 { parts.append("\(books) " + (scope == .manga ? "manga" : scope == .novels ? (books == 1 ? "novel" : "novels") : "manga & novels")) }
+        if shows > 0 { parts.append(L("\(shows) anime")) }
+        if books > 0 { parts.append("\(books) " + (scope == .manga ? "manga" : scope == .novels ? (books == 1 ? "novel" : "novels") : L("manga & novels"))) }
         return parts.joined(separator: " · ")
     }
     private var activeProviders: [UnifiedExploreSearchModel.Provider] {

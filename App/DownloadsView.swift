@@ -7,7 +7,7 @@ struct OfflineDownloadButton: View {
     let stream: StremioStream
     var anime: Anime? = nil
     var episode: Int? = nil
-    var title: String = "Video"
+    var title: String = L("Video")
     var provider: String = "AIOStreams"
     var adult = false
     var body: some View {
@@ -28,7 +28,7 @@ struct OfflineDownloadButton: View {
     var adult = false
     let resolve: () throws -> URL
     /// Nil for a stream that has no video of its own.
-    init?(stream: StremioStream, title: String = "Video", provider: String, anime: Anime?, episode: Int?, adult: Bool) {
+    init?(stream: StremioStream, title: String = L("Video"), provider: String, anime: Anime?, episode: Int?, adult: Bool) {
         guard stream.unavailableReason == nil, let url = stream.videoURL else { return nil }
         self.init(title: title, filename: stream.behaviorHints?.filename ?? url.lastPathComponent, provider: provider,
                   anime: anime, episode: episode, adult: adult, resolve: { url })
@@ -179,8 +179,8 @@ private struct DownloadsPage: View {
     }
     private var question: String {
         switch confirming {
-        case .restart(let item): return "Restart \(item.name)?"
-        case .remove(let item): return "Delete \(item.name)?"
+        case .restart(let item): return L("Restart \(item.name)?")
+        case .remove(let item): return L("Delete \(item.name)?")
         case nil: return ""
         }
     }
@@ -200,7 +200,7 @@ private struct DownloadsPage: View {
 
     private func header(onPicture: Bool) -> some View {
         SpotlightHeader(onPicture: onPicture, fill: fill, refreshing: downloads.restoring) {
-            if searching { field } else { SpotlightHeaderTitle(title: "Downloads") }
+            if searching { field } else { SpotlightHeaderTitle(title: L("Downloads")) }
         } actions: {
             if searching {
                 Button("Cancel") { endSearch() }.font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44).padding(.horizontal, 6)
@@ -253,7 +253,7 @@ private struct DownloadsPage: View {
                 figure(item).foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 1) {
                     if let rate = downloads.rates[item.id], rate > 0, item.state == .downloading {
-                        Text(bytes(Int64(rate)) + " a second").font(.subheadline.weight(.semibold))
+                        Text(L("\(bytes(Int64(rate))) a second")).font(.subheadline.weight(.semibold))
                         if let left = timeLeft(item, rate: rate) { Text(left).font(.subheadline).foregroundStyle(.secondary) }
                     } else { Text(item.state == .preparing ? "Connecting to the source…" : "Downloading").font(.subheadline.weight(.semibold)) }
                 }.lineLimit(2).minimumScaleFactor(0.8)
@@ -285,7 +285,7 @@ private struct DownloadsPage: View {
     private func timeLeft(_ item: OfflineDownload, rate: Double) -> String? {
         guard item.expected > item.received, rate > 0 else { return nil }
         let left = Duration.seconds(Double(item.expected - item.received) / rate)
-        return left.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide, maximumUnitCount: 2, fractionalPart: .hide)) + " left"
+        return L("\(left.formatted(.units(allowed: [.hours, .minutes, .seconds], width: .wide, maximumUnitCount: 2, fractionalPart: .hide))) left")
     }
 
     // MARK: Everything together
@@ -298,7 +298,7 @@ private struct DownloadsPage: View {
                 MangaBakaFlowLayout(spacing: 8, lineSpacing: 8) {
                     ForEach(Filter.allCases, id: \.self) { value in
                         let count = value == .all ? allowed.count : value == .ready ? ready.count : allowed.count - ready.count
-                        Button { filter = value } label: { SpotlightChip(title: "\(value.rawValue) \(count)", selected: filter == value) }.buttonStyle(.plain)
+                        Button { filter = value } label: { SpotlightChip(title: "\(tr(value.rawValue)) \(count)", selected: filter == value) }.buttonStyle(.plain)
                             .accessibilityAddTraits(filter == value ? .isSelected : []).accessibilityIdentifier("downloads-filter-" + value.rawValue.lowercased())
                     }
                 }
@@ -340,20 +340,20 @@ private struct DownloadsPage: View {
     }
     private var footnote: String {
         var parts = [downloads.items.contains { $0.compatibilityMode == true && $0.state != .ready }
-            ? "A download is using compatibility mode. Keep AniNext open until it finishes."
-            : "Downloads go on when you leave the app or lock the screen. Keep AniNext in the app switcher."]
-        parts.append(downloads.allowsCellular ? "A download started before you turned on mobile data finishes on Wi-Fi unless you restart it."
-                     : "They use Wi-Fi until you turn on mobile data.")
-        if downloads.items.contains(where: { $0.state == .ready && !$0.playsInApp }) { parts.append("Some files, such as MKV, play in another player: tap Open in… and choose VidHub or Infuse.") }
+            ? L("A download is using compatibility mode. Keep AniNext open until it finishes.")
+            : L("Downloads go on when you leave the app or lock the screen. Keep AniNext in the app switcher.")]
+        parts.append(downloads.allowsCellular ? L("A download started before you turned on mobile data finishes on Wi-Fi unless you restart it.")
+                     : L("They use Wi-Fi until you turn on mobile data."))
+        if downloads.items.contains(where: { $0.state == .ready && !$0.playsInApp }) { parts.append(L("Some files, such as MKV, play in another player: tap Open in… and choose VidHub or Infuse.")) }
         return parts.joined(separator: " ")
     }
     @ViewBuilder private var empty: some View {
         if query.isEmpty && filter == .all {
-            LibraryEmpty(title: "No downloads yet", symbol: "arrow.down.circle",
-                         detail: "Choose Download for offline below an AIOStreams source or a ready TorBox video file.") { EmptyView() }
+            LibraryEmpty(title: L("No downloads yet"), symbol: "arrow.down.circle",
+                         detail: L("Choose Download for offline below an AIOStreams source or a ready TorBox video file.")) { EmptyView() }
         } else {
-            LibraryEmpty(title: query.isEmpty ? "Nothing here now" : "No matching downloads", symbol: query.isEmpty ? "arrow.down.circle" : "magnifyingglass",
-                         detail: query.isEmpty ? (filter == .ready ? "Finished downloads appear here." : "Downloads that are running or waiting appear here.") : "Try another title or file name.") {
+            LibraryEmpty(title: query.isEmpty ? L("Nothing here now") : L("No matching downloads"), symbol: query.isEmpty ? "arrow.down.circle" : "magnifyingglass",
+                         detail: query.isEmpty ? (filter == .ready ? L("Finished downloads appear here.") : L("Downloads that are running or waiting appear here.")) : L("Try another title or file name.")) {
                 Button("Show all downloads") { filter = .all; endSearch() }.buttonStyle(.bordered)
             }
         }
@@ -364,19 +364,19 @@ private struct DownloadsPage: View {
 
     private func inLine(_ items: [OfflineDownload]) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            heading("In line")
+            heading(L("In line"))
             ForEach(items) { item in
                 HStack(alignment: .center, spacing: 12) {
                     HomeCover(artwork: artwork(item), width: 54, cornerRadius: 9).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.title).font(.callout.weight(.semibold)).lineLimit(2)
-                        Text(item.episode.map { "Episode \($0)" } ?? item.filename).font(.footnote).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
+                        Text(item.episode.map { L("Episode \($0)") } ?? item.filename).font(.footnote).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
                         Text(status(item)).font(.footnote).foregroundStyle(color(item)).lineLimit(3)
                         DownloadBar(fraction: item.fraction ?? 0, color: color(item), height: 3).padding(.top, 5)
                     }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
-                    if item.state.canPause { button("Pause", symbol: "pause.fill") { downloads.pause(item.id) }.accessibilityLabel("Pause \(item.name)") }
+                    if item.state.canPause { button(L("Pause"), symbol: "pause.fill") { downloads.pause(item.id) }.accessibilityLabel("Pause \(item.name)") }
                     else if item.sourceURL != nil {
-                        let title = downloads.hasRetainedFile(item.id) ? "Retry saving" : item.state == .failed ? "Retry" : "Resume"
+                        let title = downloads.hasRetainedFile(item.id) ? L("Retry saving") : item.state == .failed ? L("Retry") : L("Resume")
                         button(title, symbol: item.state == .failed ? "arrow.clockwise" : nil) { downloads.resume(item.id) }.accessibilityLabel("\(title) \(item.name)")
                     }
                     recovery(item) { Image(systemName: "ellipsis").font(.system(size: 18, weight: .semibold)).frame(width: 40, height: 44).contentShape(Rectangle()) }
@@ -397,12 +397,12 @@ private struct DownloadsPage: View {
     }
     /// What the store says about it, or where it stands in plain words.
     private func status(_ item: OfflineDownload) -> String {
-        if item.compatibilityMode == true && item.state.hasTransfer { return "Compatibility download, keep AniNext open" }
+        if item.compatibilityMode == true && item.state.hasTransfer { return L("Compatibility download, keep AniNext open") }
         if let message = item.message, !message.isEmpty { return message }
         switch item.state {
-        case .queued: return "Waiting its turn"
-        case .paused: return item.received > 0 ? "Paused, " + sizes(item) : "Paused"
-        case .retrying: return "Trying again"
+        case .queued: return L("Waiting its turn")
+        case .paused: return item.received > 0 ? L("Paused, \(sizes(item))") : L("Paused")
+        case .retrying: return L("Trying again")
         case .waiting: return downloads.connection.allowsTransfer ? item.state.label : downloads.connection.label
         default: return item.state.label
         }
@@ -418,7 +418,7 @@ private struct DownloadsPage: View {
     /// Anything else to know about the one on the picture.
     @ViewBuilder private func details(_ item: OfflineDownload) -> some View {
         if item.compatibilityMode == true || item.message?.isEmpty == false {
-            Text(item.compatibilityMode == true ? "Compatibility download, keep AniNext open to finish" : item.message ?? "")
+            Text(item.compatibilityMode == true ? L("Compatibility download, keep AniNext open to finish") : item.message ?? "")
                 .font(.footnote).foregroundStyle(.secondary).lineLimit(2).padding(.top, 8)
         }
     }
@@ -432,10 +432,10 @@ private struct DownloadsPage: View {
             }
             if let failure = item.failure { Button("Copy error details", systemImage: "doc.on.doc") { UIPasteboard.general.string = failure.summary } }
             if let id = item.animeID {
-                NavigationLink(value: AnimeRoute(id: id)) { SwiftUI.Label("Find another source", systemImage: "magnifyingglass") }
+                NavigationLink(value: AnimeRoute(id: id)) { SwiftUI.Label(L("Find another source"), systemImage: "magnifyingglass") }
             }
             Section(item.filename) { Button("Delete download", systemImage: "trash", role: .destructive) { confirming = .remove(item) } }
-        } label: { label() }.menuStyle(.button).buttonStyle(.plain).accessibilityLabel("Recovery options for " + item.name)
+        } label: { label() }.menuStyle(.button).buttonStyle(.plain).accessibilityLabel(L("Recovery options for \(item.name)"))
     }
 
     // MARK: Ready offline
@@ -443,7 +443,7 @@ private struct DownloadsPage: View {
     private func offline(_ ready: [OfflineShow]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                heading("Ready offline")
+                heading(L("Ready offline"))
                 Spacer(minLength: 8)
                 if ready.count > 1 {
                     Menu {
@@ -494,15 +494,15 @@ private struct DownloadsPage: View {
         let named = item.episode == nil || show.repeats(item)
         return HStack(spacing: 4) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(item.episode.map { "Episode \($0)" } ?? item.filename).font(.callout.weight(.semibold)).lineLimit(2).truncationMode(.middle)
+                Text(item.episode.map { L("Episode \($0)") } ?? item.filename).font(.callout.weight(.semibold)).lineLimit(2).truncationMode(.middle)
                 if named && item.episode != nil { Text(item.filename).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
                 Text(note(item)).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
             }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
             if item.playsInApp {
-                button("Play", symbol: "play.fill", accented: true) { playing = item }.accessibilityLabel("Play \(item.name)")
-                round("square.and.arrow.up", label: "Open \(item.name) in another app") { sharing = item }
-            } else { button("Open in…", symbol: "square.and.arrow.up") { sharing = item }.accessibilityLabel("Open \(item.name) in another app") }
-            round("trash", label: "Delete \(item.name)") { confirming = .remove(item) }
+                button(L("Play"), symbol: "play.fill", accented: true) { playing = item }.accessibilityLabel("Play \(item.name)")
+                round("square.and.arrow.up", label: L("Open \(item.name) in another app")) { sharing = item }
+            } else { button(L("Open in…"), symbol: "square.and.arrow.up") { sharing = item }.accessibilityLabel("Open \(item.name) in another app") }
+            round("trash", label: L("Delete \(item.name)")) { confirming = .remove(item) }
         }
         .frame(minHeight: 60).contentShape(Rectangle())
         .contextMenu {
@@ -524,14 +524,14 @@ private struct DownloadsPage: View {
             if saved?.finished == true || (store.entry(for: id)?.progressValue ?? 0) >= episode { parts.append("watched") }
             else if let saved, saved.position > 30, let duration = saved.duration, duration > saved.position {
                 let left = max(1, Int(((duration - saved.position) / 60).rounded()))
-                parts.append(left == 1 ? "1 minute left" : "\(left) minutes left")
+                parts.append(left == 1 ? L("1 minute left") : L("\(left) minutes left"))
             }
         }
         if !item.playsInApp { parts.append(item.fileExtension.uppercased()) }
         return parts.joined(separator: " · ")
     }
     private func sizes(_ item: OfflineDownload) -> String {
-        item.expected > 0 ? "\(bytes(item.received)) of \(bytes(item.expected))" : bytes(item.received)
+        item.expected > 0 ? L("\(bytes(item.received)) of \(bytes(item.expected))") : bytes(item.received)
     }
     private func bytes(_ value: Int64) -> String { ByteCountFormatter.string(fromByteCount: value, countStyle: .file) }
 }
@@ -624,7 +624,7 @@ private struct OfflinePlaybackView: View {
         }.task {
             do {
                 let asset = AVURLAsset(url: url)
-                guard try await asset.load(.isPlayable) else { failure = "This video needs another player. Close playback and choose Open in…."; return }
+                guard try await asset.load(.isPlayable) else { failure = L("This video needs another player. Close playback and choose Open in…."); return }
                 try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
                 try? AVAudioSession.sharedInstance().setActive(true)
                 let next = AVPlayer(playerItem: AVPlayerItem(asset: asset)); player = next
@@ -633,11 +633,11 @@ private struct OfflinePlaybackView: View {
                     await next.seek(to: CMTime(seconds: saved.position, preferredTimescale: 600))
                 }
                 next.play()
-            } catch { failure = "This file could not play here. Close playback and choose Open in…." }
+            } catch { failure = L("This file could not play here. Close playback and choose Open in….") }
         }.onDisappear { save(); try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
             .onReceive(NotificationCenter.default.publisher(for: .AVPlayerItemFailedToPlayToEndTime)) { note in
                 guard let current = player?.currentItem, let failed = note.object as? AVPlayerItem, current === failed else { return }
-                failure = "Playback stopped. Try Open in… with another player."
+                failure = L("Playback stopped. Try Open in… with another player.")
             }
     }
     private func save() {

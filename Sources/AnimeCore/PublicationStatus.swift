@@ -40,14 +40,14 @@ public enum PublicationStatus: String, CaseIterable, Sendable {
 
     public var label: String {
         switch self {
-        case .ongoing: return "Ongoing"
-        case .completed: return "Completed"
-        case .publishingFinished: return "Finished"
-        case .hiatus: return "On hiatus"
-        case .cancelled: return "Cancelled"
-        case .upcoming: return "Upcoming"
-        case .licensed: return "Licensed"
-        case .unknown: return "Unknown"
+        case .ongoing: return L("Ongoing")
+        case .completed: return L("Completed")
+        case .publishingFinished: return L("Finished")
+        case .hiatus: return L("On hiatus")
+        case .cancelled: return L("Cancelled")
+        case .upcoming: return L("Upcoming")
+        case .licensed: return L("Licensed")
+        case .unknown: return L("Unknown")
         }
     }
     public var isKnown: Bool { self != .unknown }
@@ -64,14 +64,14 @@ extension MangaBakaSeries {
 extension Anime {
     /// Where an anime is in its broadcast. Unknown when AniList sent no status.
     public var releaseStatusLabel: String {
-        if isCurrentlyAiring { return "Airing now" }
+        if isCurrentlyAiring { return L("Airing now") }
         switch status {
-        case "RELEASING": return "Airing now"
-        case "FINISHED": return "Finished"
-        case "NOT_YET_RELEASED": return "Upcoming"
-        case "HIATUS": return "On hiatus"
-        case "CANCELLED": return "Cancelled"
-        default: return "Unknown"
+        case "RELEASING": return L("Airing now")
+        case "FINISHED": return L("Finished")
+        case "NOT_YET_RELEASED": return L("Upcoming")
+        case "HIATUS": return L("On hiatus")
+        case "CANCELLED": return L("Cancelled")
+        default: return L("Unknown")
         }
     }
 }

@@ -132,7 +132,7 @@ private struct MangaBakaExploreContent: View {
         }
     }
     private func facts(_ series: MangaBakaSeries) -> Text {
-        let parts = [series.formatLabel] + series.genres.prefix(2).map(\.label)
+        let parts = [series.formatLabel] + series.genres.prefix(2).map(\.shown)
         let rest = Text(parts.joined(separator: " · "))
         guard let score = series.rating, score > 0 else { return rest }
         return Text(Image(systemName: "star.fill")).font(.footnote).foregroundStyle(Spotlight.star)
@@ -142,12 +142,12 @@ private struct MangaBakaExploreContent: View {
         VStack(alignment: .leading, spacing: 0) {
             NavigationLink(value: MangaBakaSeriesRoute(series: series)) {
                 VStack(alignment: .leading, spacing: 8) {
-                    SpotlightText(kicker: "Trending on MangaBaka", title: series.displayTitle)
+                    SpotlightText(kicker: L("Trending on MangaBaka"), title: series.displayTitle)
                     facts(series).font(.subheadline.monospacedDigit()).foregroundStyle(.primary.opacity(0.88)).lineLimit(2)
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityHint("Opens the series").accessibilityIdentifier("reading-featured-title-\(series.id)")
             HStack(spacing: 10) {
-                NavigationLink(value: MangaBakaSeriesRoute(series: series)) { SpotlightPill(title: "Open") }.buttonStyle(.plain)
+                NavigationLink(value: MangaBakaSeriesRoute(series: series)) { SpotlightPill(title: L("Open")) }.buttonStyle(.plain)
                     .accessibilityLabel("Open \(series.displayTitle)").accessibilityIdentifier("reading-featured-details-\(series.id)")
                 SeriesLibraryButton(series: series, size: 50, identifier: "reading-featured-library-\(series.id)")
             }.padding(.top, 18)
@@ -180,8 +180,8 @@ private struct MangaBakaExploreContent: View {
     private var foot: some View {
         VStack(spacing: 18) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { customizeButton("Customize"); ratingsButton }
-                VStack(spacing: 10) { customizeButton("Customize Explore"); ratingsButton }
+                HStack(spacing: 10) { customizeButton(L("Customize")); ratingsButton }
+                VStack(spacing: 10) { customizeButton(L("Customize Explore")); ratingsButton }
             }
             MangaBakaAttribution(centered: true)
         }
@@ -189,7 +189,7 @@ private struct MangaBakaExploreContent: View {
     private func customizeButton(_ title: String) -> some View {
         SpotlightFootButton(title: title, symbol: "pencil", action: customize).accessibilityLabel("Customize Explore").accessibilityIdentifier("explore-customize-page")
     }
-    private var ratingsButton: some View { MangaBakaContentButton(title: "Content ratings", wide: true) }
+    private var ratingsButton: some View { MangaBakaContentButton(title: L("Content ratings"), wide: true) }
 }
 
 // MARK: Actions on a series
@@ -245,7 +245,7 @@ private struct SeriesMenu: View {
         if !series.genres.isEmpty {
             Menu("More like this", systemImage: "theatermasks") {
                 ForEach(series.genres, id: \.name) { genre in
-                    Button(genre.label) { navigator?.open(MangaBakaBrowseRoute(query: .init(genres: [MangaBakaGenre(value: genre.name, label: genre.label)]))) }
+                    Button(tr(genre.label)) { navigator?.open(MangaBakaBrowseRoute(query: .init(genres: [MangaBakaGenre(value: genre.name, label: genre.label)]))) }
                 }
             }
         }
@@ -297,8 +297,8 @@ extension MangaBakaShelf {
     /// The link under its tab.
     var link: String {
         switch self {
-        case .newReleases: return "See all new releases"; case .hiddenGems: return "See all hidden gems"; case .recommended: return "See all picks"
-        default: return "See all \(word.lowercased()) titles"
+        case .newReleases: return L("See all new releases"); case .hiddenGems: return L("See all hidden gems"); case .recommended: return L("See all picks")
+        default: return L("See all \(word.lowercased()) titles")
         }
     }
 }
@@ -331,7 +331,7 @@ struct ReadingShelfTabs: View {
                             SpotlightTileText(title: " ") { Text(" ").font(.footnote) }
                         }
                     }
-                }.accessibilityElement(children: .ignore).accessibilityLabel("Loading " + shelf.label)
+                }.accessibilityElement(children: .ignore).accessibilityLabel(L("Loading \(shelf.label)"))
             } else if model.errors[shelf] == nil {
                 Text("No titles match your content ratings.").font(.subheadline).foregroundStyle(.secondary)
             }
@@ -374,7 +374,7 @@ struct ReadingFormatsAndGenres: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HomeWidgetHeader(title: formats && genres ? "Formats and genres" : (formats ? "Formats" : "Genres"))
+            HomeWidgetHeader(title: formats && genres ? L("Formats and genres") : (formats ? L("Formats") : L("Genres")))
             if formats {
                 MangaBakaFlowLayout(spacing: 8) {
                     ForEach(MangaBakaFormat.allCases, id: \.self) { format in
@@ -386,10 +386,10 @@ struct ReadingFormatsAndGenres: View {
             if genres {
                 MangaBakaFlowLayout(spacing: 8, lineSpacing: 2) {
                     ForEach(Self.popular(account.catalogGenres, limit: 12)) { genre in
-                        NavigationLink(value: MangaBakaBrowseRoute(query: .init(genres: [genre]))) { SpotlightWord(title: genre.label, color: GenreColor.color(genre.label)) }
+                        NavigationLink(value: MangaBakaBrowseRoute(query: .init(genres: [genre]))) { SpotlightWord(title: genre.shown, color: GenreColor.color(genre.label)) }
                             .buttonStyle(.plain).accessibilityIdentifier("explore-reading-genre-" + genre.value)
                     }
-                    PageLink { MangaBakaTaxonomyView() } label: { SpotlightWord(title: "All tags") }.buttonStyle(.plain)
+                    PageLink { MangaBakaTaxonomyView() } label: { SpotlightWord(title: L("All tags")) }.buttonStyle(.plain)
                         .accessibilityLabel("Every genre, tag and content rating").accessibilityIdentifier("explore-all-tags")
                 }
             }

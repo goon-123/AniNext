@@ -12,7 +12,7 @@ public struct StreamQuality: Hashable, Codable, Sendable {
         else { height = Int(text.prefix { $0.isNumber }) ?? 0 }
     }
     public var label: String {
-        switch height { case 0: return "Quality not listed"; case 4320: return "8K"; case 2160: return "4K"; default: return "\(height)p" }
+        switch height { case 0: return L("Quality not listed"); case 4320: return "8K"; case 2160: return "4K"; default: return "\(height)p" }
     }
     private static let steps = [480, 576, 720, 1080, 1440, 2160, 4320]
     /// How many steps two qualities are apart.
@@ -54,7 +54,7 @@ public struct StreamPick: Identifiable, Equatable, Sendable {
         name = stream.displayName; provider = source.addonName
         quality = StreamQuality(metadata.quality); audio = metadata.audio; codec = metadata.codec; size = metadata.size
         seeders = nil; isBatch = false; problem = stream.unavailableReason
-        spoken = [stream.displayName, metadata.audio.label, metadata.technicalSummary, stream.details, "From \(source.addonName)", stream.unavailableReason ?? ""]
+        spoken = [stream.displayName, metadata.audio.label, metadata.technicalSummary, stream.details, L("From \(source.addonName)"), stream.unavailableReason ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
         searchText = [stream.displayName, stream.details, stream.behaviorHints?.filename ?? "", metadata.audio.searchableText,
                       metadata.technicalSummary, quality.label, source.addonName].joined(separator: " ")
@@ -65,15 +65,15 @@ public struct StreamPick: Identifiable, Equatable, Sendable {
         name = torrent.name; self.provider = provider
         quality = StreamQuality(metadata.quality); audio = metadata.audio; codec = metadata.codec; size = torrent.formattedSize
         seeders = torrent.seeders; isBatch = torrent.isBatch == true; problem = nil
-        spoken = [provider, metadata.audio.label, torrent.name, torrent.formattedSize ?? "Size unlisted", torrent.seederSummary].joined(separator: " · ")
+        spoken = [provider, metadata.audio.label, torrent.name, torrent.formattedSize ?? L("Size unlisted"), torrent.seederSummary].joined(separator: " · ")
         searchText = [torrent.name, provider, metadata.audio.searchableText, metadata.technicalSummary, quality.label, torrent.formattedSize ?? ""].joined(separator: " ")
     }
     /// The language, or the name where no language is listed.
     public var title: String {
-        if audio.english && audio.japanese { return "English + Japanese" }
-        if audio.english { return "English" }
-        if audio.japanese { return "Japanese" }
-        return audio.multiAudio ? "Multi audio" : name
+        if audio.english && audio.japanese { return L("English + Japanese") }
+        if audio.english { return L("English") }
+        if audio.japanese { return L("Japanese") }
+        return audio.multiAudio ? L("Multi audio") : name
     }
     /// The line under the title.
     public var detail: String {
@@ -81,7 +81,7 @@ public struct StreamPick: Identifiable, Equatable, Sendable {
         let parts: [String?]
         switch kind {
         case .direct: parts = [size, codec, provider]
-        case .torrent: parts = [size, isBatch ? "Batch" : nil, seeders.map { $0 == 1 ? "1 seeder" : "\($0) seeders" }, provider]
+        case .torrent: parts = [size, isBatch ? L("Batch") : nil, seeders.map { $0 == 1 ? L("1 seeder") : L("\($0) seeders") }, provider]
         }
         return parts.compactMap { $0 }.joined(separator: " · ")
     }
@@ -90,7 +90,7 @@ public struct StreamPick: Identifiable, Equatable, Sendable {
 
 public enum StreamKindFilter: String, CaseIterable, Sendable {
     case all, streaming, torrents
-    public var label: String { switch self { case .all: return "All types"; case .streaming: return "Streaming"; case .torrents: return "Torrents" } }
+    public var label: String { switch self { case .all: return L("All types"); case .streaming: return L("Streaming"); case .torrents: return L("Torrents") } }
     func includes(_ kind: StreamPick.Kind) -> Bool {
         switch self { case .all: return true; case .streaming: return kind == .direct; case .torrents: return kind == .torrent }
     }

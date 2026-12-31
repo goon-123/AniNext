@@ -3,7 +3,7 @@ import Foundation
 public enum AiringProgressSource: String, Codable, CaseIterable, Identifiable, Sendable {
     case broadcast, dub
     public var id: String { rawValue }
-    public var label: String { self == .broadcast ? "Original broadcast" : "English dub" }
+    public var label: String { self == .broadcast ? L("Original broadcast") : L("English dub") }
     public var shortLabel: String { self == .broadcast ? "SUB" : "DUB" }
 }
 
@@ -21,10 +21,10 @@ public struct LibraryAiringProgress: Sendable, Equatable {
     public var behindCount: Int { max(0, (released ?? watched) - watched) }
     public var label: String {
         switch state {
-        case .caughtUp: return "Caught up"
-        case .behind: return "\(behindCount) \(behindCount == 1 ? "episode" : "episodes") behind"
-        case .waiting: return "First episode upcoming"
-        case .unknown: return "Airing · count unavailable"
+        case .caughtUp: return L("Caught up")
+        case .behind: return L(behindCount, "1 episode behind", "\(behindCount) episodes behind")
+        case .waiting: return L("First episode upcoming")
+        case .unknown: return L("Airing · count unavailable")
         }
     }
 
@@ -76,10 +76,10 @@ public enum AiringWatchlistGroup: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .ready: return "Ready to watch"
-        case .caughtUp: return "Caught up"
-        case .upcoming: return "First episode upcoming"
-        case .unverified: return "Release count unverified"
+        case .ready: return L("Ready to watch")
+        case .caughtUp: return L("Caught up")
+        case .upcoming: return L("First episode upcoming")
+        case .unverified: return L("Release count unverified")
         }
     }
     public init(state: AiringCatchUpState) {
@@ -99,16 +99,16 @@ public struct LibraryWatchProgress: Equatable, Sendable {
     public init(anime: Anime, entry: LibraryEntry) {
         let watched = max(0, entry.progressValue)
         if anime.status == "NOT_YET_RELEASED" {
-            nextEpisode = nil; label = "Not yet released"
+            nextEpisode = nil; label = L("Not yet released")
         } else if anime.format == "MOVIE", watched >= 1 {
-            nextEpisode = nil; label = "All episodes watched"
+            nextEpisode = nil; label = L("All episodes watched")
         } else if let total = anime.episodes, total > 0, watched >= total {
-            nextEpisode = nil; label = "All episodes watched"
+            nextEpisode = nil; label = L("All episodes watched")
         } else if entry.status == .completed {
-            nextEpisode = nil; label = "Completed"
+            nextEpisode = nil; label = L("Completed")
         } else {
             let next = PlaybackEpisodeSelection.initial(anime: anime, entry: entry, resumeEpisode: nil)
-            nextEpisode = next; label = anime.format == "MOVIE" ? "Ready to watch" : "Next: Ep \(next)"
+            nextEpisode = next; label = anime.format == "MOVIE" ? L("Ready to watch") : L("Next: Ep \(next)")
         }
     }
 }

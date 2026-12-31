@@ -385,7 +385,7 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
             return watch.look(after: heardFromCheck ? 0 : seconds, onCheck: false, moved: changed || heardFromCheck) == .waiting ? .waiting : .check
         }
         let check = await onWebsiteCheck()
-        if check { progress?.line = "The website is looking at the browser" }
+        if check { progress?.line = L("The website is looking at the browser") }
         return watch.look(after: seconds, onCheck: check, moved: changed)
     }
     /// How much there is on the page: more than ever before is progress.
@@ -394,8 +394,8 @@ final class MangaBrowserSession: NSObject, WKNavigationDelegate, WKScriptMessage
         guard let numbers = (try? await web.evaluateJavaScript(facts)) as? [Int], numbers.count == 3 else { return }
         if numbers[0] > largest { largest = numbers[0]; moved = true }
         let aids = (try? await web.evaluateJavaScript(SourcePageAids.facts)) as? String
-        let line = numbers[2] == 1 ? "Its page is loading"
-            : numbers[1] > 1 ? "Its page is open, with \(numbers[1]) pictures so far" : "Its page is open, without titles so far"
+        let line = numbers[2] == 1 ? L("Its page is loading")
+            : numbers[1] > 1 ? L("Its page is open, with \(numbers[1]) pictures so far") : L("Its page is open, without titles so far")
         progress = SourcePageProgress(line: line, details: "Page \(MangaRequestTrail.address(web.url?.absoluteString ?? home.absoluteString)): "
             + "\(numbers[0]) elements, \(numbers[1]) pictures\(badStatus.map { ", status \($0)" } ?? "")\(notes)"
             + (stumbled.map { "; the source's script stopped with: " + $0 } ?? "") + (aids.map { "\nOn it: " + MangaRequestTrail.clip($0, 400) } ?? ""))

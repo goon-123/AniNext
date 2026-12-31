@@ -77,7 +77,7 @@ struct MangaHubView: View {
     private var historyList: some View {
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 16) {
-            pageHeading("Recently read", subtitle: "Pick up where you left off, in any source.")
+            pageHeading(L("Recently read"), subtitle: L("Pick up where you left off, in any source."))
             Button(role: .destructive) { confirmClearHistory = true } label: {
                 Label(clearingHistory ? "Clearing history…" : "Clear manga history", systemImage: "trash")
                     .font(.subheadline.weight(.medium)).frame(minHeight: 44)
@@ -92,7 +92,7 @@ struct MangaHubView: View {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(record.title.manga.title).font(.headline).lineLimit(2)
                             if let url = record.lastChapterURL, let point = record.position(for: url) {
-                                Text(point.chapterName + (point.completed ? " · Finished" : " · Page \(point.pageIndex + 1)"))
+                                Text(point.chapterName + (point.completed ? L(" · Finished") : L(" · Page \(point.pageIndex + 1)")))
                                     .font(.caption).foregroundStyle(MangaStyle.accent)
                             }
                             if let date = record.lastReadAt { Text(date, style: .relative).font(.caption).foregroundStyle(.secondary) }

@@ -10,13 +10,13 @@ public enum TorBoxWebDAVError: LocalizedError, Equatable {
     case invalidResponse, invalidPath, invalidFile, unauthorized, unavailable, http(Int)
     public var errorDescription: String? {
         switch self {
-        case .invalidResponse: return "TorBox WebDAV returned an unreadable folder listing. Try refreshing the folder."
-        case .invalidPath: return "This folder or file is not a valid TorBox WebDAV location."
-        case .invalidFile: return "Choose a video file to open in your video player."
-        case .unauthorized: return "TorBox WebDAV rejected the saved API key. Check your key and WebDAV access in TorBox settings."
-        case .unavailable: return "Could not connect to TorBox WebDAV. Check your connection and try again."
-        case .http(404): return "This TorBox folder is no longer available. Go back to TorBox files and refresh the list."
-        case .http(let code): return "TorBox WebDAV returned HTTP \(code). Try again or check your TorBox account."
+        case .invalidResponse: return L("TorBox WebDAV returned an unreadable folder listing. Try refreshing the folder.")
+        case .invalidPath: return L("This folder or file is not a valid TorBox WebDAV location.")
+        case .invalidFile: return L("Choose a video file to open in your video player.")
+        case .unauthorized: return L("TorBox WebDAV rejected the saved API key. Check your key and WebDAV access in TorBox settings.")
+        case .unavailable: return L("Could not connect to TorBox WebDAV. Check your connection and try again.")
+        case .http(404): return L("This TorBox folder is no longer available. Go back to TorBox files and refresh the list.")
+        case .http(let code): return L("TorBox WebDAV returned HTTP \(code). Try again or check your TorBox account.")
         }
     }
 }
@@ -44,7 +44,7 @@ public struct TorBoxWebDAVEntry: Identifiable, Hashable, Sendable {
 public enum TorBoxWebDAVSort: String, CaseIterable, Identifiable, Sendable {
     case newest, name
     public var id: String { rawValue }
-    public var label: String { self == .newest ? "Newest first" : "Name" }
+    public var label: String { self == .newest ? L("Newest first") : L("Name") }
     public func sorted(_ entries: [TorBoxWebDAVEntry]) -> [TorBoxWebDAVEntry] {
         entries.sorted {
             if self == .newest, $0.date != $1.date {

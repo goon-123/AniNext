@@ -6,7 +6,7 @@ public enum OfflineShowOrder: String, CaseIterable, Identifiable, Sendable {
     public static let storageKey = "downloads.order.v1"
     public var id: String { rawValue }
     public var title: String {
-        switch self { case .newest: return "Newest first"; case .title: return "By title"; case .size: return "Largest first" }
+        switch self { case .newest: return L("Newest first"); case .title: return L("By title"); case .size: return L("Largest first") }
     }
 }
 
@@ -61,5 +61,5 @@ public extension OfflineDownload {
     /// Files of one show belong together, whichever source each came from.
     var showID: String { animeID.map { "anime-\($0)" } ?? "title-" + title }
     /// "Starfall Relay, episode 8"
-    var name: String { episode.map { "\(title), episode \($0)" } ?? title }
+    var name: String { episode.map { L("\(title), episode \($0)") } ?? title }
 }

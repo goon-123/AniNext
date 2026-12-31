@@ -42,7 +42,7 @@ public struct StremioVideo: Decodable, Identifiable, Sendable {
     public let episode: Int?
     public let streams: [StremioStream]?
     public var displayTitle: String {
-        PlaybackSourceText.clean(title, maximumLines: 1) ?? (episode.map { "Episode \($0)" } ?? id)
+        PlaybackSourceText.clean(title, maximumLines: 1) ?? (episode.map { L("Episode \($0)") } ?? id)
     }
 }
 
@@ -54,7 +54,7 @@ public struct StremioMeta: Decodable, Identifiable, Sendable {
     public let description: String?
     public let genres: [String]?
     public let videos: [StremioVideo]?
-    public var displayName: String { PlaybackSourceText.clean(name, maximumLines: 2) ?? "Untitled" }
+    public var displayName: String { PlaybackSourceText.clean(name, maximumLines: 2) ?? L("Untitled") }
 }
 
 public struct CatalogResults: Sendable {

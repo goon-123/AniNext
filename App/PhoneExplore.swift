@@ -84,12 +84,12 @@ struct PhoneExploreTabs: View {
             words(18, spacing: 20)
             words(17, spacing: 16)
             words(15, spacing: 12)
-            words(15, spacing: 12, reading: "Manga")
+            words(15, spacing: 12, reading: L("Manga"))
         }.accessibilityElement(children: .contain).accessibilityIdentifier("explore-media-switch")
     }
-    private func words(_ size: CGFloat, spacing: CGFloat, reading: String = "Manga & Novels") -> some View {
+    private func words(_ size: CGFloat, spacing: CGFloat, reading: String = L("Manga & Novels")) -> some View {
         HStack(spacing: spacing) {
-            word("Anime", size: size, selected: !written).accessibilityIdentifier("explore-media-anime")
+            word(L("Anime"), size: size, selected: !written).accessibilityIdentifier("explore-media-anime")
             word(reading, size: size, selected: written).accessibilityLabel("Manga & Novels").accessibilityIdentifier("explore-media-written")
         }
     }
@@ -268,10 +268,10 @@ struct PhoneReadingFoot: View {
     var body: some View {
         VStack(spacing: 8) {
             VStack(spacing: 0) {
-                Button(action: customize) { PhoneFootRow(title: "Customize this page") }.buttonStyle(.plain)
+                Button(action: customize) { PhoneFootRow(title: L("Customize this page")) }.buttonStyle(.plain)
                     .accessibilityLabel("Customize Explore").accessibilityIdentifier("explore-customize-page")
                 Rectangle().fill(Spotlight.line).frame(height: 1).padding(.leading, 16).accessibilityHidden(true)
-                MangaBakaContentButton(title: "Content ratings", row: true)
+                MangaBakaContentButton(title: L("Content ratings"), row: true)
             }.background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             Button { credits = true } label: {
                 Text("Catalog from MangaBaka, CC BY-NC-SA 4.0 · Credits").font(.footnote).foregroundStyle(.secondary).minimumScaleFactor(0.8)

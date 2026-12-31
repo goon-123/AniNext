@@ -11,13 +11,13 @@ public enum DiscoveryDubStatus: Sendable, Equatable {
 
     public var label: String {
         switch self {
-        case .available: return "Dub available"
-        case .partial: return "Partial dub"
-        case .estimated: return "Dub estimated"
-        case .announced: return "Dub announced"
-        case .unconfirmed: return "Dub unconfirmed"
-        case .notReported: return "No dub reported"
-        case .unknown: return "Dub unknown"
+        case .available: return L("Dub available")
+        case .partial: return L("Partial dub")
+        case .estimated: return L("Dub estimated")
+        case .announced: return L("Dub announced")
+        case .unconfirmed: return L("Dub unconfirmed")
+        case .notReported: return L("No dub reported")
+        case .unknown: return L("Dub unknown")
         }
     }
     public var tone: DubStatusTone {

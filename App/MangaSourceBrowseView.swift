@@ -69,7 +69,7 @@ final class MangaBrowseModel: ObservableObject {
             if next == 1, mode != "search", let shelf, lifetime.isCurrent { await shelf.keep(result, source: source.id, mode: mode) }
         } catch where stopped && token == generation {
             // However the source put it when it was cut short.
-            self.error = "Stopped. The website hadn’t answered yet."
+            self.error = L("Stopped. The website hadn’t answered yet.")
         } catch is CancellationError {} catch {
             if token == generation && !Task.isCancelled {
                 self.error = error.localizedDescription
@@ -263,7 +263,7 @@ struct MangaSourceBrowseView: View {
             ToolbarItem(placement: .topBarTrailing) { options }
         case .newAndPopular:
             ToolbarItem(placement: .principal) {
-                if isHidden { Text(source.name).font(.headline) } else { SourceSearchField(text: $query, prompt: "Search \(source.name)", submit: search) }
+                if isHidden { Text(source.name).font(.headline) } else { SourceSearchField(text: $query, prompt: L("Search \(source.name)"), submit: search) }
             }
             ToolbarItem(placement: .topBarTrailing) { filterButton.disabled(isHidden) }
             ToolbarItem(placement: .topBarTrailing) { options }
@@ -288,7 +288,7 @@ struct MangaSourceBrowseView: View {
                         .accessibilityIdentifier("source-menu-pin")
                 }
             }
-            LookMenu(title: "Page style", symbol: "rectangle.3.group", looks: SourcePageLook.allCases, name: \.title,
+            LookMenu(title: L("Page style"), symbol: "rectangle.3.group", looks: SourcePageLook.allCases, name: \.title,
                      selection: SourcePageLook.binding($savedLook), identifier: "source-page-style")
         } label: { Image(systemName: "ellipsis.circle").font(.title3).frame(width: 40, height: 44).contentShape(Rectangle()) }
             .accessibilityLabel("Source options").accessibilityIdentifier("source-page-options")
@@ -305,9 +305,9 @@ struct MangaSourceBrowseView: View {
     // MARK: The new designs
 
     private var modes: [(name: String, value: String)] {
-        var values = [(name: "Popular", value: "popular")]
-        if latest { values.append((name: "Latest", value: "latest")) }
-        if !submitted.isEmpty || !filters.isEmpty { values.append((name: submitted.isEmpty ? "Filtered" : "Search", value: "search")) }
+        var values = [(name: L("Popular"), value: "popular")]
+        if latest { values.append((name: L("Latest"), value: "latest")) }
+        if !submitted.isEmpty || !filters.isEmpty { values.append((name: submitted.isEmpty ? L("Filtered") : L("Search"), value: "search")) }
         return values
     }
     private func page<Content: View>(tinted: Bool = false, @ViewBuilder _ content: () -> Content) -> some View {
@@ -334,7 +334,7 @@ struct MangaSourceBrowseView: View {
         }
         .overlay(alignment: .top) {
             SourceBarHolder(place: place) {
-                FloatingSearchBar(text: $query, prompt: "Search \(source.name)", folded: false, submit: search) { layoutControl }
+                FloatingSearchBar(text: $query, prompt: L("Search \(source.name)"), folded: false, submit: search) { layoutControl }
             }
         }
         .task(id: source.extensionID) { accent = await SourceIconColor.find(source, extensions: extensions) }
@@ -347,7 +347,7 @@ struct MangaSourceBrowseView: View {
             outdated
             titles
             paginationFooter
-        }.floatingSearch(text: $query, prompt: "Search \(source.name)", folded: false, submit: search) { filterButton.buttonStyle(.plain).foregroundStyle(Theme.accent) }
+        }.floatingSearch(text: $query, prompt: L("Search \(source.name)"), folded: false, submit: search) { filterButton.buttonStyle(.plain).foregroundStyle(Theme.accent) }
     }
     /// A row of the latest updates over the popular titles.
     private var mixedCatalog: some View {
@@ -417,7 +417,7 @@ struct MangaSourceBrowseView: View {
         if let error = model.error, model.pagination.page == 0, !model.remembered.isEmpty {
             WebsiteCheckStatus(source: source) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("These are from your last visit. " + error).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(L("These are from your last visit. \(error)")).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 10) {
                         Button("Try again") { Task { await reload() } }.accessibilityIdentifier("manga-catalog-retry")
                         Button(model.needsVerification ? "Verify on website" : "Open website") { showWebsite = true }.accessibilityIdentifier("manga-catalog-verify")
@@ -463,10 +463,10 @@ struct MangaSourceBrowseView: View {
             // can come out blank after more titles load.
             VStack(alignment: .leading, spacing: 16) {
                 HStack(spacing: 8) {
-                    modeButton("Popular", icon: "sparkles", value: "popular")
-                    if latest { modeButton("Latest", icon: "clock", value: "latest") }
+                    modeButton(L("Popular"), icon: "sparkles", value: "popular")
+                    if latest { modeButton(L("Latest"), icon: "clock", value: "latest") }
                     if !submitted.isEmpty || !filters.isEmpty {
-                        modeButton(submitted.isEmpty ? "Filtered" : "Search", icon: filters.isEmpty ? "magnifyingglass" : "line.3.horizontal.decrease", value: "search")
+                        modeButton(submitted.isEmpty ? L("Filtered") : L("Search"), icon: filters.isEmpty ? "magnifyingglass" : "line.3.horizontal.decrease", value: "search")
                     }
                     Spacer(minLength: 0)
                     updatingMark
@@ -484,7 +484,7 @@ struct MangaSourceBrowseView: View {
             }.padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 16)
                 .background(SeriesScrollTitleObserver { searchFolded = !$0 })
         }.accessibilityIdentifier("manga-source-catalog")
-            .floatingSearch(text: $query, prompt: "Search this source", folded: searchFolded, submit: search) {
+            .floatingSearch(text: $query, prompt: L("Search this source"), folded: searchFolded, submit: search) {
                 SeriesCompactLayoutControl(.sources, identifier: "manga-source-layout", columnsIdentifier: "manga-source-columns")
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { catalogWidth = $0 }
@@ -503,7 +503,7 @@ struct MangaSourceBrowseView: View {
                 // The page says above the titles how the visit is going.
                 EmptyView()
             } else if model.loading {
-                SourceWaiting(label: model.mangas.isEmpty ? "Loading titles…" : "Loading more titles…", since: model.waitingSince,
+                SourceWaiting(label: model.mangas.isEmpty ? L("Loading titles…") : L("Loading more titles…"), since: model.waitingSince,
                               source: source, report: report,
                               stop: { model.stop() }, website: { model.stop(); showWebsite = true })
             } else if model.needsVerification && verifier.isChecking(source) {

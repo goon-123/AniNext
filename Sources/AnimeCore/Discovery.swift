@@ -8,11 +8,11 @@ public enum DiscoveryCategory: String, Hashable, Sendable {
     case trending, seasonal, previousSeason, topRated, upcoming
     public func label(season: SeasonSelection) -> String {
         switch self {
-        case .trending: return "Trending"
-        case .seasonal: return season == .current() ? "Popular this season" : "Popular · " + season.label
-        case .previousSeason: return "Previous season · " + season.advanced(by: -1).label
-        case .topRated: return "Top anime of all time"
-        case .upcoming: return "Upcoming · " + season.advanced(by: 1).label
+        case .trending: return L("Trending")
+        case .seasonal: return season == .current() ? L("Popular this season") : L("Popular · \(season.label)")
+        case .previousSeason: return L("Previous season · \(season.advanced(by: -1).label)")
+        case .topRated: return L("Top anime of all time")
+        case .upcoming: return L("Upcoming · \(season.advanced(by: 1).label)")
         }
     }
 }
@@ -21,11 +21,11 @@ public enum DiscoverySort: String, CaseIterable, Hashable, Sendable {
     case newest = "START_DATE_DESC", title = "TITLE_ROMAJI"
     public var label: String {
         switch self {
-        case .trending: return "Trending"
-        case .popularity: return "Popularity"
-        case .rating: return "AniList rating"
-        case .newest: return "Newest"
-        case .title: return "Title"
+        case .trending: return L("Trending")
+        case .popularity: return L("Popularity")
+        case .rating: return L("AniList rating")
+        case .newest: return L("Newest")
+        case .title: return L("Title")
         }
     }
 }
@@ -87,20 +87,20 @@ public enum DiscoveryDubFilter: String, Codable, CaseIterable, Sendable {
     case all, available, airing, scheduled, notReported
     public var label: String {
         switch self {
-        case .all: return "All anime"
-        case .available: return "Dub available"
-        case .airing: return "Airing dubs"
-        case .scheduled: return "Scheduled dubs"
-        case .notReported: return "No dub reported"
+        case .all: return L("All anime")
+        case .available: return L("Dub available")
+        case .airing: return L("Airing dubs")
+        case .scheduled: return L("Scheduled dubs")
+        case .notReported: return L("No dub reported")
         }
     }
     public var explanation: String {
         switch self {
-        case .all: return "Show every title, including unknown dub availability."
-        case .available: return "English episodes are released or a complete or partial dub is reported. Counts may still be unknown."
-        case .airing: return "A dub is available and has another scheduled, estimated or delayed episode."
-        case .scheduled: return "The source verifies a future English episode date. Estimates and indefinite delays are excluded."
-        case .notReported: return "The dub index has no English listing and no release or announcement is known. This does not confirm that a dub will never be made."
+        case .all: return L("Show every title, including unknown dub availability.")
+        case .available: return L("English episodes are released or a complete or partial dub is reported. Counts may still be unknown.")
+        case .airing: return L("A dub is available and has another scheduled, estimated or delayed episode.")
+        case .scheduled: return L("The source verifies a future English episode date. Estimates and indefinite delays are excluded.")
+        case .notReported: return L("The dub index has no English listing and no release or announcement is known. This does not confirm that a dub will never be made.")
         }
     }
     public func matches(progress: LibraryDubProgress?, next: ReleaseEvent?, now: Date = Date()) -> Bool {
@@ -128,8 +128,8 @@ public struct DiscoveryPreferences: Codable, Equatable, Sendable {
         var parts: [String] = []
         if dub != .all { parts.append(dub.label) }
         if minimumScore > 0 { parts.append(String(format: "%.1f+ ★", Double(min(100, max(0, minimumScore))) / 10)) }
-        if hideCompleted { parts.append("Hide completed") }
-        return parts.isEmpty ? "All anime" : parts.joined(separator: " · ")
+        if hideCompleted { parts.append(L("Hide completed")) }
+        return parts.isEmpty ? L("All anime") : parts.joined(separator: " · ")
     }
     public func matches(anime: Anime, progress: LibraryDubProgress?, next: ReleaseEvent?, entry: LibraryEntry?, now: Date = Date()) -> Bool {
         if hideCompleted && entry?.status == .completed { return false }

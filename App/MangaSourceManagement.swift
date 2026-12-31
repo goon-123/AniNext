@@ -24,7 +24,7 @@ struct MangaExtensionsPanel: View {
     enum Filter: String, CaseIterable {
         case all, installed, updates, available
         var label: String {
-            switch self { case .all: "All"; case .installed: "Installed"; case .updates: "Updates"; case .available: "Available" }
+            switch self { case .all: L("All"); case .installed: L("Installed"); case .updates: L("Updates"); case .available: L("Available") }
         }
     }
     private var selectedFilter: Filter { Filter(rawValue: filter) ?? .all }
@@ -60,7 +60,7 @@ struct MangaExtensionsPanel: View {
             .sheet(item: $editingLanguages) { entry in
                 AppNavigationStack {
                     MangaLanguageSelectionView(name: entry.descriptor.name, languages: entry.availableLanguages,
-                                               initial: entry.languages, confirmTitle: "Save") { languages in
+                                               initial: entry.languages, confirmTitle: L("Save")) { languages in
                         Task { await store.setLanguages(entry.id, languages) }
                     }
                 }
@@ -69,7 +69,7 @@ struct MangaExtensionsPanel: View {
                 AppNavigationStack {
                     MangaLanguageSelectionView(name: descriptor.name, languages: descriptor.selectableLanguages,
                                                initial: MangaLanguageSelectionView.suggested(for: descriptor.selectableLanguages),
-                                               confirmTitle: "Install") { languages in
+                                               confirmTitle: L("Install")) { languages in
                         Task { await store.install(descriptor, languages: languages) }
                     }
                 }
@@ -96,7 +96,7 @@ struct MangaExtensionsPanel: View {
             installedSection(installed)
         }
         if !available.isEmpty || selectedFilter == .available {
-            sectionHeading(selectedFilter == .available ? "Available" : "Add from Keiyoushi", count: available.count)
+            sectionHeading(selectedFilter == .available ? L("Available") : L("Add from Keiyoushi"), count: available.count)
                 .padding(.top, 6)
             ForEach(available) { entry in availableRow(entry) }
             if available.isEmpty && store.catalog != nil {
@@ -218,8 +218,8 @@ struct MangaExtensionsPanel: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(entry.descriptor.name).font(.body.weight(.semibold)).lineLimit(1)
-                    if update != nil { pill("Update", color: MangaStyle.accent) }
-                    if !entry.enabled { pill("Off", color: .secondary) }
+                    if update != nil { pill(L("Update"), color: MangaStyle.accent) }
+                    if !entry.enabled { pill(L("Off"), color: .secondary) }
                     if entry.descriptor.adult { pill("18+", color: .red) }
                 }
                 Text(summary(entry)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -268,7 +268,7 @@ struct MangaExtensionsPanel: View {
     }
     private func summary(_ entry: InstalledMangaExtension) -> String {
         let count = entry.activeSources.count
-        return [count == 1 ? "1 source" : "\(count) sources",
+        return [count == 1 ? L("1 source") : L("\(count) sources"),
                 MangaLanguages.summary(entry.activeSources.map(\.language)),
                 "v" + entry.descriptor.versionName].joined(separator: " · ")
     }
@@ -357,17 +357,17 @@ struct MangaExtensionSelectionBar: View {
             }
             HStack(spacing: 10) {
                 if !updates.isEmpty {
-                    action("Update \(updates.count)", "arrow.down.circle") {
+                    action(L("Update \(updates.count)"), "arrow.down.circle") {
                         let ids = Set(updates.map(\.id))
                         Task { await store.updateAll(includeAdult: contentPreferences.mangaBakaContent.allowsMatureSources, only: ids) }
                     }
                 }
-                if let check { action("Check", "waveform.path.ecg") { check(entries) }.disabled(!anyOn).accessibilityIdentifier("manga-selection-check") }
-                action(anyOn ? "Turn off" : "Turn on", anyOn ? "pause.circle" : "play.circle") {
+                if let check { action(L("Check"), "waveform.path.ecg") { check(entries) }.disabled(!anyOn).accessibilityIdentifier("manga-selection-check") }
+                action(anyOn ? L("Turn off") : L("Turn on"), anyOn ? "pause.circle" : "play.circle") {
                     let ids = entries.map(\.id)
                     Task { await store.setEnabled(ids, !anyOn) }
                 }
-                action("Remove", "trash", role: .destructive) { confirmingRemove = true }
+                action(L("Remove"), "trash", role: .destructive) { confirmingRemove = true }
                     .accessibilityIdentifier("manga-selection-remove")
             }.disabled(selected.isEmpty || store.busy)
         }.padding(14).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
@@ -381,7 +381,7 @@ struct MangaExtensionSelectionBar: View {
                 }
             } message: {
                 let sources = entries.reduce(0) { $0 + $1.activeSources.count }
-                Text("This deletes \(entries.count == 1 ? "the extension" : "these extensions") and \(sources == 1 ? "its source" : "\(sources) sources") from this device. Reading history stays.")
+                Text(entries.count == 1 ? L(sources, "This deletes the extension and its source from this device. Reading history stays.", "This deletes the extension and \(sources) sources from this device. Reading history stays.") : L("This deletes these extensions and \(sources) sources from this device. Reading history stays."))
             }
     }
     private func action(_ title: String, _ symbol: String, role: ButtonRole? = nil, perform: @escaping () -> Void) -> some View {
@@ -433,10 +433,10 @@ struct MangaRepositoryCard: View {
         }.padding(14).background(MangaStyle.surface, in: RoundedRectangle(cornerRadius: 18))
     }
     private var subtitle: String {
-        guard store.state.repositoryAdded else { return "Not added" }
+        guard store.state.repositoryAdded else { return L("Not added") }
         var parts = ["keiyoushi.github.io"]
-        if let count = store.catalog?.extensions.count { parts.append("\(count.formatted()) extensions") }
-        if let date = store.lastRefresh { parts.append("checked " + date.formatted(.relative(presentation: .named))) }
+        if let count = store.catalog?.extensions.count { parts.append(L("\(count.formatted()) extensions")) }
+        if let date = store.lastRefresh { parts.append(L("checked \(date.formatted(.relative(presentation: .named)))")) }
         return parts.joined(separator: " · ")
     }
 }

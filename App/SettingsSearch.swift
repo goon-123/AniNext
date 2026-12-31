@@ -113,6 +113,7 @@ extension SettingsPage {
         case .content: return "bubble.left.and.bubble.right"
         case .sync: return "arrow.triangle.2.circlepath"
         case .storage: return "internaldrive"
+        case .language: return "globe"
         case .setupGuide: return "sparkles"
         case .about: return "info.circle"
         case .gridDensity: return "square.grid.3x3"
@@ -234,7 +235,7 @@ struct StorageSettingsView: View {
     }
     private var size: String {
         let bytes = downloads.items.reduce(Int64(0)) { $0 + $1.received }
-        return bytes == 0 ? "None" : bytes.formatted(.byteCount(style: .file))
+        return bytes == 0 ? L("None") : bytes.formatted(.byteCount(style: .file))
     }
     private func clear() {
         clearing = true

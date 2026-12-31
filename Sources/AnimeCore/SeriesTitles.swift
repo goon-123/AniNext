@@ -345,15 +345,15 @@ public struct SeriesTitleOption: Codable, Hashable, Identifiable, Sendable {
 
         public var label: String {
             switch self {
-            case .cleaned: return "Cleaned"
-            case .original: return "Original"
-            case .english: return "English"
-            case .known: return "Other name"
-            case .extracted: return "From description"
-            case .native: return "Native"
-            case .romanized: return "Romanized"
-            case .translated: return "Auto-translated"
-            case .manual: return "Your search"
+            case .cleaned: return L("Cleaned")
+            case .original: return L("Original")
+            case .english: return L("English")
+            case .known: return L("Other name")
+            case .extracted: return L("From description")
+            case .native: return L("Native")
+            case .romanized: return L("Romanized")
+            case .translated: return L("Auto-translated")
+            case .manual: return L("Your search")
             }
         }
     }
@@ -437,7 +437,7 @@ public enum SeriesKind: String, Codable, Sendable {
         else if words.contains("manga") { self = .manga }
         else { return nil }
     }
-    public var label: String { rawValue.capitalized }
+    public var label: String { tr(rawValue.capitalized) }
 }
 
 extension SeriesFingerprint {

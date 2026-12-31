@@ -32,7 +32,7 @@ struct AccountSwitcherButton: View {
                 }
             }.frame(width: 44, height: 44).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityLabel("Switch account")
-            .accessibilityValue(active.map { $0.title + " · " + name($0) } ?? "No account connected")
+            .accessibilityValue(active.map { $0.title + " · " + name($0) } ?? L("No account connected"))
             .accessibilityIdentifier("account-switcher")
             .sheet(isPresented: $presented, onDismiss: {
                 navigation.applyLayoutPreference(); navigation.applyTabPreferences()
@@ -43,7 +43,7 @@ struct AccountSwitcherButton: View {
             }
     }
     private func name(_ account: TrackingAccount) -> String {
-        account == .aniList ? anime.viewer?.name ?? "Connected" : reading.profile?.name ?? "Connected"
+        account == .aniList ? anime.viewer?.name ?? L("Connected") : reading.profile?.name ?? L("Connected")
     }
 }
 
@@ -76,12 +76,12 @@ struct AccountSwitcherView: View {
                 ForEach(TrackingAccount.allCases.filter { $0 != .mangaBaka || reading.savedAccounts.count <= 1 }) { account in
                     if connected(account) {
                         Button { select(account) } label: { accountLabel(account) }
-                            .buttonStyle(.plain).accessibilityLabel("Switch to " + account.title)
-                            .accessibilityValue(name(account) + (active == account ? " · Active" : " · Signed in"))
+                            .buttonStyle(.plain).accessibilityLabel(L("Switch to \(account.title)"))
+                            .accessibilityValue(name(account) + (active == account ? L(" · Active") : L(" · Signed in")))
                             .accessibilityIdentifier("account-switch-" + account.rawValue)
                     } else {
                         NavigationLink { connection(account) } label: { accountLabel(account) }
-                            .accessibilityLabel("Sign in to " + account.title)
+                            .accessibilityLabel(L("Sign in to \(account.title)"))
                             .accessibilityIdentifier("account-signin-" + account.rawValue)
                     }
                 }
@@ -108,7 +108,7 @@ struct AccountSwitcherView: View {
             Section("Manage accounts") {
                 ForEach(TrackingAccount.allCases) { account in
                     NavigationLink { connection(account) } label: {
-                        Label(account.title + " account", systemImage: account == .aniList ? "play.rectangle" : "books.vertical")
+                        Label(L("\(account.title) account"), systemImage: account == .aniList ? "play.rectangle" : "books.vertical")
                     }.accessibilityIdentifier("account-manage-" + account.rawValue)
                 }
             }
@@ -127,7 +127,7 @@ struct AccountSwitcherView: View {
     }
     private func connected(_ account: TrackingAccount) -> Bool { account == .aniList ? anime.isSignedIn : reading.connected }
     private func name(_ account: TrackingAccount) -> String {
-        account == .aniList ? anime.viewer?.name ?? "Connected to AniList" : reading.profile?.name ?? "Connected to MangaBaka"
+        account == .aniList ? anime.viewer?.name ?? L("Connected to AniList") : reading.profile?.name ?? L("Connected to MangaBaka")
     }
     private func accountLabel(_ account: TrackingAccount) -> some View {
         HStack(spacing: 12) {
@@ -137,7 +137,7 @@ struct AccountSwitcherView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(account.title).font(.headline)
-                Text(connected(account) ? name(account) : "Sign in")
+                Text(connected(account) ? name(account) : L("Sign in"))
                     .font(.subheadline).foregroundStyle(.secondary)
                 Text(account == .aniList ? "Anime library" : "Manga & novels library")
                     .font(.caption).foregroundStyle(.secondary)

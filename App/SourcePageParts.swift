@@ -56,7 +56,7 @@ struct SourcePageHeader: View {
     private var detail: String {
         let read = reading.state.records.lazy.filter { $0.title.source.id == source.id }.compactMap(\.lastReadAt).max()
         return [MangaInstalledSourcesView.languageLabel(source.language), source.adult ? "18+" : nil,
-                read.map { "last read " + $0.formatted(.relative(presentation: .named)) }].compactMap { $0 }.joined(separator: " · ")
+                read.map { L("last read \($0.formatted(.relative(presentation: .named)))") }].compactMap { $0 }.joined(separator: " · ")
     }
     var body: some View {
         let pinned = reading.state.pinnedSources.contains(source.id)
@@ -69,11 +69,11 @@ struct SourcePageHeader: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(alignment: .top, spacing: 0) {
-                button(activeFilters == 0 ? "Filters" : "Filters · \(activeFilters)", "line.3.horizontal.decrease", on: activeFilters > 0, "manga-source-filters", filters)
+                button(activeFilters == 0 ? L("Filters") : L("Filters · \(activeFilters)"), "line.3.horizontal.decrease", on: activeFilters > 0, "manga-source-filters", filters)
                     .accessibilityLabel(activeFilters == 0 ? "Filters" : "Filters, \(activeFilters) active")
-                button("Website", "globe", "manga-source-website", website).accessibilityLabel("Source website session")
-                button("Settings", "gearshape", "manga-source-settings", settings).accessibilityLabel("Source settings")
-                button(pinned ? "Unpin" : "Pin", pinned ? "pin.fill" : "pin", on: pinned, "manga-source-pin") { Task { await reading.pin(source) } }
+                button(L("Website"), "globe", "manga-source-website", website).accessibilityLabel("Source website session")
+                button(L("Settings"), "gearshape", "manga-source-settings", settings).accessibilityLabel("Source settings")
+                button(pinned ? L("Unpin") : L("Pin"), pinned ? "pin.fill" : "pin", on: pinned, "manga-source-pin") { Task { await reading.pin(source) } }
                     .accessibilityLabel(pinned ? "Unpin source" : "Pin source")
             }
         }.accessibilityElement(children: .contain).accessibilityIdentifier("manga-source-header")

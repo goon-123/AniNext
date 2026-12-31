@@ -15,7 +15,7 @@ struct MangaBakaAccountKeychain {
         let status = SecItemCopyMatching(q as CFDictionary, &value)
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let bytes = value as? Data, bytes.count <= 2_000_000 else {
-            throw MangaBakaError.message("Your saved MangaBaka accounts could not be read. They have not been removed.")
+            throw MangaBakaError.message(L("Your saved MangaBaka accounts could not be read. They have not been removed."))
         }
         return bytes
     }
@@ -32,7 +32,7 @@ struct MangaBakaAccountKeychain {
     func save(_ accounts: MangaBakaAccounts) throws {
         try lifetime.perform {
             let bytes = try JSONEncoder().encode(accounts)
-            guard bytes.count <= 2_000_000 else { throw MangaBakaError.message("The saved MangaBaka accounts are too large for this device.") }
+            guard bytes.count <= 2_000_000 else { throw MangaBakaError.message(L("The saved MangaBaka accounts are too large for this device.")) }
             let base = query("accounts.v1")
             let updates: [String: Any] = [kSecValueData as String: bytes,
                 kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
@@ -41,9 +41,9 @@ struct MangaBakaAccountKeychain {
                 var q = base; q[kSecValueData as String] = bytes
                 q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
                 guard SecItemAdd(q as CFDictionary, nil) == errSecSuccess else {
-                    throw MangaBakaError.message("The MangaBaka accounts could not be saved securely.")
+                    throw MangaBakaError.message(L("The MangaBaka accounts could not be saved securely."))
                 }
-            } else if status != errSecSuccess { throw MangaBakaError.message("The MangaBaka accounts could not be updated.") }
+            } else if status != errSecSuccess { throw MangaBakaError.message(L("The MangaBaka accounts could not be updated.")) }
             // A successfully saved empty registry also prevents old-account resurrection.
             SecItemDelete(query("connection") as CFDictionary)
         }

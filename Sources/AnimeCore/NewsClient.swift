@@ -60,13 +60,13 @@ public final class RSSParser: NSObject, XMLParserDelegate {
     private var closedRSS = false
     private init(source: NewsSource) { self.source = source }
     public static func parse(_ data: Data, source: NewsSource = .animeNewsNetwork) throws -> [NewsArticle] {
-        guard data.count <= 2_000_000 else { throw ServiceError.message("The news feed is too large.") }
+        guard data.count <= 2_000_000 else { throw ServiceError.message(L("The news feed is too large.")) }
         let delegate = RSSParser(source: source)
         let parser = XMLParser(data: data)
         parser.shouldResolveExternalEntities = false
         parser.delegate = delegate
         guard parser.parse(), parser.parserError == nil, delegate.openedRSS, delegate.closedRSS, !delegate.insideItem else {
-            throw ServiceError.message("The news feed could not be read.")
+            throw ServiceError.message(L("The news feed could not be read."))
         }
         var seen = Set<String>()
         return delegate.articles.filter { seen.insert($0.id).inserted }.sorted {
@@ -236,7 +236,7 @@ public actor NewsClient {
                 feeds[result.source] = NewsCachedFeed(source: result.source, updatedAt: now, articles: Array(articles.prefix(120)))
             }
         }
-        guard !feeds.isEmpty else { throw ServiceError.message("The news sources are temporarily unavailable. Pull to refresh.") }
+        guard !feeds.isEmpty else { throw ServiceError.message(L("The news sources are temporarily unavailable. Pull to refresh.")) }
         let failed = results.filter { $0.articles == nil }.map { $0.source.label }.sorted()
         let result = makeSnapshot(unavailable: failed, stale: results.contains { $0.articles == nil && feeds[$0.source] != nil })
         cached = (now, result)

@@ -39,7 +39,7 @@ struct CommunityThreadReader: View {
             LazyVStack(alignment: .leading, spacing: 18) {
                 header
                 if spoilerGate { gate } else {
-                    if let opening, !opening.isEmpty, CommunityText.preview(opening) != "[No text]" { CommunityTextView(opening).id("body-" + thread.id + opening) }
+                    if let opening, !opening.isEmpty, CommunityText.preview(opening) != L("[No text]") { CommunityTextView(opening).id("body-" + thread.id + opening) }
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
                             ForEach(CommunityCommentSort.allCases) { choice in
@@ -57,7 +57,7 @@ struct CommunityThreadReader: View {
                     AutomaticPageFooter(cursor: page, ready: canLoad && hasMore && !loading && error == nil) {
                         await load(reset: false)
                     }.id("\(thread.id)-\(sort.rawValue)")
-                    CommunityWebButton(title: "Open on \(thread.source.title)", url: thread.url)
+                    CommunityWebButton(title: L("Open on \(thread.source.title)"), url: thread.url)
                 }
             }.padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 28).frame(maxWidth: 860, alignment: .leading).frame(maxWidth: .infinity)
         }.background(Theme.background).scrollDismissesKeyboard(.interactively)
@@ -97,18 +97,18 @@ struct CommunityThreadReader: View {
                 Text(title).font(.title3.weight(.bold)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 Text(facts).font(.subheadline).foregroundStyle(.secondary)
                 if !spoilerGate, loaded, let likes = talk.likes(.thread(thread.threadID)) {
-                    CommunityLikeButton(target: .thread(thread.threadID), likes: likes, name: "this conversation").padding(.leading, -10)
+                    CommunityLikeButton(target: .thread(thread.threadID), likes: likes, name: L("this conversation")).padding(.leading, -10)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
         }
     }
     private var title: String {
-        if let episode { return "Episode \(episode) discussion" }
-        return thread.mentionsEpisode ? (spoilerGate ? "Episode discussion" : thread.title) : thread.title
+        if let episode { return L("Episode \(episode) discussion") }
+        return thread.mentionsEpisode ? (spoilerGate ? L("Episode discussion") : thread.title) : thread.title
     }
     private var facts: String {
         let count = replyCount.map { $0 + talk.sentCount } ?? thread.commentCount
-        return [count.map { "\($0.formatted()) repl\($0 == 1 ? "y" : "ies")" }, thread.activityAt.map { "last " + min($0, .now).formatted(.relative(presentation: .named)) }]
+        return [count.map { L($0, "1 reply", "\($0.formatted()) replies") }, thread.activityAt.map { L("last \(min($0, .now).formatted(.relative(presentation: .named)))") }]
             .compactMap { $0 }.joined(separator: ", ")
     }
     private var gate: some View {
@@ -129,23 +129,23 @@ struct CommunityThreadReader: View {
             let result: CommunityCommentPage
             switch thread.source {
             case .aniList: result = try await store.communityComments(threadID: thread.threadID, page: requestedPage, sort: sort, refresh: refresh)
-            case .myAnimeList, .reddit: throw ServiceError.message("This Community source is no longer available. Choose AniList.")
+            case .myAnimeList, .reddit: throw ServiceError.message(L("This Community source is no longer available. Choose AniList."))
             }
             try Task.checkCancellation(); guard attempt == current, canLoad else { return }
             if let number = thread.episode, CommunityEpisodeTitle.parse(result.title)?.episode != number {
-                throw ServiceError.message("The discussion’s episode title changed. Return to the discussion list and refresh before reading.")
+                throw ServiceError.message(L("The discussion’s episode title changed. Return to the discussion list and refresh before reading."))
             }
             if let anime, localEpisode != nil, thread.source == .aniList,
                Set((result.media ?? []).filter { $0.type == "ANIME" }.map(\.id)) != [anime.id] {
-                throw ServiceError.message("This discussion no longer has an unambiguous match to this season. Return to the series and choose another thread.")
+                throw ServiceError.message(L("This discussion no longer has an unambiguous match to this season. Return to the series and choose another thread."))
             }
             if !store.includeAdult && (result.media ?? []).contains(where: { $0.isAdult == true }) {
-                throw ServiceError.message("This discussion is hidden by your content preferences.")
+                throw ServiceError.message(L("This discussion is hidden by your content preferences."))
             }
             var ids = Set(reset ? [] : comments.map(\.id))
             let incoming = result.comments.filter { ids.insert($0.id).inserted }
             if !reset && incoming.isEmpty && result.hasNextPage {
-                throw ServiceError.message("This page repeated the same comments. Try again.")
+                throw ServiceError.message(L("This page repeated the same comments. Try again."))
             }
             comments = reset ? incoming : comments + incoming
             opening = result.body; page = requestedPage; hasMore = result.hasNextPage; isLocked = result.isLocked; loaded = true
@@ -221,7 +221,7 @@ private struct CommunityLikeButton: View {
             }.font(.subheadline.weight(.medium)).foregroundStyle(likes.isLiked ? Theme.accent : Color.secondary)
                 .padding(.horizontal, 10).frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         }.buttonStyle(.plain).sensoryFeedback(.selection, trigger: likes.isLiked)
-            .accessibilityLabel(likes.isLiked ? "Take back your like of \(name)" : "Like \(name)").accessibilityValue("\(likes.count) like\(likes.count == 1 ? "" : "s")")
+            .accessibilityLabel(likes.isLiked ? "Take back your like of \(name)" : "Like \(name)").accessibilityValue(L(likes.count, "1 like", "\(likes.count) likes"))
             .accessibilityIdentifier("community-like-\(target.id)")
     }
 }
@@ -248,7 +248,7 @@ private struct CommunityReplyBar: View {
             }
             if store.canTalk {
                 HStack(alignment: .bottom, spacing: 8) {
-                    TextField(talk.answering.map { "Reply to \($0.author)" } ?? "Add your reply", text: $draft, axis: .vertical).lineLimit(1...6)
+                    TextField(talk.answering.map { L("Reply to \($0.author)") } ?? L("Add your reply"), text: $draft, axis: .vertical).lineLimit(1...6)
                         .focused($typing).padding(.horizontal, 16).padding(.vertical, 11).frame(minHeight: 46)
                         .background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 23, style: .continuous)).accessibilityIdentifier("community-reply-field")
                     Button { Task { await send() } } label: {
@@ -257,7 +257,7 @@ private struct CommunityReplyBar: View {
                     }.buttonStyle(.plain).disabled(empty || sending).accessibilityLabel("Send reply").accessibilityIdentifier("community-reply-send")
                 }
             } else {
-                Button { talk.connecting = true } label: { SpotlightChip(title: "Connect AniList to like and reply", symbol: "person.crop.circle.badge.plus") }
+                Button { talk.connecting = true } label: { SpotlightChip(title: L("Connect AniList to like and reply"), symbol: "person.crop.circle.badge.plus") }
                     .buttonStyle(.plain).frame(maxWidth: .infinity).accessibilityIdentifier("community-reply-connect")
             }
         }.padding(.horizontal, 16).padding(.vertical, 9).frame(maxWidth: 860).frame(maxWidth: .infinity).background(.bar)
@@ -314,7 +314,7 @@ struct CommunityCommentBranch: View {
             if !replies.isEmpty {
                 if !expanded || replies.count > 3 || depth >= 2 {
                     Button { chosen = !expanded } label: {
-                        Label(expanded ? "Hide replies" : "\(replies.count) repl\(replies.count == 1 ? "y" : "ies")", systemImage: expanded ? "chevron.up" : "arrow.turn.down.right")
+                        Label(expanded ? L("Hide replies") : L(replies.count, "1 reply", "\(replies.count) replies"), systemImage: expanded ? "chevron.up" : "arrow.turn.down.right")
                             .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityIdentifier("community-replies-\(comment.id)")
                 }
@@ -401,7 +401,7 @@ struct CommunityInlineImage: View {
                     }
                 }
             }
-            CommunityWebButton(title: "Open image", url: url)
+            CommunityWebButton(title: L("Open image"), url: url)
         }.clipShape(RoundedRectangle(cornerRadius: 10))
     }
 }

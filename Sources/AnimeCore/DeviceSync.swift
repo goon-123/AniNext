@@ -56,9 +56,9 @@ public enum DeviceSyncError: LocalizedError {
     case invalid, newerVersion, tooLarge
     public var errorDescription: String? {
         switch self {
-        case .invalid: return "This sync file could not be read. Existing data has been kept."
-        case .newerVersion: return "This sync file needs a newer version of the app. Update this device before syncing."
-        case .tooLarge: return "This sync file exceeds the supported storage limit. Existing data has been kept."
+        case .invalid: return L("This sync file could not be read. Existing data has been kept.")
+        case .newerVersion: return L("This sync file needs a newer version of the app. Update this device before syncing.")
+        case .tooLarge: return L("This sync file exceeds the supported storage limit. Existing data has been kept.")
         }
     }
 }
@@ -476,8 +476,8 @@ public enum DeviceSyncBackupError: LocalizedError, Equatable {
     static func isArchive(_ data: Data) -> Bool { data.starts(with: [0x1F, 0x8B]) || data.starts(with: [0x50, 0x4B]) }
     public var errorDescription: String? {
         switch self {
-        case .notABackup(true): return "This isn't an AniNext backup. A backup from Tachimanga goes in Settings, Sync and backup, Import from Tachimanga."
-        case .notABackup(false): return "This isn't an AniNext backup. Choose a file whose name starts with AniNext and ends in .json."
+        case .notABackup(true): return L("This isn't an AniNext backup. A backup from Tachimanga goes in Settings, Sync and backup, Import from Tachimanga.")
+        case .notABackup(false): return L("This isn't an AniNext backup. Choose a file whose name starts with AniNext and ends in .json.")
         }
     }
 }

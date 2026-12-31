@@ -11,8 +11,8 @@ struct EpisodeActions {
     let signedIn: Bool
     let play: () -> Void
     let setWatched: (Bool) -> Void
-    var state: String { watched ? "Watched" : (released ? "Unwatched" : "Not yet aired") }
-    var playLabel: String { (watched ? "Replay" : "Find streams for") + " episode \(number)" }
+    var state: String { watched ? L("Watched") : (released ? L("Unwatched") : L("Not yet aired")) }
+    var playLabel: String { watched ? L("Replay episode \(number)") : L("Find streams for episode \(number)") }
 }
 
 /// Holding an episode, in every layout.
@@ -41,7 +41,7 @@ struct EpisodeMenu: View {
 private struct EpisodeFacts: View {
     let episode: AnimeEpisodeMetadata
     var body: some View {
-        let facts = [episode.dateLabel, episode.runtime.map { "\($0) min" }, episode.filler ? "Filler" : (episode.recap ? "Recap" : nil)]
+        let facts = [episode.dateLabel, episode.runtime.map { L("\($0) min") }, episode.filler ? L("Filler") : (episode.recap ? L("Recap") : nil)]
             .compactMap { $0 }.joined(separator: ", ")
         if !facts.isEmpty || episode.rating != nil {
             (Text(facts) + rating(after: !facts.isEmpty)).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
@@ -76,7 +76,7 @@ private struct EpisodeButtons: View {
     let actions: EpisodeActions
     /// Nil when the picture plays already.
     var playTitle: String?
-    var markTitle = "Mark watched"
+    var markTitle = L("Mark watched")
     var body: some View {
         HStack(spacing: 8) {
             if let playTitle {
@@ -90,7 +90,7 @@ private struct EpisodeButtons: View {
             } else {
                 Button { actions.setWatched(true) } label: {
                     if actions.signedIn { capsule(markTitle, "checkmark", fill: Theme.secondarySurface, ink: .primary) }
-                    else { capsule("Connect AniList", "person.crop.circle", fill: Theme.secondarySurface, ink: .primary) }
+                    else { capsule(L("Connect AniList"), "person.crop.circle", fill: Theme.secondarySurface, ink: .primary) }
                 }.buttonStyle(.plain).disabled(!actions.canTrack).accessibilityIdentifier("episode-mark-\(actions.number)")
             }
             Spacer(minLength: 0)
@@ -159,7 +159,7 @@ struct SlimEpisodeRow: View {
                     .rotationEffect(.degrees(open ? 180 : 0)).frame(width: 24)
             }.frame(minHeight: 60).contentShape(Rectangle())
         }.buttonStyle(.plain)
-            .accessibilityValue(actions.state + (open ? ", unfolded" : "")).accessibilityHint(open ? "Folds the summary" : "Unfolds the summary")
+            .accessibilityValue(actions.state + (open ? L(", unfolded") : "")).accessibilityHint(open ? "Folds the summary" : "Unfolds the summary")
             .accessibilityAction(named: Text(actions.watched ? "Mark unwatched" : "Mark watched")) {
                 if actions.canTrack { actions.setWatched(!actions.watched) }
             }
@@ -167,9 +167,9 @@ struct SlimEpisodeRow: View {
     }
     private var details: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(episode.overview ?? "No summary for this episode.").font(.subheadline).foregroundStyle(.secondary)
+            Text(episode.overview ?? L("No summary for this episode.")).font(.subheadline).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if actions.released { EpisodeButtons(actions: actions, playTitle: actions.watched ? "Replay" : "Play") }
+            if actions.released { EpisodeButtons(actions: actions, playTitle: actions.watched ? L("Replay") : L("Play")) }
         }.padding(.top, 10)
     }
 }
@@ -273,7 +273,7 @@ struct EpisodeNumbersView: View {
                         .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true).contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityHint(expanded ? "Shortens the summary" : "Shows the whole summary")
             }
-            EpisodeButtons(actions: one, markTitle: one.number > watched + 1 ? "Mark watched up to here" : "Mark watched").padding(.top, 4)
+            EpisodeButtons(actions: one, markTitle: one.number > watched + 1 ? L("Mark watched up to here") : L("Mark watched")).padding(.top, 4)
         }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -309,7 +309,7 @@ struct EpisodeNumbersView: View {
                 .overlay { if number == watched + 1 && !on { shape.strokeBorder(Theme.accent, lineWidth: 2) } }
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).contextMenu { EpisodeMenu(actions: actions(number)) }
-            .accessibilityLabel("Episode \(number)" + (seen ? ", watched" : (number == watched + 1 ? ", next" : "")))
+            .accessibilityLabel(L("Episode \(number)") + (seen ? L(", watched") : (number == watched + 1 ? L(", next") : "")))
             .accessibilityAddTraits(on ? .isSelected : []).accessibilityIdentifier("episode-number-\(number)")
     }
 }

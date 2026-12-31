@@ -93,12 +93,12 @@ final class MangaBakaStore: ObservableObject {
         defer { loadingTaxonomy = false }
         var failures: [String] = []
         do { catalogGenres = try await api.genres(refresh: refresh).sorted { $0.label.localizedStandardCompare($1.label) == .orderedAscending } }
-        catch { failures.append("Genres: " + error.localizedDescription) }
+        catch { failures.append(L("Genres: \(error.localizedDescription)")) }
         do {
             let values = try await api.tags(refresh: refresh).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             tagsByName = Dictionary(values.map { ($0.name.lowercased(), $0) }, uniquingKeysWith: { first, _ in first })
             catalogTags = values
-        } catch { failures.append("Tags: " + error.localizedDescription) }
+        } catch { failures.append(L("Tags: \(error.localizedDescription)")) }
         taxonomyError = failures.isEmpty ? nil : failures.joined(separator: "\n")
     }
     private func cache(for id: UUID? = nil) -> MangaBakaRecommendationCache {
@@ -370,7 +370,7 @@ final class MangaBakaStore: ObservableObject {
         if previewAccounts { return }
         #endif
         do { try recommendationCache.save(snapshot, credential: credential); recommendationCacheNotice = nil }
-        catch { recommendationCacheNotice = "For you could not be saved on this device. These recommendations are available until the app closes." }
+        catch { recommendationCacheNotice = L("For you could not be saved on this device. These recommendations are available until the app closes.") }
     }
     /// Complete the selected list before presenting its final sort order.
     /// Existing pages appear progressively and a failed page remains retryable.
@@ -428,7 +428,7 @@ final class MangaBakaStore: ObservableObject {
             if !next { refreshSeen = keeping ? [] : nil }
             var known = next ? (refreshSeen ?? Set(library.map(\.id))) : []
             let additions = response.items.filter { known.insert($0.id).inserted }
-            if next && additions.isEmpty && response.hasNext { throw MangaBakaError.message("This page returned no new entries. Pull to refresh your library.") }
+            if next && additions.isEmpty && response.hasNext { throw MangaBakaError.message(L("This page returned no new entries. Pull to refresh your library.")) }
             if refreshSeen != nil {
                 library = LibraryListMerge.merging(additions, into: library, keepingOnly: response.hasNext ? nil : known)
                 refreshSeen = response.hasNext ? known : nil
@@ -463,7 +463,7 @@ final class MangaBakaStore: ObservableObject {
     }
     func save(_ series: MangaBakaSeries, update: MangaBakaLibraryUpdate, existing: Bool, expectedConnection: UUID? = nil) async throws {
         guard expectedConnection.map({ $0 == connectionID }) ?? true else { throw CancellationError() }
-        guard saving.insert(series.id).inserted else { throw MangaBakaError.message("This entry is already being saved.") }
+        guard saving.insert(series.id).inserted else { throw MangaBakaError.message(L("This entry is already being saved.")) }
         let attempt = connectionID
         defer { saving.remove(series.id) }
         let key = try await validCredential()
@@ -474,12 +474,12 @@ final class MangaBakaStore: ObservableObject {
             guard attempt == connectionID else { throw CancellationError() }
             entries[series.id] = confirmed
             noteList([(series.id, MangaBakaReadingList.Entry(confirmed))])
-            notice = "Saved to MangaBaka."
+            notice = L("Saved to MangaBaka.")
         } catch is CancellationError { throw CancellationError() }
         catch {
             guard attempt == connectionID else { throw CancellationError() }
             noteList([(series.id, MangaBakaReadingList.Entry(state: update.state, chapter: update.chapter))])
-            notice = "Saved on MangaBaka. Refresh to load the latest progress."
+            notice = L("Saved on MangaBaka. Refresh to load the latest progress.")
         }
         libraryPage = 0; revision = UUID()
     }
@@ -490,7 +490,7 @@ final class MangaBakaStore: ObservableObject {
         guard let entry = try await api.entry(id: link.library.seriesID, credential: key) else {
             try checkProgressAccount(link, connection: expectedConnection)
             noteList([(link.library.seriesID, nil)])
-            throw MangaBakaError.message("Add this title to your MangaBaka library before updating progress.")
+            throw MangaBakaError.message(L("Add this title to your MangaBaka library before updating progress."))
         }
         try checkProgressAccount(link, connection: expectedConnection)
         guard entry.id == link.library.seriesID else { throw MangaBakaError.invalidResponse }
@@ -520,7 +520,7 @@ final class MangaBakaStore: ObservableObject {
         try checkProgressAccount(link, connection: expectedConnection)
         guard isAllowed() else { throw CancellationError() }
         let id = link.library.seriesID
-        guard saving.insert(id).inserted else { throw MangaBakaError.message("This entry is being saved. Try again in a moment.") }
+        guard saving.insert(id).inserted else { throw MangaBakaError.message(L("This entry is being saved. Try again in a moment.")) }
         defer { saving.remove(id) }
         let key = try await validCredential()
         try checkProgressAccount(link, connection: expectedConnection)
@@ -562,7 +562,7 @@ final class MangaBakaStore: ObservableObject {
         }
         try checkProgressAccount(link, connection: expectedConnection)
         libraryPage = 0; revision = UUID()
-        notice = "Chapter progress saved on MangaBaka. Refresh to see the latest value."
+        notice = L("Chapter progress saved on MangaBaka. Refresh to see the latest value.")
         return chapter
     }
     /// Saves a whole entry for a linked series and reads it back. A confirmed
@@ -580,7 +580,7 @@ final class MangaBakaStore: ObservableObject {
     /// a private entry, at the chapter read on this device.
     func setStatus(_ status: MangaBakaReadingStatus, seriesID id: Int, readChapter: Double?) async throws {
         guard connected else { throw MangaBakaError.unauthorized }
-        guard saving.insert(id).inserted else { throw MangaBakaError.message("This entry is being saved. Try again in a moment.") }
+        guard saving.insert(id).inserted else { throw MangaBakaError.message(L("This entry is being saved. Try again in a moment.")) }
         defer { saving.remove(id) }
         let connection = connectionID
         let key = try await validCredential()
@@ -624,7 +624,7 @@ final class MangaBakaStore: ObservableObject {
         guard attempt == connectionID else { throw CancellationError() }
         entries[series.id] = nil; library.removeAll { $0.id == series.id }; libraryPage = 0
         noteList([(series.id, nil)])
-        notice = "Removed from your MangaBaka library."; revision = UUID()
+        notice = L("Removed from your MangaBaka library."); revision = UUID()
     }
 
     // MARK: Reading list and sync results
@@ -668,7 +668,7 @@ final class MangaBakaStore: ObservableObject {
     /// screen. A check already running is joined rather than started twice.
     func checkReadingList() async {
         if let listCheck { await listCheck.value; return }
-        guard connected else { listCheckError = "Connect MangaBaka to check your reading list."; listCheckProblem = .signIn; return }
+        guard connected else { listCheckError = L("Connect MangaBaka to check your reading list."); listCheckProblem = .signIn; return }
         let connection = connectionID
         checkingList = true; listCheckError = nil; listCheckProblem = nil; listCheckLoaded = 0; listCheckTotal = nil
         let work = Task { [weak self] in
@@ -687,7 +687,7 @@ final class MangaBakaStore: ObservableObject {
                     all += fresh
                     self.listCheckLoaded = all.count; self.listCheckTotal = response.total
                     guard response.hasNext else { break }
-                    guard !fresh.isEmpty else { throw MangaBakaError.message("MangaBaka sent the same page twice. Try the check again.") }
+                    guard !fresh.isEmpty else { throw MangaBakaError.message(L("MangaBaka sent the same page twice. Try the check again.")) }
                     page += 1
                 }
                 for entry in all { self.entries[entry.id] = entry }
@@ -716,7 +716,7 @@ final class MangaBakaStore: ObservableObject {
                           expectedConnection: UUID) async throws -> MangaBakaAddOutcome {
         let id = item.seriesID
         guard connected, expectedConnection == connectionID, profile?.id == item.link.library.accountID else { throw CancellationError() }
-        guard saving.insert(id).inserted else { return .failed("This entry is being saved. Try again in a moment.") }
+        guard saving.insert(id).inserted else { return .failed(L("This entry is being saved. Try again in a moment.")) }
         defer { saving.remove(id) }
         let key = try await validCredential()
         guard expectedConnection == connectionID else { throw CancellationError() }

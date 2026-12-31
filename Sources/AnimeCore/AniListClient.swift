@@ -375,7 +375,7 @@ public actor AniListClient {
         var variables: [String: QueryValue] = ["id": .int(threadID), "page": .int(first), "sort": .string(sort.aniListValue)]
         if top { variables["next"] = .int(first + 1) }
         let result: AniListCommunityCommentResult = try await request(query, variables: variables, token: token, bypassCache: refresh)
-        guard let thread = result.Thread else { throw ServiceError.message("This AniList discussion was removed or is unavailable.") }
+        guard let thread = result.Thread else { throw ServiceError.message(L("This AniList discussion was removed or is unavailable.")) }
         var found = (result.Page.threadComments ?? []).map { $0.value() }
         if top {
             var seen = Set(found.map(\.id))
@@ -383,7 +383,7 @@ public actor AniListClient {
             found = found.enumerated().sorted { ($0.element.score ?? 0, $1.offset) > ($1.element.score ?? 0, $0.offset) }.map(\.element)
         }
         let last = result.Next ?? result.Page
-        return CommunityCommentPage(title: thread.title ?? "Discussion", body: thread.body, comments: found,
+        return CommunityCommentPage(title: thread.title ?? L("Discussion"), body: thread.body, comments: found,
             hasNextPage: last.pageInfo?.hasNextPage == true && page < (top ? 100 : 200), media: thread.mediaCategories,
             likes: thread.likes, replyCount: thread.replyCount, isLocked: thread.isLocked == true)
     }
@@ -424,12 +424,12 @@ public actor AniListClient {
         }
         """
         let result: AniListLikeResult = try await request(query, variables: ["id": .int(target.id), "type": .string(target.aniListValue)], token: token)
-        guard let item = result.ToggleLikeV2, let liked = item.isLiked else { throw ServiceError.message("AniList did not confirm the like. Refresh and try again.") }
+        guard let item = result.ToggleLikeV2, let liked = item.isLiked else { throw ServiceError.message(L("AniList did not confirm the like. Refresh and try again.")) }
         return CommunityLikes(count: max(item.likeCount ?? 0, liked ? 1 : 0), isLiked: liked)
     }
     public func reply(threadID: Int, to parent: Int? = nil, text: String, token: String) async throws -> CommunityComment {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard threadID > 0, !text.isEmpty else { throw ServiceError.message("Write something first.") }
+        guard threadID > 0, !text.isEmpty else { throw ServiceError.message(L("Write something first.")) }
         let query = """
         mutation SaveReply($thread: Int, $parent: Int, $comment: String) {
           SaveThreadComment(threadId: $thread, parentCommentId: $parent, comment: $comment) { id comment(asHtml: true) createdAt likeCount isLiked user { name } }
@@ -438,13 +438,13 @@ public actor AniListClient {
         var variables: [String: QueryValue] = ["thread": .int(threadID), "comment": .string(text)]
         if let parent { variables["parent"] = .int(parent) }
         let result: AniListReplyResult = try await request(query, variables: variables, token: token)
-        guard let comment = result.SaveThreadComment else { throw ServiceError.message("AniList did not confirm the reply. Refresh before sending it again.") }
+        guard let comment = result.SaveThreadComment else { throw ServiceError.message(L("AniList did not confirm the reply. Refresh before sending it again.")) }
         return comment.value()
     }
     /// A new conversation in AniList's Anime category, about these shows.
     public func startThread(title: String, body: String, mediaIDs: [Int], token: String) async throws -> CommunityThread {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines), body = body.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty, !body.isEmpty else { throw ServiceError.message("Write a title and a first message.") }
+        guard !title.isEmpty, !body.isEmpty else { throw ServiceError.message(L("Write a title and a first message.")) }
         let query = """
         mutation StartThread($title: String, $body: String, $categories: [Int], $media: [Int]) {
           SaveThread(title: $title, body: $body, categories: $categories, mediaCategories: $media) {
@@ -455,7 +455,7 @@ public actor AniListClient {
         """
         let result: AniListStartResult = try await request(query, variables: ["title": .string(title), "body": .string(body),
             "categories": .ints([1]), "media": .ints(mediaIDs.filter { $0 > 0 })], token: token)
-        guard let thread = result.SaveThread else { throw ServiceError.message("AniList did not confirm the conversation. Look for it before starting it again.") }
+        guard let thread = result.SaveThread else { throw ServiceError.message(L("AniList did not confirm the conversation. Look for it before starting it again.")) }
         return thread.value
     }
 
@@ -469,10 +469,10 @@ public actor AniListClient {
         return try await request(AniListQueries.explore, variables: vars, bypassCache: refresh)
     }
     public func studioAnime(id: Int, page: Int = 1, sort: DiscoverySort = .popularity, includeAdult: Bool = false, refresh: Bool = false) async throws -> MediaPage {
-        guard id > 0 else { throw ServiceError.message("This studio is unavailable.") }
+        guard id > 0 else { throw ServiceError.message(L("This studio is unavailable.")) }
         let result: StudioMediaResponse = try await request(AniListQueries.studio,
             variables: ["id": .int(id), "page": .int(max(1, page)), "sort": .string(sort.rawValue)], bypassCache: refresh)
-        guard let media = result.Studio?.media else { throw ServiceError.message("This studio is unavailable.") }
+        guard let media = result.Studio?.media else { throw ServiceError.message(L("This studio is unavailable.")) }
         let nodes: [StudioMediaNode] = media.nodes ?? []
         let visible = nodes.filter { $0.type == "ANIME" && (includeAdult || $0.anime.isAdult != true) }.map(\.anime)
         return MediaPage(media: visible, pageInfo: media.pageInfo)
@@ -521,7 +521,7 @@ public actor AniListClient {
                 }
             } catch is DecodingError { continue } catch { throw error }
         }
-        guard !values.isEmpty else { throw ServiceError.message("Studio artwork is unavailable right now.") }
+        guard !values.isEmpty else { throw ServiceError.message(L("Studio artwork is unavailable right now.")) }
         return values
     }
     public func seasonal(_ selection: SeasonSelection, page: Int, includeAdult: Bool = false) async throws -> MediaPage {
@@ -565,7 +565,7 @@ public actor AniListClient {
         var vars: [String: QueryValue] = ["id": .int(id)]
         if !includeAdult { vars["isAdult"] = .bool(false) }
         let result: DetailResponse = try await request(AniListQueries.detail, variables: vars, bypassCache: refresh)
-        guard let media = result.Media else { throw ServiceError.message("Anime not found.") }
+        guard let media = result.Media else { throw ServiceError.message(L("Anime not found.")) }
         return media
     }
     public func animeAdaptations(mangaID: Int, includeAdult: Bool = false, refresh: Bool = false) async throws -> [RelatedAnime] {
@@ -615,7 +615,7 @@ public actor AniListClient {
     }
     public func delete(entryId: Int, token: String) async throws {
         let result: DeleteResponse = try await request(AniListQueries.delete, variables: ["id": .int(entryId)], token: token)
-        guard result.DeleteMediaListEntry.deleted == true else { throw ServiceError.message("AniList did not confirm removal. Refresh your library and try again.") }
+        guard result.DeleteMediaListEntry.deleted == true else { throw ServiceError.message(L("AniList did not confirm removal. Refresh your library and try again.")) }
     }
     public func airings(in window: DateInterval, refresh: Bool = false, includeAdult: Bool = false) async throws -> [ReleaseEvent] {
         var events: [ReleaseEvent] = []; var page = 1

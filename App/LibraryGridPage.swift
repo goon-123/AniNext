@@ -104,7 +104,7 @@ struct LibraryGridHeader: View {
     // MARK: Search
 
     private var prompt: String {
-        lists.searchPrompt ?? lists.choices.first { $0.id == lists.chosen }.map { "Search in " + $0.title } ?? "Search your library"
+        lists.searchPrompt ?? lists.choices.first { $0.id == lists.chosen }.map { L("Search in \($0.title)") } ?? L("Search your library")
     }
     private var search: some View {
         HStack(spacing: 6) {
@@ -204,7 +204,7 @@ struct LibraryGridColumnsControl: View {
     private var width: CGFloat { widths.widths[collection] ?? (across.isRegular ? 834 : 402) }
     var body: some View {
         let chosen = across.columns(width: width)
-        ControlsGroup(title: "Covers per row") {
+        ControlsGroup(title: L("Covers per row")) {
             HStack(spacing: 9) {
                 ForEach(Array(LibraryGridLook.choices(width: Double(width))), id: \.self) { count in tile(count, selected: count == chosen) }
             }
@@ -229,14 +229,14 @@ struct LibraryGridCoverControl: View {
     @AppStorage(LibraryGridLook.titlesKey) private var titles = true
     @AppStorage(LibraryGridLook.marksKey) private var marks = true
     var body: some View {
-        ControlsGroup(title: "On the covers") {
+        ControlsGroup(title: L("On the covers")) {
             VStack(spacing: 4) {
-                row("Unread count", "Chapters or episodes left", $count, id: "count")
-                row("Titles", "Off shows only the covers", $titles, id: "titles")
+                row(L("Unread count"), L("Chapters or episodes left"), $count, id: "count")
+                row(L("Titles"), L("Off shows only the covers"), $titles, id: "titles")
                 switch section {
-                case .anime: row("Airing and Dub", "The green dot and the DUB mark", $marks, id: "marks")
-                case .written: row("Linked mark", "Series joined with a source", $marks, id: "marks")
-                case .saved: row("Source and list marks", "Linked sources and your MangaBaka list", $marks, id: "marks")
+                case .anime: row(L("Airing and Dub"), L("The green dot and the DUB mark"), $marks, id: "marks")
+                case .written: row(L("Linked mark"), L("Series joined with a source"), $marks, id: "marks")
+                case .saved: row(L("Source and list marks"), L("Linked sources and your MangaBaka list"), $marks, id: "marks")
                 }
             }
         }.sensoryFeedback(.selection, trigger: [count, titles, marks])

@@ -22,27 +22,27 @@ struct SourcesSettingsRows: View {
         Section("Watch") {
             if matches("Stremio AIOStreams add-ons manifests streaming") {
                 NavigationLink { PlaybackSettingsView() } label: {
-                    SettingsCategoryLabel(title: "Stremio & AIOStreams", detail: "\(playback.installations.count) add-ons · Install & configure", symbol: "puzzlepiece.extension", tint: Theme.accent)
+                    SettingsCategoryLabel(title: L("Stremio & AIOStreams"), detail: L("\(playback.installations.count) add-ons · Install & configure"), symbol: "puzzlepiece.extension", tint: Theme.accent)
                 }.accessibilityIdentifier("playback-settings")
             }
             if matches("Seanime torrent extensions providers") {
                 NavigationLink { SeanimeSettingsView() } label: {
-                    SettingsCategoryLabel(title: "Torrent extensions", detail: "\(seanime.installations.count) installed · Seanime providers", symbol: "shippingbox", tint: .orange)
+                    SettingsCategoryLabel(title: L("Torrent extensions"), detail: L("\(seanime.installations.count) installed · Seanime providers"), symbol: "shippingbox", tint: .orange)
                 }.accessibilityIdentifier("seanime-settings")
             }
             if matches("TorBox cloud files account") {
                 NavigationLink { TorBoxSettingsView() } label: {
-                    SettingsCategoryLabel(title: "TorBox", detail: seanime.hasTorBoxKey ? "Connected · Cloud files & account" : "Connect your cloud account", symbol: "cloud", tint: .teal)
+                    SettingsCategoryLabel(title: L("TorBox"), detail: seanime.hasTorBoxKey ? L("Connected · Cloud files & account") : L("Connect your cloud account"), symbol: "cloud", tint: .teal)
                 }.accessibilityIdentifier("settings-torbox")
             }
             if matches("VidHub Outplayer Infuse video player playback resume") {
                 NavigationLink { PlayerSettingsView() } label: {
-                    SettingsCategoryLabel(title: "Video player", detail: "\(playback.player.label) · Playback & resume", symbol: "play.rectangle", tint: .pink)
+                    SettingsCategoryLabel(title: L("Video player"), detail: L("\(playback.player.label) · Playback & resume"), symbol: "play.rectangle", tint: .pink)
                 }.accessibilityIdentifier("settings-player")
             }
             if matches("Safari VidHub extension website videos") {
                 NavigationLink { SafariVideoSettingsView() } label: {
-                    SettingsCategoryLabel(title: "Safari → VidHub", detail: "Play videos from websites", symbol: "safari", tint: .blue)
+                    SettingsCategoryLabel(title: L("Safari → VidHub"), detail: L("Play videos from websites"), symbol: "safari", tint: .blue)
                 }.accessibilityIdentifier("settings-safari-vidhub")
             }
 
@@ -50,7 +50,7 @@ struct SourcesSettingsRows: View {
         Section("Read") {
             if matches("Manga manhwa webtoon source extensions Keiyoushi") {
                 PageLink { MangaExtensionsView() } label: {
-                    SettingsCategoryLabel(title: "Reading extensions", detail: "\(manga.state.installations.count) installed · Manga & webtoon sources", symbol: "book.closed", tint: .teal)
+                    SettingsCategoryLabel(title: L("Reading extensions"), detail: L("\(manga.state.installations.count) installed · Manga & webtoon sources"), symbol: "book.closed", tint: .teal)
                 }.accessibilityIdentifier("settings-manga-extensions")
             }
         }
@@ -64,13 +64,13 @@ struct VideoSourcesSettingsView: View {
     var body: some View {
         Form {
             Section {
-                row(.stremio, "\(playback.installations.count) add-ons", symbol: "puzzlepiece.extension", id: "playback-settings")
+                row(.stremio, L("\(playback.installations.count) add-ons"), symbol: "puzzlepiece.extension", id: "playback-settings")
             } footer: { Text("The easiest to start with. One add-on is enough.") }
             Section {
-                row(.torrentExtensions, "\(seanime.installations.count) installed", symbol: "shippingbox", id: "seanime-settings")
-                row(.torBox, seanime.hasTorBoxKey ? "Connected" : "Connect your account", symbol: "cloud", id: "settings-torbox")
+                row(.torrentExtensions, L("\(seanime.installations.count) installed"), symbol: "shippingbox", id: "seanime-settings")
+                row(.torBox, seanime.hasTorBoxKey ? L("Connected") : L("Connect your account"), symbol: "cloud", id: "settings-torbox")
             } footer: { Text("Another way: an extension finds torrents, and your TorBox account plays them. Both are needed.") }
-            Section { row(.safari, "Play videos from websites", symbol: "safari", id: "settings-safari-vidhub") }
+            Section { row(.safari, L("Play videos from websites"), symbol: "safari", id: "settings-safari-vidhub") }
         }.navigationTitle(SettingsPage.videoSources.title).navigationBarTitleDisplayMode(.inline)
     }
     private func row(_ page: SettingsPage, _ detail: String, symbol: String, id: String) -> some View {
@@ -86,10 +86,10 @@ struct AppearanceSettingsView: View {
             AppIconSection()
             CardTitlesSection()
             Section("Layout") {
-                row(.gridDensity, "Titles per row and cover size", id: "settings-grid-density")
-                row(.pageDesigns, "Source page, season tiles, Home picture", id: "settings-page-designs")
-                row(.seriesAppearance, "How anime pages look", id: "settings-series-appearance")
-                row(.tabletLayout, PhoneDesign.onTablet ? "iPhone or iPad pages, and navigation" : "iPhone or iPad pages", id: "settings-ipad-layout")
+                row(.gridDensity, L("Titles per row and cover size"), id: "settings-grid-density")
+                row(.pageDesigns, L("Source page, season tiles, Home picture"), id: "settings-page-designs")
+                row(.seriesAppearance, L("How anime pages look"), id: "settings-series-appearance")
+                row(.tabletLayout, PhoneDesign.onTablet ? L("iPhone or iPad pages, and navigation") : L("iPhone or iPad pages"), id: "settings-ipad-layout")
             }
         }.navigationTitle(SettingsPage.appearance.title).navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier("appearance-settings")

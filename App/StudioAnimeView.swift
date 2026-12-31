@@ -61,7 +61,7 @@ struct StudioAnimeView: View {
             var seen = Set(items.map(\.id))
             let additions = (result.media ?? []).filter { seen.insert($0.id).inserted }
             if !reset && additions.isEmpty && result.pageInfo?.hasNextPage == true {
-                throw ServiceError.message("This page repeated the same titles. Try again.")
+                throw ServiceError.message(L("This page repeated the same titles. Try again."))
             }
             items += additions
             page = nextPage; hasMore = result.pageInfo?.hasNextPage == true

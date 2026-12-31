@@ -11,9 +11,9 @@ struct BackupFile: Identifiable, Equatable, Sendable {
     var kind: BackupFiles.Kind? { BackupFiles.Kind(fileName: id) }
     var title: String {
         switch kind {
-        case .automatic: return "Daily backup"
-        case .manual: return "Backup"
-        case .beforeRestore: return "Before the last restore"
+        case .automatic: return L("Daily backup")
+        case .manual: return L("Backup")
+        case .beforeRestore: return L("Before the last restore")
         case nil: return url.deletingPathExtension().lastPathComponent
         }
     }
@@ -87,9 +87,9 @@ struct RestoreBackupView: View {
                 } footer: { Text(opened.name) }
                 Section {
                     if let payload = try? DeviceSyncPayload(values: backup.values) {
-                        part(.library, "Library", detail: library(payload), symbol: "books.vertical")
-                        part(.sources, "Sources", detail: count(payload.extensions.count, "extension") + ", pinned sources", symbol: "puzzlepiece.extension")
-                        part(.settings, "Settings", detail: "Theme, layouts, Home, feeds and reader", symbol: "slider.horizontal.3")
+                        part(.library, L("Library"), detail: library(payload), symbol: "books.vertical")
+                        part(.sources, L("Sources"), detail: count(payload.extensions.count, "extension", "extensions") + L(", pinned sources"), symbol: "puzzlepiece.extension")
+                        part(.settings, L("Settings"), detail: L("Theme, layouts, Home, feeds and reader"), symbol: "slider.horizontal.3")
                     }
                 } header: { Text("Restore") } footer: {
                     Text("What the backup has replaces the same thing on this device. Everything else stays. AniNext makes a backup of this device first.")
@@ -98,7 +98,7 @@ struct RestoreBackupView: View {
                     Section { Label("\(count(backup.skipped, "entry", "entries")) from another version can't be used and will be left out.", systemImage: "info.circle").font(.footnote) }
                 }
                 if restoring {
-                    Section { HStack(spacing: 12) { ProgressView(); Text(sync.message ?? "Restoring…").foregroundStyle(.secondary) } }
+                    Section { HStack(spacing: 12) { ProgressView(); Text(sync.message ?? L("Restoring…")).foregroundStyle(.secondary) } }
                 }
                 if let failure { Section { Label(failure, systemImage: "exclamationmark.circle").foregroundStyle(.orange).accessibilityIdentifier("backup-restore-error") } }
             }
@@ -117,10 +117,10 @@ struct RestoreBackupView: View {
         }.disabled(restoring).accessibilityIdentifier("backup-part-" + part.rawValue)
     }
     private func library(_ payload: DeviceSyncPayload) -> String {
-        [count(payload.reading.records.count, "manga title"), count(payload.categories.categories.count, "category", "categories"),
-         count(payload.links.links.count, "MangaBaka link"), "progress"].joined(separator: ", ")
+        [count(payload.reading.records.count, "manga title", "manga titles"), count(payload.categories.categories.count, "category", "categories"),
+         count(payload.links.links.count, "MangaBaka link", "MangaBaka links"), L("progress")].joined(separator: ", ")
     }
-    private func count(_ value: Int, _ one: String, _ many: String? = nil) -> String { "\(value) \(value == 1 ? one : many ?? one + "s")" }
+    private func count(_ value: Int, _ one: Phrase, _ many: Phrase) -> String { value.formatted(.number.grouping(.never)) + " " + L(value, one, many) }
     private func restore() {
         restoring = true; failure = nil
         Task {
