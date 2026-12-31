@@ -2,7 +2,7 @@
 
 Everything in build 288, plus the changes below. Not on main until it's approved.
 
-IPA: building
+IPA: https://github.com/goon-123/AniNext/actions/runs/52891486017/artifacts/18302127783 (expires 2027-01-30)
 UI tests: the Spanish and Language tests passed on iPhone and iPad with build 291's code (run 52883222688), and their pictures were looked at. Build 292
 only changes the leftovers those pictures showed. English tests on iPhone: run 52890622224.
 
