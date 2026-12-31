@@ -30,7 +30,7 @@ final class TVStoreTests: XCTestCase {
         XCTAssertEqual(playback.destination, "Test TV")
         var watched: [PlaybackEpisode] = []
         let watching = playback.watchedOnTV.sink { watched.append($0) }; defer { watching.cancel() }
-        await playback.play(stream: try stream(), anime: try anime(), episode: 9)
+        await playback.play(stream: try stream(), anime: try anime(), episode: 9, subtitle: nil, restart: false)
         XCTAssertFalse(playback.openingPlayer)
         let request = try XCTUnwrap(tv.messages.first { $0["type"] as? String == "play" }), id = try XCTUnwrap(request["id"] as? String)
         XCTAssertEqual(request["url"] as? String, "https://video.example/a.mkv"); XCTAssertEqual(request["headers"] as? [String: String], ["Referer": "https://site.example/"])
@@ -49,7 +49,7 @@ final class TVStoreTests: XCTestCase {
     @MainActor func testCollectsLaterWhatTheTVKept() async throws {
         let tv = FakeTV(secret: secret); defer { tv.stop() }
         let (playback, _) = try playback(try await tv.start())
-        await playback.play(stream: try stream(), anime: try anime(), episode: 9)
+        await playback.play(stream: try stream(), anime: try anime(), episode: 9, subtitle: nil, restart: false)
         let id = try XCTUnwrap(tv.messages.first { $0["type"] as? String == "play" }?["id"] as? String)
         playback.setActive(false)
         tv.kept = [["id": id, "position": 300, "duration": 1440, "played": 300, "age": 1, "revision": 2]]
@@ -60,18 +60,18 @@ final class TVStoreTests: XCTestCase {
         let tv = FakeTV(secret: secret); defer { tv.stop() }
         let port = try await tv.start()
         let (wrong, _) = try playback(port, secret: Data(count: 10))
-        await wrong.play(stream: try stream(), anime: try anime(), episode: 9)
+        await wrong.play(stream: try stream(), anime: try anime(), episode: 9, subtitle: nil, restart: false)
         XCTAssertEqual(wrong.playerMessage, TVError.code("Test TV").localizedDescription)
         XCTAssertTrue(tv.messages.isEmpty, "Nothing private is sent to a TV that doesn't know the code")
         let (right, _) = try playback(port)
         tv.answer = "refused"
-        await right.play(stream: try stream(), anime: try anime(), episode: 9)
+        await right.play(stream: try stream(), anime: try anime(), episode: 9, subtitle: nil, restart: false)
         XCTAssertEqual(right.playerMessage, TVError.refused.localizedDescription)
         tv.answer = "closed"
-        await right.play(stream: try stream(), anime: try anime(), episode: 9)
+        await right.play(stream: try stream(), anime: try anime(), episode: 9, subtitle: nil, restart: false)
         XCTAssertEqual(right.playerMessage, TVError.closed("Test TV").localizedDescription)
         tv.answer = "accepted"
-        await right.play(stream: try stream(), anime: try anime(), episode: 9)
+        await right.play(stream: try stream(), anime: try anime(), episode: 9, subtitle: nil, restart: false)
         let id = try XCTUnwrap(tv.messages.last { $0["type"] as? String == "play" }?["id"] as? String)
         tv.send(["type": "state", "id": id, "state": "error", "position": 0, "error": "format"])
         try await wait(for: "the TV's problem") { right.playerMessage?.contains("H.264") == true }
