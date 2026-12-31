@@ -62,7 +62,7 @@ class PlaysOnTVTest {
     }
 
     private class Website(private val video: ByteArray) {
-        private val server = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
+        private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
         val url = "http://127.0.0.1:${server.localPort}/video.mkv"
         @Volatile var refused = 0
         init { thread(isDaemon = true) { while (true) { val next = runCatching { server.accept() }.getOrNull() ?: break; thread(isDaemon = true) { runCatching { answer(next) } } } } }
