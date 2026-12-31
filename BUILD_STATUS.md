@@ -2,9 +2,11 @@
 
 Test build, not on main and not released. Everything in build 293, plus the changes below. (Build 294 is the test build that translates manga pages; it isn't in here.)
 
-IPA: LINK_IPA
-TV app: LINK_APK
-Tests: running
+IPA: https://github.com/goon-123/AniNext/actions/runs/53033492868/artifacts/18359981322 (expires 2027-01-30)
+TV app: https://github.com/goon-123/AniNext/actions/runs/53038682349/artifacts/18360745313 (expires 2027-01-30)
+Tests: the connection against a stand-in TV and the new screens on iPhone, iOS 18.5 (53033492868). On an emulated Android TV 14 (53038682349): pairing, an add-on's
+headers, styled subtitles, subtitles picked on the iPhone, pause, seek, and progress collected later. Pictures looked at.
+**Not tried:** a real TV, a real iPhone with it, AniNext opening the app on a TV, and the iPad screens.
 
 - **AniNext TV** is a new app for the TV. It shows a code; point the iPhone's Camera at it once and the two are connected.
 - **Choose the TV above the streams** of an episode. The stream you tap plays on the TV, with styled subtitles, and audio and subtitle choice
@@ -14,6 +16,8 @@ Tests: running
   opens the app. Without it, open AniNext TV first.
 - Only a device with the code can play something on the TV. Links go to it encrypted.
 - Streams marked "Requires a playback proxy" because the website wants special headers can play on the TV: it sends those itself.
+- **Updating the TV app:** until the project has a signing key, each APK has another one. Uninstall the old app first and connect again.
+- "Get AniNext TV" in Settings opens a page that is only there once this is on main.
 - Not yet: controlling the video from the iPhone, sending downloads, updating the TV app from inside.
 - All of it is in Spanish too.
 
