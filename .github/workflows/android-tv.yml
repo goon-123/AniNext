@@ -92,8 +92,9 @@ jobs:
         if: always()
         run: |
           adb="$ANDROID_HOME/platform-tools/adb"
-          "$adb" pull /sdcard/Android/data/com.aninext.tv/files/pictures "$RUNNER_TEMP/pictures" || true
-          "$adb" logcat -d > "$RUNNER_TEMP/logcat.txt" || true
+          tail -n 60 "$RUNNER_TEMP/emulator.log" || true
+          timeout 60 "$adb" pull /sdcard/Android/data/com.aninext.tv/files/pictures "$RUNNER_TEMP/pictures" || true
+          timeout 60 "$adb" logcat -d > "$RUNNER_TEMP/logcat.txt" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -102,4 +103,5 @@ jobs:
             ${{ runner.temp }}/pictures
             ${{ runner.temp }}/logcat.txt
             ${{ runner.temp }}/emulator.log
+            ${{ runner.temp }}/result.txt
           retention-days: 7
