@@ -1,6 +1,6 @@
 ## AniNext in Spanish, and a Language setting (0.62.137, build 292)
 
-Everything in build 288, plus the changes below. Not on main until it's approved.
+Everything in build 288, plus the changes below. On main since 2026-12-31. Public release v0.62.137.
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/52891486017/artifacts/18302127783 (expires 2027-01-30)
 UI tests: the Spanish and Language tests passed on iPhone and iPad with build 291's code (run 52883222688); the two that show build 292's changes passed
