@@ -77,8 +77,11 @@ jobs:
           export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME"
           yes | "$tools/sdkmanager" --install emulator platform-tools 'system-images;android-34;android-tv;x86' > /dev/null
           echo no | "$tools/avdmanager" create avd -n tv -k 'system-images;android-34;android-tv;x86' -d tv_1080p
-          nohup "$ANDROID_HOME/emulator/emulator" -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           adb="$ANDROID_HOME/platform-tools/adb"
+          # Its first start makes this machine's key. The emulator takes the key in when it is made.
+          mkdir -p "$HOME/.android"; [ -f "$HOME/.android/adbkey" ] || "$adb" keygen "$HOME/.android/adbkey"
+          "$adb" start-server
+          nohup "$ANDROID_HOME/emulator/emulator" -avd tv -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           timeout 240 "$adb" wait-for-device
           timeout 600 bash -c "until [ \"\$('$adb' shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 3; done"
           sleep 20
@@ -97,6 +100,14 @@ jobs:
           tail -n 60 "$RUNNER_TEMP/emulator.log" || true
           timeout 60 "$adb" pull /sdcard/Android/data/com.aninext.tv/files/pictures "$RUNNER_TEMP/pictures" || true
           timeout 60 "$adb" logcat -d > "$RUNNER_TEMP/logcat.txt" || true
+          grep -E 'AndroidRuntime|TestRunner|ExoPlayer|com.aninext.tv' "$RUNNER_TEMP/logcat.txt" | tail -n 150 || true
+          # The pictures, small, for scripts/read-screens.py.
+          for picture in "$RUNNER_TEMP"/pictures/*.png; do
+            [ -f "$picture" ] || continue
+            ffmpeg -v error -y -i "$picture" -vf scale=960:-1 -q:v 5 "$RUNNER_TEMP/small.jpg"
+            base64 -w 3000 "$RUNNER_TEMP/small.jpg" > "$RUNNER_TEMP/parts.txt"
+            awk -v name="$(basename "$picture" .png)" -v total="$(wc -l < "$RUNNER_TEMP/parts.txt")" '{ print "SCREEN " name " " NR "/" total " " $0 }' "$RUNNER_TEMP/parts.txt"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
