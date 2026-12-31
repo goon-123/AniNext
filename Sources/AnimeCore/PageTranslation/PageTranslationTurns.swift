@@ -5,10 +5,10 @@ import Foundation
 
 public extension PageTranslationEngine {
     /// The free ones, best first. This is also the order they stand in for each other.
-    static let free: [PageTranslationEngine] = [.gemini, .google, .intelligence, .device]
+    static let free: [PageTranslationEngine] = [.gemini, .google, .local, .intelligence, .device]
     static let paid: [PageTranslationEngine] = [.chatGPT, .claude]
     /// Sends nothing anywhere.
-    var isLocal: Bool { self == .device || self == .intelligence }
+    var isLocal: Bool { self == .device || self == .intelligence || self == .local }
     /// Who is asked, in order. Words that were to stay on this device stay there.
     static func turns(startingWith chosen: PageTranslationEngine, switching: Bool, ready: (PageTranslationEngine) -> Bool) -> [PageTranslationEngine] {
         guard switching else { return [chosen] }
@@ -69,7 +69,9 @@ public enum PlainPageTranslation {
     }
     /// The translation in a reply, or nil when it isn't one.
     public static func clean(_ reply: String, of original: String, _ job: PageTranslationJob) -> String? {
-        var text = reply.trimmingCharacters(in: .whitespacesAndNewlines)
+        // What it thought before answering, also when that's all there is.
+        let said = reply.replacingOccurrences(of: #"<think>[\s\S]*?(</think>|$)"#, with: "", options: .regularExpression)
+        var text = said.trimmingCharacters(in: .whitespacesAndNewlines)
         if let gap = text.range(of: "\n\n") { text = String(text[..<gap.lowerBound]) }
         text = text.replacingOccurrences(of: "\n", with: " ")
         for (open, close) in [("\"", "\""), ("“", "”"), ("「", "」")] where text.count > 2 && text.hasPrefix(open) && text.hasSuffix(close) && !original.hasPrefix(open) {

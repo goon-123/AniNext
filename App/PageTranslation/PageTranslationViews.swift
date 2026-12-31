@@ -129,7 +129,7 @@ struct PageTranslationForm: View {
             Section {
                 ForEach(Array(PageTranslationEngine.free.enumerated()), id: \.element) { item in row(item.element, place: item.offset + 1) }
             } header: { Text("Free, best first") } footer: {
-                Text("The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. Apple Intelligence and On this device send nothing.")
+                Text("The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. A downloaded model, Apple Intelligence and On this device send nothing.")
             }
             Section {
                 ForEach(PageTranslationEngine.paid) { row($0) }
@@ -147,7 +147,7 @@ struct PageTranslationForm: View {
                 }.disabled(saved == 0).accessibilityIdentifier("translate-clear")
             } footer: { Text("A page you read again isn't sent again.") }
         }.navigationTitle("Translate pages").navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(item: $opened) { PageTranslationKeyPage(engine: $0) }
+            .navigationDestination(item: $opened) { if $0 == .local { PageLocalModelPage() } else { PageTranslationKeyPage(engine: $0) } }
             .task { saved = await PageTranslationSettings.archive.size() }
             .onAppear(perform: checkKeys).onChange(of: opened) { _, _ in checkKeys() }
     }
@@ -157,6 +157,7 @@ struct PageTranslationForm: View {
     private func detail(_ engine: PageTranslationEngine) -> String {
         switch engine {
         case .google: return L("No account needed")
+        case .local: return settings.localModel?.name ?? L("Private and without limits. Download it once")
         case .intelligence: return IntelligencePageTranslator.obstacle ?? L("Works offline, nothing to download")
         case .gemini where !keys.contains(engine): return L("Reads most naturally. Needs a free key from Google")
         case .device: return DevicePageTranslator.isAvailable ? L("Works offline once a language is downloaded") : L("Needs iOS 18 or later")
@@ -173,7 +174,7 @@ struct PageTranslationForm: View {
     private func row(_ engine: PageTranslationEngine, place: Int? = nil) -> some View {
         HStack(spacing: 12) {
             Button {
-                if engine.needsKey, !keys.contains(engine) { opened = engine } else { settings.choice.engine = engine }
+                if engine.needsKey && !keys.contains(engine) || engine == .local && (settings.localModel == nil || LocalPageTranslator.obstacle != nil) { opened = engine } else { settings.choice.engine = engine }
             } label: {
                 HStack(spacing: 12) {
                     if let place { Text(place, format: .number).font(.callout.monospacedDigit()).foregroundStyle(Color.secondary).accessibilityHidden(true) }
@@ -188,6 +189,10 @@ struct PageTranslationForm: View {
                     if settings.choice.engine == engine { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(MangaStyle.accent) }
                 }.contentShape(Rectangle())
             }.accessibilityAddTraits(settings.choice.engine == engine ? .isSelected : []).accessibilityIdentifier("translate-with-" + engine.rawValue)
+            if engine == .local, settings.localModel != nil {
+                Button { opened = engine } label: { Image(systemName: "arrow.down.circle").frame(minWidth: 44, minHeight: 34) }
+                    .accessibilityLabel("Downloaded models").accessibilityIdentifier("translate-models")
+            }
             if engine.needsKey, keys.contains(engine) {
                 Button { opened = engine } label: { Image(systemName: "key").frame(minWidth: 44, minHeight: 34) }
                     .accessibilityLabel("\(engine.title) key").accessibilityIdentifier("translate-key-" + engine.rawValue)

@@ -10,9 +10,18 @@ Apache License 2.0 (below)
 Grouping the lines on a page into speech balloons, covering the original words, drawing
 the translation in their place, and the instructions sent to AI services are adapted from
 Yorin's iOS app. The files say so at the top: PageTextLayout.swift,
-PageTranslationServices.swift, PageTextReader.swift, PageInk.swift, PageLettering.swift
-and PageTranslationDevice.swift. They were renamed and changed to work with AniNext's
+PageTranslationServices.swift, PageTranslationTurns.swift, PageLocalModels.swift,
+PageTextReader.swift, PageInk.swift, PageLettering.swift, PageTranslationDevice.swift
+and PageLocalModelEngine.swift. They were renamed and changed to work with AniNext's
 reader, and what AniNext doesn't use was left out.
+
+
+LLAMA.CPP
+https://github.com/ggml-org/llama.cpp
+MIT License (at the end)
+
+Runs the translation models people choose to download. The models aren't part of AniNext;
+each one's license is named where it is downloaded.
 
 
 COMIC NEUE
@@ -295,3 +304,30 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+------------------------------------------------------------------------------
+
+LLAMA.CPP
+
+MIT License
+
+Copyright (c) 2023-2026 The ggml authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

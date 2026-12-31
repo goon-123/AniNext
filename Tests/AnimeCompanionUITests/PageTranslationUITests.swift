@@ -70,6 +70,15 @@ final class PageTranslationUITests: XCTestCase {
         let google = app.buttons["translate-with-google"]
         for _ in 0..<4 where !google.exists { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(google.isSelected, app.debugDescription)
+        let local = app.buttons["translate-with-local"]
+        for _ in 0..<8 where !local.isHittable { app.swipeUp(velocity: .slow) }
+        capture("Free", app)
+        local.tap()
+        // The simulator can't run one, so it says so and offers no download.
+        XCTAssertTrue(app.staticTexts["local-model-obstacle"].waitForExistence(timeout: 10), app.debugDescription)
+        capture("Models", app)
+        app.navigationBars["Downloaded models"].buttons.firstMatch.tap()
+        XCTAssertTrue(local.waitForExistence(timeout: 10))
         for _ in 0..<8 where !claude.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertFalse(app.buttons["translate-start"].exists)
         claude.tap()

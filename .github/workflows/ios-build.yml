@@ -474,6 +474,8 @@ jobs:
             ipa-derived-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-
       - name: Restore only content-matching Xcode input timestamps
         run: python3 scripts/ci-cache-mtimes.py restore build/.ci-input-mtimes.json App Sources SafariExtension AnimeCompanion.xcodeproj Package.swift Package.resolved build/MangaRuntime.xcframework
+      - name: Get llama.cpp for downloaded translation models
+        run: bash scripts/fetch-llama.sh
       - name: Compile universal iPhone and iPad app
         run: |
           xcodebuild -project AnimeCompanion.xcodeproj -scheme AnimeCompanion \
@@ -493,6 +495,9 @@ jobs:
             /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:$icon:CFBundleIconName" build/Build/Products/Release-iphoneos/AnimeCompanion.app/Info.plist
           done
           du -h build/Build/Products/Release-iphoneos/AnimeCompanion.app/Assets.car
+          # The app must open without llama.cpp too, and find it where it is.
+          test -f build/Build/Products/Release-iphoneos/AnimeCompanion.app/Frameworks/llama.framework/llama
+          otool -L build/Build/Products/Release-iphoneos/AnimeCompanion.app/AnimeCompanion | grep 'llama.framework.*weak'
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/AnimeCompanion.app Payload/
           ditto -c -k --sequesterRsrc --keepParent Payload AniNext-unsigned.ipa

@@ -21,6 +21,8 @@ final class PageTranslationSettings: ObservableObject {
         // Added later, so what was saved before may lack them.
         /// The model AniNext would pick at each service.
         var recommended: [String: String]?
+        /// The downloaded model in use.
+        var localModel: String?
         /// Only the chosen translator, also when it can't.
         var alone: Bool?
         var switches: Bool { get { alone != true } set { alone = newValue ? nil : true } }
@@ -46,6 +48,9 @@ final class PageTranslationSettings: ObservableObject {
         case .google: return [GooglePageTranslator()]
         case .device: return [DevicePageTranslator(asks: choice.engine == .device)]
         case .intelligence: return [IntelligencePageTranslator()]
+        case .local:
+            guard let model = localModel else { throw PageTranslationError.unavailable(L("Download a model first.")) }
+            return [LocalPageTranslator(model: model, file: PageLocalModelStore.file(model))]
         case .claude, .chatGPT, .gemini:
             let model = choice.model(engine)
             guard let key = try PageTranslationKeychain.read(engine), !model.isEmpty else { throw PageTranslationError.noKey(engine.title) }
@@ -62,6 +67,7 @@ final class PageTranslationSettings: ObservableObject {
             case .google: true
             case .device: DevicePageTranslator.isAvailable
             case .intelligence: IntelligencePageTranslator.obstacle == nil
+            case .local: LocalPageTranslator.obstacle == nil && localModel != nil
             case .claude, .chatGPT, .gemini: true
             }
         }
@@ -69,9 +75,14 @@ final class PageTranslationSettings: ObservableObject {
         for engine in turns.dropFirst() { all += (try? translators(engine)) ?? [] }
         return all
     }
+    /// The chosen model, or another that's there.
+    var localModel: PageLocalModel? {
+        let ready = PageLocalModel.all.filter { PageLocalModelStore.isReady($0) && $0.runs(on: ProcessInfo.processInfo.physicalMemory) }
+        return ready.first { $0.id == choice.localModel } ?? ready.first
+    }
     /// Why a service is left alone right now, and until when.
     func rest(_ engine: PageTranslationEngine) -> PageTranslationRests.Rest? {
-        let name = engine.needsKey ? engine.rawValue + ":" + choice.model(engine) : engine.rawValue
+        let name = engine.needsKey ? engine.rawValue + ":" + choice.model(engine) : engine == .local ? "local:" + (localModel?.id ?? "") : engine.rawValue
         return Self.rests.rest(name)
     }
     nonisolated static let rests = PageTranslationRests()

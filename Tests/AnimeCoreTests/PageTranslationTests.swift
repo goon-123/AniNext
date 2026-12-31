@@ -179,10 +179,11 @@ final class PageTranslationTests: XCTestCase {
         func turns(_ chosen: PageTranslationEngine, _ switching: Bool = true, without: Set<PageTranslationEngine> = []) -> [PageTranslationEngine] {
             PageTranslationEngine.turns(startingWith: chosen, switching: switching) { !without.contains($0) }
         }
-        XCTAssertEqual(turns(.gemini), [.gemini, .google, .intelligence, .device])
-        XCTAssertEqual(turns(.google, without: [.gemini, .intelligence]), [.google, .device])
-        XCTAssertEqual(turns(.chatGPT), [.chatGPT, .gemini, .google, .intelligence, .device])
-        XCTAssertEqual(turns(.device), [.device, .intelligence], "Words that stay on the device stay there")
+        XCTAssertEqual(turns(.gemini), [.gemini, .google, .local, .intelligence, .device])
+        XCTAssertEqual(turns(.google, without: [.gemini, .local, .intelligence]), [.google, .device])
+        XCTAssertEqual(turns(.chatGPT), [.chatGPT, .gemini, .google, .local, .intelligence, .device])
+        XCTAssertEqual(turns(.device), [.device, .local, .intelligence], "Words that stay on the device stay there")
+        XCTAssertEqual(turns(.local), [.local, .intelligence, .device])
         XCTAssertEqual(turns(.gemini, false), [.gemini])
         XCTAssertEqual(Set(PageTranslationEngine.free + PageTranslationEngine.paid), Set(PageTranslationEngine.allCases))
     }
@@ -220,8 +221,20 @@ final class PageTranslationTests: XCTestCase {
         func clean(_ reply: String) -> String? { PlainPageTranslation.clean(reply, of: "다정해라~", job) }
         XCTAssertEqual(clean(" “How sweet~”\n"), "How sweet~")
         XCTAssertEqual(clean("How\nsweet~\n\nNote: 다정하다 means kind."), "How sweet~")
+        XCTAssertEqual(clean("<think>\n\n</think>\n\nHow sweet~"), "How sweet~"); XCTAssertNil(clean("<think>The user wants"))
         XCTAssertNil(clean("다정해라~")); XCTAssertNil(clean(" ")); XCTAssertNil(clean(String(repeating: "so ", count: 60)))
         XCTAssertTrue(PlainPageTranslation.instructions(job).contains("from Korean to English"))
+    }
+    func testDownloadableModels() {
+        let all = PageLocalModel.all, job = PageTranslationJob(texts: [], source: "ko", target: "en")
+        XCTAssertEqual(Set(all.map(\.id)).count, all.count)
+        for model in all {
+            XCTAssertEqual(model.url.scheme, "https"); XCTAssertEqual(model.sha256.count, 64)
+            XCTAssertNotNil(model.id.range(of: "^[a-z0-9.-]+$", options: .regularExpression), "It names a file")
+            XCTAssertGreaterThan(model.memory, UInt64(model.bytes) * 2, "The reader needs room too")
+            XCTAssertEqual(model.turns("네", job, again: false).last?.text, "네")
+        }
+        XCTAssertTrue(all[0].runs(on: 7_900_000_000)); XCTAssertFalse(all[0].runs(on: 5_900_000_000)); XCTAssertNil(PageLocalModel.find(nil))
     }
     func testGeminisDayStartsOverAtMidnightInCalifornia() throws {
         let format = ISO8601DateFormatter()

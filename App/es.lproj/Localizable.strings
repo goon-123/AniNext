@@ -236,6 +236,7 @@
 "A key is paid for by use. A ChatGPT Plus or Pro plan doesn't include one." = "Una clave se paga por uso. Un plan ChatGPT Plus o Pro no la incluye.";
 "A key is paid for by use. A Claude Pro or Max plan doesn't include one." = "Una clave se paga por uso. Un plan Claude Pro o Max no la incluye.";
 "A long anime can also show its episodes as numbers: tap the grid button above its episodes, or choose Numbers in their filters." = "Un anime largo también puede mostrar sus episodios como números: toca el botón de cuadrícula encima de los episodios o elige Números en sus filtros.";
+"A model you download once translates on this device. Nothing is sent anywhere, there are no limits, and no service decides what may be translated." = "Un modelo que descargas una vez traduce en este dispositivo. No se envía nada, no hay límites y ningún servicio decide qué se puede traducir.";
 "A newer version of this source may fix the problem" = "Una versión más nueva de esta fuente puede arreglar el problema";
 "A notification when a series in your library is in the news. AniNext looks when you open it, and in the background when iOS lets it, so an alert can come later than the story. Publishers and muted words below apply too." = "Una notificación cuando una serie de tu biblioteca sale en las noticias. AniNext busca al abrirse y en segundo plano cuando iOS lo permite, así que un aviso puede llegar después de la noticia. También se aplican los medios y las palabras silenciadas de abajo.";
 "A page you read again isn't sent again." = "Una página que vuelves a leer no se envía otra vez.";
@@ -842,9 +843,11 @@
 "Download progress" = "Progreso de la descarga";
 "Download required" = "Hay que descargarlo";
 "Download with TorBox" = "Descargar con TorBox";
+"Downloaded models" = "Modelos descargados";
 "Downloading" = "Descargando";
 "Downloads" = "Descargas";
 "Downloads belong to this device and are excluded from iCloud sync and backup. Files keep embedded subtitles; separate online subtitle tracks are not downloaded." = "Las descargas son de este dispositivo y no entran en la sincronización de iCloud ni en las copias. Los archivos conservan los subtítulos incluidos; las pistas de subtítulos en línea no se descargan.";
+"Downloads use Wi-Fi, unless mobile data is on under Downloads. Keep AniNext open meanwhile; if it stops, it goes on when you come back. A page takes longer than with a service, and the device gets warm." = "Las descargas usan Wi-Fi, salvo que los datos móviles estén activados en Descargas. Mantén AniNext abierto mientras tanto; si se detiene, continúa cuando vuelvas. Una página tarda más que con un servicio, y el dispositivo se calienta.";
 "Drag to arrange. Up to %@ shortcuts." = "Arrastra para ordenar. Hasta %@ atajos.";
 "Drag to arrange. Up to %lld shortcuts." = "Arrastra para ordenar. Hasta %lld atajos.";
 "Drag to rank groups. Each chapter shows once, from the highest group that has it; if that group skipped a chapter, the next group fills in. Other versions stay one tap away on the chapter." = "Arrastra para ordenar los grupos. Cada capítulo aparece una vez, del grupo más alto que lo tenga; si ese grupo se saltó un capítulo, lo completa el siguiente. Las otras versiones quedan a un toque en el capítulo.";
@@ -1132,6 +1135,7 @@
 "In Quick access" = "En Acceso rápido";
 "In library. Edit status and progress" = "En la biblioteca. Editar estado y progreso";
 "In the other app" = "En la otra app";
+"In use" = "En uso";
 "In your library" = "En tu biblioteca";
 "In your list (%@)" = "En tu lista (%@)";
 "In your list (%lld)" = "En tu lista (%lld)";
@@ -1460,6 +1464,7 @@
 "Native anime Watch saves resume on this device. When connected, completed episodes also sync to AniList. Catalog/exact-ID playback remains untracked." = "Ver anime en la app guarda en este dispositivo dónde te quedaste. Si hay conexión, los episodios terminados también se sincronizan con AniList. La reproducción desde catálogos o por ID exacto no se registra.";
 "Native anime playback can save resume position when your player returns it. Automatic watched updates follow your Video player settings. Catalog and independent playback remain untracked." = "Ver anime en la app puede guardar dónde te quedaste cuando el reproductor lo devuelve. Marcar como visto sigue tus ajustes del reproductor de video. La reproducción desde catálogos o independiente no se registra.";
 "Navigation" = "Navegación";
+"Needs a device with more memory" = "Necesita un dispositivo con más memoria";
 "Needs a runtime update" = "Necesita actualizar el motor";
 "Needs manual review · %@" = "Necesitan revisión manual · %@";
 "Needs manual review · %lld" = "Necesitan revisión manual · %lld";
@@ -2454,7 +2459,7 @@
 "The tab changes when Settings closes. Your downloads are always here too." = "La pestaña cambia al cerrar Ajustes. Tus descargas también están siempre aquí.";
 "The three dots, or touching and holding a stream, show its subtitles, the download, its full description and playing from the beginning." = "Los tres puntos, o mantener presionado un stream, muestran los subtítulos, la descarga, la descripción completa y la opción de empezar desde el principio.";
 "The website wants its own check done first. Verify on the website, then the check runs again." = "El sitio web quiere primero su propia comprobación. Verifica en el sitio y la revisión se repetirá.";
-"The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. Apple Intelligence and On this device send nothing." = "Las palabras de la página se leen en este dispositivo. Solo se envían las palabras al traductor que elijas, nunca la imagen. Apple Intelligence y En este dispositivo no envían nada.";
+"The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. A downloaded model, Apple Intelligence and On this device send nothing." = "Las palabras de la página se leen en este dispositivo. Solo se envían las palabras al traductor que elijas, nunca la imagen. Un modelo descargado, Apple Intelligence y En este dispositivo no envían nada.";
 "Their source isn't one %@ can use: %@. A text or JSON list has every title." = "%@ no puede usar su fuente: %@. Una lista de texto o JSON tiene todos los títulos.";
 "Their source isn't one %@ can use: %lld. A text or JSON list has every title." = "%@ no puede usar su fuente: %lld. Una lista de texto o JSON tiene todos los títulos.";
 "Their source isn't one %lld can use: %@. A text or JSON list has every title." = "%lld no puede usar su fuente: %@. Una lista de texto o JSON tiene todos los títulos.";
@@ -2658,6 +2663,7 @@
 "Use these settings for every series?" = "¿Usar estos ajustes para todas las series?";
 "Use this device" = "Usar este dispositivo";
 "Use this icon" = "Usar este ícono";
+"Use this model" = "Usar este modelo";
 "Use this numbering" = "Usar esta numeración";
 "Use this reading source" = "Usar esta fuente de lectura";
 "Use your TorBox API key to browse files. A Seanime extension is not required." = "Usa tu clave API de TorBox para ver tus archivos. No hace falta una extensión de Seanime.";

@@ -12,6 +12,8 @@ public enum PageTranslationEngine: String, CaseIterable, Codable, Identifiable, 
     case google, device, claude, chatGPT, gemini
     /// The language model that comes with Apple Intelligence.
     case intelligence
+    /// A model the person downloaded (`PageLocalModel`).
+    case local
     public var id: String { rawValue }
     /// The person pays for it with a key of their own.
     public var needsKey: Bool { self == .claude || self == .chatGPT || self == .gemini }
@@ -20,6 +22,7 @@ public enum PageTranslationEngine: String, CaseIterable, Codable, Identifiable, 
         case .google: return L("Google (free)")
         case .device: return L("On this device")
         case .intelligence: return "Apple Intelligence"
+        case .local: return L("Downloaded model")
         case .claude: return "Claude"
         case .chatGPT: return "ChatGPT"
         case .gemini: return "Gemini"
@@ -31,7 +34,7 @@ public enum PageTranslationEngine: String, CaseIterable, Codable, Identifiable, 
         case .claude: return URL(string: "https://platform.claude.com/settings/keys")
         case .chatGPT: return URL(string: "https://platform.openai.com/api-keys")
         case .gemini: return URL(string: "https://aistudio.google.com/apikey")
-        case .google, .device, .intelligence: return nil
+        case .google, .device, .intelligence, .local: return nil
         }
     }
     /// Where its account is topped up.
@@ -39,7 +42,7 @@ public enum PageTranslationEngine: String, CaseIterable, Codable, Identifiable, 
         switch self {
         case .claude: return URL(string: "https://platform.claude.com/settings/billing")
         case .chatGPT: return URL(string: "https://platform.openai.com/settings/organization/billing")
-        case .gemini, .google, .device, .intelligence: return nil
+        case .gemini, .google, .device, .intelligence, .local: return nil
         }
     }
 }
@@ -366,7 +369,7 @@ public struct AIPageTranslator: PageTranslator {
         case .gemini:
             body = ["systemInstruction": ["parts": [["text": instructions]]], "contents": [["role": "user", "parts": [["text": message]]]],
                     "generationConfig": ["responseMimeType": "application/json"]]
-        case .google, .device, .intelligence: throw PageTranslationError.unavailable("")
+        case .google, .device, .intelligence, .local: throw PageTranslationError.unavailable("")
         }
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -379,7 +382,7 @@ public struct AIPageTranslator: PageTranslator {
         case .claude: base = "https://api.anthropic.com/v1"
         case .chatGPT: base = "https://api.openai.com/v1"
         case .gemini: base = "https://generativelanguage.googleapis.com/v1beta"
-        case .google, .device, .intelligence: throw PageTranslationError.unavailable("")
+        case .google, .device, .intelligence, .local: throw PageTranslationError.unavailable("")
         }
         guard var address = URLComponents(string: base + path) else { throw PageTranslationError.unavailable("") }
         if !query.isEmpty { address.queryItems = query }
@@ -416,7 +419,7 @@ public struct AIPageTranslator: PageTranslator {
             let blocked = (object["promptFeedback"] as? [String: Any])?["blockReason"] != nil
             let stopped = ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "RECITATION"].contains(candidate?["finishReason"] as? String ?? "")
             if text?.isEmpty != false, blocked || stopped { throw PageTranslationError.declined(engine.title) }
-        case .google, .device, .intelligence: break
+        case .google, .device, .intelligence, .local: break
         }
         guard let text, !text.isEmpty else { throw PageTranslationError.unreadable(engine.title) }
         return text
@@ -512,7 +515,7 @@ public enum PageTranslationModels {
         case .claude: sizes = ["haiku", "sonnet", "opus"]
         case .chatGPT: sizes = ["luna", "mini", "nano"]
         case .gemini: sizes = ["flash-lite", "flash", "pro"]
-        case .google, .device, .intelligence: return nil
+        case .google, .device, .intelligence, .local: return nil
         }
         // Without the ones that are a trial, or pinned to a day.
         let steady = names.filter { !$0.contains("preview") && !$0.contains("exp") && !$0.contains("latest") && !hasDate($0) }

@@ -396,6 +396,7 @@
 "A large card with a cover collage." = "Una tarjeta grande con un collage de portadas.";
 "A live countdown to your next broadcast." = "Una cuenta atrás en vivo para tu próxima emisión.";
 "A long anime can also show its episodes as numbers: tap the grid button above its episodes, or choose Numbers in their filters." = "Un anime largo también puede mostrar sus episodios como números: toca el botón de cuadrícula encima de los episodios o elige Números en sus filtros.";
+"A model you download once translates on this device. Nothing is sent anywhere, there are no limits, and no service decides what may be translated." = "Un modelo que descargas una vez traduce en este dispositivo. No se envía nada, no hay límites y ningún servicio decide qué se puede traducir.";
 "A movie from your plan-to-watch list" = "Una película de tu lista Planeo ver";
 "A new story is waiting." = "Una historia nueva te espera.";
 "A newer version of this source may fix the problem" = "Una versión más nueva de esta fuente puede arreglar el problema";
@@ -1280,6 +1281,7 @@
 "Display options" = "Opciones de presentación";
 "Displayed out of 10; AniList converts this to your account’s score format." = "Se muestra sobre 10; AniList la convierte al formato de tu cuenta.";
 "Document" = "Documento";
+"Doesn't work in the simulator" = "No funciona en el simulador";
 "Don't add" = "No agregar";
 "Don't remind me about this" = "No recordarme esto";
 "Don't save" = "No guardar";
@@ -1288,12 +1290,15 @@
 "Down" = "Abajo";
 "Download" = "Descargar";
 "Download AniNext %@" = "Descargar AniNext %@";
+"Download a model first." = "Descarga primero un modelo.";
 "Download for offline" = "Descargar para ver sin conexión";
 "Download options" = "Opciones de descargas";
 "Download progress" = "Progreso de la descarga";
 "Download required" = "Hay que descargarlo";
 "Download with TorBox" = "Descargar con TorBox";
 "Downloaded" = "Descargados";
+"Downloaded model" = "Modelo descargado";
+"Downloaded models" = "Modelos descargados";
 "Downloading" = "Descargando";
 "Downloading %@ v%@" = "Descargando %@ v%@";
 "Downloading · %@%" = "Descargando · %@%";
@@ -1304,6 +1309,7 @@
 "Downloads could not be saved. Check available storage and unlock the device." = "No se pudieron guardar las descargas. Revisa el espacio disponible y desbloquea el dispositivo.";
 "Downloads go on when you leave the app or lock the screen. Keep AniNext in the app switcher." = "Las descargas siguen al salir de la app o bloquear la pantalla. No cierres AniNext en el selector de apps.";
 "Downloads that are running or waiting appear here." = "Las descargas en curso o en espera aparecen aquí.";
+"Downloads use Wi-Fi, unless mobile data is on under Downloads. Keep AniNext open meanwhile; if it stops, it goes on when you come back. A page takes longer than with a service, and the device gets warm." = "Las descargas usan Wi-Fi, salvo que los datos móviles estén activados en Descargas. Mantén AniNext abierto mientras tanto; si se detiene, continúa cuando vuelvas. Una página tarda más que con un servicio, y el dispositivo se calienta.";
 "Drag the handles to arrange all manga and novel series pages." = "Arrastra las asas para ordenar todas las páginas de series de manga y novelas.";
 "Drag to arrange. Up to %@ shortcuts." = "Arrastra para ordenar. Hasta %@ atajos.";
 "Drag to rank groups. Each chapter shows once, from the highest group that has it; if that group skipped a chapter, the next group fills in. Other versions stay one tap away on the chapter." = "Arrastra para ordenar los grupos. Cada capítulo aparece una vez, del grupo más alto que lo tenga; si ese grupo se saltó un capítulo, lo completa el siguiente. Las otras versiones quedan a un toque en el capítulo.";
@@ -1808,6 +1814,7 @@
 "In my library" = "En mi biblioteca";
 "In stacks" = "En stacks";
 "In the other app" = "En la otra app";
+"In use" = "En uso";
 "In your MangaBaka list" = "En tu lista de MangaBaka";
 "In your library" = "En tu biblioteca";
 "In your list (%@)" = "En tu lista (%@)";
@@ -2317,6 +2324,8 @@
 "Native anime Watch saves resume on this device. When connected, completed episodes also sync to AniList. Catalog/exact-ID playback remains untracked." = "Ver anime en la app guarda en este dispositivo dónde te quedaste. Si hay conexión, los episodios terminados también se sincronizan con AniList. La reproducción desde catálogos o por ID exacto no se registra.";
 "Native anime playback can save resume position when your player returns it. Automatic watched updates follow your Video player settings. Catalog and independent playback remain untracked." = "Ver anime en la app puede guardar dónde te quedaste cuando el reproductor lo devuelve. Marcar como visto sigue tus ajustes del reproductor de video. La reproducción desde catálogos o independiente no se registra.";
 "Navigation" = "Navegación";
+"Needs a device with at least 6 GB of memory" = "Necesita un dispositivo con al menos 6 GB de memoria";
+"Needs a device with more memory" = "Necesita un dispositivo con más memoria";
 "Needs a runtime update" = "Necesita actualizar el motor";
 "Needs a source" = "Necesita una fuente";
 "Needs a website check" = "Necesita una comprobación del sitio";
@@ -2893,6 +2902,7 @@
 "Previous week" = "Semana anterior";
 "Primary" = "Primario";
 "Priority" = "Prioridad";
+"Private and without limits. Download it once" = "Privado y sin límites. Se descarga una vez";
 "Private entries" = "Entradas privadas";
 "Private entry" = "Entrada privada";
 "Progress" = "Progreso";
@@ -3841,6 +3851,7 @@
 "The daily backup is made when you open AniNext. The last 7 are kept." = "La copia diaria se hace al abrir AniNext. Se guardan las últimas 7.";
 "The default categories start selected each time you save." = "Las categorías predeterminadas aparecen elegidas cada vez que guardas.";
 "The discussion’s episode title changed. Return to the discussion list and refresh before reading." = "El título del episodio de la charla cambió. Vuelve a la lista de charlas y actualiza antes de leer.";
+"The download was refused (%@). Try again later." = "La descarga fue rechazada (%@). Inténtalo más tarde.";
 "The downloaded package did not match its published checksum. Refresh the catalog and try again." = "El paquete descargado no coincide con la suma de verificación publicada. Actualiza el catálogo e inténtalo de nuevo.";
 "The dub index has no English listing and no release or announcement is known. This does not confirm that a dub will never be made." = "El índice de doblajes no tiene versión en inglés ni se conoce estreno o anuncio. Esto no confirma que nunca habrá doblaje.";
 "The dub release feed has not updated for over three days. Counts may be behind." = "Los estrenos de doblaje no se actualizan desde hace más de tres días. Las cantidades pueden estar atrasadas.";
@@ -3853,6 +3864,7 @@
 "The extension stopped while reading the website%@. The website may have changed; check whether the source works in Mihon." = "La extensión se detuvo al leer el sitio web%@. Puede que el sitio haya cambiado; comprueba si la fuente funciona en Mihon.";
 "The feed is kept in All feeds: hold + in For you." = "El feed se guarda en Todos los feeds: mantén presionado + en Para ti.";
 "The feed is removed from Home and Explore. Your library isn't changed." = "El feed se quita de Inicio y Explorar. Tu biblioteca no cambia.";
+"The file arrived damaged. Download it again." = "El archivo llegó dañado. Descárgalo de nuevo.";
 "The file couldn't be made. %@" = "No se pudo crear el archivo. %@";
 "The file has your library only: no accounts, no settings and no tracker links. Connect trackers again in the other app." = "El archivo solo tiene tu biblioteca: sin cuentas, sin ajustes y sin vínculos de seguimiento. Conecta otra vez tus servicios de seguimiento en la otra app.";
 "The file has your titles and how far you read. Your accounts are never in it." = "El archivo tiene tus títulos y hasta dónde leíste. Nunca incluye tus cuentas.";
@@ -3869,6 +3881,7 @@
 "The list each library starts with" = "La lista con la que empieza cada biblioteca";
 "The list of sources couldn't be loaded. AniNext will try again." = "No se pudo cargar la lista de fuentes. AniNext lo intentará de nuevo.";
 "The marketplace page could not load. Open it in Safari and paste an extension JSON link here." = "No se pudo cargar la página del marketplace. Ábrela en Safari y pega aquí un enlace JSON de extensión.";
+"The model stopped unexpectedly." = "El modelo se detuvo inesperadamente.";
 "The new source joins the series and opens first. The old source stays linked." = "La fuente nueva se une a la serie y se abre primero. La anterior sigue vinculada.";
 "The new source takes the old one's place. The old source keeps its progress on this device." = "La fuente nueva ocupa el lugar de la anterior. La anterior conserva su progreso en este dispositivo.";
 "The news feed could not be read." = "No se pudo leer la lista de noticias.";
@@ -3931,7 +3944,7 @@
 "The website wants its own check done first. Verify on the website, then the check runs again." = "El sitio web quiere primero su propia comprobación. Verifica en el sitio y la revisión se repetirá.";
 "The website wants its own check first." = "El sitio web quiere primero su propia comprobación.";
 "The website’s page opened but nothing came of it, so AniNext stopped waiting. Open the website to see what it shows, then try again." = "La página del sitio se abrió pero no salió nada de ella, así que AniNext dejó de esperar. Abre el sitio web para ver qué muestra e inténtalo de nuevo.";
-"The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. Apple Intelligence and On this device send nothing." = "Las palabras de la página se leen en este dispositivo. Solo se envían las palabras al traductor que elijas, nunca la imagen. Apple Intelligence y En este dispositivo no envían nada.";
+"The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. A downloaded model, Apple Intelligence and On this device send nothing." = "Las palabras de la página se leen en este dispositivo. Solo se envían las palabras al traductor que elijas, nunca la imagen. Un modelo descargado, Apple Intelligence y En este dispositivo no envían nada.";
 "Their source isn't one %@ can use: %@. A text or JSON list has every title." = "%@ no puede usar su fuente: %@. Una lista de texto o JSON tiene todos los títulos.";
 "Theme" = "Tema";
 "Theme & colors" = "Tema y colores";
@@ -3944,6 +3957,8 @@
 "There is an anime, but it isn't linked here. Search for it by name." = "Tiene anime, pero no está vinculado aquí. Búscalo por su nombre.";
 "There is not enough free space to save this download. Free some space, then retry." = "No hay espacio libre suficiente para guardar esta descarga. Libera espacio y reintenta.";
 "There is nothing to tap yet. This closes by itself when it's done." = "Todavía no hay nada que tocar. Se cierra solo cuando termine.";
+"There isn't enough free memory for this model right now. Close other apps, or choose a smaller one." = "Ahora no hay memoria libre suficiente para este modelo. Cierra otras apps o elige uno más pequeño.";
+"There isn't enough free storage for this model." = "No hay almacenamiento libre suficiente para este modelo.";
 "These are from your last visit. %@" = "Estos son de tu última visita. %@";
 "These are your saved preferences everywhere in the app." = "Estas son tus preferencias guardadas en toda la app.";
 "These open MDN’s public sample video. If the sample plays but a website’s stream does not, check that stream’s access requirements. If both sample tests fail, check VidHub’s version and network access." = "Abren el video público de muestra de MDN. Si la muestra se ve pero el stream de un sitio no, revisa qué acceso pide ese stream. Si fallan las dos pruebas, revisa la versión de VidHub y su acceso a la red.";
@@ -3981,6 +3996,7 @@
 "This collection is hidden by your mature-source preference." = "Esta colección está oculta por tu preferencia sobre fuentes para adultos.";
 "This color stays when your home screen is dark." = "Este color se mantiene cuando tu pantalla de inicio está en modo oscuro.";
 "This conversation opens by itself once the episode is marked as watched. Until then its title, comments and pictures stay hidden." = "Esta conversación se abre sola cuando el episodio esté marcado como visto. Hasta entonces, su título, comentarios e imágenes siguen ocultos.";
+"This copy of AniNext can't run downloaded models" = "Esta copia de AniNext no puede usar modelos descargados";
 "This couldn't be read. Make a new backup in the other app and try once more." = "No se pudo leer. Haz una copia nueva en la otra app e inténtalo de nuevo.";
 "This deletes the extension and %@ sources from this device. Reading history stays." = "Esto elimina de este dispositivo la extensión y %@ fuentes. El historial de lectura se queda.";
 "This deletes the extension and its %@ sources from this device." = "Esto elimina de este dispositivo la extensión y sus %@ fuentes.";
@@ -4034,6 +4050,7 @@
 "This looks like a series you already saved." = "Parece una serie que ya guardaste.";
 "This looks like a series you saved from %@." = "Parece una serie que guardaste desde %@.";
 "This manifest does not list any catalogs." = "Este manifiesto no incluye ningún catálogo.";
+"This model couldn't be opened. Delete it and download it again." = "No se pudo abrir este modelo. Elimínalo y descárgalo de nuevo.";
 "This month" = "Este mes";
 "This option needs a runtime update." = "Esta opción necesita un motor más nuevo.";
 "This page could not load." = "Esta página no se pudo cargar.";
@@ -4347,6 +4364,7 @@
 "Use these settings for every series?" = "¿Usar estos ajustes para todas las series?";
 "Use this device" = "Usar este dispositivo";
 "Use this icon" = "Usar este ícono";
+"Use this model" = "Usar este modelo";
 "Use this numbering" = "Usar esta numeración";
 "Use this reading source" = "Usar esta fuente de lectura";
 "Use your TorBox API key to browse files. A Seanime extension is not required." = "Usa tu clave API de TorBox para ver tus archivos. No hace falta una extensión de Seanime.";
