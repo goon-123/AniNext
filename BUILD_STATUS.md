@@ -3,7 +3,7 @@
 Everything in build 288, plus the changes below. Not on main until it's approved.
 
 IPA: building
-UI tests: the three Spanish and Language tests passed on iPhone (run 52876559172, build 290's code); a new run also takes pictures of the series
+UI tests: the three Spanish and Language tests passed on iPhone and iPad (run 52876559172, build 290's code); a new run also takes pictures of the series
 pages, sources, downloads and the reader.
 
 - **AniNext speaks Spanish.** It opens in the language of the iPhone or iPad when AniNext has it, and in English otherwise. All of the app's
@@ -14,7 +14,7 @@ pages, sources, downloads and the reader.
 - **Ready for more languages.** A new one is one file with the translations; the code doesn't change.
 - Links to AniNext on GitHub use the project's new name.
 - Since build 290: counts ("13 capítulos", "hoy a las 9:30") and a few buttons that were still English are Spanish, "Acerca de" and other
-  wordings read better, and two long names in Settings leave room for their values.
+  wordings read better, and a value in Settings goes under its name where a long word leaves no room beside it.
 
 ### Checklist
 1. Settings, Language: choose Español, close the app and open it again. Everything is in Spanish.

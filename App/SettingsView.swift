@@ -214,13 +214,19 @@ private struct SettingsDirectoryList: View {
     private func ground(_ page: SettingsPage) -> Color? { links.shown == page ? Theme.accent.opacity(0.2) : nil }
     private func row(_ page: SettingsPage, _ value: String = "", id: String) -> some View {
         SettingsLink(route: SettingsRoute(page: page)) {
-            HStack(spacing: 12) {
-                Label { Text(page.title).foregroundStyle(Color.primary) } icon: { Image(systemName: page.symbol).foregroundStyle(Theme.accent) }.layoutPriority(1)
-                // Not a Spacer: it would take half the room the value needs.
-                if !value.isEmpty { Text(value).foregroundStyle(Color.secondary).lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity, alignment: .trailing) }
-            }
+            Label {
+                if value.isEmpty { name(page) } else {
+                    // Beside the name, or under it where a long word or a narrow list leaves no room.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) { name(page).lineLimit(1); Spacer(minLength: 0); shown(value) }
+                        VStack(alignment: .leading, spacing: 2) { name(page); shown(value).font(.footnote) }.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            } icon: { Image(systemName: page.symbol).foregroundStyle(Theme.accent) }
         }.listRowBackground(ground(page)).accessibilityIdentifier(id)
     }
+    private func name(_ page: SettingsPage) -> some View { Text(page.title).foregroundStyle(Color.primary) }
+    private func shown(_ value: String) -> some View { Text(value).foregroundStyle(Color.secondary).lineLimit(1) }
     private var account: some View {
         HStack(spacing: 14) {
             ArtworkImage(url: store.viewer?.avatar?.large.flatMap { URL(string: $0) }, pointSize: 60) { $0.resizable().scaledToFill() } placeholder: {
@@ -255,7 +261,7 @@ private struct SettingsDirectoryList: View {
         let updates = manga.updates.count
         if updates > 0 { return updates == 1 ? L("1 update") : L("\(updates) updates") }
         let count = manga.state.installations.filter(\.enabled).count
-        return count == 0 ? L("None yet") : L("\(count) on")
+        return count == 0 ? L("None yet") : L(count, "1 on", "\(count) on")
     }
     private var lastSaved: String {
         guard let date = sync.connected ? sync.lastChecked : sync.backups.first?.date else { return sync.connected ? L("On") : L("Off") }
