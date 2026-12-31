@@ -29,7 +29,7 @@ final class LibraryExchangeUITests: XCTestCase {
         XCTAssertTrue(list.waitForExistence(timeout: 10)); reveal(list, app); list.tap()
         let text = app.textViews["library-import-text"]
         XCTAssertTrue(text.waitForExistence(timeout: 10), app.debugDescription)
-        text.tap(); text.typeText("The Glass Harbor | 2\nNowhere To Be Found")
+        type("The Glass Harbor | 2\nNowhere To Be Found", into: text)
         let go = app.buttons["library-import-text-continue"]
         for _ in 0..<4 where !go.isHittable { app.swipeUp() }
         go.tap()
@@ -113,7 +113,7 @@ final class LibraryExchangeUITests: XCTestCase {
         reveal(list, app); list.tap()
         let text = app.textViews["library-import-text"]
         XCTAssertTrue(text.waitForExistence(timeout: 10), app.debugDescription)
-        text.tap(); text.typeText("The Glass Harbor | 2"); capture("ES-List", app)
+        type("The Glass Harbor | 2", into: text); capture("ES-List", app)
         let go = app.buttons["library-import-text-continue"]
         for _ in 0..<4 where !go.isHittable { app.swipeUp() }
         go.tap()
@@ -144,6 +144,18 @@ final class LibraryExchangeUITests: XCTestCase {
         reveal(element(app, "library-export-left-out"), app); capture("ES-Export-Left-Out", app)
     }
 
+    /// A busy simulator can lose letters.
+    @MainActor private func type(_ words: String, into field: XCUIElement) {
+        field.tap()
+        for _ in 0..<3 {
+            field.typeText(words)
+            let typed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", words), object: field)
+            if XCTWaiter.wait(for: [typed], timeout: 5) == .completed { return }
+            let there = field.value as? String ?? ""
+            field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: there.count))
+        }
+        XCTFail("Couldn't type the list: \(field.value ?? "")")
+    }
     @MainActor private func reveal(_ element: XCUIElement, _ app: XCUIApplication) {
         for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(element.exists, app.debugDescription)
@@ -157,7 +169,9 @@ final class LibraryExchangeUITests: XCTestCase {
 private extension XCUIApplication {
     @MainActor func revealInSheet(_ element: XCUIElement) {
         _ = element.waitForExistence(timeout: 5)
-        for _ in 0..<8 where !(element.exists && element.isHittable) { swipeUp() }
+        // A row under the home indicator counts as tappable, but loses the tap.
+        let bottom = windows.firstMatch.frame.maxY - 60
+        for _ in 0..<8 where !(element.exists && element.isHittable && element.frame.maxY < bottom) { swipeUp(velocity: .slow) }
         XCTAssertTrue(element.exists, debugDescription)
     }
 }
