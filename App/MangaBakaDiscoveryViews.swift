@@ -231,7 +231,7 @@ struct MangaBakaBrowseRow: View {
                 MangaBakaBadges(series: series)
                 if let rating = series.rating { Label(rating.formatted(.number.precision(.fractionLength(0...1))) + "%", systemImage: "star.fill").font(.caption).foregroundStyle(.yellow) }
                 if !series.synopsis.isEmpty { Text(series.synopsis).font(.caption).foregroundStyle(.secondary).lineLimit(3) }
-                let labels = series.genres.prefix(4).map(\.shown).joined(separator: " · ")
+                let labels = series.genres.prefix(4).map(\.label).joined(separator: " · ")
                 if !labels.isEmpty { Text(labels).font(.caption2).foregroundStyle(.mint).lineLimit(2) }
             }.frame(maxWidth: .infinity, alignment: .leading)
         }.padding(13).background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))

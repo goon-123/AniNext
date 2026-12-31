@@ -132,7 +132,7 @@ private struct MangaBakaExploreContent: View {
         }
     }
     private func facts(_ series: MangaBakaSeries) -> Text {
-        let parts = [series.formatLabel] + series.genres.prefix(2).map(\.shown)
+        let parts = [series.formatLabel] + series.genres.prefix(2).map(\.label)
         let rest = Text(parts.joined(separator: " · "))
         guard let score = series.rating, score > 0 else { return rest }
         return Text(Image(systemName: "star.fill")).font(.footnote).foregroundStyle(Spotlight.star)
@@ -245,7 +245,7 @@ private struct SeriesMenu: View {
         if !series.genres.isEmpty {
             Menu("More like this", systemImage: "theatermasks") {
                 ForEach(series.genres, id: \.name) { genre in
-                    Button(tr(genre.label)) { navigator?.open(MangaBakaBrowseRoute(query: .init(genres: [MangaBakaGenre(value: genre.name, label: genre.label)]))) }
+                    Button(genre.label) { navigator?.open(MangaBakaBrowseRoute(query: .init(genres: [genre.asGenre]))) }
                 }
             }
         }

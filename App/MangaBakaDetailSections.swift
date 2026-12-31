@@ -30,7 +30,7 @@ struct MangaBakaSeriesTags: View {
             } message: { Text(information ?? "") }
     }
     private func genre(_ genre: MangaBakaTag) -> MangaBakaGenre {
-        account.catalogGenres.first { $0.value == genre.name } ?? MangaBakaGenre(value: genre.name, label: genre.label)
+        account.catalogGenres.first { $0.value == genre.name } ?? genre.asGenre
     }
     @ViewBuilder private var displayOptions: some View {
         Toggle("Show spoiler tags", isOn: $spoilers)

@@ -223,7 +223,7 @@ struct SeriesSourceSet {
         switch comparison.hint(for: id) {
         case .newer(let source, let chapters):
             let count = LinkedSourceText.number(chapters)
-            return (L(chapters, "\(name(source)) has \(count) newer chapter", "\(name(source)) has \(count) newer chapters"), true)
+            return (chapters == 1 ? L("\(name(source)) has \(count) newer chapter") : L("\(name(source)) has \(count) newer chapters"), true)
         case .moreChapters(let source, let more):
             return (L(more, "\(name(source)) lists 1 more chapter", "\(name(source)) lists \(more.formatted()) more chapters"), true)
         case .upToDate: return (L("Reading from the most up-to-date source"), false)

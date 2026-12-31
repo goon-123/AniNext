@@ -167,7 +167,9 @@ public struct MangaBakaTag: Decodable, Hashable, Sendable {
     public let weight: Double?
     public let weightLabel: String?
     public var category: String { path.contains(" > ") ? tr(path.components(separatedBy: " > ").first ?? "Other") : L("Other") }
-    public var label: String { tr(name.replacingOccurrences(of: "_", with: " ").capitalized) }
+    public var label: String { asGenre.shown }
+    /// Its label is English, because feeds store it and colors go by it.
+    public var asGenre: MangaBakaGenre { .init(value: name, label: name.replacingOccurrences(of: "_", with: " ").capitalized) }
     public init(id: Int? = nil, name: String, path: String? = nil, description: String = "",
                 isSpoiler: Bool = false, isImplied: Bool = false, weight: Double? = nil, weightLabel: String? = nil) {
         self.id = id; self.name = name; self.path = path ?? name; self.description = description

@@ -27,7 +27,7 @@ struct MangaBakaGridCard: View {
             SeriesCardChips {
                 SeriesTagRow {
                     MangaSourceLinkBadge(series: series)
-                    ForEach(full.genres.prefix(4), id: \.self) { SeriesTagChip(title: $0.shown) }
+                    ForEach(full.genres.prefix(4), id: \.self) { SeriesTagChip(title: $0.label) }
                 }
             }
         }
@@ -76,7 +76,7 @@ struct MangaBakaListRow: View {
         } footer: {
             SeriesTagRow {
                 MangaSourceLinkBadge(series: series)
-                ForEach(full.genres.prefix(5), id: \.self) { SeriesTagChip(title: $0.shown) }
+                ForEach(full.genres.prefix(5), id: \.self) { SeriesTagChip(title: $0.label) }
             }
         }
         .contentShape(Rectangle())
