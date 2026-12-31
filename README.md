@@ -12,7 +12,7 @@ Discover, track, watch and read, on iPhone and iPad.
 
 <img src="docs/assets/screenshots/hero-0.62.jpg" width="920" alt="AniNext on an iPad and four iPhones: My Library, Home, Explore for manga and the reader">
 
-<sub>Free · iOS and iPadOS 17 or later · Native SwiftUI · Built with AI assistance</sub>
+<sub>Free · iOS and iPadOS 17 or later · English y español · Native SwiftUI · Built with AI assistance</sub>
 
 </div>
 
@@ -77,6 +77,7 @@ Discover, track, watch and read, on iPhone and iPad.
 - **Stay in the conversation.** AniList discussions open only once you've seen the episode, next to headlines about your own shows.
 - **Make it yours.** App icons, accents, backgrounds, three library layouts, tabs, and what Home and Explore show and in which order.
 - **iPhone and iPad.** A layout for each, daily backups, and sync between your own devices.
+- **In your language.** English and Spanish (español), following your device or your choice in Settings. More languages are planned.
 - **Stay up to date.** A card on Home says when a new version is out, with the download one tap away.
 
 ## Your sources. Your player.
