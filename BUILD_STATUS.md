@@ -1,4 +1,4 @@
-## Page translation says why a service refuses (0.62.140, build 295)
+## Page translation says why a service refuses (0.62.141, build 296)
 
 Everything in build 294, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
 
