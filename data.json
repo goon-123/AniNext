@@ -1,12 +1,12 @@
 {
-"appBuild": 288,
-"appVersion": "0.62.133",
-"catalogRef": "465892bb658c5a71df7fdef21832d8439ecf9e12",
-"checkedAt": "2026-12-30T12:06:59Z",
+"appBuild": 293,
+"appVersion": "0.62.138",
+"catalogRef": "9259001f7475b149b24eca8fd7e279ce3bc7f03c",
+"checkedAt": "2026-12-31T12:34:38Z",
 "counts": {
 "broken": 2,
-"clean": 1836,
-"total": 1840,
+"clean": 1838,
+"total": 1842,
 "unchecked": 2
 },
 "extensions": [
@@ -1142,7 +1142,7 @@
 "package": "eu.kanade.tachiyomi.extension.en.batcave",
 "sources": 1,
 "status": "clean",
-"version": "1.6.17"
+"version": "1.6.18"
 },
 {
 "adult": false,
@@ -1368,6 +1368,15 @@
 "sources": 1,
 "status": "clean",
 "version": "1.6.22"
+},
+{
+"adult": true,
+"missing": {},
+"name": "Boli Blog",
+"package": "eu.kanade.tachiyomi.extension.pl.boliblog",
+"sources": 1,
+"status": "clean",
+"version": "1.6.0"
 },
 {
 "adult": true,
@@ -2123,7 +2132,7 @@
 "package": "eu.kanade.tachiyomi.extension.en.comichubfree",
 "sources": 1,
 "status": "clean",
-"version": "1.6.2"
+"version": "1.6.3"
 },
 {
 "adult": false,
@@ -3471,13 +3480,13 @@
 "version": "1.6.1"
 },
 {
-"adult": true,
+"adult": false,
 "missing": {},
 "name": "Evil production",
 "package": "eu.kanade.tachiyomi.extension.cs.evilproduction",
 "sources": 1,
 "status": "clean",
-"version": "1.6.3"
+"version": "1.6.4"
 },
 {
 "adult": true,
@@ -6146,6 +6155,15 @@
 {
 "adult": false,
 "missing": {},
+"name": "Ki-oon",
+"package": "eu.kanade.tachiyomi.extension.fr.kioon",
+"sources": 1,
+"status": "clean",
+"version": "1.6.0"
+},
+{
+"adult": false,
+"missing": {},
 "name": "Kill Six Billion Demons",
 "package": "eu.kanade.tachiyomi.extension.en.killsixbilliondemons",
 "sources": 1,
@@ -8580,7 +8598,7 @@
 "package": "eu.kanade.tachiyomi.extension.uk.mangainua",
 "sources": 1,
 "status": "clean",
-"version": "1.6.16"
+"version": "1.6.17"
 },
 {
 "adult": false,
@@ -12576,7 +12594,7 @@
 "package": "eu.kanade.tachiyomi.extension.ja.rawkuma",
 "sources": 1,
 "status": "clean",
-"version": "1.6.45"
+"version": "1.6.46"
 },
 {
 "adult": false,
@@ -13921,7 +13939,7 @@
 "package": "eu.kanade.tachiyomi.extension.id.softkomik",
 "sources": 1,
 "status": "clean",
-"version": "1.6.9"
+"version": "1.6.10"
 },
 {
 "adult": false,
@@ -15613,7 +15631,7 @@
 "package": "eu.kanade.tachiyomi.extension.id.komikcast",
 "sources": 1,
 "status": "clean",
-"version": "1.6.92"
+"version": "1.6.93"
 },
 {
 "adult": false,
@@ -15730,7 +15748,7 @@
 "package": "eu.kanade.tachiyomi.extension.en.webnex",
 "sources": 1,
 "status": "clean",
-"version": "1.6.15"
+"version": "1.6.16"
 },
 {
 "adult": false,
@@ -16791,8 +16809,14 @@
 "broken": 2,
 "build": 288,
 "total": 1840
+},
+{
+"at": "2026-12-31T12:34:38Z",
+"broken": 2,
+"build": 293,
+"total": 1842
 }
 ],
-"runtimeRevision": "ab605322e367fd407997b707b52760e4120ffe8a",
+"runtimeRevision": "f3a0386ced1c91269893bd81a1fcde494048cb00",
 "schemaVersion": 1
 }
