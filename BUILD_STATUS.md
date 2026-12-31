@@ -2,7 +2,9 @@
 
 Everything in build 293, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
 
-IPA and CI: pending.
+IPA: https://github.com/goon-123/AniNext/actions/runs/53042592166/artifacts/18360759909 (expires 2027-01-30)
+Tests, on iPhone and iPad: translating, failing and retrying, the options, auto-scroll and the saved reading place (53042592166); all of
+`WebtoonReaderUITests` (53034697221, before the last fix, which only touches translated pages). Pictures looked at.
 
 - A speech bubble button in the reader translates the page on screen and the next two. Off until it is tapped; a second tap shows the original pages.
 - The words are read on the device by Apple's Vision, sent as text to the chosen translator, and lettered into the balloons. The page keeps its size, so the
