@@ -1,3 +1,24 @@
+## Second player, chapters and remote for the TV (0.62.142, build 297; TV app 0.2.0)
+
+IPA and APK links, CI and phone checks: see BUILD_STATUS.md. On `claude/pensive-sagan-gw1m9r`, not on main.
+
+- `PlayerActivity` starts every video with ExoPlayer. An error in reading or decoding, or a video or audio track it can't play, calls `notHere()`, which
+  goes on with `VlcPlayer` at the same place, once. An error of the link (2000 to 2999) doesn't: VLC wouldn't get it either.
+- `VlcPlayer` is a Media3 `SimpleBasePlayer` around libVLC 3.7.8, so `PlayerView` and the rest of the activity treat both alike. It draws on its own
+  `VLCVideoLayout` below the controls. libVLC's `Media` keeps its first answer about tracks: it is asked only after `Playing`.
+- `link/Relay`: VLC can't send an add-on's headers, so it reads from `127.0.0.1`, behind a random path, and the relay asks the website. It goes on by itself when
+  the website hangs up during a pause. HLS and DASH links go to VLC directly.
+- `link/Chapters.kt` reads Matroska chapters and MP4 `chpl` with a few range requests, after playback started. Media3 has no support for either.
+  `make-chapter-files.sh` makes the test files.
+- **Licence:** `libvlc-all` says LGPL-2.1, but its binary has x264 and libdvdread in it, which are GPL. An APK with it may only be given out with the TV app's
+  source under the GPL. The iPhone app is a program of its own and isn't affected. See "Licenses" in `AndroidTV/README.md`.
+- Release APKs have only the two ARM kinds; debug ones also Intel, for the emulator. `jniLibs.useLegacyPackaging` compresses them.
+- Protocol: the TV's new message `now` (also in `hello`) says what is on, with chapters; AniNext now sends `control`. Older halves ignore both.
+- iPhone: `TVPlaying` (Core) follows the video between messages. `TVNow` is a store of its own, because it changes every few seconds.
+  `TVPages` presents the remote and the setup over whatever page is open.
+
+---
+
 ## Play on TV (0.62.140, build 295)
 
 IPA and APK links, CI and phone checks: see BUILD_STATUS.md. On `claude/pensive-sagan-gw1m9r`, not on main.

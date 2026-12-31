@@ -195,14 +195,16 @@ class Link(private val app: Application) : LinkServer.Host {
 
     /** On the screen right now. A phone that connects later is told with the greeting. */
     @Volatile var now: NowPlaying? = null
-        set(value) {
-            field = value
-            // "stopped" and "ended" already say that it's over.
-            value?.let { server.broadcast(it.toMessage()) }
-        }
+        private set
+    fun show(playing: NowPlaying?) {
+        now = playing
+        // "stopped" and "ended" already say that it's over.
+        playing?.let { server.broadcast(it.toMessage()) }
+    }
 
     /** Tells every phone, and only the ones that asked for this video make something of it. */
     fun report(id: String, state: String, position: Double, duration: Double?, error: String? = null) {
+        now?.takeIf { it.id == id }?.let { now = it.copy(state = state, position = position, duration = duration) }
         server.broadcast(JSONObject().put("type", "state").put("id", id).put("state", state).put("position", position)
             .put("duration", duration ?: JSONObject.NULL).put("error", error ?: JSONObject.NULL))
     }

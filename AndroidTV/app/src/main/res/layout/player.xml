@@ -10,8 +10,8 @@
         android:id="@+id/player"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:ad_marker_color="@color/text"
-        app:played_ad_marker_color="@color/text"
+        app:ad_marker_color="@color/accent"
+        app:played_ad_marker_color="@color/accent"
         app:show_timeout="4000" />
 
     <LinearLayout

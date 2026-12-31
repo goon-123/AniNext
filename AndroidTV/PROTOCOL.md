@@ -39,11 +39,12 @@ From the TV:
 
 | Type | Fields | |
 |---|---|---|
-| `hello` | `id`, `name`, `version`, `protocol`, `visible`, `results` | First, always. `visible`: AniNext TV is on screen. |
+| `hello` | `id`, `name`, `version`, `protocol`, `visible`, `results`, `now` | First, always. `visible`: AniNext TV is on screen. `now`: what is on, as in the message `now`, or null. |
 | `accepted` | `id` | The player opens with this request. |
 | `closed` | `id` | AniNext TV isn't on screen, and Android doesn't let it open itself. |
 | `refused` | `id` | Not a request it can play. |
 | `state` | `id`, `state`, `position`, `duration`, `error` | `loading`, `playing`, `paused`, `stopped`, `ended` or `error` (`source`, `format`, `player`). |
+| `now` | `id`, `title`, `detail`, `chapters` (`title`, `start`), `state`, `position`, `duration` | What is on. Again when its chapters are known, a moment after it starts. Since 0.2.0. |
 | `results` | `results` | Where videos stopped: `id`, `position`, `duration`, `played` (really played, not skipped), `age`, `revision`. |
 
 From the phone:
@@ -52,7 +53,7 @@ From the phone:
 |---|---|---|
 | `hello` | `protocol` | First. The TV then counts as paired. |
 | `play` | `id`, `url`, `title`, `detail`, `filename`, `position`, `headers`, `subtitles` (`url`, `language`, `selected`) | |
-| `control` | `action` (`pause`, `resume`, `seek`, `stop`), `position` | Nothing in AniNext sends it yet. |
+| `control` | `action` (`pause`, `resume`, `seek`, `stop`), `position` | From AniNext's remote. A chapter is a `seek` to its start. |
 | `collected` | `id`, `revision` | The TV can forget this result, unless it is newer by now. |
 
 The TV keeps a result until the phone that played the video has it, for the last 50 videos. After the app is left it stays reachable

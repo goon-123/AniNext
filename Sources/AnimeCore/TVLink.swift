@@ -121,7 +121,73 @@ public struct TVResult: Codable, Equatable, Sendable {
 }
 
 /// Anything the TV sends. Fields a message doesn't have are nil.
+/// What a remote on the phone can ask for.
+public struct TVControl: Encodable, Equatable, Sendable {
+    let type = "control"
+    public let action: String
+    public let position: Double?
+    private init(_ action: String, _ position: Double? = nil) { self.action = action; self.position = position }
+    public static let pause = TVControl("pause"), resume = TVControl("resume"), stop = TVControl("stop")
+    public static func seek(_ position: Double) -> TVControl { TVControl("seek", position.isFinite ? max(0, position) : 0) }
+}
+/// A part of a video, such as "Opening".
+public struct TVChapter: Decodable, Equatable, Sendable {
+    public let title: String?
+    public let start: Double
+    public init(title: String?, start: Double) { self.title = title; self.start = start }
+}
+/// The video on the TV, as far as it told.
+public struct TVPlaying: Equatable, Sendable {
+    public let id: String
+    public let title: String
+    public let detail: String?
+    public private(set) var chapters: [TVChapter] = []
+    public private(set) var state = "loading"
+    public private(set) var duration: Double?
+    private var position = 0.0
+    private var since: Date
+
+    public init(id: String, title: String, detail: String?, position: Double = 0, now: Date = Date()) {
+        self.id = id; self.title = title; self.detail = detail; self.position = position; since = now
+    }
+    /// From the TV's own word on what is on. Nil when it says nothing usable.
+    public init?(_ on: TVMessage.On, now: Date = Date()) {
+        guard let id = on.id, let title = on.title else { return nil }
+        self.init(id: id, title: title, detail: on.detail, now: now)
+        chapters = Array((on.chapters ?? []).filter { $0.start.isFinite && $0.start >= 0 }.sorted { $0.start < $1.start }.prefix(100))
+        take(state: on.state, position: on.position, duration: on.duration, now: now)
+    }
+    public mutating func take(state: String?, position: Double?, duration: Double?, now: Date = Date()) {
+        // What it said last goes on until then.
+        self.position = position.flatMap { $0.isFinite ? max(0, $0) : nil } ?? self.position(at: now)
+        since = now
+        if let state { self.state = state }
+        if let duration, duration.isFinite, duration > 0 { self.duration = duration }
+    }
+    public var isPlaying: Bool { state == "playing" }
+    /// The TV tells its place every few seconds. In between the video goes on.
+    public func position(at date: Date) -> Double {
+        let place = isPlaying ? position + max(0, date.timeIntervalSince(since)) : position
+        return min(duration ?? .greatestFiniteMagnitude, place)
+    }
+    /// The chapter that plays at this place.
+    public func chapter(at position: Double) -> Int? { chapters.lastIndex { $0.start <= position + 0.25 } }
+    public func end(of chapter: Int) -> Double? { chapters.indices.contains(chapter + 1) ? chapters[chapter + 1].start : duration }
+    /// Where the button for the chapter before goes: to this one's start first, as with songs.
+    public func before(_ position: Double) -> Double { chapters.last { $0.start < position - 4 }?.start ?? 0 }
+    public func after(_ position: Double) -> Double? { chapters.first { $0.start > position + 0.5 }?.start }
+}
 public struct TVMessage: Decodable, Sendable {
+    /// What is on: a message of its own, and a part of the TV's greeting.
+    public struct On: Decodable, Sendable {
+        public let id: String?
+        public let title: String?
+        public let detail: String?
+        public let chapters: [TVChapter]?
+        public let state: String?
+        public let position: Double?
+        public let duration: Double?
+    }
     public let type: String
     public let id: String?
     public let name: String?
@@ -131,6 +197,18 @@ public struct TVMessage: Decodable, Sendable {
     public let state: String?
     public let error: String?
     public let results: [TVResult]?
+    /// Its place, duration, title and chapters are read with it.
+    public let on: On?
+    private enum CodingKeys: String, CodingKey { case type, id, name, version, visible, state, error, results, now }
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        type = try values.decode(String.self, forKey: .type)
+        id = try values.decodeIfPresent(String.self, forKey: .id); name = try values.decodeIfPresent(String.self, forKey: .name)
+        version = try values.decodeIfPresent(String.self, forKey: .version); visible = try values.decodeIfPresent(Bool.self, forKey: .visible)
+        state = try values.decodeIfPresent(String.self, forKey: .state); error = try values.decodeIfPresent(String.self, forKey: .error)
+        results = try values.decodeIfPresent([TVResult].self, forKey: .results)
+        on = type == "now" || type == "state" ? try On(from: decoder) : try values.decodeIfPresent(On.self, forKey: .now)
+    }
 }
 
 #if canImport(CryptoKit)

@@ -83,7 +83,35 @@ final class TVLinkTests: XCTestCase {
     }
     func testReadsTheTVsMessages() throws {
         let hello = try JSONDecoder().decode(TVMessage.self, from: Data(#"{"type":"hello","id":"t","name":"TV","visible":false,"protocol":1,"later":{},"results":[{"id":"a","position":1.5,"duration":null,"played":2,"age":3,"revision":4}]}"#.utf8))
+        XCTAssertNil(hello.on)
         XCTAssertEqual(hello.results, [TVResult(id: "a", position: 1.5, duration: nil, played: 2, age: 3, revision: 4)]); XCTAssertEqual(hello.visible, false)
+    }
+
+    func testFollowsTheVideoOnTheTV() throws {
+        func message(_ text: String) throws -> TVMessage { try JSONDecoder().decode(TVMessage.self, from: Data(text.utf8)) }
+        let start = Date(timeIntervalSince1970: 1_000)
+        let on = #"{"type":"now","id":"a","title":"Show","detail":null,"chapters":[{"title":"Episode","start":118},{"title":"Opening","start":28.5},{"title":null,"start":1324}],"state":"playing","position":30,"duration":1440}"#
+        var playing = try XCTUnwrap(TVPlaying(try XCTUnwrap(try message(on).on), now: start))
+        XCTAssertEqual(playing.chapters.map(\.start), [28.5, 118, 1324]); XCTAssertEqual(playing.end(of: 2), 1440)
+        XCTAssertEqual(playing.position(at: start.addingTimeInterval(4)), 34, "It goes on between two messages")
+        XCTAssertEqual(playing.position(at: start.addingTimeInterval(9_000)), 1440)
+        XCTAssertNil(playing.chapter(at: 5)); XCTAssertEqual(playing.chapter(at: 118), 1); XCTAssertEqual(playing.chapter(at: 1400), 2)
+        XCTAssertEqual(playing.before(200), 118); XCTAssertEqual(playing.before(119), 28.5); XCTAssertEqual(playing.before(10), 0)
+        XCTAssertEqual(playing.after(118), 1324); XCTAssertNil(playing.after(1400))
+        playing.take(state: "paused", position: nil, duration: nil, now: start.addingTimeInterval(10))
+        XCTAssertEqual(playing.position(at: start.addingTimeInterval(60)), 40)
+        let state = try message(#"{"type":"state","id":"a","state":"playing","position":50,"duration":null,"error":null}"#)
+        playing.take(state: state.state, position: state.on?.position, duration: state.on?.duration, now: start)
+        XCTAssertEqual(playing.position(at: start), 50); XCTAssertEqual(playing.duration, 1440)
+        let greeting = try message(#"{"type":"hello","id":"t","now":\#(on)}"#)
+        XCTAssertEqual(greeting.on?.id, "a"); XCTAssertEqual(greeting.id, "t")
+        XCTAssertNil(try message(#"{"type":"hello","id":"t","now":null}"#).on)
+    }
+    func testTellsTheTVWhatTheRemoteWants() throws {
+        func fields(_ order: TVControl) throws -> NSDictionary? { try JSONSerialization.jsonObject(with: JSONEncoder().encode(order)) as? NSDictionary }
+        XCTAssertEqual(try fields(.pause), ["type": "control", "action": "pause"])
+        XCTAssertEqual(try fields(.seek(118)), ["type": "control", "action": "seek", "position": 118])
+        XCTAssertEqual(TVControl.seek(-4), .seek(0)); XCTAssertEqual(TVControl.seek(.nan), .seek(0))
     }
 
     // MARK: Android TV's remote service

@@ -615,6 +615,7 @@
 "AniNext %@ is out" = "Ya salió AniNext %@";
 "AniNext %@ · Build %@" = "AniNext %@ · Compilación %@";
 "AniNext build" = "Compilación de AniNext";
+"AniNext can turn the TV on and open the player when you pick a stream. Keep the TV on for the setup: it shows six characters, which you type here once." = "AniNext puede encender la TV y abrir el reproductor cuando eliges un stream. Deja la TV encendida para configurarlo: muestra seis caracteres que escribes aquí una sola vez.";
 "AniNext can't read this file. Choose a backup from Mihon, Tachimanga, Aidoku or Paperback, or a list of titles." = "AniNext no puede leer este archivo. Elige una copia de Mihon, Tachimanga, Aidoku o Paperback, o una lista de títulos.";
 "AniNext could not save the video file. Tap Retry to try saving it again." = "AniNext no pudo guardar el archivo de video. Toca Reintentar para guardarlo otra vez.";
 "AniNext has no videos of its own. Pick one way to find them." = "AniNext no tiene videos propios. Elige una forma de encontrarlos.";
@@ -624,9 +625,9 @@
 "AniNext keeps one secret gist called “%@” in your account. It is encrypted with your token before it leaves this device, so GitHub can't read it. The token stays in this device's Keychain." = "AniNext guarda un gist secreto llamado “%@” en tu cuenta. Se cifra con tu token antes de salir de este dispositivo, así que GitHub no puede leerlo. El token se queda en el llavero de este dispositivo.";
 "AniNext looks at its downloads on GitHub. Sign and install a new version over this one to keep your library." = "AniNext revisa sus descargas en GitHub. Firma e instala la versión nueva encima de esta para conservar tu biblioteca.";
 "AniNext looks for them on your installed sources. You check each match before anything moves, and what you read comes along." = "AniNext las busca en tus fuentes instaladas. Revisas cada coincidencia antes de mover nada, y se conserva lo que leíste.";
-"AniNext opens the app on the TV" = "AniNext abre la app en la TV";
 "AniNext reads only your library. Accounts and settings in a backup are never read, and the copy AniNext makes is deleted right after." = "AniNext solo lee tu biblioteca. Nunca lee las cuentas ni los ajustes de una copia, y borra enseguida el duplicado que hace.";
 "AniNext side" = "Lado de AniNext";
+"AniNext turns the TV on and opens the app" = "AniNext enciende la TV y abre la app";
 "AniNext was busy with its sources. They come with the next sync or restore." = "AniNext estaba ocupado con sus fuentes. Llegarán con la próxima sincronización o restauración.";
 "AniNext's runtime is missing something the extension needs. These are fixed in AniNext." = "Al motor de AniNext le falta algo que la extensión necesita. Se arreglan en AniNext.";
 "AniNext's source runtime could not run part of this extension%@. This is on AniNext's side; update AniNext to try the latest compatibility fixes." = "El motor de fuentes de AniNext no pudo ejecutar una parte de esta extensión%@. El problema es de AniNext; actualízalo para probar las últimas correcciones.";
@@ -726,6 +727,7 @@
 "Awaiting a date" = "Esperando fecha";
 "Award Winning" = "Premiado";
 "Back" = "Atrás";
+"Back 10 seconds" = "Retroceder 10 segundos";
 "Back Cover" = "Contraportada";
 "Back in add-on browser" = "Atrás en el explorador de complementos";
 "Back to browsing" = "Volver a explorar";
@@ -842,6 +844,7 @@
 "Chapter %@" = "Capítulo %@";
 "Chapter %@ of %@" = "Capítulo %@ de %@";
 "Chapter actions" = "Acciones del capítulo";
+"Chapter before" = "Capítulo anterior";
 "Chapter name" = "Nombre del capítulo";
 "Chapter name or number" = "Nombre o número de capítulo";
 "Chapter number" = "Número de capítulo";
@@ -1624,6 +1627,7 @@
 "Formats" = "Formatos";
 "Formats and genres" = "Formatos y géneros";
 "Forward" = "Adelante";
+"Forward 10 seconds" = "Avanzar 10 segundos";
 "Forward in add-on browser" = "Adelante en el explorador de complementos";
 "Found" = "Encontradas";
 "Found in %@ of your %@ sources" = "Está en %@ de tus %@ fuentes";
@@ -1919,6 +1923,7 @@
 "Left side" = "Lado izquierdo";
 "Left to check" = "Por revisar";
 "Less" = "Menos";
+"Let AniNext turn the TV on?" = "¿Dejar que AniNext encienda la TV?";
 "Let’s tune your feed" = "Ajustemos tus noticias";
 "Libraries are up to date" = "Las bibliotecas están al día";
 "Library" = "Biblioteca";
@@ -2036,6 +2041,7 @@
 "Loading more artwork…" = "Cargando más ilustraciones…";
 "Loading more titles…" = "Cargando más títulos…";
 "Loading next chapter…" = "Cargando el siguiente capítulo…";
+"Loading on the TV…" = "Cargando en la TV…";
 "Loading page" = "Cargando página";
 "Loading recommendations…" = "Cargando recomendaciones…";
 "Loading releases…" = "Cargando estrenos…";
@@ -2545,6 +2551,7 @@
 "Nothing in %@ yet" = "Aún no hay nada en %@";
 "Nothing in AniNext is removed or replaced." = "No se quita ni se reemplaza nada en AniNext.";
 "Nothing in your library is removed or replaced. Read marks are kept, and the most recent page wins." = "No se quita ni se reemplaza nada en tu biblioteca. Las marcas de leído se conservan y gana la página más reciente.";
+"Nothing is playing on the TV" = "No se reproduce nada en la TV";
 "Nothing matches" = "Nada coincide";
 "Nothing matches these filters right now. New series appear here as they're added." = "Nada coincide con estos filtros por ahora. Las series nuevas aparecen aquí a medida que se agregan.";
 "Nothing matches your search and filters." = "Nada coincide con tu búsqueda y tus filtros.";
@@ -2588,6 +2595,7 @@
 "Oldest first" = "Más antiguos primero";
 "Oldest uploads first" = "Primero lo más antiguo";
 "On" = "En";
+"On %@" = "En %@";
 "On Cover" = "Sobre la portada";
 "On Explore the feed is a button in For you." = "En Explorar, el feed es un botón en Para ti.";
 "On Home" = "En Inicio";
@@ -2659,7 +2667,6 @@
 "Open TorBox dashboard" = "Abrir el panel de TorBox";
 "Open a series to search with another title." = "Abre una serie para buscar con otro título.";
 "Open an exact video ID" = "Abrir un ID de video exacto";
-"Open by itself" = "Abrir sola";
 "Open content settings" = "Abrir ajustes de contenido";
 "Open each library on" = "Abrir cada biblioteca en";
 "Open full artwork gallery" = "Abrir la galería completa";
@@ -2706,6 +2713,7 @@
 "Opens the MangaBaka page of this series" = "Abre la página de MangaBaka de esta serie";
 "Opens the feed" = "Abre el feed";
 "Opens the invite" = "Abre la invitación";
+"Opens the remote" = "Abre el control remoto";
 "Opens the series" = "Abre la serie";
 "Opens the show" = "Abre la serie";
 "Opens this title in %@" = "Abre este título en %@";
@@ -2779,6 +2787,8 @@
 "Personal notes" = "Notas personales";
 "Philosophical" = "Filosófico";
 "Pick a folder in iCloud Drive, then the same one on your other device." = "Elige una carpeta en iCloud Drive y luego la misma en tu otro dispositivo.";
+"Pick a stream to start one." = "Elige un stream para empezar.";
+"Pick a stream with the TV off or on another app: AniNext turns it on and starts the video. A TV that is unplugged or cut off from the network in standby can’t be reached." = "Elige un stream con la TV apagada o en otra app: AniNext la enciende y empieza el video. No se puede alcanzar una TV desenchufada o que se desconecta de la red en reposo.";
 "Pick an episode" = "Elige un episodio";
 "Pick genres, tags and a sort in Manga Discovery, then tap Save as feed. The feed keeps finding new series for you." = "Elige géneros, etiquetas y un orden en Descubrir manga y toca Guardar como feed. El feed seguirá encontrando series nuevas para ti.";
 "Pick one or both. You only see the steps you need." = "Elige uno o los dos. Solo verás los pasos que necesitas.";
@@ -2803,6 +2813,7 @@
 "Pinned" = "Fijadas";
 "Pinned feeds appear in Manga Explore and the mixed Explore layouts." = "Los feeds fijados aparecen en Explorar manga y en los diseños mixtos de Explorar.";
 "Pinned feeds appear on Home. Move them among your widgets in Edit Home." = "Los feeds fijados aparecen en Inicio. Muévelos entre tus widgets en Editar Inicio.";
+"Place in the video" = "Posición en el video";
 "Plan To Read" = "Planeo leer";
 "Plan to read" = "Planeo leer";
 "Plan to watch" = "Planeo ver";
@@ -3687,6 +3698,7 @@
 "Stop" = "Detener";
 "Stop auto-scroll" = "Detener desplazamiento automático";
 "Stop loading" = "Detener la carga";
+"Stop on the TV" = "Detener en la TV";
 "Stop reading" = "Dejar de leer";
 "Stop reading aloud" = "Dejar de leer en voz alta";
 "Stop selecting" = "Dejar de seleccionar";
@@ -3703,7 +3715,7 @@
 "Stream options" = "Opciones de streams";
 "Streaming add-on" = "Complemento de streaming";
 "Streaming add-ons" = "Complementos de streaming";
-"Streams now play there. To let AniNext open the app on the TV by itself, go to Settings → Video player → Play on TV." = "Los streams ahora se reproducen ahí. Para que AniNext abra solo la app en la TV, ve a Ajustes → Reproductor de video → Reproducir en la TV.";
+"Streams now play there." = "Los streams ahora se reproducen ahí.";
 "Streams you play on the TV are sent to it, with their private links. Only connect to a TV you’re looking at." = "Los streams que reproduces en la TV se le envían con sus enlaces privados. Conéctate solo a una TV que tengas delante.";
 "Stremio & AIOStreams" = "Stremio y AIOStreams";
 "Stremio add-ons" = "Complementos de Stremio";
@@ -3743,6 +3755,7 @@
 "System" = "Sistema";
 "TBA" = "Por anunciar";
 "TMDB · textless Spotlight artwork" = "TMDB · imágenes destacadas sin texto";
+"TV remote" = "Control remoto de la TV";
 "TV short" = "Corto de TV";
 "TV show" = "Serie de TV";
 "TV shows" = "Series de TV";
@@ -3799,6 +3812,7 @@
 "That isn’t the code on the TV. Check it, or show a new one." = "Ese no es el código de la TV. Revísalo o muestra uno nuevo.";
 "That link isn't a secure public page, so it didn't open here." = "Ese enlace no es una página pública segura, así que no se abrió aquí.";
 "That's every series MangaBaka has for this feed." = "Esas son todas las series que MangaBaka tiene para este feed.";
+"That’s it" = "Todo listo";
 "The GitHub token could not be read. Unlock this device and try again." = "No se pudo leer el token de GitHub. Desbloquea este dispositivo e inténtalo de nuevo.";
 "The GitHub token could not be saved on this device." = "No se pudo guardar el token de GitHub en este dispositivo.";
 "The MangaBaka accounts could not be saved securely." = "No se pudieron guardar las cuentas de MangaBaka de forma segura.";
@@ -3808,6 +3822,8 @@
 "The TV can’t open this kind of link. Choose another stream." = "La TV no puede abrir este tipo de enlace. Elige otro stream.";
 "The TV can’t play this video’s format. Choose another stream, for example one in H.264." = "La TV no puede reproducir el formato de este video. Elige otro stream, por ejemplo uno en H.264.";
 "The TV couldn’t load this video. Its link may have expired. Choose another stream." = "La TV no pudo cargar este video. Puede que su enlace haya caducado. Elige otro stream.";
+"The TV shows six characters." = "La TV muestra seis caracteres.";
+"The TV was asked to open AniNext TV." = "Se le pidió a la TV que abra AniNext TV.";
 "The TorBox reference could not be saved on this device. Check your TorBox dashboard before submitting again." = "No se pudo guardar la referencia de TorBox en este dispositivo. Revisa tu panel de TorBox antes de enviarlo otra vez.";
 "The URL is visible as requested. It may contain private tokens—avoid including it in screenshots or sharing it." = "La URL está visible porque lo pediste. Puede contener claves privadas: evita que salga en capturas y no la compartas.";
 "The add-on could not be reached or timed out. Check your connection and try again." = "No se pudo acceder al complemento o tardó demasiado. Revisa tu conexión e inténtalo de nuevo.";
@@ -3891,6 +3907,7 @@
 "The service is busy. Please try again in %@ seconds." = "El servicio está ocupado. Inténtalo de nuevo en %@ segundos.";
 "The service returned HTTP %@. Please try again." = "El servicio devolvió HTTP %@. Inténtalo de nuevo.";
 "The service returned an unexpected response." = "El servicio devolvió una respuesta inesperada.";
+"The setup didn’t work" = "La configuración no funcionó";
 "The sign-in token has expired or has an invalid expiry." = "El token de inicio de sesión venció o su fecha de vencimiento no es válida.";
 "The site is checking your connection" = "El sitio está comprobando tu conexión";
 "The source doesn’t offer search" = "La fuente no ofrece búsqueda";
@@ -4202,6 +4219,7 @@
 "Try another topic, publisher or date range, or clear your filters." = "Prueba con otro tema, medio o rango de fechas, o borra tus filtros.";
 "Try compatibility download" = "Probar la descarga compatible";
 "Try fewer filters, or clear them to browse Popular." = "Usa menos filtros o bórralos para ver los Populares.";
+"Try it" = "Probar";
 "Try next page" = "Probar la página siguiente";
 "Try one" = "Prueba uno";
 "Try opening filters again." = "Intenta abrir los filtros otra vez.";
@@ -4219,6 +4237,7 @@
 "Turn on" = "Activar";
 "Turn on %@" = "Activar %@";
 "Turn on AniNext – VidHub" = "Activa AniNext – VidHub";
+"Turn on by itself" = "Encender por sí sola";
 "Turn on sync with your other device" = "Activa la sincronización con tu otro dispositivo";
 "Turn prompts off in the Safari extension’s menu to use its stream list manually. Detection stays available." = "Desactiva los avisos en el menú de la extensión de Safari para usar su lista de streams a mano. La detección sigue disponible.";
 "Turned off" = "Desactivado";
@@ -4235,6 +4254,7 @@
 "TwoPages" = "Dos páginas";
 "Type" = "Tipo";
 "Type a show, an episode or a topic." = "Escribe una serie, un episodio o un tema.";
+"Type the code on the TV" = "Escribe el código de la TV";
 "Type, e.g. series or movie" = "Tipo, p. ej. series o movie";
 "Unable to read the saved AniList connection." = "No se pudo leer la conexión guardada de AniList.";
 "Unable to remove the saved connection." = "No se pudo eliminar la conexión guardada.";
@@ -4487,7 +4507,7 @@
 "Winter, spring, summer and fall on Explore" = "Invierno, primavera, verano y otoño en Explorar";
 "With covers" = "Con portadas";
 "With metadata from AniList, Anime-Planet, Kitsu, MangaUpdates, MyAnimeList and Shikimori. Artwork belongs to its respective owners." = "Con metadatos de AniList, Anime-Planet, Kitsu, MangaUpdates, MyAnimeList y Shikimori. Las ilustraciones pertenecen a sus respectivos dueños.";
-"Without this, open AniNext TV with the TV’s remote before you play something. With it, AniNext turns the TV on and opens the app. It uses the TV’s own remote control service, like the Google TV app." = "Sin esto, abre AniNext TV con el control remoto de la TV antes de reproducir algo. Con esto, AniNext enciende la TV y abre la app. Usa el servicio de control remoto de la propia TV, como la app Google TV.";
+"Without this, open AniNext TV with the TV’s remote before you play something. With it, AniNext turns the TV on and opens the app. It uses the TV’s own remote control service, like the Google TV app. The TV must stay on the network in standby: some TVs have a setting for that, often called “Quick start” or “Network standby”." = "Sin esto, abre AniNext TV con el control de la TV antes de reproducir algo. Con esto, AniNext enciende la TV y abre la app. Usa el servicio de control remoto de la propia TV, como la app Google TV. La TV debe seguir conectada a la red en reposo: algunas tienen un ajuste para eso, a menudo llamado “Inicio rápido” o “Red en reposo”.";
 "Words or phrases, separated by commas" = "Palabras o frases, separadas por comas";
 "Working" = "Funcionan";
 "Works" = "Funciona";
@@ -4692,6 +4712,7 @@
 "tablet sidebar left top split view columns tabs layout" = "tableta barra lateral izquierda arriba vista dividida columnas pestañas diseño";
 "tachibk aib pas4 mihon tachimanga tachiyomi aidoku paperback text json list backup save share move" = "tachibk aib pas4 mihon tachimanga tachiyomi aidoku paperback texto json lista copia guardar compartir mover llevar";
 "tachibk tmb aib pas4 mihon tachimanga tachiyomi aidoku paperback anilist myanimelist mal text json list backup restore migrate" = "tachibk tmb aib pas4 mihon tachimanga tachiyomi aidoku paperback anilist myanimelist mal texto json lista copia restaurar migrar traer";
+"the TV" = "la TV";
 "this account" = "esta cuenta";
 "this conversation" = "esta conversación";
 "title" = "título";

@@ -6,18 +6,21 @@ struct PlaybackDestinationPicker: View {
     @EnvironmentObject private var playback: PlaybackStore
     var body: some View {
         if let tv = playback.tv.tv {
-            Menu {
-                Picker("Play on", selection: Binding(get: { playback.tv.isOn }, set: { playback.tv.isOn = $0 })) {
-                    Label("This \(SetupDevice.name) · \(playback.player.label)", systemImage: "iphone").tag(false)
-                    Label(tv.name, systemImage: "tv").tag(true)
-                }
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: playback.tv.isOn ? "tv" : "iphone").foregroundStyle(Theme.accent).accessibilityHidden(true)
-                    Text("Plays on \(playback.tv.isOn ? tv.name : SetupDevice.name)").font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary).accessibilityHidden(true)
-                }.padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 44).background(Theme.secondarySurface, in: Capsule()).contentShape(Capsule())
-            }.buttonStyle(.plain).accessibilityIdentifier("playback-destination")
+            HStack(spacing: 8) {
+                Menu {
+                    Picker("Play on", selection: Binding(get: { playback.tv.isOn }, set: { playback.tv.isOn = $0 })) {
+                        Label("This \(SetupDevice.name) · \(playback.player.label)", systemImage: "iphone").tag(false)
+                        Label(tv.name, systemImage: "tv").tag(true)
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: playback.tv.isOn ? "tv" : "iphone").foregroundStyle(Theme.accent).accessibilityHidden(true)
+                        Text("Plays on \(playback.tv.isOn ? tv.name : SetupDevice.name)").font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Image(systemName: "chevron.up.chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary).accessibilityHidden(true)
+                    }.padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 44).background(Theme.secondarySurface, in: Capsule()).contentShape(Capsule())
+                }.buttonStyle(.plain).accessibilityIdentifier("playback-destination")
+                TVRemoteButton(tv: playback.tv)
+            }
         }
     }
 }
@@ -37,6 +40,7 @@ private struct TVSettingsForm: View {
     @State private var error: String?
     @State private var remoteError: String?
     @State private var forgetting = false
+    @State private var woke = false
     private static let guide = URL(string: "https://github.com/goon-123/AniNext/blob/main/AndroidTV/README.md")!
 
     var body: some View {
@@ -106,7 +110,9 @@ private struct TVSettingsForm: View {
         } footer: { Text("You can also switch above the streams of an episode. Downloads always play on this device.") }
         Section {
             if tv.opensItself {
-                Label("AniNext opens the app on the TV", systemImage: "checkmark.circle.fill").foregroundStyle(Spotlight.finished)
+                Label("AniNext turns the TV on and opens the app", systemImage: "checkmark.circle.fill").foregroundStyle(Spotlight.finished)
+                Button { wake() } label: { working(L("Try it")) }.disabled(tv.connecting).accessibilityIdentifier("tv-wake")
+                if woke { Text("The TV was asked to open AniNext TV.").font(.footnote).foregroundStyle(.secondary) }
             } else if showsRemoteCode {
                 TextField("Six characters on the TV", text: $remoteCode).textInputAutocapitalization(.characters).autocorrectionDisabled().font(.body.monospaced())
                     .accessibilityIdentifier("tv-remote-code")
@@ -116,8 +122,8 @@ private struct TVSettingsForm: View {
                 Button { startRemote() } label: { working(L("Show a code on the TV")) }.disabled(tv.connecting).accessibilityIdentifier("tv-remote-start")
             }
             if let remoteError { Text(remoteError).font(.footnote).foregroundStyle(.orange) }
-        } header: { Text("Open by itself") } footer: {
-            Text("Without this, open AniNext TV with the TV’s remote before you play something. With it, AniNext turns the TV on and opens the app. It uses the TV’s own remote control service, like the Google TV app.")
+        } header: { Text("Turn on by itself") } footer: {
+            Text("Without this, open AniNext TV with the TV’s remote before you play something. With it, AniNext turns the TV on and opens the app. It uses the TV’s own remote control service, like the Google TV app. The TV must stay on the network in standby: some TVs have a setting for that, often called “Quick start” or “Network standby”.")
         }
         Section {
             Button("Disconnect this TV", role: .destructive) { forgetting = true }
@@ -125,6 +131,10 @@ private struct TVSettingsForm: View {
                     Button("Disconnect", role: .destructive) { tv.forget(); showsRemoteCode = false; remoteCode = "" }
                 }
         }
+    }
+    private func wake() {
+        remoteError = nil; woke = false
+        Task { do { try await tv.wake(); woke = true } catch is CancellationError {} catch { remoteError = error.localizedDescription } }
     }
     private func startRemote() {
         remoteError = nil; remoteCode = ""
@@ -150,21 +160,14 @@ struct TVPairingPrompt: ViewModifier {
         content.onChange(of: tv.offered) { _, offer in
             guard let offer else { return }
             tv.offered = nil
-            Self.show(L("Connect to \(offer.name)?"), L("Streams you play on the TV are sent to it, with their private links. Only connect to a TV you’re looking at."), action: L("Connect")) {
+            TVPages.alert(L("Connect to \(offer.name)?"), L("Streams you play on the TV are sent to it, with their private links. Only connect to a TV you’re looking at."), action: L("Connect")) {
                 Task {
-                    do { try await tv.pair(offer); Self.show(L("\(offer.name) is connected"), L("Streams now play there. To let AniNext open the app on the TV by itself, go to Settings → Video player → Play on TV.")) }
-                    catch is CancellationError {} catch { Self.show(L("\(offer.name) isn’t connected"), error.localizedDescription) }
+                    do {
+                        try await tv.pair(offer)
+                        if tv.opensItself { TVPages.alert(L("\(offer.name) is connected"), L("Streams now play there.")) } else { TVPages.offerSetup(tv, after: offer.name) }
+                    } catch is CancellationError {} catch { TVPages.alert(L("\(offer.name) isn’t connected"), error.localizedDescription) }
                 }
             }
-        }
-    }
-    @MainActor private static func show(_ title: String, _ message: String, action: String? = nil, run: (() -> Void)? = nil) {
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first { $0.activationState != .background }
-        guard var top = scene?.keyWindow?.rootViewController else { return }
-        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
-        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: action == nil ? L("OK") : L("Cancel"), style: .cancel))
-        if let action { alert.addAction(UIAlertAction(title: action, style: .default) { _ in run?() }) }
-        top.present(alert, animated: true)
+        }.onAppear { tv.started = { [weak tv] in if let tv { TVPages.showRemote(tv) } } }
     }
 }

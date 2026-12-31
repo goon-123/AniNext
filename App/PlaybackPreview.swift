@@ -5,6 +5,12 @@ import AnimeCore
 /// Opt-in UI-test transport. Synthetic URLs are never requested or included in Release.
 actor PlaybackPreviewTransport: HTTPTransport {
     private var streamRequests = 0
+    static func onTV(_ request: TVPlayRequest) -> TVPlaying? {
+        let said = #"{"type":"now","id":"preview","title":"","chapters":[{"title":"Prologue","start":0},{"title":"Opening","start":28},{"title":"Episode","start":118},{"title":"Ending","start":1324},{"title":null,"start":1415}],"state":"paused","position":300,"duration":1420}"#
+        guard var on = (try? JSONSerialization.jsonObject(with: Data(said.utf8))) as? [String: Any] else { return nil }
+        on["title"] = request.title; on["detail"] = request.detail
+        return (try? JSONDecoder().decode(TVMessage.self, from: JSONSerialization.data(withJSONObject: on)))?.on.flatMap { TVPlaying($0) }
+    }
     static let tv = TVPairing(id: "preview", name: "Living Room", host: "192.168.1.40", secret: Data(count: 10))
     static func addon() throws -> InstalledAddon {
         let json = #"{"id":"ui.preview","name":"UI preview","types":["series","movie"],"resources":["stream"],"idPrefixes":["anilist:"]}"#

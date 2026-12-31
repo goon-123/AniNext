@@ -11,7 +11,7 @@ It isn't in the Play Store, so it is installed from its APK file:
 
 1. On the TV, install an app that can fetch a file from an address, for example Downloader.
 2. Allow that app to install unknown apps: Settings → Apps → Security & restrictions → Unknown sources. Some TVs name it differently.
-3. Type `github.com/goon-123/AniNext/releases/download/tv1/tv.apk` there, install it and open **AniNext TV**.
+3. Type `github.com/goon-123/AniNext/releases/download/tv2/tv.apk` there, install it and open **AniNext TV**.
 
 ## Connect
 
@@ -19,13 +19,14 @@ It isn't in the Play Store, so it is installed from its APK file:
 2. Point its Camera at the code on the TV and tap "Open in AniNext". Allow the local network when iOS asks.
 3. Pick an episode, choose the TV above the streams, and tap a stream.
 
-To have AniNext turn the TV on and open the app by itself, use "Show a code on the TV" in Settings → Video player →
-Play on TV, and type the six characters once.
+AniNext then offers to turn the TV on and open the app by itself: tap "Set up" and type the six characters the TV shows. Later it is in
+Settings → Video player → Play on TV. The TV must stay on the network in standby; some have a setting for that, such as "Quick start" or "Network standby".
 
 ## Good to know
 
-- Left and right skip 10 seconds, OK pauses. Audio and subtitles are in the player's controls.
-- What a TV can play depends on its hardware. DTS and TrueHD sound often need a receiver. Choose another stream if one doesn't play.
+- Left and right skip 10 seconds, OK pauses. Audio and subtitles are in the player's controls, chapters at their top. AniNext has a remote too.
+- The TV's own player goes first. What it can't play goes on in VLC, for example 10-bit H.264 and DTS sound. "Use VLC" changes it by hand. VLC uses the
+  TV's processor for these files: a 4K one may stutter on a slow TV.
 - Only people with the code can play something on the TV. "Disconnect every device" makes a new code.
 - Downloads and torrents without a streaming service can't be sent.
 
@@ -38,3 +39,9 @@ The tag `tv<versionCode>`, pushed or made with a prerelease on GitHub's website,
 
 An APK only updates one that was signed with the same key. Give the workflow the secrets `ANINEXT_TV_KEYSTORE_BASE64`,
 `ANINEXT_TV_KEYSTORE_PASSWORD` and `ANINEXT_TV_KEY_ALIAS` to use the project's own; without them each build has another.
+
+## Licenses
+
+The second player is [libVLC](https://code.videolan.org/videolan/libvlcjni) by VideoLAN, from the package `org.videolan.android:libvlc-all`, unchanged. VideoLAN publishes it under
+the LGPL 2.1, but it is built with parts under the GPL (version 2 or later), such as x264 and libdvdread. The other parts are Media3, OkHttp and ZXing (Apache 2.0),
+ass-media with libass, and the app itself in this folder.

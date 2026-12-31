@@ -27,6 +27,17 @@ private enum TVKeychain {
     }
 }
 
+/// The video on the TV. A store of its own: it changes every few seconds, and few pages show it.
+@MainActor
+final class TVNow: ObservableObject {
+    @Published fileprivate(set) var playing: TVPlaying?
+    /// Why the last video doesn't play.
+    @Published var problem: String?
+    #if DEBUG
+    func preview(_ playing: TVPlaying?) { self.playing = playing }
+    #endif
+}
+
 /// The TV streams can go to: pairing, opening its app, and its connection.
 @MainActor
 final class TVStore: ObservableObject {
@@ -53,6 +64,9 @@ final class TVStore: ObservableObject {
     private var reader: Task<Void, Never>?
     private var pairing: TVRemotePairing?
     private var answers: [String: CheckedContinuation<String, Never>] = [:]
+    let now = TVNow()
+    /// A video starts on the TV: the moment for the remote.
+    var started: (() -> Void)?
 
     /// `tv` is for previews and tests, which don't touch the Keychain.
     init(defaults: UserDefaults = .standard, tv: TVPairing? = nil, keeps: Bool = true) {
@@ -132,8 +146,34 @@ final class TVStore: ObservableObject {
         }
     }
 
+    /// Turns the TV on and opens its app, with nothing to play.
+    func wake() async throws {
+        guard let tv else { return }
+        connecting = true; defer { connecting = false }
+        try await openApp(on: tv)
+    }
+
     // MARK: Playing
 
+    /// Says what the remote asks for, and shows it before the TV confirms it.
+    func control(_ order: TVControl) {
+        if var playing = now.playing {
+            switch order {
+            case .pause: playing.take(state: "paused", position: nil, duration: nil)
+            case .resume: playing.take(state: "playing", position: nil, duration: nil)
+            case .stop: break
+            default: playing.take(state: nil, position: order.position, duration: nil)
+            }
+            now.playing = playing
+        }
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--ui-tv-preview") { return }
+        #endif
+        Task {
+            if line == nil, let tv { _ = try? await connect(tv) }
+            try? await line?.send(order)
+        }
+    }
     func play(_ request: TVPlayRequest) async throws {
         guard let tv else { throw TVError.unreachable(L("The TV")) }
         connecting = true; defer { connecting = false }
@@ -173,6 +213,12 @@ final class TVStore: ObservableObject {
             if self.line == nil { continuation.resume(returning: "") } else { answers[id] = continuation }
         }
         if answer.isEmpty { hangUp(); throw TVError.unreachable(tv.name) }
+        if answer == "accepted" {
+            now.problem = nil
+            // An older AniNext TV doesn't tell the title itself.
+            if now.playing?.id != id { now.playing = TVPlaying(id: id, title: request.title, detail: request.detail, position: request.position) }
+            started?()
+        }
         return answer
     }
     private func answer(_ id: String, _ text: String) { answers.removeValue(forKey: id)?.resume(returning: text) }
@@ -187,6 +233,7 @@ final class TVStore: ObservableObject {
     func hangUp() {
         reader?.cancel(); reader = nil
         line?.close(); line = nil
+        if now.playing != nil { now.playing = nil }
         let waiting = answers; answers = [:]
         waiting.values.forEach { $0.resume(returning: "") }
     }
@@ -229,7 +276,12 @@ final class TVStore: ObservableObject {
         for result in message.results ?? [] where collect?(result) == true { Task { try? await line.send(TVCollected(result)) } }
         switch message.type {
         case "accepted", "closed", "refused": if let id = message.id { answer(id, message.type) }
+        case "hello", "now": if let on = message.on.flatMap({ TVPlaying($0) }) { now.playing = on }
         case "state":
+            if var playing = now.playing, playing.id == message.id {
+                if ["stopped", "ended", "error"].contains(message.state) { now.playing = nil }
+                else { playing.take(state: message.state, position: message.on?.position, duration: message.on?.duration); now.playing = playing }
+            }
             if message.state == "error", let error = message.error, let id = message.id.flatMap(UUID.init(uuidString:)) { failed?(id, error) }
         default: break
         }

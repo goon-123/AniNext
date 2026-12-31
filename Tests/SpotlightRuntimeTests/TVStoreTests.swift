@@ -76,6 +76,43 @@ final class TVStoreTests: XCTestCase {
         tv.send(["type": "state", "id": id, "state": "error", "position": 0, "error": "format"])
         try await wait(for: "the TV's problem") { right.playerMessage?.contains("H.264") == true }
     }
+    @MainActor func testTheRemoteFollowsAndSteersTheVideo() async throws {
+        let tv = FakeTV(secret: secret); defer { tv.stop() }
+        let (playback, _) = try playback(try await tv.start())
+        let now = playback.tv.now
+        var started = 0
+        playback.tv.started = { started += 1 }
+        await playback.play(stream: try stream(), anime: try anime(), episode: 9, subtitle: nil, restart: false)
+        let id = try XCTUnwrap(tv.messages.last { $0["type"] as? String == "play" }?["id"] as? String)
+        XCTAssertEqual(started, 1); XCTAssertEqual(now.playing?.title, "Made up", "Also with an older AniNext TV, which doesn't tell it")
+        let on: [String: Any] = ["type": "now", "id": id, "title": "Made up", "detail": "Episode 9", "state": "playing", "position": 10, "duration": 1440,
+                                 "chapters": [["title": "Opening", "start": 28], ["title": "Episode", "start": 118]]]
+        tv.send(on)
+        try await wait(for: "chapters") { now.playing?.chapters.count == 2 }
+        playback.tv.control(.seek(118)); XCTAssertEqual(now.playing?.chapter(at: now.playing?.position(at: Date()) ?? 0), 1)
+        playback.tv.control(.pause); XCTAssertEqual(now.playing?.isPlaying, false)
+        try await wait(for: "both wishes") { tv.messages.filter { $0["type"] as? String == "control" }.compactMap { $0["action"] as? String } == ["seek", "pause"] }
+        XCTAssertEqual(tv.messages.first { $0["type"] as? String == "control" }?["position"] as? Double, 118)
+
+        // The phone sleeps meanwhile and asks again.
+        playback.setActive(false); XCTAssertNil(now.playing)
+        tv.on = on
+        playback.setActive(true)
+        try await wait(for: "the video that is on") { now.playing?.chapters.count == 2 }
+        tv.send(["type": "state", "id": id, "state": "stopped", "position": 200, "duration": 1440])
+        try await wait(for: "the end") { now.playing == nil }
+    }
+    @MainActor func testOffersToTurnTheTVOnOnce() async throws {
+        let tv = FakeTV(secret: secret); defer { tv.stop() }
+        let (playback, _) = try playback(try await tv.start())
+        var offers = 0
+        playback.offerTVSetup = { offers += 1 }
+        tv.answer = "refused"
+        await playback.play(stream: try stream(), anime: try anime(), episode: 9, subtitle: nil, restart: false); XCTAssertEqual(offers, 0)
+        tv.answer = "closed"
+        for _ in 0..<2 { await playback.play(stream: try stream(), anime: try anime(), episode: 9, subtitle: nil, restart: false) }
+        XCTAssertEqual(offers, 1)
+    }
     @MainActor func testPairingKeepsTheAddressThatAnswered() async throws {
         let tv = FakeTV(secret: secret); defer { tv.stop() }
         let port = try await tv.start()
@@ -98,10 +135,12 @@ final class TVStoreTests: XCTestCase {
 private final class FakeTV: @unchecked Sendable {
     private let queue = DispatchQueue(label: "fake-tv"), secret: Data
     private var listener: NWListener?, connection: NWConnection?, channel: TVSecureChannel?
-    private var heard: [[String: Any]] = [], keeps: [[String: Any]] = [], says = "accepted"
+    private var heard: [[String: Any]] = [], keeps: [[String: Any]] = [], shows: [String: Any]?, says = "accepted"
     init(secret: Data) { self.secret = secret }
     var messages: [[String: Any]] { queue.sync { heard } }
     var kept: [[String: Any]] { get { queue.sync { keeps } } set { queue.sync { keeps = newValue } } }
+    /// What it says is on, in its greeting.
+    var on: [String: Any]? { get { queue.sync { shows } } set { queue.sync { shows = newValue } } }
     var answer: String { get { queue.sync { says } } set { queue.sync { says = newValue } } }
 
     func start() async throws -> UInt16 {
@@ -115,7 +154,7 @@ private final class FakeTV: @unchecked Sendable {
                 let own = TVSecureChannel.nonce()
                 self.channel = TVSecureChannel(secret: self.secret, clientNonce: Data(data.suffix(32)), serverNonce: own, client: false)
                 connection.send(content: TVSecureChannel.magic + own, completion: .idempotent)
-                self.write(["type": "hello", "id": "tv", "name": "Fake TV", "protocol": 1, "visible": true, "results": self.keeps])
+                self.write(["type": "hello", "id": "tv", "name": "Fake TV", "protocol": 1, "visible": true, "results": self.keeps, "now": self.shows ?? NSNull()])
                 self.read(connection)
             }
         }

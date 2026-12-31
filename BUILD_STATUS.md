@@ -1,3 +1,33 @@
+## TV: every file type, chapters, and a remote on the iPhone (0.62.142, build 297; TV app 0.2.0)
+
+Test build, not on main and not released. Everything in build 295, plus the changes below. (Builds 294 and 296 are test builds of another change; it isn't in here.)
+
+IPA: IPA_LINK
+TV app: TV_LINK
+Tests: TEST_LINE
+
+- **Every file type:** the TV's own player still goes first: it uses the TV's hardware and is the best one for HEVC, 4K and HDR. What it can't
+  play goes on by itself in a second one, VLC: 10-bit H.264, DTS and TrueHD sound, WMV and other old files. "Use VLC" in the controls changes it by hand.
+- **Chapters:** "Chapters" at the top of the TV's controls and in the iPhone's remote, with names and times, and marks on the TV's time bar.
+  Next and Previous on the TV's remote also change them. Only files that have chapters show it.
+- **Remote on the iPhone:** opens when a stream starts on the TV: pause, 10 seconds back and forward, the time bar, chapters, stop. Later: the bar at the
+  bottom of every page, or the button beside "Plays on".
+- **Turns the TV on:** AniNext could do that already, but the setup was hidden. It is now offered right after connecting, and once when a stream doesn't
+  start because the TV is off or in another app. Settings, Video player, Play on TV has "Try it".
+- A TV that leaves the network in standby can't be turned on. Many have a setting for that ("Quick start", "Network standby").
+- VLC makes the TV app larger: TV_SIZE instead of 21 MB.
+- Install both: an older TV app has no chapters, and doesn't tell the iPhone what is on.
+- All of it is in Spanish too.
+
+### Checklist
+1. Uninstall AniNext TV on the TV, install the new one, install the IPA, and scan the code again. Tap "Set up" and type the six characters.
+2. Turn the TV off. Pick a stream: the TV turns on, plays it, and the remote opens on the iPhone.
+3. An episode with chapters: choose "Ending" on the iPhone, then "Opening" with the TV's remote.
+4. A stream that didn't play before ("Hi10P", "10bit x264" or "DTS" in its name): it plays, with picture, sound and subtitles.
+5. An HEVC stream: it plays, smoothly.
+
+---
+
 ## Play on your TV: AniNext TV for Android TV and Google TV (0.62.140, build 295)
 
 Test build, not on main and not released. Everything in build 293, plus the changes below. (Build 294 is the test build that translates manga pages; it isn't in here.)

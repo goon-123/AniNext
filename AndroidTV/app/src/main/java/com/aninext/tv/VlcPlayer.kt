@@ -50,7 +50,9 @@ class VlcPlayer(
     class Video(val address: String, val headers: Map<String, String>, val subtitles: List<Subtitle>)
     class Subtitle(val address: String, val language: String?, val selected: Boolean)
 
-    private val library = LibVLC(context, arrayListOf("--no-stats", "--no-metadata-network-access", "--network-caching=2500", "--audio-time-stretch"))
+    private val library = LibVLC(context, arrayListOf("--no-stats", "--no-metadata-network-access", "--network-caching=2500", "--audio-time-stretch")
+        // Its log has links in it: only in builds for tests.
+        .apply { if (BuildConfig.DEBUG) add("-vv") })
     private val vlc = MediaPlayer(library)
     private val media = Media(library, Uri.parse(video.address))
     // VLC loads each one right away, and some add-ons offer dozens.

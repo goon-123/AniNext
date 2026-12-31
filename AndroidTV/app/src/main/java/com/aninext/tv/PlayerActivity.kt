@@ -114,7 +114,7 @@ class PlayerActivity : Activity(), Player.Listener {
             text = next.detail.orEmpty()
             visibility = if (next.detail == null) View.GONE else View.VISIBLE
         }
-        link.now = NowPlaying(next.id, next.title, next.detail, emptyList())
+        link.show(NowPlaying(next.id, next.title, next.detail, emptyList(), position = next.position))
         watched.reset()
         play(next, (next.position * 1000).toLong(), Taste(this).apply(TrackSelectionParameters.DEFAULT, next), false)
     }
@@ -222,7 +222,7 @@ class PlayerActivity : Activity(), Player.Listener {
         Taste(this).remember(ending.currentTracks, ending.trackSelectionParameters)
         save()
         tell(if (failure != null) "error" else if (ending.playbackState == Player.STATE_ENDED) "ended" else "stopped")
-        link.now = null
+        link.show(null)
         letGo()
         request = null
     }
@@ -268,6 +268,11 @@ class PlayerActivity : Activity(), Player.Listener {
             save()
             tell("paused")
         }
+    }
+
+    override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
+        if (reason != Player.DISCONTINUITY_REASON_SEEK) return
+        tell(if (player?.playWhenReady == true) "playing" else "paused")
     }
 
     override fun onPlaybackStateChanged(state: Int) {
@@ -335,7 +340,7 @@ class PlayerActivity : Activity(), Player.Listener {
         val marks = found.map { (it.start * 1000).toLong() }.filter { it > 0 }.toLongArray()
         view.setExtraAdGroupMarkers(marks, BooleanArray(marks.size))
         val current = request ?: return
-        if (found.isNotEmpty()) link.now = NowPlaying(current.id, current.title, current.detail, found)
+        link.now?.takeIf { it.id == current.id && found.isNotEmpty() }?.let { link.show(it.copy(chapters = found, position = position(), duration = duration())) }
     }
 
     private fun showChapters() {

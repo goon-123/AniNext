@@ -31,6 +31,17 @@ final class TVPlaybackUITests: XCTestCase {
         XCTAssertTrue(source.waitForExistence(timeout: 15))
         for _ in 0..<8 where !source.isHittable { app.contentSurface.swipeUp() }
         source.tap()
+        // The remote opens by itself, with the video's chapters.
+        XCTAssertTrue(app.staticTexts["tv-remote-title"].waitForExistence(timeout: 10)); capture(app, "TV-Remote")
+        let pause = app.buttons["tv-remote-pause"]
+        XCTAssertEqual(pause.label, "Play"); pause.tap(); XCTAssertEqual(pause.label, "Pause")
+        app.swipeUp()
+        let ending = app.buttons["tv-remote-chapter-3"]
+        XCTAssertTrue(ending.waitForExistence(timeout: 5)); XCTAssertFalse(ending.isSelected); ending.tap()
+        XCTAssertTrue(NSPredicate(format: "isSelected == true").evaluate(with: ending)); capture(app, "TV-Remote-Chapters")
+        app.buttons["tv-remote-done"].tap()
+        let again = app.buttons["tv-remote-open"]
+        XCTAssertTrue(again.waitForExistence(timeout: 5)); XCTAssertTrue(app.buttons["tv-bar"].exists)
         let message = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Preview TV · ' AND label ENDSWITH 'Episode 9'")).firstMatch
         XCTAssertTrue(message.waitForExistence(timeout: 10)); capture(app, "TV-Playing")
     }

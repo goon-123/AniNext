@@ -63,6 +63,7 @@ struct AppSessionView: View {
                     }
                 }
                 .modifier(TVPairingPrompt(tv: playback.tv))
+                .onAppear { playback.offerTVSetup = { [weak playback] in if let playback { TVPages.offerSetup(playback.tv) } } }
                 .onReceive(playback.watchedOnTV) { episode in Task { await syncCompletedEpisode(episode) } }
                 .onReceive(EpisodeReminders.shared.$opened) { id in
                     guard let id else { return }
@@ -731,10 +732,11 @@ struct AppTabs: View {
 /// The website being checked, clear of the tab bar, the series pages' own bar
 /// and My Library's bar.
 private struct FloatingWebsiteCheck: View {
+    @EnvironmentObject private var playback: PlaybackStore
     @ObservedObject private var libraryBar = LibraryBarPresence.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        VStack(spacing: 8) { NewsListeningBar(); WebsiteCheckPill() }.padding(.bottom, libraryBar.shown ? 138 : 74).frame(maxHeight: .infinity, alignment: .bottom)
+        VStack(spacing: 8) { TVPlayingBar(tv: playback.tv); NewsListeningBar(); WebsiteCheckPill() }.padding(.bottom, libraryBar.shown ? 138 : 74).frame(maxHeight: .infinity, alignment: .bottom)
             .animation(AppMotion.content(reduceMotion), value: libraryBar.shown)
     }
 }

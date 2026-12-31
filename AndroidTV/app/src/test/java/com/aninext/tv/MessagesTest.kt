@@ -1,5 +1,7 @@
 package com.aninext.tv
 
+import com.aninext.tv.link.Chapter
+import com.aninext.tv.link.NowPlaying
 import com.aninext.tv.link.PlayRequest
 import com.aninext.tv.link.ResultBook
 import org.json.JSONObject
@@ -72,5 +74,13 @@ class MessagesTest {
         assertFalse(signIn.toString().contains("a+b"))
         assertNull(LinkSignIn.parse("https://video.example/a@b.mkv"))
         assertEquals("video.example:8443", LinkSignIn.host("https://Video.example:8443?x"))
+    }
+
+    @Test fun tellsAPhoneWhatIsOn() {
+        val on = NowPlaying("a", "Show", null, listOf(Chapter("Opening", 28.5), Chapter(null, 118.0)), "paused", 30.0, 1440.0).toMessage()
+        assertEquals("now", on.getString("type"))
+        assertEquals("paused", on.getString("state"))
+        assertEquals(28.5, on.getJSONArray("chapters").getJSONObject(0).getDouble("start"), 0.0)
+        assertTrue(on.getJSONArray("chapters").getJSONObject(1).isNull("title") && on.isNull("detail"))
     }
 }

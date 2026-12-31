@@ -331,13 +331,17 @@ final class PlaybackStore: ObservableObject {
             guard let self, self.tvSessions.last?.id == id else { return }
             self.playerMessage = kind == "source" ? L("The TV couldn’t load this video. Its link may have expired. Choose another stream.")
                 : kind == "format" ? L("The TV can’t play this video’s format. Choose another stream, for example one in H.264.") : L("The video stopped because of a problem on the TV.")
+            self.tv.now.problem = self.playerMessage
         }
     }
     private func play(on tv: TVPairing, _ pending: PendingPlayback?, _ request: () throws -> TVPlayRequest) async {
         do {
             let request = try request()
             #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("--ui-tv-preview") { playerMessage = "Preview TV · \(request.title) · \(request.detail ?? "no episode")"; return }
+            if ProcessInfo.processInfo.arguments.contains("--ui-tv-preview") { 
+                playerMessage = "Preview TV · \(request.title) · \(request.detail ?? "no episode")"
+                self.tv.now.preview(PlaybackPreviewTransport.onTV(request)); self.tv.started?(); return
+            }
             #endif
             playerMessage = L("Opening on \(tv.name)…")
             // An older handoff to a player on this device can't write into this episode any more.
@@ -345,8 +349,18 @@ final class PlaybackStore: ObservableObject {
             tvSessions.append(TVSession(id: request.id, sentAt: Date(), pending: pending))
             try await self.tv.play(request)
             playerMessage = L("Playing on \(tv.name).")
-        } catch is CancellationError { playerMessage = nil } catch { playerMessage = error.localizedDescription }
+        } catch is CancellationError { playerMessage = nil } catch {
+            playerMessage = error.localizedDescription
+            guard !self.tv.opensItself, !offeredSetup, let offer = offerTVSetup else { return }
+            switch error as? TVError {
+            case .closed, .unreachable: offeredSetup = true; offer()
+            default: break
+            }
+        }
     }
+    /// The TV was off or in another app, and AniNext could have opened it. Offered once, not after every try.
+    var offerTVSetup: (() -> Void)?
+    private var offeredSetup = false
     /// Asks the TV where the last videos stopped, while there may be something to ask about.
     func setActive(_ active: Bool) {
         guard active else { tv.hangUp(); return }

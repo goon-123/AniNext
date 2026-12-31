@@ -104,6 +104,7 @@ jobs:
           timeout 60 "$adb" pull /sdcard/Android/data/com.aninext.tv/files/pictures "$RUNNER_TEMP/pictures" || true
           timeout 60 "$adb" logcat -d > "$RUNNER_TEMP/logcat.txt" || true
           grep -E 'AndroidRuntime|TestRunner|ExoPlayer|com.aninext.tv' "$RUNNER_TEMP/logcat.txt" | tail -n 150 || true
+          grep -E ' VLC ' "$RUNNER_TEMP/logcat.txt" | grep -iE 'slave|subtitle|aninext-|error|failed|using .*(decoder|vout|video output)' | cut -c1-300 | tail -n 80 || true
           # The pictures, small, for scripts/read-screens.py.
           for picture in "$RUNNER_TEMP"/pictures/*.png; do
             [ -f "$picture" ] || continue
