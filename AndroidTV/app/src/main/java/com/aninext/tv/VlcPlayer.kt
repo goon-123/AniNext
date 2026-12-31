@@ -32,6 +32,8 @@ import org.videolan.libvlc.Media
 import org.videolan.libvlc.MediaPlayer
 import org.videolan.libvlc.interfaces.IMedia
 import org.videolan.libvlc.util.VLCVideoLayout
+import java.io.File
+import java.net.URL
 import kotlin.concurrent.thread
 
 /**
@@ -55,7 +57,7 @@ class VlcPlayer(
         .apply { if (BuildConfig.DEBUG) add("-vv") })
     private val vlc = MediaPlayer(library)
     private val media = Media(library, Uri.parse(video.address))
-    // VLC loads each one right away, and some add-ons offer dozens.
+    // Some add-ons offer dozens.
     private val subtitles = video.subtitles.sortedByDescending { it.selected }.take(12)
     private val clock = Handler(Looper.getMainLooper())
 
@@ -71,7 +73,9 @@ class VlcPlayer(
     private var languages: Map<Int, String?>? = null
     private var decided = false
     private var shown = false
-    private var gone = false
+    private val added = mutableListOf<Subtitle>()
+    private val folder = File(context.cacheDir, "subtitles-${System.nanoTime()}")
+    @Volatile private var gone = false
 
     init {
         media.setHWDecoderEnabled(true, false)
@@ -101,7 +105,7 @@ class VlcPlayer(
         when (event.type) {
             MediaPlayer.Event.Buffering -> buffering = event.buffering < 100
             MediaPlayer.Event.Playing -> {
-                if (!started) subtitles.forEach { vlc.addSlave(IMedia.Slave.Type.Subtitle, Uri.parse(it.address), it.selected) }
+                if (!started && subtitles.isNotEmpty()) loadSubtitles()
                 started = true
                 buffering = false
                 if (!wanted) vlc.pause()
@@ -124,6 +128,24 @@ class VlcPlayer(
         }
         if (phase != Player.STATE_ENDED && phase != Player.STATE_IDLE) phase = if (started && !buffering) Player.STATE_READY else Player.STATE_BUFFERING
         invalidateState()
+    }
+
+    /** VLC stops reading the video while it loads a subtitle, so each one is a file here first. A slow website then holds up nothing. */
+    private fun loadSubtitles() = thread(name = "aninext-subtitles", isDaemon = true) {
+        folder.mkdirs()
+        for ((index, subtitle) in subtitles.withIndex()) {
+            if (gone) break
+            val file = File(folder, "$index-" + subtitle.address.substringAfterLast('/'))
+            val loaded = runCatching {
+                val line = URL(subtitle.address).openConnection().apply { connectTimeout = 5_000; readTimeout = 20_000 }
+                line.getInputStream().use { from -> file.outputStream().use { from.copyTo(it) } }
+            }
+            if (loaded.isSuccess) clock.post {
+                if (gone) return@post
+                added += subtitle
+                vlc.addSlave(IMedia.Slave.Type.Subtitle, Uri.fromFile(file), subtitle.selected)
+            }
+        }
     }
 
     private fun unplayable() {
@@ -155,14 +177,14 @@ class VlcPlayer(
         }
         val own = text.filter { it.id in known }
         // Picked on the phone: the first one that was added. VLC usually shows it by itself.
-        if (!shown && subtitles.firstOrNull()?.selected == true) text.firstOrNull { it.id !in known }?.let {
+        if (!shown && added.firstOrNull()?.selected == true) text.firstOrNull { it.id !in known }?.let {
             shown = true
             if (vlc.spuTrack != it.id) vlc.setSpuTrack(it.id)
         }
         fun groups(list: List<MediaPlayer.TrackDescription>, kind: String, type: String, chosen: Int) = list.map { track ->
-            val added = if (kind == "text" && track.id !in known) subtitles.getOrNull(list.indexOf(track) - own.size) else null
+            val picked = if (kind == "text" && track.id !in known) added.getOrNull(list.indexOf(track) - own.size) else null
             val format = Format.Builder().setId("vlc-$kind-${track.id}").setSampleMimeType(type).setLabel(track.name)
-                .setLanguage((added?.language ?: known[track.id])?.takeIf { it.isNotBlank() }).build()
+                .setLanguage((picked?.language ?: known[track.id])?.takeIf { it.isNotBlank() }).build()
             Tracks.Group(TrackGroup("vlc-$kind-${track.id}", format), false, intArrayOf(C.FORMAT_HANDLED), booleanArrayOf(track.id == chosen))
         }
         tracks = Tracks(
@@ -257,6 +279,7 @@ class VlcPlayer(
             vlc.release()
             media.release()
             library.release()
+            folder.deleteRecursively()
         }
     }
 

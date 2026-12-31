@@ -26,7 +26,7 @@ Settings → Video player → Play on TV. The TV must stay on the network in sta
 
 - Left and right skip 10 seconds, OK pauses. Audio and subtitles are in the player's controls, chapters at their top. AniNext has a remote too.
 - The TV's own player goes first. What it can't play goes on in VLC, for example 10-bit H.264 and DTS sound. "Use VLC" changes it by hand. VLC uses the
-  TV's processor for these files: a 4K one may stutter on a slow TV.
+  TV's processor for these files: a 4K one may stutter on a slow TV. It doesn't show subtitles picked in AniNext for a WMV file.
 - Only people with the code can play something on the TV. "Disconnect every device" makes a new code.
 - Downloads and torrents without a streaming service can't be sent.
 

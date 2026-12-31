@@ -258,14 +258,27 @@ class PlaysOnTVTest {
         assertTrue("$result", result.getDouble("position") > 39)
     }
 
-    @Test fun playsAnOldFileWithSubtitlesFromThePhone() {
+    /** The file has subtitles of its own; the picked ones win. */
+    @Test fun showsPickedSubtitlesWithVlcToo() {
         val phone = Phone()
-        phone.play("f", website.url("old.wmv"), asked, JSONArray().put(JSONObject().put("url", website.url().replace("video/test.mkv", "picked.srt")).put("selected", true)))
+        phone.play("f", website.url("hi10p.mkv"), asked, JSONArray().put(JSONObject().put("url", website.url().replace("video/test.mkv", "picked.srt")).put("selected", true)))
         phone.until("moving on") { it.text("state") == "playing" && it.getDouble("position") > 5 }
         assertTrue(playedByVlc())
         appears("picked line", 200, 290, 440, 355)
-        picture("10-old")
+        picture("10-vlc-picked")
         assertTrue(allTracks(), shownText().orEmpty().startsWith("vlc-text-"))
+        instrumentation.runOnMainSync { app.link.player?.finish() }
+    }
+
+    /** One after the other, as when changing streams: the player before is still ending. */
+    @Test fun playsAnOldFileAgainAndAgain() {
+        val phone = Phone()
+        for (time in 1..3) {
+            phone.play("old-$time", website.url("old.wmv"), asked)
+            phone.until("moving on, time $time") { it.text("id") == "old-$time" && it.text("state") == "playing" && it.getDouble("position") > 5 }
+            assertTrue(playedByVlc())
+        }
+        picture("12-old")
         instrumentation.runOnMainSync { app.link.player?.finish() }
     }
 

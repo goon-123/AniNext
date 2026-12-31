@@ -112,6 +112,9 @@ jobs:
             base64 -w 3000 "$RUNNER_TEMP/small.jpg" > "$RUNNER_TEMP/parts.txt"
             awk -v name="$(basename "$picture" .png)" -v total="$(wc -l < "$RUNNER_TEMP/parts.txt")" '{ print "SCREEN " name " " NR "/" total " " $0 }' "$RUNNER_TEMP/parts.txt"
           done
+      - name: What VLC did
+        if: failure()
+        run: grep -E ' VLC |AudioTrack|AudioFlinger|TestRunner' "$RUNNER_TEMP/logcat.txt" | grep -vE 'candidates|Lua scripts|\|  ' | cut -c1-220 | head -n 4000 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

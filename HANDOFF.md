@@ -6,6 +6,8 @@ IPA and APK links, CI and phone checks: see BUILD_STATUS.md. On `claude/pensive-
   goes on with `VlcPlayer` at the same place, once. An error of the link (2000 to 2999) doesn't: VLC wouldn't get it either.
 - `VlcPlayer` is a Media3 `SimpleBasePlayer` around libVLC 3.7.8, so `PlayerView` and the rest of the activity treat both alike. It draws on its own
   `VLCVideoLayout` below the controls. libVLC's `Media` keeps its first answer about tracks: it is asked only after `Playing`.
+- Subtitles picked on the phone are downloaded before VLC gets them: it stops reading the video while it loads one. In WMV files VLC never lists
+  an added subtitle, on a computer neither; MKV, AVI, MP4 and FLV work.
 - `link/Relay`: VLC can't send an add-on's headers, so it reads from `127.0.0.1`, behind a random path, and the relay asks the website. It goes on by itself when
   the website hangs up during a pause. HLS and DASH links go to VLC directly.
 - `link/Chapters.kt` reads Matroska chapters and MP4 `chpl` with a few range requests, after playback started. Media3 has no support for either.
