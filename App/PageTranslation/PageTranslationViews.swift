@@ -7,18 +7,17 @@ struct PageTranslationButton: View {
     let source: MangaSourceReference
     @Binding var options: Bool
     var body: some View {
-        Menu {
-            Button("Translation options", systemImage: "slider.horizontal.3") { options = true }
+        Button {
+            if translation.isOn { translation.stop() }
+            else if PageTranslationSettings.shared.choice.explained { translation.start(source: source) }
+            else { options = true }
         } label: {
             Image(systemName: translation.isOn ? "character.bubble.fill" : "character.bubble")
                 .font(.system(size: 17, weight: .semibold)).frame(width: 46, height: 46)
                 .foregroundStyle(translation.isOn ? MangaStyle.accent : .white)
                 .readerControlSurface(in: Circle())
-        } primaryAction: {
-            if translation.isOn { translation.stop() }
-            else if PageTranslationSettings.shared.choice.explained { translation.start(source: source) }
-            else { options = true }
-        }.buttonStyle(.plain)
+        }.buttonStyle(.plain).contentShape(.contextMenuPreview, Circle())
+            .contextMenu { Button("Translation options", systemImage: "slider.horizontal.3") { options = true } }
             .accessibilityLabel(translation.isOn ? "Show original pages" : "Translate pages")
             .accessibilityValue(translation.isOn ? "On" : "Off").accessibilityIdentifier("webtoon-translate")
     }
@@ -151,7 +150,7 @@ struct PageTranslationForm: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(engine.title).foregroundStyle(Color.primary)
-                        Text(detail(engine)).font(.caption).foregroundStyle(.secondary)
+                        Text(detail(engine)).font(.caption).foregroundStyle(Color.secondary)
                     }
                     Spacer(minLength: 0)
                     if settings.choice.engine == engine { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(MangaStyle.accent) }

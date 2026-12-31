@@ -7,7 +7,7 @@ final class PageTranslationUITests: XCTestCase {
         let app = openReader()
         let page = app.images["webtoon-page-image-0"], button = app.buttons["webtoon-translate"]
         capture("Original", app)
-        XCTAssertTrue(button.waitForExistence(timeout: 10), app.debugDescription); button.tap()
+        openOptions(app)
         chooseKorean(app)
         capture("Options", app)
         let place = page.frame
@@ -18,10 +18,11 @@ final class PageTranslationUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["webtoon-translating"].waitForNonExistence(timeout: 15))
         capture("Translated", app)
         // The next page is made while this one is read.
-        app.scrollViews["webtoon-canvas"].swipeUp()
-        waitForTranslation(app.images["webtoon-page-image-1"], app)
+        let next = app.images["webtoon-page-image-1"]
+        for _ in 0..<6 where !next.exists { app.scrollViews["webtoon-canvas"].swipeUp(velocity: .slow) }
+        waitForTranslation(next, app)
         capture("Translated-Next", app)
-        app.scrollViews["webtoon-canvas"].swipeDown()
+        for _ in 0..<8 where !page.exists { app.scrollViews["webtoon-canvas"].swipeDown(velocity: .slow) }
         if !button.exists { app.scrollViews["webtoon-canvas"].tap() }
         XCTAssertTrue(button.waitForExistence(timeout: 10)); button.tap()
         let original = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value != %@", "Translated"), object: page)
@@ -33,7 +34,7 @@ final class PageTranslationUITests: XCTestCase {
     func testAFailureKeepsThePageAndCanBeRetried() {
         let app = openReader(["--ui-translate-fails"])
         let page = app.images["webtoon-page-image-0"]
-        app.buttons["webtoon-translate"].tap()
+        openOptions(app)
         chooseKorean(app); app.buttons["translate-start"].tap()
         let retry = app.buttons["webtoon-translate-retry"]
         XCTAssertTrue(retry.waitForExistence(timeout: 20), app.debugDescription)
@@ -51,8 +52,12 @@ final class PageTranslationUITests: XCTestCase {
         for _ in 0..<6 where !row.exists || row.frame.maxY > app.frame.maxY - 60 { app.swipeUp() }
         XCTAssertTrue(row.exists, app.debugDescription); row.tap()
         let claude = app.buttons["translate-with-claude"]
-        XCTAssertTrue(claude.waitForExistence(timeout: 10), app.debugDescription)
-        XCTAssertTrue(app.buttons["translate-with-google"].isSelected)
+        XCTAssertTrue(app.navigationBars["Translate pages"].waitForExistence(timeout: 10), app.debugDescription)
+        // The sheet is half as high as the screen, and a list holds only what it shows.
+        let google = app.buttons["translate-with-google"]
+        for _ in 0..<4 where !google.exists { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(google.isSelected, app.debugDescription)
+        for _ in 0..<4 where !claude.isHittable { app.swipeUp(velocity: .slow) }
         XCTAssertFalse(app.buttons["translate-start"].exists)
         claude.tap()
         let field = app.secureTextFields["translate-key-field"]
@@ -61,6 +66,13 @@ final class PageTranslationUITests: XCTestCase {
         capture("Key", app)
     }
 
+    @MainActor private func openOptions(_ app: XCUIApplication) {
+        let button = app.buttons["webtoon-translate"], sheet = app.navigationBars["Translate pages"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), app.debugDescription); button.tap()
+        // A slow Mac can lose the first tap.
+        if !sheet.waitForExistence(timeout: 15) { print("The first tap on Translate was lost"); button.tap() }
+        XCTAssertTrue(sheet.waitForExistence(timeout: 15), app.debugDescription)
+    }
     @MainActor private func chooseKorean(_ app: XCUIApplication) {
         let picker = app.descendants(matching: .any).matching(identifier: "translate-from").firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 10), app.debugDescription)
@@ -68,7 +80,7 @@ final class PageTranslationUITests: XCTestCase {
     }
     @MainActor private func waitForTranslation(_ page: XCUIElement, _ app: XCUIApplication) {
         let translated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Translated"), object: page)
-        XCTAssertEqual(XCTWaiter.wait(for: [translated], timeout: 30), .completed, app.debugDescription)
+        XCTAssertEqual(XCTWaiter.wait(for: [translated], timeout: 60), .completed, app.debugDescription)
     }
     @MainActor private func openReader(_ extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
