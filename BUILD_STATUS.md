@@ -1,9 +1,10 @@
 ## Import from and export to Mihon, Tachimanga, Aidoku, Paperback, lists and trackers (0.62.138, build 293)
 
-Everything in build 292, plus the changes below. MAIN_LINE
+Everything in build 292, plus the changes below. On main since 2026-12-31. Not a public release yet.
 
-IPA: IPA_LINK
-UI tests: UI_RESULT
+IPA: https://github.com/goon-123/AniNext/actions/runs/52907653872/artifacts/18307321927 (expires 2027-01-30)
+UI tests, on iPhone and iPad with iOS 18.5: import from a list, choosing sources and export in English, and a list that keeps its progress in Spanish
+(52913592289); backups, sync, moving series and the Spanish library and settings (52907653872). Pictures looked at.
 
 - **Import library** takes the place of "Import from Tachimanga", in the same places. It reads backups of Mihon and its forks (`.tachibk`, `.proto.gz`),
   Tachimanga (`.tmb`, `.tachibk`), Aidoku (`.aib`) and Paperback (`.pas4`); a text or JSON list, pasted or as a file; and AniList (by username) and
@@ -18,7 +19,6 @@ UI tests: UI_RESULT
 - A file never has accounts, settings or tracker links in it. Mature series stay out when they are hidden in AniNext, until you turn them on.
 - **Checked offline only:** the files are written after the other apps' own formats and AniNext reads them back whole. None was opened in Mihon,
   Tachimanga, Aidoku or Paperback yet.
-
 - **All of it is in Spanish too.** Stored chapter names stay English in every language: "read up to 45" is read back from them.
 
 ### Checklist
