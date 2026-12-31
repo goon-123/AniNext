@@ -19,6 +19,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -40,6 +41,7 @@ class PlayerActivity : Activity(), Player.Listener {
     private var request: PlayRequest? = null
     private val watched = WatchClock()
     private var failure: String? = null
+    private var picked = false
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -82,6 +84,7 @@ class PlayerActivity : Activity(), Player.Listener {
         link.last = next
         request = next
         failure = null
+        picked = false
         problem.visibility = View.GONE
         view.useController = true
         findViewById<TextView>(R.id.title).text = next.title
@@ -133,7 +136,7 @@ class PlayerActivity : Activity(), Player.Listener {
     private fun end() {
         val ending = player ?: return
         watched.playing(false, now())
-        Taste(this).remember(ending.currentTracks)
+        Taste(this).remember(ending.currentTracks, ending.trackSelectionParameters)
         save()
         tell(if (failure != null) "error" else if (ending.playbackState == Player.STATE_ENDED) "ended" else "stopped")
         clock.removeCallbacks(tick)
@@ -198,11 +201,24 @@ class PlayerActivity : Activity(), Player.Listener {
 
     override fun onTracksChanged(tracks: Tracks) {
         if (tracks.isEmpty) return
+        showPicked(tracks)
         if (tracks.containsType(C.TRACK_TYPE_VIDEO) && !tracks.isTypeSupported(C.TRACK_TYPE_VIDEO, true)) {
             fail("format", R.string.problem_format)
         } else if (tracks.containsType(C.TRACK_TYPE_AUDIO) && !tracks.isTypeSupported(C.TRACK_TYPE_AUDIO, true)) {
             Toast.makeText(this, R.string.problem_audio, Toast.LENGTH_LONG).show()
         }
+    }
+
+    /** Subtitles picked on the phone win over the video's own, whatever language either says it is. Once: the menu here can change them. */
+    private fun showPicked(tracks: Tracks) {
+        val current = player ?: return
+        val index = request?.subtitles?.indexOfFirst { it.selected } ?: -1
+        if (index < 0 || picked) return
+        // A video with its own subtitles puts a number and a colon in front of the ID.
+        val group = tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_TEXT && it.getTrackFormat(0).id?.substringAfterLast(':') == "aninext-$index" } ?: return
+        picked = true
+        current.trackSelectionParameters = current.trackSelectionParameters.buildUpon()
+            .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, 0)).build()
     }
 
     override fun onPlayerError(error: PlaybackException) {

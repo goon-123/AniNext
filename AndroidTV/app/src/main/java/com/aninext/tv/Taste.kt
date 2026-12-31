@@ -7,6 +7,7 @@ import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import com.aninext.tv.link.PlayRequest
+import java.util.Locale
 
 /** The languages heard and read last, so they needn't be chosen again for every episode. */
 @OptIn(UnstableApi::class)
@@ -16,18 +17,25 @@ class Taste(context: Context) {
     fun apply(parameters: TrackSelectionParameters, request: PlayRequest): TrackSelectionParameters {
         val choice = parameters.buildUpon()
         store.getString(AUDIO, null)?.let { choice.setPreferredAudioLanguage(it) }
-        // Subtitles picked on the phone come first.
-        val picked = request.subtitles.firstOrNull { it.selected }
-        val text = if (picked != null) picked.language else store.getString(TEXT, null)
-        text?.let { choice.setPreferredTextLanguage(it) }
+        // Subtitles picked on the phone come first (PlayerActivity.showPicked).
+        if (request.subtitles.any { it.selected }) return choice.build()
+        when (val text = store.getString(TEXT, null)) {
+            // Nothing chosen on this TV yet: many files don't say which of their subtitles to show.
+            null -> choice.setPreferredTextLanguage(Locale.getDefault().language)
+            OFF -> choice.setIgnoredTextSelectionFlags(C.SELECTION_FLAG_FORCED.inv())
+            else -> choice.setPreferredTextLanguage(text)
+        }
         return choice.build()
     }
 
-    fun remember(tracks: Tracks) {
+    fun remember(tracks: Tracks, parameters: TrackSelectionParameters) {
         if (tracks.isEmpty) return
         val edit = store.edit()
         selected(tracks, C.TRACK_TYPE_AUDIO)?.let { edit.putString(AUDIO, it) }
-        if (tracks.containsType(C.TRACK_TYPE_TEXT)) edit.putString(TEXT, selected(tracks, C.TRACK_TYPE_TEXT))
+        val text = selected(tracks, C.TRACK_TYPE_TEXT)
+        // "None" in the player's menu, and not only a video without this language.
+        val off = C.TRACK_TYPE_TEXT in parameters.disabledTrackTypes || parameters.ignoredTextSelectionFlags and C.SELECTION_FLAG_DEFAULT != 0
+        if (text != null) edit.putString(TEXT, text) else if (off && tracks.containsType(C.TRACK_TYPE_TEXT)) edit.putString(TEXT, OFF)
         edit.apply()
     }
 
@@ -42,5 +50,6 @@ class Taste(context: Context) {
     private companion object {
         const val AUDIO = "audio"
         const val TEXT = "text"
+        const val OFF = "off"
     }
 }
