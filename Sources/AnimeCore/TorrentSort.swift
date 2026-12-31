@@ -5,9 +5,9 @@ public enum TorrentSort: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var label: String {
         switch self {
-        case .seeders: return "Highest seeders"
-        case .name: return "Release name"
-        case .provider: return "Provider order"
+        case .seeders: return L("Highest seeders")
+        case .name: return L("Release name")
+        case .provider: return L("Provider order")
         }
     }
 

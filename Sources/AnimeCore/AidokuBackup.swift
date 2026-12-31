@@ -223,7 +223,7 @@ enum LibraryChapterName {
         let title = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         guard let number, number >= 0 else {
             guard let volume, volume > 0 else { return title }
-            let name = "Volume " + MangaReadingRecord.chapterName(volume).dropFirst("Chapter ".count)
+            let name = "Volume " + MangaReadingRecord.numberText(volume)
             return title.isEmpty ? name : name + ": " + title
         }
         // The title already says which chapter it is.

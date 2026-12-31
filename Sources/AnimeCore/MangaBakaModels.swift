@@ -4,22 +4,22 @@ public enum MangaBakaFormat: String, CaseIterable, Codable, Sendable {
     case manga, novel, manhwa, manhua, oel, other
     public var label: String {
         switch self {
-        case .manga: return "Manga"
-        case .novel: return "Novels"
-        case .manhwa: return "Manhwa"
-        case .manhua: return "Manhua"
+        case .manga: return L("Manga")
+        case .novel: return L("Novels")
+        case .manhwa: return L("Manhwa")
+        case .manhua: return L("Manhua")
         case .oel: return "OEL"
-        case .other: return "Other"
+        case .other: return L("Other")
         }
     }
     public var detail: String {
         switch self {
-        case .manga: return "Japanese comics"
-        case .novel: return "Light & web novels"
-        case .manhwa: return "Korean comics"
-        case .manhua: return "Chinese comics"
-        case .oel: return "Original English comics"
-        case .other: return "More illustrated stories"
+        case .manga: return L("Japanese comics")
+        case .novel: return L("Light & web novels")
+        case .manhwa: return L("Korean comics")
+        case .manhua: return L("Chinese comics")
+        case .oel: return L("Original English comics")
+        case .other: return L("More illustrated stories")
         }
     }
 }
@@ -28,23 +28,23 @@ public enum MangaBakaShelf: String, CaseIterable, Codable, Sendable {
     case trending, rising, hiddenGems, popular, topRated, newReleases, recentlyAdded, recommended
     public var label: String {
         switch self {
-        case .trending: return "Trending this week"
-        case .rising: return "Rising in libraries"
-        case .hiddenGems: return "Hidden gems"
-        case .popular: return "Most popular"
-        case .topRated: return "Highest rated"
-        case .newReleases: return "New releases"
-        case .recentlyAdded: return "Recently added"
-        case .recommended: return "For you"
+        case .trending: return L("Trending this week")
+        case .rising: return L("Rising in libraries")
+        case .hiddenGems: return L("Hidden gems")
+        case .popular: return L("Most popular")
+        case .topRated: return L("Highest rated")
+        case .newReleases: return L("New releases")
+        case .recentlyAdded: return L("Recently added")
+        case .recommended: return L("For you")
         }
     }
     /// Its name as a tab beside the others.
     public var word: String {
         switch self {
-        case .trending: return "Trending"
-        case .rising: return "Rising"
-        case .popular: return "Popular"
-        case .topRated: return "Top rated"
+        case .trending: return L("Trending")
+        case .rising: return L("Rising")
+        case .popular: return L("Popular")
+        case .topRated: return L("Top rated")
         case .hiddenGems, .newReleases, .recentlyAdded, .recommended: return label
         }
     }
@@ -166,8 +166,10 @@ public struct MangaBakaTag: Decodable, Hashable, Sendable {
     public let isImplied: Bool
     public let weight: Double?
     public let weightLabel: String?
-    public var category: String { path.contains(" > ") ? String(path.components(separatedBy: " > ").first ?? "Other") : "Other" }
-    public var label: String { name.replacingOccurrences(of: "_", with: " ").capitalized }
+    public var category: String { path.contains(" > ") ? tr(path.components(separatedBy: " > ").first ?? "Other") : L("Other") }
+    public var label: String { asGenre.shown }
+    /// Its label is English, because feeds store it and colors go by it.
+    public var asGenre: MangaBakaGenre { .init(value: name, label: name.replacingOccurrences(of: "_", with: " ").capitalized) }
     public init(id: Int? = nil, name: String, path: String? = nil, description: String = "",
                 isSpoiler: Bool = false, isImplied: Bool = false, weight: Double? = nil, weightLabel: String? = nil) {
         self.id = id; self.name = name; self.path = path ?? name; self.description = description
@@ -298,10 +300,10 @@ public struct MangaBakaSeries: Decodable, Hashable, Identifiable, Sendable {
             if rank < best?.rank ?? .max { best = (rank, value.title) }
             if rank == 0 { break }
         }
-        return best?.title ?? (!title.isEmpty ? title : titles.first?.title ?? "Untitled series")
+        return best?.title ?? (!title.isEmpty ? title : titles.first?.title ?? L("Untitled series"))
     }
     private static let titleLanguages = ["en", "ja-Latn", "ja", "ko-Latn", "ko", "zh-Latn", "zh"]
-    public var formatLabel: String { MangaBakaFormat(rawValue: type)?.label ?? type.capitalized }
+    public var formatLabel: String { MangaBakaFormat(rawValue: type)?.label ?? tr(type.capitalized) }
     /// Publication status for people, or nil when MangaBaka didn't send one.
     public var statusLabel: String? { publicationStatus.isKnown ? publicationStatus.label : nil }
     /// Recommendation and library feeds can send a slim record without the
@@ -373,7 +375,7 @@ public struct MangaBakaPage<Item: Decodable & Sendable>: Decodable, Sendable {
 
 public enum MangaBakaReadingStatus: String, CaseIterable, Sendable {
     case reading, planToRead = "plan_to_read", completed, paused, dropped, rereading, considering
-    public var label: String { self == .planToRead ? "Plan to read" : rawValue.capitalized }
+    public var label: String { self == .planToRead ? L("Plan to read") : tr(rawValue.capitalized) }
 }
 
 public struct MangaBakaLibraryEntry: Decodable, Identifiable, Sendable {
@@ -414,7 +416,7 @@ public struct MangaBakaProfile: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: MBKey.self)
         guard let value = c.mbString(.id), !value.isEmpty else { throw MangaBakaError.invalidResponse }
-        id = value; name = c.mbString(.nickname) ?? c.mbString(.preferredUsername) ?? "MangaBaka reader"
+        id = value; name = c.mbString(.nickname) ?? c.mbString(.preferredUsername) ?? L("MangaBaka reader")
         ratingSteps = max(1, c.mbInt(.ratingSteps) ?? 1)
     }
     public func encode(to encoder: Encoder) throws {
@@ -435,7 +437,7 @@ public struct MangaBakaLibraryUpdate: Encodable, Sendable {
         guard MangaBakaReadingStatus(rawValue: state) != nil,
               chapter.map({ $0.isFinite && $0 >= 0 && $0 <= 10_000_000 }) ?? true,
               volume.map({ $0.isFinite && $0 >= 0 && $0 <= 1_000_000 }) ?? true,
-              rating.map({ (0...100).contains($0) }) ?? true else { throw MangaBakaError.message("Check the reading status, progress and rating.") }
+              rating.map({ (0...100).contains($0) }) ?? true else { throw MangaBakaError.message(L("Check the reading status, progress and rating.")) }
         self.state = state; self.chapter = chapter; self.volume = volume; self.rating = rating
         self.note = note; self.isPrivate = isPrivate
     }

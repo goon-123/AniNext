@@ -269,7 +269,7 @@ struct LibraryListEntry: Codable, Sendable {
     var line: String {
         let name = title.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         guard let number = lastChapterRead, number > 0 else { return name }
-        return name + " | " + MangaReadingRecord.chapterName(number).dropFirst("Chapter ".count)
+        return name + " | " + MangaReadingRecord.numberText(number)
     }
 }
 

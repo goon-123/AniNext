@@ -74,7 +74,7 @@ private struct TorBoxFolderView: View {
                             Button { play(entry) } label: { row(entry) }
                                 .disabled(playback.openingPlayer)
                                 .accessibilityIdentifier("torbox-webdav-video-\(entry.url.lastPathComponent)")
-                            OfflineFileDownloadButton(title: entry.name, filename: entry.name, provider: "TorBox files",
+                            OfflineFileDownloadButton(title: entry.name, filename: entry.name, provider: L("TorBox files"),
                                 anime: anime, resolve: { try seanime.webDAV().playbackURL(for: entry) })
                         } else { row(entry).foregroundStyle(.secondary) }
                     }
@@ -91,7 +91,7 @@ private struct TorBoxFolderView: View {
                 if let message { Text(message).font(.caption).accessibilityIdentifier("torbox-webdav-player-message") }
             }
         }.accessibilityIdentifier("torbox-webdav-list")
-            .navigationTitle(folder?.name ?? "TorBox files").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(folder?.name ?? L("TorBox files")).navigationBarTitleDisplayMode(.inline)
             .searchable(text: $query, prompt: "Search this folder")
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
@@ -146,7 +146,7 @@ private struct TorBoxFolderView: View {
             let result = try await client.browse(folder: folder?.url ?? TorBoxWebDAVClient.root, refresh: refresh)
             try Task.checkCancellation(); guard generation == attempt else { return }
             entries = result.entries
-            if result.indexRefreshUnavailable { refreshNotice = "Folder reloaded. TorBox’s index refresh is temporarily unavailable; new downloads may take up to 15 minutes to appear." }
+            if result.indexRefreshUnavailable { refreshNotice = L("Folder reloaded. TorBox’s index refresh is temporarily unavailable; new downloads may take up to 15 minutes to appear.") }
         } catch is CancellationError {} catch { if generation == attempt { self.error = error.localizedDescription } }
     }
     private func play(_ entry: TorBoxWebDAVEntry) {
@@ -160,7 +160,7 @@ private struct TorBoxFolderView: View {
                 try Task.checkCancellation()
                 if let anime { await playback.play(stream: stream, anime: anime, episode: episode, subtitle: nil, restart: restart) }
                 else { await playback.playUntracked(stream: stream, title: entry.name) }
-                if !Task.isCancelled { message = playback.playerMessage ?? "Opened in \(playback.player.label)." }
+                if !Task.isCancelled { message = playback.playerMessage ?? L("Opened in \(playback.player.label).") }
             } catch is CancellationError {} catch { self.error = error.localizedDescription }
         }
     }

@@ -7,6 +7,7 @@ Hey everyone! I made **AniNext** with AI assistance. It's an app for anime, mang
 - Built-in manga reader with experimental **Keiyoushi** extension support
 - Weekly schedule with dubs, news about your shows, and AniList discussions that wait until you've seen the episode
 - Daily backups, and sync between your own devices
+- In English and Spanish
 
 It tracks with **AniList** and **MangaBaka**. Video uses **AIOStreams/Stremio add-ons**, or **Seanime extensions + TorBox**, and plays in **VidHub, Infuse or Outplayer**. You set up your own sources; the app doesn't host anything. It's still early, so bug reports are welcome!
 

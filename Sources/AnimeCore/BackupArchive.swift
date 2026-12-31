@@ -10,11 +10,11 @@ public enum LibraryBackupError: LocalizedError, Equatable, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .unsupported: return "AniNext can't read this file. Choose a backup from Mihon, Tachimanga, Aidoku or Paperback, or a list of titles."
-        case .damaged(let part): return "The backup looks damaged (\(part)). Make a new one in the other app and try once more."
-        case .encrypted: return "This backup is password protected. Make a new one without a password."
-        case .tooLarge: return "This backup is larger than AniNext can read."
-        case .empty: return "This backup has no series in it."
+        case .unsupported: return L("AniNext can't read this file. Choose a backup from Mihon, Tachimanga, Aidoku or Paperback, or a list of titles.")
+        case .damaged(let part): return L("The backup looks damaged (\(part)). Make a new one in the other app and try once more.")
+        case .encrypted: return L("This backup is password protected. Make a new one without a password.")
+        case .tooLarge: return L("This backup is larger than AniNext can read.")
+        case .empty: return L("This backup has no series in it.")
         }
     }
 }
@@ -186,7 +186,7 @@ struct BackupZip {
             case 8:
                 try BackupInflate.run(body, windowBits: -15, limit: limit, sink: check)
             default:
-                throw LibraryBackupError.damaged("\(entry.name) uses an unknown compression")
+                throw LibraryBackupError.damaged(L("\(entry.name) uses an unknown compression"))
             }
         }
         guard written == entry.size, crc.value == entry.crc else { throw LibraryBackupError.damaged(entry.name) }

@@ -64,19 +64,19 @@ struct HomeBannerWidget: View {
         } else if loading { HomeRowPlaceholder(height: 132) }
         else {
             HomeWidgetEmpty(symbol: section.symbol, title: emptyTitle,
-                detail: section == .seasonSpotlight ? "Popular seasonal anime will appear here." : "Add anime to your watching list to bring it here.")
+                detail: section == .seasonSpotlight ? L("Popular seasonal anime will appear here.") : L("Add anime to your watching list to bring it here."))
         }
     }
     private var subtitle: String {
-        section == .seasonSpotlight ? SeasonSelection.current().label + ", popular right now" : "What you are watching, front and center"
+        section == .seasonSpotlight ? L("\(SeasonSelection.current().label), popular right now") : L("What you are watching, front and center")
     }
     private var emptyTitle: String {
-        section == .nextEpisode ? "No upcoming broadcast announced." : (section == .seasonSpotlight ? "Your seasonal spotlight is waiting." : "Make room for your favorites.")
+        section == .nextEpisode ? L("No upcoming broadcast announced.") : (section == .seasonSpotlight ? L("Your seasonal spotlight is waiting.") : L("Make room for your favorites."))
     }
     private func caption(for anime: Anime) -> String {
-        if section == .seasonSpotlight { return anime.genres?.prefix(2).joined(separator: ", ") ?? SeasonSelection.current().label }
+        if section == .seasonSpotlight { return anime.genres?.prefix(2).map(tr).joined(separator: ", ") ?? SeasonSelection.current().label }
         let progress = store.entry(for: anime.id)?.progressValue ?? 0
-        return "Episode \(progress)" + (anime.episodes.map { " of \($0)" } ?? "") + " watched"
+        return anime.episodes.map { L("Episode \(progress) of \($0) watched") } ?? L("Episode \(progress) watched")
     }
 }
 
@@ -180,7 +180,7 @@ struct HomeNextEpisodeCard: View {
                         .foregroundStyle(Theme.accent).environment(\.colorScheme, .dark)
                     Spacer(minLength: 2)
                     Text(anime.displayTitle).font(.body.weight(.semibold)).lineLimit(1)
-                    Text("Episode \(episode), " + Self.phrase(date, now: now)).font(.subheadline).foregroundStyle(.white.opacity(0.88)).lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+                    Text(L("Episode \(episode), \(Self.phrase(date, now: now))")).font(.subheadline).foregroundStyle(.white.opacity(0.88)).lineLimit(textSize.isAccessibilitySize ? 2 : 1)
                 }.padding(18).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityIdentifier("home-banner-nextEpisode-\(anime.id)")
@@ -191,9 +191,10 @@ struct HomeNextEpisodeCard: View {
     }
     /// "tonight at 9:30 PM", "tomorrow at 9:30 PM", "Friday at 9:30 PM".
     static func phrase(_ date: Date, now: Date) -> String {
-        let calendar = Calendar.current, time = " at " + date.formatted(date: .omitted, time: .shortened)
-        if calendar.isDate(date, inSameDayAs: now) { return (calendar.component(.hour, from: date) >= 17 ? "tonight" : "today") + time }
-        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) { return "tomorrow" + time }
-        return (date.timeIntervalSince(now) < 6 * 86400 ? date.formatted(.dateTime.weekday(.wide)) : date.formatted(.dateTime.month(.wide).day())) + time
+        let calendar = Calendar.current, time = date.formatted(date: .omitted, time: .shortened)
+        if calendar.isDate(date, inSameDayAs: now) { return calendar.component(.hour, from: date) >= 17 ? L("tonight at \(time)") : L("today at \(time)") }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) { return L("tomorrow at \(time)") }
+        let day = date.timeIntervalSince(now) < 6 * 86400 ? date.formatted(.dateTime.weekday(.wide)) : date.formatted(.dateTime.month(.wide).day())
+        return L("\(day) at \(time)")
     }
 }

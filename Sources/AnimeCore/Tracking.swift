@@ -14,12 +14,12 @@ public struct TrackingEdit: Equatable, Sendable {
     public func validated(total: Int?) throws -> Self {
         guard progress >= 0, progress <= 100_000,
               total.map({ $0 <= 0 || progress <= $0 }) ?? true else {
-            throw ServiceError.message("Enter an episode number within this anime’s AniList episode total.")
+            throw ServiceError.message(L("Enter an episode number within this anime’s AniList episode total."))
         }
         guard scoreRaw.map({ (0...100).contains($0) }) ?? true,
               repeatCount.map({ (0...10_000).contains($0) }) ?? true,
               notes.map({ $0.count <= 6000 }) ?? true else {
-            throw ServiceError.message("Check your score, rewatch count, or notes (maximum 6,000 characters).")
+            throw ServiceError.message(L("Check your score, rewatch count, or notes (maximum 6,000 characters)."))
         }
         var result = self
         if status == .completed, let total, total > 0 { result.progress = total }
@@ -40,7 +40,7 @@ public struct TrackingEdit: Equatable, Sendable {
     /// through that episode; it never moves confirmed progress backwards.
     public static func watched(through episode: Int, entry: LibraryEntry?, total: Int?, automaticallyComplete: Bool) throws -> Self {
         guard (1...100_000).contains(episode), total.map({ $0 <= 0 || episode <= $0 }) ?? true else {
-            throw ServiceError.message("Choose an episode within this anime's episode total.")
+            throw ServiceError.message(L("Choose an episode within this anime's episode total."))
         }
         let old = entry?.progressValue ?? 0
         guard episode > old else { return Self(progress: old, status: entry?.status ?? .watching) }
@@ -56,10 +56,10 @@ public struct TrackingEdit: Equatable, Sendable {
     /// flags. Unwatching N resets progress to N-1, also unwatching later rows.
     public static func unwatched(from episode: Int, entry: LibraryEntry?, total: Int?) throws -> Self {
         guard (1...100_000).contains(episode), total.map({ $0 <= 0 || episode <= $0 }) ?? true else {
-            throw ServiceError.message("Choose an episode within this anime's episode total.")
+            throw ServiceError.message(L("Choose an episode within this anime's episode total."))
         }
         guard let entry, episode <= entry.progressValue else {
-            throw ServiceError.message("This episode is no longer marked watched.")
+            throw ServiceError.message(L("This episode is no longer marked watched."))
         }
         let status = entry.status == .completed ? LibraryStatus.watching : (entry.status ?? .watching)
         return Self(progress: episode - 1, status: status)

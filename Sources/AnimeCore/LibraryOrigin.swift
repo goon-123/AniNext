@@ -17,11 +17,12 @@ public enum LibraryOrigin: String, CaseIterable, Sendable {
         guard extensionID.hasPrefix(Self.prefix) else { return nil }
         self.init(rawValue: String(extensionID.dropFirst(Self.prefix.count)))
     }
+    /// Also the stored name of a list's series' source. Only shown: IDs tell sources apart.
     public var name: String {
         switch self {
         case .aidoku: return "Aidoku"
         case .paperback: return "Paperback"
-        case .list: return "Imported list"
+        case .list: return L("Imported list")
         }
     }
 }

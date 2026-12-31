@@ -34,7 +34,7 @@ final class StackNavigator: ObservableObject {
         findReadingSource(titles: MangaSearchTitles.suggestions(for: anime))
     }
     func openGenre(_ genre: String) {
-        open(DiscoveryRoute(category: .trending, titleOverride: genre, genre: genre, shortcutID: UUID()))
+        open(DiscoveryRoute(category: .trending, titleOverride: tr(genre), genre: genre, shortcutID: UUID()))
     }
     func openSchedule() {
         open(HomeDestination.schedule(ScheduleHomeRoute(day: ScheduleClock.now)))

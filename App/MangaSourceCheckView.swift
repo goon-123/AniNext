@@ -22,11 +22,11 @@ final class MangaSourceCheck: ObservableObject {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .catalog: "Popular list"
-            case .series: "Series details and chapters"
-            case .pages: "Chapter pages"
-            case .image: "First page image"
-            case .search: "Search"
+            case .catalog: L("Popular list")
+            case .series: L("Series details and chapters")
+            case .pages: L("Chapter pages")
+            case .image: L("First page image")
+            case .search: L("Search")
             }
         }
     }
@@ -93,8 +93,8 @@ final class MangaSourceCheck: ObservableObject {
             stageBegan = began; onStage?(.catalog)
             let page = try await store.browse(extensionID: source.extensionID, sourceID: source.sourceID,
                                               mode: "popular", query: "", page: 1, filters: [])
-            guard !page.mangas.isEmpty else { throw Failure(errorDescription: "The source listed no titles.") }
-            outcomes[.catalog] = .passed(page.mangas.count == 1 ? "1 title" : "\(page.mangas.count) titles")
+            guard !page.mangas.isEmpty else { throw Failure(errorDescription: L("The source listed no titles.")) }
+            outcomes[.catalog] = .passed(page.mangas.count == 1 ? L("1 title") : L("\(page.mangas.count) titles"))
 
             enter(.series)
             var found: MangaBook?
@@ -107,23 +107,23 @@ final class MangaSourceCheck: ObservableObject {
             }
             // The oldest chapter is the one most often free to read.
             guard let book = found, let chapter = book.chapters.last else {
-                throw Failure(errorDescription: "None of the first \(min(page.mangas.count, Self.titleAttempts)) titles listed any chapters.")
+                throw Failure(errorDescription: L("None of the first \(min(page.mangas.count, Self.titleAttempts)) titles listed any chapters."))
             }
-            outcomes[.series] = .passed("“\(book.manga.title)”, \(book.chapters.count == 1 ? "1 chapter" : "\(book.chapters.count) chapters")")
+            outcomes[.series] = .passed("“\(book.manga.title)”, " + L(book.chapters.count, "1 chapter", "\(book.chapters.count) chapters"))
 
             enter(.pages)
             debug.chapter = MangaRequestTrail.address(chapter.url) + " “\(MangaRequestTrail.clip(chapter.name, 80))”"
             let images = try await store.pages(source, chapter: chapter)
             guard let first = images.min(by: { $0.index < $1.index }) else {
-                throw Failure(errorDescription: "“\(chapter.name)” has no pages.")
+                throw Failure(errorDescription: L("“\(chapter.name)” has no pages."))
             }
-            outcomes[.pages] = .passed("“\(chapter.name)”, \(images.count == 1 ? "1 page" : "\(images.count) pages")")
+            outcomes[.pages] = .passed("“\(chapter.name)”, " + L(images.count, "1 page", "\(images.count) pages"))
 
             enter(.image)
             debug.image = MangaRequestTrail.address(first.imageURL.isEmpty ? first.url : first.imageURL)
             let data = try await store.imageData(source, image: first)
             guard let size = imageSize(data) else {
-                throw Failure(errorDescription: "The first page downloaded (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))) but is not an image the app can show.")
+                throw Failure(errorDescription: L("The first page downloaded (\(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))) but is not an image the app can show."))
             }
             outcomes[.image] = .passed("\(Int(size.width)) × \(Int(size.height))")
 
@@ -134,11 +134,11 @@ final class MangaSourceCheck: ObservableObject {
                 let results = try await store.browse(extensionID: source.extensionID, sourceID: source.sourceID,
                                                      mode: "search", query: query, page: 1, filters: [])
                 let count = results.mangas.count
-                outcomes[.search] = .passed(count == 0 ? "No results for “\(query)”" : count == 1 ? "1 result" : "\(count) results")
+                outcomes[.search] = .passed(count == 0 ? L("No results for “\(query)”") : count == 1 ? L("1 result") : L("\(count) results"))
             } catch let issue as MangaRuntimeIssue where issue.searchNotOffered {
                 // Webcomics with one series often have no text search; the
                 // source still reads, as it does in Mihon.
-                outcomes[.search] = .passed("The source doesn’t offer search")
+                outcomes[.search] = .passed(L("The source doesn’t offer search"))
             }
             timed()
             finished = true
@@ -185,7 +185,7 @@ struct MangaSourceCheckView: View {
                 ForEach(MangaSourceCheck.Stage.allCases) { stage in row(stage) }
             }
             Section {
-                Button(check.running ? "Checking…" : (check.finished ? "Check again" : "Run check")) {
+                Button(check.running ? L("Checking…") : (check.finished ? L("Check again") : L("Run check"))) {
                     Task { await run() }
                 }.disabled(check.running).accessibilityIdentifier("source-check-run")
                 if check.needsVerification {
@@ -235,19 +235,19 @@ struct MangaSourceCheckView: View {
     private func detail(_ outcome: MangaSourceCheck.Outcome) -> String? {
         switch outcome {
         case .passed(let text), .failed(let text): text
-        case .verification: "The website asked for verification."
-        case .skipped: "Not reached."
+        case .verification: L("The website asked for verification.")
+        case .skipped: L("Not reached.")
         case .waiting, .running: nil
         }
     }
     private func label(_ outcome: MangaSourceCheck.Outcome) -> String {
         switch outcome {
-        case .waiting: "Not run"
-        case .running: "Running"
-        case .passed: "Passed"
-        case .failed: "Failed"
-        case .verification: "Needs verification"
-        case .skipped: "Skipped"
+        case .waiting: L("Not run")
+        case .running: L("Running")
+        case .passed: L("Passed")
+        case .failed: L("Failed")
+        case .verification: L("Needs verification")
+        case .skipped: L("Skipped")
         }
     }
 }

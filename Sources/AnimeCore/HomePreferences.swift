@@ -21,36 +21,36 @@ public enum HomeSection: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .greeting: return "Greeting & date"
-        case .search: return "Search"
-        case .featureLinks: return "Quick access"
-        case .welcome: return "Welcome & setup"
-        case .syncStatus: return "Library sync status"
-        case .weekly: return "Airing this week"
-        case .news: return "Headlines"
-        case .community: return "Community"
-        case .watching: return "Continue watching"
-        case .reading: return "Continue reading"
-        case .airing: return "Up next"
-        case .shortcuts: return "Your companion"
-        case .today: return "Airing today"
-        case .catchUp: return "Catch up"
-        case .libraryStats: return "Library numbers"
-        case .planned: return "Plan to watch"
-        case .randomPick: return "Pick something for me"
-        case .savedNews: return "Saved stories"
-        case .seasonSpotlight: return "Seasonal spotlight"
-        case .nextEpisode: return "Next episode"
-        case .watchlistBanners: return "From your watchlist"
-        case .seasonCountdown: return "Next season countdown"
-        case .nextSeason: return "Next season premieres"
-        case .returningSeries: return "Returning favorites"
-        case .tonightPick: return "Tonight’s pick"
-        case .hallOfFame: return "Your hall of fame"
-        case .trendingAnime: return "Top 10 trending anime"
-        case .trendingAnimePlain: return "Trending anime"
-        case .newChapters: return "New chapters"
-        case .activity: return "Activity"
+        case .greeting: return L("Greeting & date")
+        case .search: return L("Search")
+        case .featureLinks: return L("Quick access")
+        case .welcome: return L("Welcome & setup")
+        case .syncStatus: return L("Library sync status")
+        case .weekly: return L("Airing this week")
+        case .news: return L("Headlines")
+        case .community: return L("Community")
+        case .watching: return L("Continue watching")
+        case .reading: return L("Continue reading")
+        case .airing: return L("Up next")
+        case .shortcuts: return L("Your companion")
+        case .today: return L("Airing today")
+        case .catchUp: return L("Catch up")
+        case .libraryStats: return L("Library numbers")
+        case .planned: return L("Plan to watch")
+        case .randomPick: return L("Pick something for me")
+        case .savedNews: return L("Saved stories")
+        case .seasonSpotlight: return L("Seasonal spotlight")
+        case .nextEpisode: return L("Next episode")
+        case .watchlistBanners: return L("From your watchlist")
+        case .seasonCountdown: return L("Next season countdown")
+        case .nextSeason: return L("Next season premieres")
+        case .returningSeries: return L("Returning favorites")
+        case .tonightPick: return L("Tonight’s pick")
+        case .hallOfFame: return L("Your hall of fame")
+        case .trendingAnime: return L("Top 10 trending anime")
+        case .trendingAnimePlain: return L("Trending anime")
+        case .newChapters: return L("New chapters")
+        case .activity: return L("Activity")
         }
     }
     public var symbol: String {
@@ -83,36 +83,36 @@ public enum HomeSection: String, CaseIterable, Identifiable, Sendable {
     }
     public var detail: String {
         switch self {
-        case .greeting: return "A greeting and today’s date at the top of Home."
-        case .search: return "A search bar on the page. The search button at the top is always there."
-        case .featureLinks: return "Your shortcuts as icons. Choose which ones and in what order."
-        case .welcome: return "Account setup when no library is connected."
-        case .syncStatus: return "Library loading, sync errors and retry actions."
-        case .weekly: return "Seven days of releases from your library."
-        case .news: return "Latest headlines from your selected publishers."
-        case .community: return "Anime conversations and episode discussions."
-        case .watching: return "Resume anime from your watching list."
-        case .reading: return "The chapter and page you stopped on, ready to resume."
-        case .airing: return "Episodes that haven't aired yet, with countdowns."
-        case .shortcuts: return "Reading sources, recommendations and settings."
-        case .today: return "Today's original and English dub releases for your shows."
-        case .catchUp: return "Episodes already out that you haven't watched."
-        case .libraryStats: return "A quick look at your anime and reading libraries."
-        case .planned: return "Titles saved to your AniList plan-to-watch list."
-        case .randomPick: return "An idea from your plan-to-watch list."
-        case .savedNews: return "Return to articles you bookmarked in News."
-        case .seasonSpotlight: return "This season’s popular anime as wide pictures."
-        case .nextEpisode: return "A live countdown to your next broadcast."
-        case .watchlistBanners: return "Wide pictures of the shows you’re watching."
-        case .seasonCountdown: return "How long until the next anime season begins."
-        case .nextSeason: return "Next season’s popular premieres and their dates."
-        case .returningSeries: return "Next season’s sequels to shows in your library."
-        case .tonightPick: return "One title from your lists, new every day."
-        case .hallOfFame: return "Anime you finished, ranked by your own scores."
-        case .trendingAnime: return "Ten trending anime with their ranks."
-        case .trendingAnimePlain: return "Trending anime as a shelf, without ranks."
-        case .newChapters: return "Saved series with chapters after the last one you read."
-        case .activity: return "Chapters and episodes you finished in the last seven days."
+        case .greeting: return L("A greeting and today’s date at the top of Home.")
+        case .search: return L("A search bar on the page. The search button at the top is always there.")
+        case .featureLinks: return L("Your shortcuts as icons. Choose which ones and in what order.")
+        case .welcome: return L("Account setup when no library is connected.")
+        case .syncStatus: return L("Library loading, sync errors and retry actions.")
+        case .weekly: return L("Seven days of releases from your library.")
+        case .news: return L("Latest headlines from your selected publishers.")
+        case .community: return L("Anime conversations and episode discussions.")
+        case .watching: return L("Resume anime from your watching list.")
+        case .reading: return L("The chapter and page you stopped on, ready to resume.")
+        case .airing: return L("Episodes that haven't aired yet, with countdowns.")
+        case .shortcuts: return L("Reading sources, recommendations and settings.")
+        case .today: return L("Today's original and English dub releases for your shows.")
+        case .catchUp: return L("Episodes already out that you haven't watched.")
+        case .libraryStats: return L("A quick look at your anime and reading libraries.")
+        case .planned: return L("Titles saved to your AniList plan-to-watch list.")
+        case .randomPick: return L("An idea from your plan-to-watch list.")
+        case .savedNews: return L("Return to articles you bookmarked in News.")
+        case .seasonSpotlight: return L("This season’s popular anime as wide pictures.")
+        case .nextEpisode: return L("A live countdown to your next broadcast.")
+        case .watchlistBanners: return L("Wide pictures of the shows you’re watching.")
+        case .seasonCountdown: return L("How long until the next anime season begins.")
+        case .nextSeason: return L("Next season’s popular premieres and their dates.")
+        case .returningSeries: return L("Next season’s sequels to shows in your library.")
+        case .tonightPick: return L("One title from your lists, new every day.")
+        case .hallOfFame: return L("Anime you finished, ranked by your own scores.")
+        case .trendingAnime: return L("Ten trending anime with their ranks.")
+        case .trendingAnimePlain: return L("Trending anime as a shelf, without ranks.")
+        case .newChapters: return L("Saved series with chapters after the last one you read.")
+        case .activity: return L("Chapters and episodes you finished in the last seven days.")
         }
     }
     /// Not on Home until someone adds them.
@@ -137,10 +137,10 @@ public enum HomeSection: String, CaseIterable, Identifiable, Sendable {
     /// What a style is called here. The weekly calendar's two are designs of its own.
     public func title(of style: HomeWidgetStyle) -> String {
         switch (self, style) {
-        case (.weekly, _): return style == .grid ? "Classic" : "Day by day"
-        case (.watching, .featured), (.reading, .featured): return "Picture on top"
-        case (.news, .featured): return "Lead story"
-        case (_, .carousel): return "Shelf"
+        case (.weekly, _): return style == .grid ? L("Classic") : L("Day by day")
+        case (.watching, .featured), (.reading, .featured): return L("Picture on top")
+        case (.news, .featured): return L("Lead story")
+        case (_, .carousel): return L("Shelf")
         default: return style.title
         }
     }
@@ -192,11 +192,11 @@ public enum HomeWidgetCategory: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .watching: return "Watching"
-        case .reading: return "Reading"
-        case .discover: return "Discover"
-        case .news: return "News & community"
-        case .basics: return "Shortcuts & summaries"
+        case .watching: return L("Watching")
+        case .reading: return L("Reading")
+        case .discover: return L("Discover")
+        case .news: return L("News & community")
+        case .basics: return L("Shortcuts & summaries")
         }
     }
     public var sections: [HomeSection] { HomeSection.allCases.filter { $0.category == self } }
@@ -205,7 +205,7 @@ public enum HomeWidgetCategory: String, CaseIterable, Identifiable, Sendable {
 public enum HomeWidgetStyle: String, CaseIterable, Codable, Identifiable, Sendable {
     case featured, carousel, grid, list
     public var id: String { rawValue }
-    public var title: String { rawValue.capitalized }
+    public var title: String { tr(rawValue.capitalized) }
     public var symbol: String {
         switch self {
         case .featured: return "rectangle.inset.filled"
@@ -227,21 +227,21 @@ public enum HomeShortcut: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .calendar: return "Calendar"
-        case .catchUp: return "Catch up"
-        case .airing: return "Airing Now"
-        case .news: return "News"
-        case .community: return "Community"
-        case .library: return "My Library"
-        case .explore: return "Explore"
-        case .reading: return "Reading"
-        case .savedNews: return "Saved stories"
-        case .sourcesPlayback: return "Sources"
-        case .recommendations: return "For you"
-        case .settings: return "Settings"
-        case .readingHistory: return "History"
-        case .savedSeries: return "Local series"
-        case .feeds: return "My feeds"
+        case .calendar: return L("Calendar")
+        case .catchUp: return L("Catch up")
+        case .airing: return L("Airing Now")
+        case .news: return L("News")
+        case .community: return L("Community")
+        case .library: return L("My Library")
+        case .explore: return L("Explore")
+        case .reading: return L("Reading")
+        case .savedNews: return L("Saved stories")
+        case .sourcesPlayback: return L("Sources")
+        case .recommendations: return L("For you")
+        case .settings: return L("Settings")
+        case .readingHistory: return L("History")
+        case .savedSeries: return L("Local series")
+        case .feeds: return L("My feeds")
         }
     }
     public var symbol: String {
@@ -265,21 +265,21 @@ public enum HomeShortcut: String, CaseIterable, Identifiable, Sendable {
     }
     public var detail: String {
         switch self {
-        case .calendar: return "Your week"
-        case .catchUp: return "Episodes waiting for you"
-        case .airing: return "Catch up"
-        case .news: return "Your briefing"
-        case .community: return "Join the conversation"
-        case .library: return "Your collection"
-        case .explore: return "Find a new favorite"
-        case .reading: return "Sources & chapters"
-        case .savedNews: return "Read later"
-        case .sourcesPlayback: return "Sources & playback"
-        case .recommendations: return "MangaBaka recommendations"
-        case .settings: return "Accounts & preferences"
-        case .readingHistory: return "Chapters you opened"
-        case .savedSeries: return "Series you saved"
-        case .feeds: return "Your discovery feeds"
+        case .calendar: return L("Your week")
+        case .catchUp: return L("Episodes waiting for you")
+        case .airing: return L("Catch up")
+        case .news: return L("Your briefing")
+        case .community: return L("Join the conversation")
+        case .library: return L("Your collection")
+        case .explore: return L("Find a new favorite")
+        case .reading: return L("Sources & chapters")
+        case .savedNews: return L("Read later")
+        case .sourcesPlayback: return L("Sources & playback")
+        case .recommendations: return L("MangaBaka recommendations")
+        case .settings: return L("Accounts & preferences")
+        case .readingHistory: return L("Chapters you opened")
+        case .savedSeries: return L("Series you saved")
+        case .feeds: return L("Your discovery feeds")
         }
     }
 }
@@ -297,14 +297,14 @@ public enum HomeWidgetSize: String, CaseIterable, Codable, Identifiable, Sendabl
 public enum HomeWidgetLayout: String, CaseIterable, Codable, Identifiable, Sendable {
     case compact, poster, banner
     public var id: String { rawValue }
-    public var title: String { switch self { case .compact: return "Small"; case .poster: return "Medium"; case .banner: return "Large" } }
+    public var title: String { switch self { case .compact: return L("Small"); case .poster: return L("Medium"); case .banner: return L("Large") } }
 }
 
 /// How much of a wide screen a widget takes. A phone is always one column.
 public enum HomeWidgetWidth: String, CaseIterable, Codable, Identifiable, Sendable {
     case automatic, half, full
     public var id: String { rawValue }
-    public var title: String { switch self { case .automatic: return "Automatic"; case .half: return "Half"; case .full: return "Full" } }
+    public var title: String { switch self { case .automatic: return L("Automatic"); case .half: return L("Half"); case .full: return L("Full") } }
 }
 
 /// Whether Home may place widgets side by side where there is room.
@@ -312,7 +312,7 @@ public enum HomeColumns: String, CaseIterable, Identifiable, Sendable {
     case automatic, single
     public static let storageKey = "home.columns.v1"
     public var id: String { rawValue }
-    public var title: String { self == .automatic ? "Side by side" : "Single column" }
+    public var title: String { self == .automatic ? L("Side by side") : L("Single column") }
     /// Two columns need room for two phone-sized widgets.
     public static let minimumWidth = 700.0
     public func count(width: Double) -> Int { self == .automatic && width >= Self.minimumWidth ? 2 : 1 }

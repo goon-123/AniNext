@@ -26,7 +26,7 @@ struct MangaSourceFilterView: View {
                 } else {
                     ContentUnavailableView {
                         Label("Filters unavailable", systemImage: "line.3.horizontal.decrease.circle")
-                    } description: { Text(error ?? "Try opening filters again.") }
+                    } description: { Text(error ?? L("Try opening filters again.")) }
                     actions: { Button("Try again") { Task { await load(keepChoices: true) } }.accessibilityIdentifier("source-filters-retry") }
                 }
             }
@@ -148,13 +148,13 @@ struct MangaSourceFilterRow: View {
             }
             if expanded {
                 ForEach(Array(filter.options.enumerated()), id: \.offset) { index, option in
-                    let direction = filter.sort?.index == index ? (filter.sort?.ascending == true ? "Ascending" : "Descending") : ""
+                    let direction = filter.sort?.index == index ? (filter.sort?.ascending == true ? L("Ascending") : L("Descending")) : ""
                     Button { filter.chooseSort(index) } label: {
                         HStack {
                             Text(option).foregroundStyle(Color.primary)
                             Spacer(minLength: 0)
                             if !direction.isEmpty {
-                                Image(systemName: direction == "Ascending" ? "arrow.up" : "arrow.down").foregroundStyle(MangaStyle.accent)
+                                Image(systemName: direction == L("Ascending") ? "arrow.up" : "arrow.down").foregroundStyle(MangaStyle.accent)
                             }
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).padding(.leading, 16)
@@ -211,9 +211,9 @@ struct MangaSourceFilterRow: View {
     }
     private var triStateLabel: String {
         switch filter.index {
-        case MangaSourceFilter.included: "Included"
-        case MangaSourceFilter.excluded: "Excluded"
-        default: "Ignored"
+        case MangaSourceFilter.included: L("Included")
+        case MangaSourceFilter.excluded: L("Excluded")
+        default: L("Ignored")
         }
     }
 }

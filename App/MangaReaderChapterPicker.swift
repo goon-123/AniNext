@@ -20,7 +20,7 @@ struct MangaReaderChapterPicker: View {
                 List {
                     Section {
                         Text(title).font(.headline)
-                        Text(current.name + " · \(chapters.count) chapters").font(.caption).foregroundStyle(.secondary)
+                        Text(current.name + L(" · \(chapters.count) chapters")).font(.caption).foregroundStyle(.secondary)
                         Picker("Chapter status", selection: $filter) {
                             ForEach(MangaChapterFilter.allCases) { Text($0.title).tag($0) }
                         }.pickerStyle(.segmented).listRowSeparator(.hidden)

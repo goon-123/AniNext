@@ -63,7 +63,7 @@ struct HomeWidgetOptions: View {
             Section {
                 Toggle("Show names", isOn: Binding(get: { preferences.shortcutLabels }, set: { value in update { $0.shortcutLabels = value } }))
                     .accessibilityIdentifier("home-shortcut-labels")
-                PageLink("Choose and arrange shortcuts") { HomeShortcutCustomizationView(saved: $saved) }.accessibilityIdentifier("home-manage-shortcuts")
+                PageLink(L("Choose and arrange shortcuts")) { HomeShortcutCustomizationView(saved: $saved) }.accessibilityIdentifier("home-manage-shortcuts")
             } header: { Text("Shortcuts") }
         case .reading:
             Section { Toggle("Show the source", isOn: $showsSource).accessibilityIdentifier("home-reading-shows-source") }
@@ -134,7 +134,7 @@ struct HomeWidgetSettingsView: View {
     @AppStorage(HomePreferences.storageKey) private var saved = ""
     @AppStorage(DiscoveryFeeds.storageKey) private var savedFeeds = ""
     @Environment(\.dismiss) private var dismiss
-    private var title: String { slot.section?.title ?? slot.feedID.flatMap { DiscoveryFeeds(saved: savedFeeds)[$0]?.name } ?? "Widget" }
+    private var title: String { slot.section?.title ?? slot.feedID.flatMap { DiscoveryFeeds(saved: savedFeeds)[$0]?.name } ?? L("Widget") }
     var body: some View {
         Form {
             Section { HomeWidgetLivePreview(slot: slot, saved: saved).listRowBackground(Theme.background) }
@@ -185,7 +185,7 @@ struct HomeShortcutCustomizationView: View {
                         Button { update { $0.setShortcut(item, true) } } label: {
                             HStack { row(item); Spacer(); Image(systemName: "plus.circle.fill").font(.title3).foregroundStyle(.green) }.contentShape(Rectangle())
                         }.buttonStyle(.plain).disabled(chosen.count >= HomeShortcut.limit)
-                            .accessibilityLabel("Add " + item.title).accessibilityIdentifier("home-shortcut-add-" + item.rawValue)
+                            .accessibilityLabel(L("Add \(item.title)")).accessibilityIdentifier("home-shortcut-add-" + item.rawValue)
                     }
                 }
             }

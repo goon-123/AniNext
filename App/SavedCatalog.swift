@@ -187,8 +187,8 @@ final class SavedCatalog: ObservableObject {
         for match in matches where match.confidence >= .likely {
             guard let id = [match.first, match.second].first(where: pendingWarnings.contains) else { continue }
             pendingWarnings.remove(id)
-            let name = items.first { $0.id == id }?.name ?? "This series"
-            warning = "“\(name)” looks like another saved series. Both are saved. Review them in My Library → Local → Possible duplicates."
+            let name = items.first { $0.id == id }?.name ?? L("This series")
+            warning = L("“\(name)” looks like another saved series. Both are saved. Review them in My Library → Local → Possible duplicates.")
             return
         }
     }

@@ -51,7 +51,7 @@ private struct TrendingLink: View {
     let title: String
     var selection = SeasonSelection.current()
     var body: some View {
-        NavigationLink(value: DiscoveryRoute(category: .trending, selection: selection)) { SpotlightLink(title: "See all") }
+        NavigationLink(value: DiscoveryRoute(category: .trending, selection: selection)) { SpotlightLink(title: L("See all")) }
             .buttonStyle(.plain).accessibilityLabel("See all, \(title)")
     }
 }
@@ -63,7 +63,7 @@ struct PlainTrendingAnimeWidget: View {
     @Environment(\.homeWidgetLayout) private var layout
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HomeWidgetHeader(title: "Trending anime") { TrendingLink(title: "Trending anime") }
+            HomeWidgetHeader(title: L("Trending anime")) { TrendingLink(title: L("Trending anime")) }
             if !anime.isEmpty { HomeShelf { ForEach(anime.prefix(10)) { ShowTile(anime: $0, width: visuals.poster(layout)) } } }
             else { Text("Trending titles will appear when the catalog is available.").font(.subheadline).foregroundStyle(.secondary) }
         }.showActionSheets().accessibilityElement(children: .contain).accessibilityIdentifier("plain-trending-anime-widget")
@@ -78,8 +78,8 @@ struct TopTrendingAnimeWidget: View {
     @Environment(\.homeWidgetLayout) private var layout
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HomeWidgetHeader(title: "Top 10 this week") {
-                TrendingLink(title: "Top 10 this week", selection: selection).accessibilityIdentifier("explore-category-topTen")
+            HomeWidgetHeader(title: L("Top 10 this week")) {
+                TrendingLink(title: L("Top 10 this week"), selection: selection).accessibilityIdentifier("explore-category-topTen")
             }
             if !anime.isEmpty { TopTenShelf(anime: anime, width: visuals.poster(layout)) }
             else { Text("Trending titles will appear when the catalog is available.").font(.subheadline).foregroundStyle(.secondary) }
@@ -125,7 +125,7 @@ private struct TopTenTile: View {
     }
     @ViewBuilder private var status: some View {
         if let entry = store.entry(for: anime.id) {
-            Text(entry.status?.label ?? "In library").font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            Text(entry.status?.label ?? L("In library")).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
                 .foregroundStyle(TrackingStatusTone(entry.status).color).padding(.horizontal, 9).padding(.vertical, 5)
                 .background(.black.opacity(0.74), in: RoundedRectangle(cornerRadius: 8, style: .continuous)).padding(8)
                 // Always on dark ground, whatever the page's appearance.
@@ -173,7 +173,7 @@ private struct SeasonCard: View {
         if let next = anime.nextAiringEpisode, next.date > now {
             return Text(SpotlightDate.airing(next.date, now: now)).fontWeight(.semibold).foregroundStyle(Color(red: 1, green: 0.85, blue: 0.30)) + Text(" · Episode \(next.episode)")
         }
-        let genres = anime.genres?.prefix(2).joined(separator: ", ") ?? ""
+        let genres = anime.genres?.prefix(2).map(tr).joined(separator: ", ") ?? ""
         guard let score = anime.averageScore else { return Text(genres) }
         return Text(Image(systemName: "star.fill")).font(.caption2).foregroundStyle(Spotlight.star)
             + Text(" \((Double(score) / 10).formatted(.number.precision(.fractionLength(1))))" + (genres.isEmpty ? "" : " · " + genres))
@@ -243,9 +243,9 @@ struct ComingSoonRows: View {
         } else { Text("TBA").font(.headline).foregroundStyle(.secondary).accessibilityLabel("Date to be announced") }
     }
     private func format(_ show: Anime) -> String {
-        if show.format == "MOVIE" { return "Film" }
-        let name = show.format?.replacingOccurrences(of: "_", with: " ") ?? "Anime"
-        return [name, show.episodes.map { $0 == 1 ? "1 episode" : "\($0) episodes" }].compactMap { $0 }.joined(separator: ", ")
+        if show.format == "MOVIE" { return L("Film") }
+        let name = show.format?.replacingOccurrences(of: "_", with: " ") ?? L("Anime")
+        return [name, show.episodes.map { $0 == 1 ? L("1 episode") : L("\($0) episodes") }].compactMap { $0 }.joined(separator: ", ")
     }
 }
 
@@ -276,7 +276,7 @@ struct ComingSoonRows: View {
             guard !Task.isCancelled, store.includeAdult == adult else { return }
             collections = result
             await store.homeContentCache.save(HomeContentSnapshot(result), key: key)
-        } catch is CancellationError { } catch { if !Task.isCancelled { self.error = collections.isEmpty ? "Artwork unavailable. Collections still open." : "Showing saved studio artwork." } }
+        } catch is CancellationError { } catch { if !Task.isCancelled { self.error = collections.isEmpty ? L("Artwork unavailable. Collections still open.") : L("Showing saved studio artwork.") } }
     }
 }
 
@@ -288,8 +288,8 @@ struct AnimeStudioCollectionsWidget: View {
     private var width: CGFloat { switch size { case .small: return 178; case .medium: return 218; case .large: return 264 } }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HomeWidgetHeader(title: "Animation studios") {
-                PageLink { StudioDirectoryView() } label: { SpotlightLink(title: "See all") }.buttonStyle(.plain).accessibilityLabel("See all, animation studios")
+            HomeWidgetHeader(title: L("Animation studios")) {
+                PageLink { StudioDirectoryView() } label: { SpotlightLink(title: L("See all")) }.buttonStyle(.plain).accessibilityLabel("See all, animation studios")
             }
             HomeShelf {
                 ForEach(Array(catalog.studios.enumerated()), id: \.element.id) { index, studio in
@@ -339,7 +339,7 @@ private struct StudioTile: View {
                         .shadow(color: .black.opacity(0.45), radius: 4).padding(.horizontal, 14).padding(.bottom, 12)
                 }
             }.clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }.buttonStyle(.plain).accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(studio.name + " collection")
+        }.buttonStyle(.plain).accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton).accessibilityLabel(L("\(studio.name) collection"))
             .accessibilityIdentifier("explore-studio-\(studio.id)")
     }
 }
@@ -374,11 +374,11 @@ struct AnimeGenreWords: View {
     @Environment(\.exploreCollectionSize) private var size
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HomeWidgetHeader(title: "Genres")
+            HomeWidgetHeader(title: L("Genres"))
             MangaBakaFlowLayout(spacing: 8, lineSpacing: 2) {
                 ForEach(DiscoveryGenres.all, id: \.self) { genre in
-                    NavigationLink(value: DiscoveryRoute(category: .trending, titleOverride: genre, genre: genre)) {
-                        SpotlightWord(title: genre, color: GenreColor.color(genre), size: size.word)
+                    NavigationLink(value: DiscoveryRoute(category: .trending, titleOverride: tr(genre), genre: genre)) {
+                        SpotlightWord(title: tr(genre), color: GenreColor.color(genre), size: size.word)
                     }.buttonStyle(.plain).accessibilityIdentifier("explore-genre-" + genre)
                 }
             }

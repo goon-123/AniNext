@@ -164,9 +164,9 @@ struct FirstRunSetupView: View {
                 Text("Welcome to AniNext").font(.system(.largeTitle, weight: .heavy)).accessibilityAddTraits(.isHeader)
                 Text("Your anime, manga and novels in one place. Setting up takes a few taps.")
                     .font(.title3).foregroundStyle(.secondary).padding(.top, 8).padding(.bottom, 26)
-                primary("Set up", id: "setup-start") { go(.interests) }
-                quiet("I already use AniNext", id: "setup-restore") { go(.restore) }.padding(.top, 6)
-                quiet("Look around first", id: "setup-later") { go(.ready) }
+                primary(L("Set up"), id: "setup-start") { go(.interests) }
+                quiet(L("I already use AniNext"), id: "setup-restore") { go(.restore) }.padding(.top, 6)
+                quiet(L("Look around first"), id: "setup-later") { go(.ready) }
             }.fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 24).padding(.bottom, 12).frame(maxWidth: 560)
             if wide { Spacer(minLength: 0) }
@@ -174,26 +174,26 @@ struct FirstRunSetupView: View {
     }
     private var title: String {
         switch step {
-        case .welcome: return "Welcome to AniNext"
-        case .restore: return "Welcome back"
-        case .interests: return "What are you here for?"
-        case .accounts: return "Bring your lists"
-        case .video: return "Where do videos come from?"
-        case .reading: return "Add a place to read"
-        case .look: return "Make it yours"
-        case .ready: return restored ? "Welcome back" : "You’re ready"
+        case .welcome: return L("Welcome to AniNext")
+        case .restore: return L("Welcome back")
+        case .interests: return L("What are you here for?")
+        case .accounts: return L("Bring your lists")
+        case .video: return L("Where do videos come from?")
+        case .reading: return L("Add a place to read")
+        case .look: return L("Make it yours")
+        case .ready: return restored ? L("Welcome back") : L("You’re ready")
         }
     }
     private var subtitle: String {
         switch step {
         case .welcome: return ""
-        case .restore: return "Bring your library, sources and settings to this \(SetupDevice.name). You sign in to your accounts again."
-        case .interests: return "Pick one or both. You only see the steps you need."
-        case .accounts: return "Optional. Everything can be browsed without an account."
-        case .video: return "AniNext has no videos of its own. Pick one way to find them."
-        case .reading: return "Sources from Keiyoushi. You can add more anytime."
-        case .look: return "Change any of this later in Settings."
-        case .ready: return restored ? "Your things are back. Accounts and keys are never in a backup, so sign in to those again." : "Anything you skipped waits in Settings, Setup guide."
+        case .restore: return L("Bring your library, sources and settings to this \(SetupDevice.name). You sign in to your accounts again.")
+        case .interests: return L("Pick one or both. You only see the steps you need.")
+        case .accounts: return L("Optional. Everything can be browsed without an account.")
+        case .video: return L("AniNext has no videos of its own. Pick one way to find them.")
+        case .reading: return L("Sources from Keiyoushi. You can add more anytime.")
+        case .look: return L("Change any of this later in Settings.")
+        case .ready: return restored ? L("Your things are back. Accounts and keys are never in a backup, so sign in to those again.") : L("Anything you skipped waits in Settings, Setup guide.")
         }
     }
     @ViewBuilder private var question: some View {
@@ -203,9 +203,9 @@ struct FirstRunSetupView: View {
             SetupRestoreStep { nextStep in restored = true; go(nextStep) }
         case .interests:
             VStack(spacing: 12) {
-                SetupChoice(title: "Anime", detail: "Episodes, dubs and what airs next.", symbol: "tv", on: interests.anime) { interests.anime.toggle(); keepInterests() }
+                SetupChoice(title: L("Anime"), detail: L("Episodes, dubs and what airs next."), symbol: "tv", on: interests.anime) { interests.anime.toggle(); keepInterests() }
                     .accessibilityIdentifier("setup-want-anime")
-                SetupChoice(title: "Manga and novels", detail: "Read here, with your place saved.", symbol: "book", on: interests.reading) { interests.reading.toggle(); keepInterests() }
+                SetupChoice(title: L("Manga and novels"), detail: L("Read here, with your place saved."), symbol: "book", on: interests.reading) { interests.reading.toggle(); keepInterests() }
                     .accessibilityIdentifier("setup-want-reading")
             }
         case .accounts: SetupAccountsStep(interests: used)
@@ -221,12 +221,12 @@ struct FirstRunSetupView: View {
     @ViewBuilder private var footer: some View {
         VStack(spacing: 4) {
             if only != nil {
-                primary("Done", id: "setup-done", action: onFinish)
+                primary(L("Done"), id: "setup-done", action: onFinish)
             } else if step == .ready {
-                primary(revisiting ? "Done" : "Start exploring", id: "setup-start-exploring", action: finish)
-                quiet("See the guide again", id: "setup-again") { restored = false; go(.welcome) }
+                primary(revisiting ? L("Done") : L("Start exploring"), id: "setup-start-exploring", action: finish)
+                quiet(L("See the guide again"), id: "setup-again") { restored = false; go(.welcome) }
             } else {
-                primary(step == questions.last ? "Finish" : "Continue", id: "setup-continue") { go(step.next(for: used)) }
+                primary(step == questions.last ? L("Finish") : L("Continue"), id: "setup-continue") { go(step.next(for: used)) }
                     .disabled(step == .interests && interests.isEmpty)
             }
         }.padding(.horizontal, 20).padding(.vertical, 10).frame(maxWidth: 560).frame(maxWidth: .infinity).background(Theme.background)

@@ -4,7 +4,7 @@ public enum AnimeSeriesStyle: String, CaseIterable, Identifiable, Sendable {
     case cinematic, classic
     public static let storageKey = "series.appearance.style.v1"
     public var id: String { rawValue }
-    public var title: String { self == .cinematic ? "Cinematic" : "Classic AniList" }
+    public var title: String { self == .cinematic ? L("Cinematic") : L("Classic AniList") }
     public init(preference: String) { self = Self(rawValue: preference) ?? .cinematic }
 }
 

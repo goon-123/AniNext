@@ -40,8 +40,8 @@ public struct MangaBakaContentFilter: Hashable, Sendable {
         return String(decoding: try! encoder.encode(value), as: UTF8.self)
     }
     public var summary: String {
-        let labels = MangaBakaContentRating.allCases.filter(ratings.contains).map(\.label) + (includeUnrated ? ["Unrated"] : [])
-        return labels.isEmpty ? "No ratings enabled" : labels.joined(separator: " · ")
+        let labels = MangaBakaContentRating.allCases.filter(ratings.contains).map(\.label) + (includeUnrated ? [L("Unrated")] : [])
+        return labels.isEmpty ? L("No ratings enabled") : labels.joined(separator: " · ")
     }
     public func includes(_ rawRating: String?) -> Bool {
         guard let rating = rawRating?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),

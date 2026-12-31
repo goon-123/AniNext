@@ -398,7 +398,7 @@ private final class MangaRuntimeHTTP: @unchecked Sendable {
         if Date() >= deadline { throw deadlineError }
     }
     private var deadlineError: Error {
-        if bulkSearch { return ServiceError.message("This source is taking too long. Open it to finish searching.") }
+        if bulkSearch { return ServiceError.message(L("This source is taking too long. Open it to finish searching.")) }
         return MangaExtensionError.timeLimit
     }
     /// The first failure explains the rest, except that a page which was given

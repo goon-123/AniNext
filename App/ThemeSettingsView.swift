@@ -66,7 +66,7 @@ struct ThemeSettingsControls: View {
                         .accessibilityAddTraits(preferences.accent == accent && preferences.customAccent == nil ? .isSelected : [])
                 }
             }
-            ColorPicker("Custom accent", selection: Binding(get: {
+            ColorPicker(L("Custom accent"), selection: Binding(get: {
                 Color(uiColor: Theme.uiColor(ThemeRGB(hex: preferences.customAccent ?? preferences.accent.hex(dark: scheme == .dark))!))
             }, set: { color in
                 var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
@@ -113,7 +113,7 @@ struct QuickLookControls: View {
     var body: some View {
         VStack(spacing: 12) {
             Picker("Appearance", selection: $appearance) {
-                ForEach(AppAppearance.allCases) { Text($0 == .system ? "Automatic" : $0.label).tag($0.rawValue) }
+                ForEach(AppAppearance.allCases) { Text($0 == .system ? L("Automatic") : $0.label).tag($0.rawValue) }
             }.pickerStyle(.segmented).accessibilityIdentifier("look-scheme")
             HStack(spacing: 0) {
                 ForEach(AppAccent.allCases) { accent in

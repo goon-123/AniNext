@@ -126,9 +126,10 @@ extension MangaReadingRecord {
         }
     }
 
-    static func chapterName(_ number: Double) -> String {
-        let text = number == number.rounded() && abs(number) < 1e15 ? String(Int(number)) : String(number)
-        return "Chapter " + text
+    /// English in every language: it is stored and written to files, and `chapterNumberIndex` reads the number back from it.
+    static func chapterName(_ number: Double) -> String { "Chapter " + numberText(number) }
+    static func numberText(_ number: Double) -> String {
+        number == number.rounded() && abs(number) < 1e15 ? String(Int(number)) : String(number)
     }
 }
 

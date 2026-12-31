@@ -16,7 +16,7 @@ public struct MangaBakaReadingList: Codable, Equatable, Sendable {
         public init(state: String, chapter: Double?) { self.state = state; self.chapter = chapter }
         public init(_ entry: MangaBakaLibraryEntry) { state = entry.state; chapter = entry.chapter }
         public var status: MangaBakaReadingStatus? { MangaBakaReadingStatus(rawValue: state) }
-        public var label: String { status?.label ?? state.replacingOccurrences(of: "_", with: " ").capitalized }
+        public var label: String { status?.label ?? tr(state.replacingOccurrences(of: "_", with: " ").capitalized) }
     }
     public var accountID: String
     public var checkedAt: Date
@@ -218,9 +218,9 @@ public enum MangaBakaRunProblem: Equatable, Sendable {
 
     public var message: String {
         switch self {
-        case .signIn: return "Your MangaBaka sign-in needs attention. Reconnect your account, then try again."
-        case .offline: return "MangaBaka can't be reached. Check your connection, then try again."
-        case .busy(let seconds): return "MangaBaka is busy. Try again in \(max(1, seconds)) seconds."
+        case .signIn: return L("Your MangaBaka sign-in needs attention. Reconnect your account, then try again.")
+        case .offline: return L("MangaBaka can't be reached. Check your connection, then try again.")
+        case .busy(let seconds): return L("MangaBaka is busy. Try again in \(max(1, seconds)) seconds.")
         }
     }
 }

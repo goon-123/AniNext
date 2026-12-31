@@ -126,7 +126,7 @@ private struct HomeDashboardView: View {
         } foot: {
             if slots.isEmpty && preferences.pictures.isEmpty { emptyLayout }
             else {
-                SpotlightFootButton(title: "Edit Home", symbol: "pencil") { editing = true }
+                SpotlightFootButton(title: L("Edit Home"), symbol: "pencil") { editing = true }
                     .accessibilityIdentifier("home-edit")
             }
         }.padding(.horizontal, HomeView.margin).padding(.top, 26).padding(.bottom, 32)
@@ -159,7 +159,7 @@ private struct HomeDashboardView: View {
             Image(systemName: "rectangle.stack.badge.plus").font(.largeTitle).foregroundStyle(Theme.accent)
             Text("A fresh start.").wideText(21)
             Text("Add only what you want on Home.").font(.subheadline).foregroundStyle(.secondary)
-            Button { editing = true } label: { SpotlightPill(title: "Add widgets", symbol: "plus").frame(maxWidth: 240) }
+            Button { editing = true } label: { SpotlightPill(title: L("Add widgets"), symbol: "plus").frame(maxWidth: 240) }
                 .buttonStyle(.plain).accessibilityIdentifier("home-empty-add")
         }.frame(maxWidth: .infinity).padding(.vertical, 44)
             .accessibilityElement(children: .contain).accessibilityIdentifier("home-empty-layout")
@@ -179,7 +179,7 @@ private struct HomeDashboardView: View {
                 TimelineView(.everyMinute) { timeline in
                     SpotlightHeaderTitle(title: HomeGreeting.greeting(at: timeline.date), detail: timeline.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
                 }.accessibilityElement(children: .combine).accessibilityIdentifier("home-greeting")
-            } else { SpotlightHeaderTitle(title: "Home") }
+            } else { SpotlightHeaderTitle(title: L("Home")) }
         } actions: {
             Button { navigator?.open(ExploreSearchRoute(scope: .catalogs)) } label: { SpotlightHeaderIcon(symbol: "magnifyingglass") }
                 .buttonStyle(.plain).accessibilityLabel("Search").accessibilityIdentifier("home-toolbar-search")

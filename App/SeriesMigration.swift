@@ -162,15 +162,15 @@ enum SeriesSourceHealth: Equatable {
     }
     var label: String {
         switch self {
-        case .ok: return "Working"
-        case .imported: return "Needs a source"
-        case .notInstalled: return "Source not installed"
-        case .disabled: return "Source turned off"
-        case .removed: return "Removed from its extension"
-        case .failed: return "Couldn't load"
-        case .verification: return "Needs a website check"
-        case .empty: return "No chapters listed"
-        case .quiet(let months): return "No new chapters in \(months) months"
+        case .ok: return L("Working")
+        case .imported: return L("Needs a source")
+        case .notInstalled: return L("Source not installed")
+        case .disabled: return L("Source turned off")
+        case .removed: return L("Removed from its extension")
+        case .failed: return L("Couldn't load")
+        case .verification: return L("Needs a website check")
+        case .empty: return L("No chapters listed")
+        case .quiet(let months): return L("No new chapters in \(months) months")
         }
     }
     var icon: String {

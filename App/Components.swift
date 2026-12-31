@@ -71,7 +71,7 @@ struct GenreTags: View {
                         Button {
                             navigator?.openGenre(genre)
                         } label: {
-                            Text(genre).font(.caption.weight(.medium)).lineLimit(1).fixedSize()
+                            Text(tr(genre)).font(.caption.weight(.medium)).lineLimit(1).fixedSize()
                                 .padding(.horizontal, 11).padding(.vertical, 7)
                                 .background(Theme.secondarySurface, in: Capsule())
                                 .overlay { Capsule().stroke(Theme.border, lineWidth: 1) }
@@ -83,7 +83,7 @@ struct GenreTags: View {
                 }
             }.frame(height: rowHeight).frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel("Genres: \(genres.joined(separator: ", "))")
+                .accessibilityLabel("Genres: \(genres.map(tr).joined(separator: ", "))")
         }
     }
 }

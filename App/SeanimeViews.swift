@@ -18,13 +18,13 @@ struct SeanimeSettingsView: View {
                 header
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 230), spacing: 12)], spacing: 12) {
                     Button { editing = false; marketplace = true } label: {
-                        destinationTile("Discover providers", detail: "Seanime Marketplace", icon: "globe")
+                        destinationTile(L("Discover providers"), detail: L("Seanime Marketplace"), icon: "globe")
                     }.accessibilityIdentifier("seanime-marketplace")
                     NavigationLink { SeanimeSearchView() } label: {
-                        destinationTile("Search releases", detail: "All enabled providers", icon: "magnifyingglass")
+                        destinationTile(L("Search releases"), detail: L("All enabled providers"), icon: "magnifyingglass")
                     }.accessibilityIdentifier("seanime-search")
                     NavigationLink { TorBoxSettingsView() } label: {
-                        destinationTile("TorBox", detail: seanime.hasTorBoxKey ? "Connected · key saved" : "Connect your account", icon: "cloud")
+                        destinationTile("TorBox", detail: seanime.hasTorBoxKey ? L("Connected · key saved") : L("Connect your account"), icon: "cloud")
                     }.accessibilityIdentifier("seanime-torbox-settings")
                 }.buttonStyle(.plain)
                 VStack(alignment: .leading, spacing: 14) {
@@ -66,7 +66,7 @@ struct SeanimeSettingsView: View {
             .navigationTitle("Torrent extensions").navigationBarTitleDisplayMode(.inline)
             .sheet(item: $candidate) { value in
                 AppNavigationStack { SeanimeInstallReview(installation: value) {
-                    if seanime.install($0) { candidate = nil; manifestURL = ""; notice = "Provider saved. Configure it or run a test search below." }
+                    if seanime.install($0) { candidate = nil; manifestURL = ""; notice = L("Provider saved. Configure it or run a test search below.") }
                 } }
             }
             .sheet(isPresented: $marketplace) {
@@ -110,7 +110,7 @@ struct SeanimeSettingsView: View {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(installation.manifest.name).font(.headline)
                     Text("v\(installation.manifest.version) · \(installation.manifest.language)").font(.caption).foregroundStyle(.secondary)
-                    Text(installation.enabled && installation.adult && !app.includeAdult ? "Enabled · hidden by content setting" : (installation.needsConfiguration ? "Setup needed" : (installation.enabled ? "Enabled" : "Disabled")))
+                    Text(installation.enabled && installation.adult && !app.includeAdult ? L("Enabled · hidden by content setting") : (installation.needsConfiguration ? L("Setup needed") : (installation.enabled ? L("Enabled") : L("Disabled"))))
                         .font(.caption.weight(.semibold)).foregroundStyle(installation.needsConfiguration ? .orange : Theme.accent)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 Toggle("Enable \(installation.manifest.name)", isOn: Binding(get: {
@@ -180,7 +180,7 @@ private struct SeanimeInstallReview: View {
         Form {
             Section(installation.manifest.name) {
                 Text(installation.manifestURL.absoluteString).font(.caption).textSelection(.enabled)
-                Text(PlaybackSourceText.clean(installation.manifest.description, maximumLines: 8, maximumCharacters: 2000) ?? "Seanime torrent provider")
+                Text(PlaybackSourceText.clean(installation.manifest.description, maximumLines: 8, maximumCharacters: 2000) ?? L("Seanime torrent provider"))
                 Text("This installs executable third-party code, not a Stremio HTTP manifest. TorBox keys and app tracking data are never passed to it.").font(.caption).foregroundStyle(.secondary)
                 Text("Approved network hosts: \(installation.allowedHosts.joined(separator: ", "))").font(.caption).accessibilityIdentifier("seanime-review-hosts")
                 Text("\(installation.source.utf8.count) bytes of reviewed source · regular search only").font(.caption)
@@ -262,7 +262,7 @@ struct SeanimeSearchView: View {
                     StreamTorrentSearchField(search: search)
                     StreamSearchStatus(places: places, torrents: search, availability: availability, open: open).padding(.top, 8)
                     if !picks.isEmpty {
-                        StreamListHeading(title: "\(list.others) \(list.others == 1 ? "release" : "releases")", audio: $audio, sort: $sort, query: $query, searching: $filtering)
+                        StreamListHeading(title: L(list.others, "1 release", "\(list.others) releases"), audio: $audio, sort: $sort, query: $query, searching: $filtering)
                             .padding(.top, 12)
                     }
                     if search.searched && !search.loading && list.isEmpty {
@@ -308,7 +308,7 @@ private struct SeanimeLicensesView: View {
     }
     private var notices: String {
         guard let url = Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "txt", subdirectory: "SeanimeRuntimeResources"),
-              let text = try? String(contentsOf: url, encoding: .utf8) else { return "Runtime license notices unavailable." }
+              let text = try? String(contentsOf: url, encoding: .utf8) else { return L("Runtime license notices unavailable.") }
         return text
     }
 }
@@ -347,7 +347,7 @@ private struct SeanimeMarketplaceWeb: UIViewRepresentable {
         let failed: (String) -> Void
         init(choose: @escaping (String) -> Void, failed: @escaping (String) -> Void) { self.choose = choose; self.failed = failed }
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-            if (error as NSError).code != NSURLErrorCancelled { failed("The marketplace page could not load. Open it in Safari and paste an extension JSON link here.") }
+            if (error as NSError).code != NSURLErrorCancelled { failed(L("The marketplace page could not load. Open it in Safari and paste an extension JSON link here.")) }
         }
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let url = action.request.url, AddonBrowserLink.permitsPage(url) else { decisionHandler(.cancel); return }

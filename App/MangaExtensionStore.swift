@@ -79,7 +79,7 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
             }
         } catch {
             unreadableState = true
-            self.error = "Saved manga extensions could not be read. Existing files have been kept. Reopen the app before changing them."
+            self.error = L("Saved manga extensions could not be read. Existing files have been kept. Reopen the app before changing them.")
         }
     }
     /// `quiet` is the automatic launch check: it leaves the extension
@@ -96,7 +96,7 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
             let cached = CachedMangaCatalog(catalog: value)
             state = try await storage.saveCatalog(cached)
             catalog = value; lastRefresh = cached.fetchedAt
-            if !quiet { notice = updates.isEmpty ? "Extensions are up to date." : "\(updates.count) extension update(s) available." }
+            if !quiet { notice = updates.isEmpty ? L("Extensions are up to date.") : L("\(updates.count) extension update(s) available.") }
         } catch is CancellationError {} catch { if !quiet { self.error = error.localizedDescription } }
     }
     /// Checks the repository for newer versions of installed extensions when
@@ -120,7 +120,7 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
     func install(_ entry: MangaExtensionDescriptor, languages: Set<String>? = nil) async {
         guard !busy else { return }
         error = nil; notice = nil
-        do { try await installPackage(entry, languages: languages); notice = "\(entry.name) is ready." }
+        do { try await installPackage(entry, languages: languages); notice = L("\(entry.name) is ready.") }
         catch is CancellationError {} catch { self.error = error.localizedDescription }
     }
     func setLanguages(_ id: String, _ languages: Set<String>?) async {
@@ -165,12 +165,12 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         var complete = 0, failures: [String] = []
         for (index, entry) in pending.enumerated() {
             if Task.isCancelled { break }
-            updateProgress = "\(index + 1) of \(pending.count) · \(entry.name)"
+            updateProgress = L("\(index + 1) of \(pending.count) · \(entry.name)")
             do { try await installPackage(entry); complete += 1 }
             catch is CancellationError { break }
             catch { failures.append("\(entry.name): \(error.localizedDescription)") }
         }
-        notice = "Updated \(complete) of \(pending.count) extensions." + (Task.isCancelled ? " Update stopped." : "")
+        notice = L("Updated \(complete) of \(pending.count) extensions.") + (Task.isCancelled ? L(" Update stopped.") : "")
         if !failures.isEmpty { error = failures.joined(separator: "\n") }
     }
     func retryLoad() async {
@@ -189,11 +189,11 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         defer { bulkProgress = nil }
         var failures: [String] = []
         for (index, id) in ids.enumerated() {
-            bulkProgress = "\(enabled ? "Turning on" : "Turning off") \(index + 1) of \(ids.count)"
+            bulkProgress = enabled ? L("Turning on \(index + 1) of \(ids.count)") : L("Turning off \(index + 1) of \(ids.count)")
             do { state = try await storage.setEnabled(id, enabled: enabled) }
             catch { failures.append("\(installed(id)?.descriptor.name ?? id): \(error.localizedDescription)") }
         }
-        notice = "\(enabled ? "Turned on" : "Turned off") \(ids.count - failures.count) of \(ids.count) extensions."
+        notice = enabled ? L("Turned on \(ids.count - failures.count) of \(ids.count) extensions.") : L("Turned off \(ids.count - failures.count) of \(ids.count) extensions.")
         if !failures.isEmpty { error = failures.joined(separator: "\n") }
     }
     /// Removes several extensions with their sessions, caches and settings links.
@@ -203,12 +203,12 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         defer { bulkProgress = nil }
         var failures: [String] = []
         for (index, id) in ids.enumerated() {
-            bulkProgress = "Removing \(index + 1) of \(ids.count)"
+            bulkProgress = L("Removing \(index + 1) of \(ids.count)")
             let name = installed(id)?.descriptor.name ?? id
             do { try await removePackage(id) } catch { failures.append("\(name): \(error.localizedDescription)") }
         }
         let removed = ids.count - failures.count
-        notice = removed == 1 ? "Removed 1 extension." : "Removed \(removed) extensions."
+        notice = removed == 1 ? L("Removed 1 extension.") : L("Removed \(removed) extensions.")
         if !failures.isEmpty { error = failures.joined(separator: "\n") }
     }
     func remove(_ id: String) async {
@@ -265,15 +265,15 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
             .compactMap { key in (try? DeviceSyncCoding.string(String(key.dropFirst(10)))).map { (key: key, id: $0) } }
         let repository = "extensions.repository", repositoryChanges = expected[repository] != desired[repository]
         guard !ids.isEmpty || repositoryChanges else { return SyncPass() }
-        guard !busy else { return SyncPass(notice: "AniNext was busy with its sources. They come with the next sync or restore.") }
+        guard !busy else { return SyncPass(notice: L("AniNext was busy with its sources. They come with the next sync or restore.")) }
         var pass = SyncPass(), failed: [String] = []
         // The list first: it has the version to download when the other device's is gone.
         let ownRepository = (try? DeviceSyncCoding.encode(state.repositoryAdded)) == expected[repository]
         let missing = ids.contains { payload.extensions[$0.id]?.package(installed: installed($0.id)?.descriptor, catalog: nil) != nil }
         if payload.repositoryAdded, ownRepository, repositoryChanges || (missing && Date().timeIntervalSince(lastRefresh ?? .distantPast) > 3600) {
-            progress("Getting the list of sources…")
+            progress(L("Getting the list of sources…"))
             await refresh(quiet: true)
-            if !state.repositoryAdded { pass.notice = "The list of sources couldn't be loaded. AniNext will try again." }
+            if !state.repositoryAdded { pass.notice = L("The list of sources couldn't be loaded. AniNext will try again.") }
         }
         var attempted = 0, left = ids.count
         passes: for (key, id) in ids {
@@ -287,7 +287,7 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
                 if let retry = syncRetries[id], retry.version == package.versionCode, retry.after > Date() { failed.append(package.name); continue }
                 guard attempted < limit else { pass.more = true; continue }
                 attempted += 1
-                progress("Getting \(package.name)" + (left > 0 ? ", \(left) more to check…" : "…"))
+                progress(L("Getting \(package.name)") + (left > 0 ? L(", \(left) more to check…") : "…"))
                 do { try await installPackage(package, languages: item.keptLanguages); syncRetries[id] = nil }
                 catch is CancellationError { break passes }
                 catch let limited as MangaRepositoryLimit {
@@ -303,7 +303,7 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
             if item.languages != nil, let present = installed(id), present.languages != item.keptLanguages { await setLanguages(id, item.keptLanguages) }
         }
         if repositoryChanges, !payload.repositoryAdded, ownRepository, !busy { await removeRepository() }
-        if !failed.isEmpty { pass.notice = "Couldn't download \(failed.formatted()). A source that is no longer published can't be installed." }
+        if !failed.isEmpty { pass.notice = L("Couldn't download \(failed.formatted()). A source that is no longer published can't be installed.") }
         return pass
     }
     /// What a pass of sync left undone, and whether another one should follow at once.
@@ -445,11 +445,11 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         return schema
     }
     func saveSourceSettings(_ settings: MangaSourceSettings, source: MangaSourceReference, expectedVersion: String) async throws {
-        guard !busy else { throw ServiceError.message("This extension is busy. Try saving source settings again in a moment.") }
+        guard !busy else { throw ServiceError.message(L("This extension is busy. Try saving source settings again in a moment.")) }
         writingSettings = true
         defer { writingSettings = false }
         guard installed(source.extensionID)?.descriptor.sha256 == expectedVersion else {
-            throw ServiceError.message("This extension changed while settings were open. Reopen source settings and try again.")
+            throw ServiceError.message(L("This extension changed while settings were open. Reopen source settings and try again."))
         }
         _ = try await sourceConfiguration(source)
         _ = try settings.encoded()

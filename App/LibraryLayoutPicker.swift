@@ -8,7 +8,7 @@ struct ReadingStatusLabel: View {
         let tone = TrackingStatusTone(reading: state)
         HStack(spacing: 3) {
             Image(systemName: tone.symbol(reading: true)).accessibilityHidden(true)
-            Text(MangaBakaReadingStatus(rawValue: state)?.label ?? state.capitalized)
+            Text(MangaBakaReadingStatus(rawValue: state)?.label ?? tr(state.capitalized))
         }.font(.caption).foregroundStyle(tone.color)
     }
 }

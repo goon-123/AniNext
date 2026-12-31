@@ -86,7 +86,7 @@ private struct GitHubTokenVault {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(request as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = result as? Data else { throw ServiceError.message("The GitHub token could not be read. Unlock this device and try again.") }
+        guard status == errSecSuccess, let data = result as? Data else { throw ServiceError.message(L("The GitHub token could not be read. Unlock this device and try again.")) }
         return String(data: data, encoding: .utf8)
     }
     func save(_ token: String) throws {
@@ -94,7 +94,7 @@ private struct GitHubTokenVault {
             SecItemDelete(query as CFDictionary)
             var request = query; request[kSecValueData as String] = Data(token.utf8)
             request[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            guard SecItemAdd(request as CFDictionary, nil) == errSecSuccess else { throw ServiceError.message("The GitHub token could not be saved on this device.") }
+            guard SecItemAdd(request as CFDictionary, nil) == errSecSuccess else { throw ServiceError.message(L("The GitHub token could not be saved on this device.")) }
         }
     }
     func remove() { SecItemDelete(query as CFDictionary) }

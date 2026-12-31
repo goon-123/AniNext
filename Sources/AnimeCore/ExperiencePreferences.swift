@@ -4,7 +4,7 @@ public enum AppAppearance: String, CaseIterable, Identifiable, Sendable {
     case system, light, dark
     public static let storageKey = "appearance.scheme.v1"
     public var id: String { rawValue }
-    public var label: String { rawValue.capitalized }
+    public var label: String { tr(rawValue.capitalized) }
 }
 
 /// Rotation and fractional grid widths share decoded posters instead of
@@ -24,10 +24,10 @@ public enum StorySearchScope: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public var label: String {
         switch self {
-        case .catalogs: return "All catalogs"
-        case .all: return "All + sources"
-        case .reading: return "Manga & novels"
-        default: return rawValue.capitalized
+        case .catalogs: return L("All catalogs")
+        case .all: return L("All + sources")
+        case .reading: return L("Manga & novels")
+        default: return tr(rawValue.capitalized)
         }
     }
     public var needsAnime: Bool { self == .catalogs || self == .all || self == .anime }
@@ -35,7 +35,7 @@ public enum StorySearchScope: String, CaseIterable, Identifiable, Sendable {
     public var needsInstalledSources: Bool { self == .all || self == .reading || self == .sources }
     /// Where a search looks: each part of the app opens its own, and the page's title changes it.
     public static let places: [Self] = [.anime, .reading, .catalogs]
-    public var placeTitle: String { self == .catalogs ? "Everything" : label }
+    public var placeTitle: String { self == .catalogs ? L("Everything") : label }
     /// What a place's results can be narrowed to; the first one is all of it.
     public var parts: [Self] {
         switch self {
@@ -44,7 +44,7 @@ public enum StorySearchScope: String, CaseIterable, Identifiable, Sendable {
         default: return [self]
         }
     }
-    public var partTitle: String { self == .reading || self == .catalogs || self == .all ? "All" : label }
+    public var partTitle: String { self == .reading || self == .catalogs || self == .all ? L("All") : label }
     /// The place a search that opens on this part belongs to.
     public var place: Self {
         switch self {

@@ -68,7 +68,7 @@ struct MangaBakaListRow: View {
                 MangaBakaFactsLine(series: full)
                 if let note {
                     Label { Text(note).italic() } icon: { Image(systemName: "quote.opening") }
-                        .font(.caption).foregroundStyle(.secondary).accessibilityLabel("Curator's note: " + note)
+                        .font(.caption).foregroundStyle(.secondary).accessibilityLabel(L("Curator's note: \(note)"))
                 } else if full.synopsis.isEmpty { Text(" ") } else {
                     Text(full.synopsis).font(.caption).foregroundStyle(.secondary)
                 }
@@ -94,7 +94,7 @@ struct MangaBakaStatusLine: View {
             HStack(spacing: 4) {
                 ReadingStatusLabel(state: entry.state)
                 if let chapter = entry.chapter, chapter > 0 {
-                    Text("· Ch. " + chapter.formatted()).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(L("· Ch. \(chapter.formatted())")).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
             }.accessibilityIdentifier("mangabaka-library-status-\(series.id)")
         } else {
@@ -107,8 +107,8 @@ struct MangaBakaStatusLine: View {
 struct MangaBakaFactsLine: View {
     let series: MangaBakaSeries
     var body: some View {
-        let parts = [series.year.map(String.init), series.totalChapters.map { $0.formatted() + " ch." },
-                     series.contentRating.flatMap { $0.isEmpty ? nil : $0.capitalized }].compactMap { $0 }
+        let parts = [series.year.map(String.init), series.totalChapters.map { L("\($0.formatted()) ch.") },
+                     series.contentRating.flatMap { $0.isEmpty ? nil : tr($0.capitalized) }].compactMap { $0 }
         Text(parts.isEmpty ? " " : parts.joined(separator: " · "))
             .font(.caption).foregroundStyle(.secondary).monospacedDigit()
     }
@@ -136,7 +136,7 @@ struct AnimeGridCard: View {
                 if detail.detailLines > 1 { AnimeFactsLine(anime: anime) }
             }
             SeriesCardChips {
-                SeriesTagRow { ForEach((anime.genres ?? []).prefix(4), id: \.self) { SeriesTagChip(title: $0) } }
+                SeriesTagRow { ForEach((anime.genres ?? []).prefix(4), id: \.self) { SeriesTagChip(title: tr($0)) } }
             }
         }
         .seriesCardChrome()
@@ -156,7 +156,7 @@ struct AnimeListRowContent: View {
                 AnimeFactsLine(anime: anime)
             }
         } footer: {
-            SeriesTagRow { ForEach((anime.genres ?? []).prefix(5), id: \.self) { SeriesTagChip(title: $0) } }
+            SeriesTagRow { ForEach((anime.genres ?? []).prefix(5), id: \.self) { SeriesTagChip(title: tr($0)) } }
         }
     }
 }
@@ -194,7 +194,7 @@ struct MangaTitleCard: View {
         }
         .seriesCardChrome()
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title.manga.title + (saved ? ", saved" : "") + (linked ? ", linked to MangaBaka" : ""))
+        .accessibilityLabel(title.manga.title + (saved ? L(", saved") : "") + (linked ? L(", linked to MangaBaka") : ""))
         .accessibilityValue("\(title.source.name), publication status: \(title.manga.publicationStatus.label)")
     }
 }
@@ -213,12 +213,12 @@ struct MangaTitleRow: View {
             } details: {
                 SourceStatusLine(source: title.source.name, status: title.manga.publicationStatus)
                 Text(title.manga.creditLine ?? " ").font(.caption).foregroundStyle(.secondary)
-                Text(title.manga.genreNames.prefix(4).joined(separator: " · ").ifEmpty(" "))
+                Text(title.manga.genreNames.prefix(4).map(tr).joined(separator: " · ").ifEmpty(" "))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title.manga.title + (saved ? ", saved" : "") + (linked ? ", linked to MangaBaka" : ""))
+        .accessibilityLabel(title.manga.title + (saved ? L(", saved") : "") + (linked ? L(", linked to MangaBaka") : ""))
         .accessibilityValue("\(title.source.name), publication status: \(title.manga.publicationStatus.label)")
     }
 }

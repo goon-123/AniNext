@@ -7,7 +7,7 @@ public struct MangaBakaSourceRating: Hashable, Sendable {
 
 public enum MangaBakaContentRating: String, CaseIterable, Codable, Hashable, Sendable {
     case safe, suggestive, erotica, pornographic
-    public var label: String { rawValue.capitalized }
+    public var label: String { tr(rawValue.capitalized) }
     public var isMature: Bool { self == .erotica || self == .pornographic }
 }
 
@@ -15,6 +15,8 @@ public struct MangaBakaGenre: Decodable, Hashable, Identifiable, Sendable {
     public let value: String
     public let label: String
     public var id: String { value }
+    /// The label in the app's language. The label itself is stored in feeds and stays English.
+    public var shown: String { tr(label) }
     public init(value: String, label: String) { self.value = value; self.label = label }
     public init(from decoder: Decoder) throws {
         if let text = try? decoder.singleValueContainer().decode(String.self) {
@@ -59,7 +61,7 @@ public struct MangaBakaCoverImage: Decodable, Hashable, Identifiable, Sendable {
     public var thumbnailURL: URL? { [image?.x350?.value, image?.x250?.value, image?.x150?.value, image?.raw?.value].compactMap { $0 }.compactMap(MangaBakaSeries.publicURL).first }
     public var fullURL: URL? { [image?.raw?.value, image?.x350?.value, image?.x250?.value].compactMap { $0 }.compactMap(MangaBakaSeries.publicURL).first }
     public var caption: String {
-        let title = index.isEmpty ? type.capitalized : type.capitalized + " " + index
+        let title = index.isEmpty ? tr(type.capitalized) : tr(type.capitalized) + " " + index
         return language.isEmpty ? title : title + " · " + language.uppercased()
     }
     public func isVisible(includeAdult: Bool) -> Bool { includeAdult || ["safe", "suggestive"].contains(contentRating ?? "") }
@@ -68,13 +70,13 @@ public struct MangaBakaCoverImage: Decodable, Hashable, Identifiable, Sendable {
 public enum MangaBakaRelatedKind: String, CaseIterable, Hashable, Sendable {
     case relationships, similar, readers = "readers-also-like"
     public var label: String {
-        switch self { case .relationships: return "Related series"; case .similar: return "Similar series"; case .readers: return "Readers also like" }
+        switch self { case .relationships: return L("Related series"); case .similar: return L("Similar series"); case .readers: return L("Readers also like") }
     }
     public var explanation: String {
         switch self {
-        case .relationships: return "Sequels, prequels, adaptations and other connected titles."
-        case .similar: return "Similar titles from MangaBaka's shared-tag recommendations."
-        case .readers: return "Recommendations based on shared library activity."
+        case .relationships: return L("Sequels, prequels, adaptations and other connected titles.")
+        case .similar: return L("Similar titles from MangaBaka's shared-tag recommendations.")
+        case .readers: return L("Recommendations based on shared library activity.")
         }
     }
 }

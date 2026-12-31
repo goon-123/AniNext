@@ -27,7 +27,7 @@ public enum AnimePremiere {
     public static func dateLabel(for anime: Anime) -> String {
         if let start = anime.startDate, let year = start.year, year > 0 { return start.label }
         if let season = anime.season, let year = anime.seasonYear { return "\(season.label) \(year)" }
-        return "Date not announced"
+        return L("Date not announced")
     }
     private static func completeDate(_ value: AnimeDate?, calendar: Calendar) -> Date? {
         guard let value, let year = value.year, year > 0, let month = value.month,

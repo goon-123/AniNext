@@ -88,14 +88,14 @@ struct DeviceSyncSettingsView: View {
     private var choices: some View {
         Section {
             if sync.iCloudAvailable {
-                Button { Task { await sync.connectAutomatically() } } label: { way("iCloud", "Nothing to set up.", symbol: "icloud") }
+                Button { Task { await sync.connectAutomatically() } } label: { way("iCloud", L("Nothing to set up."), symbol: "icloud") }
                     .accessibilityIdentifier("device-sync-automatic")
             }
-            Button(action: chooseFolder) { way("iCloud Drive folder", "Pick a folder in iCloud Drive, then the same one on your other device.", symbol: "folder.badge.plus") }
+            Button(action: chooseFolder) { way(L("iCloud Drive folder"), L("Pick a folder in iCloud Drive, then the same one on your other device."), symbol: "folder.badge.plus") }
                 .accessibilityIdentifier("device-sync-choose-folder")
             DisclosureGroup(isExpanded: $showOtherWays) {
                 Button { settingUpGitHub = true } label: {
-                    way("GitHub", "For devices with different Apple Accounts. Needs a free GitHub account and a token.", symbol: "arrow.triangle.2.circlepath")
+                    way(L("GitHub"), L("For devices with different Apple Accounts. Needs a free GitHub account and a token."), symbol: "arrow.triangle.2.circlepath")
                 }.accessibilityIdentifier("device-sync-github")
             } label: { Text("Other ways").accessibilityIdentifier("device-sync-other-ways") }
             status
@@ -138,7 +138,7 @@ struct DeviceSyncSettingsView: View {
     private func copyToken() async {
         guard let token = await sync.gitHubToken() else { return }
         UIPasteboard.general.setItems([[UTType.utf8PlainText.identifier: token]], options: [.expirationDate: Date().addingTimeInterval(300)])
-        copied = "Copied for 5 minutes. On the other device, choose GitHub and paste it."
+        copied = L("Copied for 5 minutes. On the other device, choose GitHub and paste it.")
     }
     private func chooseFolder() {
         BackupFilePicker.shared.present(types: [.folder], copies: false) { url in

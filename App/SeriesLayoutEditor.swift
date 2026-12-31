@@ -38,7 +38,7 @@ struct SeriesLayoutEditor: View {
                     saved = value.saved
                 }
             } footer: {
-                Text(page.explanation + " Switch sections off to hide them. Changes save immediately on this device; empty sections appear when content is available.")
+                Text(L("\(page.explanation) Switch sections off to hide them. Changes save immediately on this device; empty sections appear when content is available."))
             }
             Section {
                 Button("Show all sections") { var value = preferences; value.setAllVisible(true); saved = value.saved }

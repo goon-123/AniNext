@@ -142,7 +142,7 @@ public struct LibraryImportPlan: Sendable {
             let backupSource = backup.source(series.sourceID)
             let installed = resolver.installed[series.sourceID]
             let available = resolver.available[series.sourceID]
-            let sourceName = installed?.name ?? available?.reference.name ?? backupSource?.name ?? "Unknown source"
+            let sourceName = installed?.name ?? available?.reference.name ?? backupSource?.name ?? L("Unknown source")
             let foreign = installed == nil && available == nil ? Self.placeholder(series, name: sourceName, format: backup.format) : nil
             guard let reference = installed ?? available?.reference ?? foreign else {
                 items.append(Item(series: series, title: nil, action: .unavailable, existingID: nil, sourceName: sourceName,
@@ -210,7 +210,7 @@ public struct LibraryImportPlan: Sendable {
             } else {
                 state = .unavailable
             }
-            let name = resolver.installed[id]?.name ?? resolver.available[id]?.reference.name ?? backupSource?.name ?? "Unknown source"
+            let name = resolver.installed[id]?.name ?? resolver.available[id]?.reference.name ?? backupSource?.name ?? L("Unknown source")
             let language = resolver.installed[id]?.language ?? resolver.available[id]?.reference.language ?? backupSource?.language
             return Source(id: id, name: name, language: language, state: state, count: counts[id] ?? 0)
         }.sorted { $0.count != $1.count ? $0.count > $1.count : $0.name.localizedStandardCompare($1.name) == .orderedAscending }

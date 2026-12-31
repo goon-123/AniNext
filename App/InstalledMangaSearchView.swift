@@ -240,7 +240,7 @@ struct InstalledMangaSearchView: View {
             }
             Spacer(minLength: 8)
             if compact {
-                Button(action: showAll) { SpotlightLink(title: "See all") }.buttonStyle(.plain)
+                Button(action: showAll) { SpotlightLink(title: L("See all")) }.buttonStyle(.plain)
                     .accessibilityLabel("See all from your sources").accessibilityIdentifier("manga-search-see-all")
             } else if !search.isEmpty && !sources.isEmpty { again }
         }
@@ -270,7 +270,7 @@ struct InstalledMangaSearchView: View {
                 if pinnedOnly { Button("Search all installed sources") { pinnedOnly = false } }
                 Button("Manage sources") { managing = true }.font(.subheadline)
             } else if search.isEmpty {
-                Text("Search \(sources.count) \(pinnedOnly ? "pinned" : "enabled") sources at once. Results appear by source as they arrive.").font(.subheadline).foregroundStyle(.secondary)
+                Text(pinnedOnly ? L("Search \(sources.count) pinned sources at once. Results appear by source as they arrive.") : L("Search \(sources.count) enabled sources at once. Results appear by source as they arrive.")).font(.subheadline).foregroundStyle(.secondary)
             } else if compact {
                 if !preview.isEmpty { posters(preview) } else if pending > 0 && plain { waiting }
                 if !plain { summary }
@@ -324,12 +324,12 @@ struct InstalledMangaSearchView: View {
     private var summary: some View {
         HStack(spacing: 8) {
             if pending > 0 { ProgressView().controlSize(.small) }
-            Text((pending > 0 ? "\(max(0, sources.count - pending)) of \(counted) searched" : "\(counted) searched")
-                 + (model.passes > 1 ? (model.pass < model.passes ? " · title \(model.pass) of \(model.passes)" : " · \(model.passes) titles") : ""))
+            Text((pending > 0 ? L("\(max(0, sources.count - pending)) of \(counted) searched") : L("\(counted) searched"))
+                 + (model.passes > 1 ? (model.pass < model.passes ? L(" · title \(model.pass) of \(model.passes)") : L(" · \(model.passes) titles")) : ""))
                 .font(.caption).foregroundStyle(.secondary)
         }.accessibilityIdentifier("manga-search-progress")
     }
-    private var counted: String { "\(sources.count) \(plain && pinnedOnly ? "pinned " : "")\(sources.count == 1 ? "source" : "sources")" }
+    private var counted: String { plain && pinnedOnly ? L(sources.count, "1 pinned source", "\(sources.count) pinned sources") : L(sources.count, "1 source", "\(sources.count) sources") }
     private func sourceResults(_ source: MangaSourceReference) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
@@ -345,7 +345,7 @@ struct InstalledMangaSearchView: View {
                 Button { Task { await reading.pin(source) } } label: {
                     Image(systemName: reading.state.pinnedSources.contains(source.id) ? "pin.fill" : "pin").frame(width: 44, height: 44)
                 }.buttonStyle(.plain).foregroundStyle(MangaStyle.accent).disabled(reading.unreadable)
-                    .accessibilityLabel((reading.state.pinnedSources.contains(source.id) ? "Unpin " : "Pin ") + source.name)
+                    .accessibilityLabel(reading.state.pinnedSources.contains(source.id) ? L("Unpin \(source.name)") : L("Pin \(source.name)"))
             }
             if model.loading.contains(source.id) { ProgressView("Searching…").font(.caption) }
             else if model.queued.contains(source.id) { Text("Waiting to search…").font(.caption).foregroundStyle(.secondary) }
@@ -365,7 +365,7 @@ struct InstalledMangaSearchView: View {
             .accessibilityIdentifier("manga-search-group-" + source.id)
     }
     @ViewBuilder private func verificationAction(_ source: MangaSourceReference) -> some View {
-        let label = "Verify " + source.name
+        let label = L("Verify \(source.name)")
         if verifier.isChecking(source) {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
@@ -391,9 +391,9 @@ struct InstalledMangaSearchView: View {
                         VStack(alignment: .leading, spacing: 5) {
                             MangaCover(title: title, width: 120).frame(width: 120, height: 174).clipShape(RoundedRectangle(cornerRadius: 12))
                                 .overlay(alignment: .topLeading) {
-                                    if title.id == origin?.id { posterTag("This series", tint: Theme.accent) }
+                                    if title.id == origin?.id { posterTag(L("This series"), tint: Theme.accent) }
                                     else if let best, best.title.id == title.id {
-                                        posterTag(best.match.confidence == .possible ? "Possible match" : "Best match",
+                                        posterTag(best.match.confidence == .possible ? L("Possible match") : L("Best match"),
                                                   tint: best.match.confidence == .possible ? .orange : .green)
                                     }
                                 }
@@ -424,7 +424,7 @@ struct InstalledMangaSearchView: View {
     }
     private func chapterCount(_ count: Int?) -> String {
         guard let count else { return " " }
-        return count == 1 ? "1 chapter" : "\(count) chapters"
+        return count == 1 ? L("1 chapter") : L("\(count) chapters")
     }
     private func posterTag(_ text: String, tint: Color) -> some View {
         Text(text).font(.caption2.weight(.bold)).foregroundStyle(.black)

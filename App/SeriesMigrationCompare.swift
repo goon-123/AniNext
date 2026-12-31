@@ -17,7 +17,7 @@ struct MigrationSideBySide: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
-            column(from, role: "Now", count: fromRecord?.chapterDigest?.count,
+            column(from, role: L("Now"), count: fromRecord?.chapterDigest?.count,
                    latest: fromRecord?.chapterDigest?.latestName, read: fromRecord?.readListedCount, badge: health)
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("migration-compare-from")
@@ -25,7 +25,7 @@ struct MigrationSideBySide: View {
                 .frame(width: 22).padding(.top, 70).accessibilityHidden(true)
             if let to {
                 let digest = chapters.map { MangaChapterDigest(chapters: $0, checkedAt: Date()) }
-                column(to, role: "Replacement", count: digest?.count, latest: digest?.latestName, read: nil, badge: nil, loading: loading)
+                column(to, role: L("Replacement"), count: digest?.count, latest: digest?.latestName, read: nil, badge: nil, loading: loading)
                     .accessibilityElement(children: .contain)
                     .accessibilityIdentifier("migration-compare-to")
             } else {
@@ -53,7 +53,7 @@ struct MigrationSideBySide: View {
             if loading { ProgressView().controlSize(.small) }
             else if let count {
                 Text(count == 1 ? "1 chapter" : "\(count) chapters").font(.caption.weight(.semibold)).monospacedDigit()
-                if let latest, !latest.isEmpty { Text("Latest: " + latest).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
+                if let latest, !latest.isEmpty { Text(L("Latest: \(latest)")).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
             } else {
                 Text("Chapters not loaded").font(.caption).foregroundStyle(.tertiary)
             }
@@ -77,26 +77,26 @@ struct MigrationCarryList: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("What comes along").font(.headline)
             if transfer.chapterCount == 0 {
-                row("exclamationmark.triangle.fill", "This source lists no chapters", tone: .orange)
+                row("exclamationmark.triangle.fill", L("This source lists no chapters"), tone: .orange)
             } else if !transfer.compatible && transfer.hasProgress {
-                row("exclamationmark.triangle.fill", "Chapter numbers don't line up, so read chapters can't carry over. They stay on \(fromName).", tone: .orange)
+                row("exclamationmark.triangle.fill", L("Chapter numbers don't line up, so read chapters can't carry over. They stay on \(fromName)."), tone: .orange)
             }
             if transfer.readBefore > 0 && transfer.compatible {
-                row("checkmark.circle", "\(transfer.readMatched) of \(transfer.readBefore) read chapters",
+                row("checkmark.circle", L("\(transfer.readMatched) of \(transfer.readBefore) read chapters"),
                     tone: transfer.readMissing > 0 ? .orange : .green)
             }
             if transfer.bookmarksBefore > 0 && transfer.compatible {
-                row("bookmark", "\(transfer.bookmarksMatched) of \(transfer.bookmarksBefore) bookmarks",
+                row("bookmark", L("\(transfer.bookmarksMatched) of \(transfer.bookmarksBefore) bookmarks"),
                     tone: transfer.bookmarksMissing > 0 ? .orange : .green)
             }
             if let name = transfer.resumeName {
-                row("play.circle", (transfer.resumeCompleted ? "Picks up after " : "Continues ") + name, tone: .green)
+                row("play.circle", transfer.resumeCompleted ? L("Picks up after \(name)") : L("Continues \(name)"), tone: .green)
             } else if transfer.resumeMissing {
-                row("play.circle", "The chapter you were on isn't listed here", tone: .orange)
+                row("play.circle", L("The chapter you were on isn't listed here"), tone: .orange)
             }
-            if categories > 0 { row("folder", categories == 1 ? "1 category" : "\(categories) categories", tone: .green) }
-            if mangaBaka && mode == .replace { row("link", "MangaBaka link and automatic progress", tone: .green) }
-            row("clock.arrow.circlepath", mode == .replace ? "Saved state and reading history" : "Saved state; \(fromName) stays linked", tone: .green)
+            if categories > 0 { row("folder", categories == 1 ? L("1 category") : L("\(categories) categories"), tone: .green) }
+            if mangaBaka && mode == .replace { row("link", L("MangaBaka link and automatic progress"), tone: .green) }
+            row("clock.arrow.circlepath", mode == .replace ? L("Saved state and reading history") : L("Saved state; \(fromName) stays linked"), tone: .green)
             if transfer.readMissing > 0 || transfer.bookmarksMissing > 0 {
                 Text("Chapters this source doesn't list keep their marks on \(fromName), which stays on this device.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -129,7 +129,7 @@ struct MigrationMatchChips: View {
                         chip(reason.label, tint: reason.isCaution ? .orange : .secondary, strong: false)
                     }
                 } else {
-                    chip("Titles differ", tint: .orange, strong: true)
+                    chip(L("Titles differ"), tint: .orange, strong: true)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -278,7 +278,7 @@ struct MigrationCompareView: View {
             Label(needsVerification ? "\(to.source.name) wants a website check" : "Couldn't load \(to.source.name)",
                   systemImage: needsVerification ? "checkmark.shield" : "exclamationmark.triangle.fill")
                 .font(.subheadline.weight(.semibold)).foregroundStyle(.orange)
-            Text(needsVerification ? "Complete it once, then the chapters load." : message).font(.caption).foregroundStyle(.secondary)
+            Text(needsVerification ? L("Complete it once, then the chapters load.") : message).font(.caption).foregroundStyle(.secondary)
             HStack {
                 if needsVerification { Button("Verify website") { verifying = true }.buttonStyle(.bordered) }
                 Button("Try again") { Task { await load(force: true) } }.buttonStyle(.bordered)
@@ -313,14 +313,16 @@ struct MigrationCompareView: View {
     }
 
     private var confirmTitle: String {
-        confirming == .link ? "Link \(to.source.name) as another source?" : "Replace \(from.source.name) with \(to.source.name)?"
+        confirming == .link ? L("Link \(to.source.name) as another source?") : L("Replace \(from.source.name) with \(to.source.name)?")
     }
     private func confirmMessage(_ mode: MangaMigrationMode) -> String {
         switch mode {
         case .replace:
-            return "Read chapters, bookmarks, categories\(mangaBakaLinked ? ", the MangaBaka link" : "") and history move to \(to.source.name). \(from.source.name)'s progress stays on this device, and you can undo right after."
+            return mangaBakaLinked
+                ? L("Read chapters, bookmarks, categories, the MangaBaka link and history move to \(to.source.name). \(from.source.name)'s progress stays on this device, and you can undo right after.")
+                : L("Read chapters, bookmarks, categories and history move to \(to.source.name). \(from.source.name)'s progress stays on this device, and you can undo right after.")
         case .link:
-            return "\(to.source.name) joins this series and opens first. Read chapters carry over by chapter number, and \(from.source.name) stays linked."
+            return L("\(to.source.name) joins this series and opens first. Read chapters carry over by chapter number, and \(from.source.name) stays linked.")
         }
     }
 

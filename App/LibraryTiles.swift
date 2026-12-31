@@ -22,7 +22,7 @@ struct LibraryAnimeCover: View {
     private var text: CoverTileText {
         CoverTileText(title: anime.displayTitle, caption: .anime(anime, entry: entry, airing: airing, now: now),
                       status: showsStatus ? entry.status.map { CoverTileStatus(TrackingStatusTone($0), title: $0.label) } : nil,
-                      note: details.shows(.genres) ? (anime.genres ?? []).prefix(2).joined(separator: ", ") : nil,
+                      note: details.shows(.genres) ? (anime.genres ?? []).prefix(2).map(tr).joined(separator: ", ") : nil,
                       airing: anime.isCurrentlyAiring, dub: (place.look == .card || details.shows(.dub)) && dub?.hasAvailableDub == true, score: anime.averageScore.map { Double($0) / 10 })
     }
 }
@@ -50,9 +50,9 @@ struct LibraryReadingCover: View {
     }
     private func text(_ full: MangaBakaSeries) -> CoverTileText {
         // "Manga" goes without saying where everything is read.
-        let format = series.formatLabel, special = format == "Manga" ? nil : format
+        let format = series.formatLabel, special = format == L("Manga") ? nil : format
         return CoverTileText(title: series.displayTitle, caption: .reading(entry, series: full), kind: special,
-                             status: showsStatus ? CoverTileStatus(TrackingStatusTone(reading: entry.state), title: MangaBakaReadingStatus(rawValue: entry.state)?.label ?? entry.state.capitalized, reading: true) : nil,
+                             status: showsStatus ? CoverTileStatus(TrackingStatusTone(reading: entry.state), title: MangaBakaReadingStatus(rawValue: entry.state)?.label ?? tr(entry.state.capitalized), reading: true) : nil,
                              badges: details.shows(.kind) && !place.isLead ? [special].compactMap { $0 } : [], linked: linked,
                              score: full.rating.map { $0 / 10 })
     }

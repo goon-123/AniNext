@@ -17,10 +17,10 @@ public enum SourcePageLook: String, CaseIterable, Sendable {
     public init(saved: String?) { self = saved.flatMap(Self.init(rawValue:)) ?? .header }
     public var title: String {
         switch self {
-        case .header: return "Source header"
-        case .clean: return "Clean"
-        case .newAndPopular: return "New and popular"
-        case .classic: return "Earlier page"
+        case .header: return L("Source header")
+        case .clean: return L("Clean")
+        case .newAndPopular: return L("New and popular")
+        case .classic: return L("Earlier page")
         }
     }
 }
@@ -41,10 +41,10 @@ public enum SeasonTilesLook: String, CaseIterable, Sendable {
     public init(saved: String?) { self = saved.flatMap(Self.init(rawValue:)) ?? .colors }
     public var title: String {
         switch self {
-        case .colors: return "Season colors"
-        case .covers: return "With covers"
-        case .currentFirst: return "This season first"
-        case .hidden: return "No season tiles"
+        case .colors: return L("Season colors")
+        case .covers: return L("With covers")
+        case .currentFirst: return L("This season first")
+        case .hidden: return L("No season tiles")
         }
     }
 }
@@ -62,9 +62,9 @@ public enum HomePictureLook: String, CaseIterable, Sendable {
     public init(saved: String?) { self = saved.flatMap(Self.init(rawValue:)) ?? .cover }
     public var title: String {
         switch self {
-        case .cover: return "Sharp cover"
-        case .beside: return "Cover beside the text"
-        case .full: return "Full screen"
+        case .cover: return L("Sharp cover")
+        case .beside: return L("Cover beside the text")
+        case .full: return L("Full screen")
         }
     }
 }
@@ -79,8 +79,8 @@ public struct SeasonTile: Hashable, Identifiable, Sendable {
         let year = String(selection.year)
         switch place {
         case .past: return year
-        case .now: return year + " · on now"
-        case .next: return year + " · soon"
+        case .now: return year + L(" · on now")
+        case .next: return year + L(" · soon")
         }
     }
     /// The season that is on, the one after it and the two before, from winter to fall.
@@ -98,7 +98,7 @@ public enum LibraryMarksLook: String, CaseIterable, Sendable {
     case words
     public static let storageKey = "library.marks.look.v1"
     public init(saved: String?) { self = saved.flatMap(Self.init(rawValue:)) ?? .cover }
-    public var title: String { self == .cover ? "On the cover" : "Under the title" }
+    public var title: String { self == .cover ? L("On the cover") : L("Under the title") }
 }
 
 /// My Library's Grid layout: what stands on its covers, and how many go in a

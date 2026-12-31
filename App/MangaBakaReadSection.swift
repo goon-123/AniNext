@@ -23,11 +23,11 @@ final class SeriesSourceFinder: ObservableObject {
         var sure: Bool { match.confidence > .possible && !match.reasons.contains(where: \.isCaution) }
         var facts: String? {
             guard let chapters else { return nil }
-            guard !chapters.isEmpty else { return "No chapters yet" }
-            let count = chapters.count == 1 ? "1 chapter" : "\(chapters.count.formatted()) chapters"
+            guard !chapters.isEmpty else { return L("No chapters yet") }
+            let count = chapters.count == 1 ? L("1 chapter") : L("\(chapters.count.formatted()) chapters")
             guard let newest = chapters.map(\.uploadedAt).max(), newest > 0 else { return count }
             let date = min(Date(timeIntervalSince1970: Double(newest) / 1000), .now)
-            return count + ", newest " + date.formatted(.relative(presentation: .named))
+            return count + L(", newest \(date.formatted(.relative(presentation: .named)))")
         }
     }
     enum Answer { case found(Hit), missing(othersFound: Bool), blocked, failed(String) }
@@ -299,7 +299,7 @@ struct MangaBakaReadSection: View {
                             .font(.footnote.weight(chosen ? .bold : .medium)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.center)
                     }.frame(width: 80).contentShape(Rectangle())
                 }.buttonStyle(.plain)
-                    .accessibilityLabel("Look in " + source.name + ", " + MangaInstalledSourcesView.languageLabel(source.language))
+                    .accessibilityLabel(L("Look in \(source.name)") + ", " + MangaInstalledSourcesView.languageLabel(source.language))
                     .accessibilityAddTraits(chosen ? .isSelected : [])
                     .accessibilityIdentifier("mangabaka-read-source-" + source.sourceID)
             }
@@ -343,30 +343,30 @@ struct MangaBakaReadSection: View {
                             Text("Read here")
                         }.font(.subheadline.weight(.bold)).foregroundStyle(Theme.onAccent).frame(maxWidth: .infinity, minHeight: 44)
                             .background(Theme.accent, in: Capsule()).contentShape(Capsule())
-                    }.buttonStyle(.plain).disabled(starting != nil).accessibilityLabel("Read from " + source.name).accessibilityIdentifier("mangabaka-read-here")
+                    }.buttonStyle(.plain).disabled(starting != nil).accessibilityLabel(L("Read from \(source.name)")).accessibilityIdentifier("mangabaka-read-here")
                     if sources.count > 1 { everywhere(sources, tint: .primary, wide: true) }
                 }
             }
         case .missing(let others):
             VStack(alignment: .leading, spacing: 12) {
-                answer(source, others ? "\(source.name) has similar names, but none looks like this series" : "\(source.name) doesn't have it")
+                answer(source, others ? L("\(source.name) has similar names, but none looks like this series") : L("\(source.name) doesn't have it"))
                 if others { shelf(finder.similarTitles(source)) }
                 HStack(spacing: 8) {
-                    NavigationLink(value: browse(source)) { pill("Search it yourself") }.buttonStyle(.plain).accessibilityIdentifier("mangabaka-read-browse")
+                    NavigationLink(value: browse(source)) { pill(L("Search it yourself")) }.buttonStyle(.plain).accessibilityIdentifier("mangabaka-read-browse")
                     if sources.count > 1 { everywhere(sources, tint: Theme.accent, wide: true) }
                 }
             }
         case .blocked:
             VStack(alignment: .leading, spacing: 12) {
-                answer(source, "\(source.name) wants to check that you're a person first")
+                answer(source, L("\(source.name) wants to check that you're a person first"))
                 verification(source)
             }
         case .failed(let error):
             VStack(alignment: .leading, spacing: 12) {
-                answer(source, "\(source.name) couldn't be searched")
+                answer(source, L("\(source.name) couldn't be searched"))
                 Text(error).font(.footnote).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 8) {
-                    Button { finder.tryAgain() } label: { pill("Try again") }.buttonStyle(.plain)
+                    Button { finder.tryAgain() } label: { pill(L("Try again")) }.buttonStyle(.plain)
                     if sources.count > 1 { everywhere(sources, tint: Theme.accent, wide: true) }
                 }
             }
@@ -495,8 +495,8 @@ struct MangaBakaReadSection: View {
         }.transition(.opacity)
     }
     private func summary(found: Int, waiting: Int, of count: Int) -> String {
-        if waiting > 0 { return "Looked in \(count - waiting) of \(count) sources" }
-        return found == 0 ? "None of your sources has it" : "Found in \(found) of your \(count) sources"
+        if waiting > 0 { return L("Looked in \(count - waiting) of \(count) sources") }
+        return found == 0 ? L("None of your sources has it") : L("Found in \(found) of your \(count) sources")
     }
     private func row(_ source: MangaSourceReference, _ hit: SeriesSourceFinder.Hit, best: Bool) -> some View {
         VStack(spacing: 0) {
@@ -525,7 +525,7 @@ struct MangaBakaReadSection: View {
                     Group { if starting == source.id { ProgressView() } else { Text("Read") } }.font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
                         .padding(.horizontal, 14).frame(minWidth: 62, minHeight: 36).background(Spotlight.panel, in: Capsule())
                         .frame(minHeight: 44).contentShape(Rectangle())
-                }.buttonStyle(.plain).disabled(starting != nil).accessibilityLabel("Read from " + source.name).accessibilityIdentifier("mangabaka-read-from-" + source.sourceID)
+                }.buttonStyle(.plain).disabled(starting != nil).accessibilityLabel(L("Read from \(source.name)")).accessibilityIdentifier("mangabaka-read-from-" + source.sourceID)
             }.padding(.vertical, 12)
         }.transition(.opacity)
     }
@@ -552,17 +552,17 @@ struct MangaBakaReadSection: View {
                 .accessibilityElement(children: .combine)
         } else if let digest = extensions.installed(source.extensionID)?.descriptor.sha256,
                   MangaRuntime.challengedPage(source: MangaRuntime.sessionKey(apkSHA256: digest, sourceID: source.sourceID)) != nil {
-            Button("Verify", systemImage: "checkmark.shield") { verifying = source }.font(.subheadline).buttonStyle(.bordered).accessibilityLabel("Verify " + source.name)
+            Button("Verify", systemImage: "checkmark.shield") { verifying = source }.font(.subheadline).buttonStyle(.bordered).accessibilityLabel(L("Verify \(source.name)"))
         } else {
             // Some extensions draw their own check inside a search in front.
-            NavigationLink(value: browse(source)) { Label("Verify", systemImage: "checkmark.shield").frame(minHeight: 44) }.font(.subheadline).accessibilityLabel("Verify " + source.name)
+            NavigationLink(value: browse(source)) { Label("Verify", systemImage: "checkmark.shield").frame(minHeight: 44) }.font(.subheadline).accessibilityLabel(L("Verify \(source.name)"))
         }
     }
     private var noSources: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(extensions.unreadableState ? "Your installed sources could not be read." : "You have no sources yet. Add one to read this series here.")
                 .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            PageLink { MySourcesView(tab: .add) } label: { SpotlightChip(title: "Add a source", symbol: "plus") }.buttonStyle(.plain).accessibilityIdentifier("mangabaka-read-add-source")
+            PageLink { MySourcesView(tab: .add) } label: { SpotlightChip(title: L("Add a source"), symbol: "plus") }.buttonStyle(.plain).accessibilityIdentifier("mangabaka-read-add-source")
         }
     }
     private func browse(_ source: MangaSourceReference) -> MangaSourceBrowseRoute {

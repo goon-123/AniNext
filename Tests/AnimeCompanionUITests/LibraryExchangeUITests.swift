@@ -89,6 +89,61 @@ final class LibraryExchangeUITests: XCTestCase {
         capture("Export-Save", app)
     }
 
+    /// The number of a list's "read up to" is read back from a stored name, which must not be translated.
+    @MainActor
+    func testAListKeepsItsProgressInSpanish() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-phase2-preview", "--ui-webtoon-preview", "--ui-migration-preview", "--ui-numbered-source",
+                               "--ui-webtoon-session", UUID().uuidString, "-AppleLanguages", "(es)"]
+        app.launch()
+        let library = app.appTab("Mi biblioteca")
+        XCTAssertTrue(library.waitForExistence(timeout: 40), app.debugDescription); library.tap()
+        let controls = app.buttons["library-controls"]
+        XCTAssertTrue(controls.waitForExistence(timeout: 20), app.debugDescription); controls.tap()
+        app.revealInSheet(app.buttons["library-settings"])
+        app.buttons["library-settings"].tap()
+        let sync = app.buttons["settings-device-sync"]
+        XCTAssertTrue(app.buttons["settings-accounts"].waitForExistence(timeout: 15), app.debugDescription)
+        app.revealInSheet(sync); sync.tap()
+        let open = app.buttons["settings-library-import"]
+        app.revealInSheet(open); capture("ES-Sync", app); open.tap()
+        let list = app.buttons["library-import-list"]
+        XCTAssertTrue(list.waitForExistence(timeout: 15), app.debugDescription); capture("ES-Import", app)
+        reveal(list, app); list.tap()
+        let text = app.textViews["library-import-text"]
+        XCTAssertTrue(text.waitForExistence(timeout: 10), app.debugDescription)
+        text.tap(); text.typeText("The Glass Harbor | 2"); capture("ES-List", app)
+        let go = app.buttons["library-import-text-continue"]
+        for _ in 0..<4 where !go.isHittable { app.swipeUp() }
+        go.tap()
+        let confirm = app.buttons["library-import-confirm"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 30), app.debugDescription)
+        XCTAssertEqual(confirm.label, "Importar 1 serie"); capture("ES-Preview", app); confirm.tap()
+        let really = app.buttons.matching(NSPredicate(format: "label == 'Importar 1 serie' AND identifier != 'library-import-confirm'")).firstMatch
+        XCTAssertTrue(really.waitForExistence(timeout: 10), app.debugDescription); really.tap()
+        let choose = app.buttons["library-import-choose-sources"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 30), app.debugDescription); reveal(choose, app)
+        XCTAssertTrue(app.staticTexts["2 capítulos de progreso"].waitForExistence(timeout: 5), app.debugDescription)
+        capture("ES-Imported", app); choose.tap()
+        let carried = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '2 de 2 leídos se trasladan'")).firstMatch
+        XCTAssertTrue(carried.waitForExistence(timeout: 60), app.debugDescription); capture("ES-Sources", app)
+        app.terminate()
+
+        // What goes out again, with the series imported above.
+        app.launch()
+        XCTAssertTrue(library.waitForExistence(timeout: 40), app.debugDescription); app.appTab("Mi biblioteca").tap()
+        XCTAssertTrue(controls.waitForExistence(timeout: 20), app.debugDescription); controls.tap()
+        app.revealInSheet(app.buttons["library-settings"]); app.buttons["library-settings"].tap()
+        XCTAssertTrue(app.buttons["settings-accounts"].waitForExistence(timeout: 15), app.debugDescription)
+        app.revealInSheet(sync); sync.tap()
+        let export = app.buttons["settings-library-export"]
+        app.revealInSheet(export); export.tap()
+        let count = element(app, "library-export-count")
+        XCTAssertTrue(count.waitForExistence(timeout: 20), app.debugDescription); capture("ES-Export", app)
+        reveal(element(app, "library-export-left-out"), app); capture("ES-Export-Left-Out", app)
+    }
+
     @MainActor private func reveal(_ element: XCUIElement, _ app: XCUIApplication) {
         for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(element.exists, app.debugDescription)
@@ -96,5 +151,13 @@ final class LibraryExchangeUITests: XCTestCase {
     @MainActor private func element(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
     @MainActor private func capture(_ name: String, _ app: XCUIApplication) {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = "Exchange-\(name)"; a.lifetime = .keepAlways; add(a)
+    }
+}
+
+private extension XCUIApplication {
+    @MainActor func revealInSheet(_ element: XCUIElement) {
+        _ = element.waitForExistence(timeout: 5)
+        for _ in 0..<8 where !(element.exists && element.isHittable) { swipeUp() }
+        XCTAssertTrue(element.exists, debugDescription)
     }
 }

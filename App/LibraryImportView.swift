@@ -49,7 +49,7 @@ final class LibraryImportModel: ObservableObject {
             rebuild(reading: reading, categories: categories, extensions: extensions)
             phase = .preview
         } catch {
-            phase = .failed((error as? LocalizedError)?.errorDescription ?? "This couldn't be read. Make a new backup in the other app and try once more.")
+            phase = .failed((error as? LocalizedError)?.errorDescription ?? L("This couldn't be read. Make a new backup in the other app and try once more."))
         }
     }
 
@@ -71,7 +71,7 @@ final class LibraryImportModel: ObservableObject {
         phase = .importing
         let before = categories.value
         guard var undo = await reading.importLibrary(plan, options: options) else {
-            phase = .failed(reading.error ?? "Your library couldn't be saved. Nothing was changed.")
+            phase = .failed(reading.error ?? L("Your library couldn't be saved. Nothing was changed."))
             return
         }
         let assigned = categories.importBackup(plan, options: options)
@@ -119,7 +119,7 @@ final class LibraryImportModel: ObservableObject {
 
     static func language(_ code: String?) -> String? {
         guard let code, !code.isEmpty else { return nil }
-        if code == "all" { return "Multilingual" }
+        if code == "all" { return L("Multilingual") }
         return Locale.current.localizedString(forLanguageCode: code)?.capitalized ?? code.uppercased()
     }
 }
@@ -151,14 +151,14 @@ struct LibraryImportView: View {
             Theme.background.ignoresSafeArea()
             switch model.phase {
             case .choosing: LibraryImportIntro(choose: choose) { asking = $0 }.transition(.opacity)
-            case .reading: working("Reading your library…", detail: model.fileName)
+            case .reading: working(L("Reading your library…"), detail: model.fileName)
             case .preview:
                 if let plan = model.plan {
                     LibraryImportPreview(model: model, plan: plan, choose: { choose() }) {
                         Task { await model.run(reading: reading, categories: categories, links: links, account: account) }
                     }.transition(.opacity)
                 }
-            case .importing: working("Bringing your library over…", detail: "Nothing in AniNext is removed or replaced.")
+            case .importing: working(L("Bringing your library over…"), detail: L("Nothing in AniNext is removed or replaced."))
             case .done:
                 if let undo = model.undo, let plan = model.plan {
                     LibraryImportDone(model: model, plan: plan, undo: undo, finish: { imported(); dismiss() }) {
@@ -214,7 +214,7 @@ struct LibraryImportView: View {
             case .file(let url):
                 await model.open(url, copied: true, reading: reading, categories: categories, extensions: extensions)
             case .text(let text):
-                await model.load("Your list", reading: reading, categories: categories, extensions: extensions) {
+                await model.load(L("Your list"), reading: reading, categories: categories, extensions: extensions) {
                     try await Task.detached(priority: .userInitiated) { try LibraryList.read(text) }.value
                 }
             case .aniList(let name):
@@ -303,19 +303,19 @@ private struct LibraryImportIntro: View {
             VStack(alignment: .leading, spacing: 24) {
                 Text("Saved series, progress and categories join what's already in AniNext. You see everything before it's imported.")
                     .font(.subheadline).foregroundStyle(.secondary)
-                group("From an app backup") {
-                    row("Mihon and forks", ".tachibk or .proto.gz", "book.closed", "mihon", action: choose)
+                group(L("From an app backup")) {
+                    row(L("Mihon and forks"), L(".tachibk or .proto.gz"), "book.closed", "mihon", action: choose)
                     divider
-                    row("Tachimanga", ".tmb or .tachibk", "books.vertical", "tachimanga", action: choose)
+                    row("Tachimanga", L(".tmb or .tachibk"), "books.vertical", "tachimanga", action: choose)
                     divider
                     row("Aidoku", ".aib", "text.book.closed", "aidoku", action: choose)
                     divider
                     row("Paperback", ".pas4", "book.pages", "paperback", action: choose)
                 }
-                group("No backup?") {
-                    row("Text or JSON list", "Paste your titles or choose a file", "list.bullet", "list") { ask(.list) }
+                group(L("No backup?")) {
+                    row(L("Text or JSON list"), L("Paste your titles or choose a file"), "list.bullet", "list") { ask(.list) }
                     divider
-                    row("Tracker", "AniList or MyAnimeList", "chart.line.uptrend.xyaxis", "tracker") { ask(.tracker) }
+                    row(L("Tracker"), L("AniList or MyAnimeList"), "chart.line.uptrend.xyaxis", "tracker") { ask(.tracker) }
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Series from Mihon and Tachimanga open as soon as their source is installed, and so do MangaDex series from Aidoku and Paperback. Other series are saved with their progress, and you choose where to read them after the import.")
@@ -460,7 +460,8 @@ private struct LibraryImportPreview: View {
                 header
                 stats
                 if needsMatch > 0 {
-                    Label("\(needsMatch) series need\(needsMatch == 1 ? "s" : "") a source in AniNext. You choose where to read after the import, and what you read comes along.",
+                    Label(L(needsMatch, "1 series needs a source in AniNext. You choose where to read it after the import, and what you read comes along.",
+                            "\(needsMatch) series need a source in AniNext. You choose where to read them after the import, and what you read comes along."),
                           systemImage: "tray.and.arrow.down").font(.subheadline)
                         .padding(14).frame(maxWidth: .infinity, alignment: .leading).libraryImportCard()
                         .accessibilityIdentifier("library-import-needs-source")
@@ -485,8 +486,8 @@ private struct LibraryImportPreview: View {
             }.padding(20).padding(.bottom, 12).frame(maxWidth: 720).frame(maxWidth: .infinity)
         }
         .safeAreaInset(edge: .bottom) { bottomBar }
-        .confirmationDialog("Import \(chosen.count) series?", isPresented: $confirming, titleVisibility: .visible) {
-            Button("Import \(chosen.count) series", action: confirm)
+        .confirmationDialog(L(chosen.count, "Import 1 series?", "Import \(chosen.count) series?"), isPresented: $confirming, titleVisibility: .visible) {
+            Button(L(chosen.count, "Import 1 series", "Import \(chosen.count) series"), action: confirm)
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(summary)
@@ -495,11 +496,11 @@ private struct LibraryImportPreview: View {
 
     private var summary: String {
         var parts: [String] = []
-        if newCount > 0 { parts.append("\(newCount) new") }
-        if linkCount > 0 { parts.append("\(linkCount) linked as another source of a series you have") }
-        if updateCount > 0 { parts.append("\(updateCount) merged with series you already have") }
-        if model.options.categories && newCategories > 0 { parts.append("\(newCategories) new categor\(newCategories == 1 ? "y" : "ies")") }
-        return parts.joined(separator: " · ") + ". You can undo right after."
+        if newCount > 0 { parts.append(L("\(newCount) new")) }
+        if linkCount > 0 { parts.append(L("\(linkCount) linked as another source of a series you have")) }
+        if updateCount > 0 { parts.append(L("\(updateCount) merged with series you already have")) }
+        if model.options.categories && newCategories > 0 { parts.append(L(newCategories, "1 new category", "\(newCategories) new categories")) }
+        return parts.joined(separator: " · ") + L(". You can undo right after.")
     }
 
     private var header: some View {
@@ -521,10 +522,10 @@ private struct LibraryImportPreview: View {
 
     private var stats: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 12)], spacing: 12) {
-            LibraryImportStat(value: newCount, label: "New to AniNext", symbol: "plus.circle.fill", tint: Theme.accent)
-            LibraryImportStat(value: updateCount, label: "Already here, merged", symbol: "arrow.triangle.merge", tint: .mint)
-            LibraryImportStat(value: readCount, label: "Chapters read", symbol: "checkmark.circle.fill", tint: .green)
-            LibraryImportStat(value: model.options.categories ? plan.categories.count : 0, label: newCategories > 0 ? "Categories · \(newCategories) new" : "Categories",
+            LibraryImportStat(value: newCount, label: L("New to AniNext"), symbol: "plus.circle.fill", tint: Theme.accent)
+            LibraryImportStat(value: updateCount, label: L("Already here, merged"), symbol: "arrow.triangle.merge", tint: .mint)
+            LibraryImportStat(value: readCount, label: L("Chapters read"), symbol: "checkmark.circle.fill", tint: .green)
+            LibraryImportStat(value: model.options.categories ? plan.categories.count : 0, label: newCategories > 0 ? L("Categories · \(newCategories) new") : L("Categories"),
                               symbol: "folder.fill", tint: .orange)
         }
     }
@@ -535,14 +536,14 @@ private struct LibraryImportPreview: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("What to bring over").font(.headline)
             VStack(spacing: 0) {
-                LibraryImportToggle(title: "Categories", symbol: "folder", tint: .orange,
-                                    detail: plan.categories.isEmpty ? "There are no categories in it"
+                LibraryImportToggle(title: L("Categories"), symbol: "folder", tint: .orange,
+                                    detail: plan.categories.isEmpty ? L("There are no categories in it")
                                         : plan.categories.map(\.name).prefix(4).joined(separator: ", ") + (plan.categories.count > 4 ? "…" : ""),
                                     isOn: $model.options.categories).disabled(plan.categories.isEmpty)
                 if history > 0 {
                     Divider().padding(.leading, 60)
-                    LibraryImportToggle(title: "Reading history", symbol: "clock.arrow.circlepath", tint: .blue,
-                                        detail: "\(history) series you read but didn't add to your library. They stay out of Saved.",
+                    LibraryImportToggle(title: L("Reading history"), symbol: "clock.arrow.circlepath", tint: .blue,
+                                        detail: L("\(history) series you read but didn't add to your library. They stay out of Saved."),
                                         isOn: $model.options.includeHistory)
                 }
                 if duplicates > 0 {
@@ -551,9 +552,9 @@ private struct LibraryImportPreview: View {
                 }
                 if !plan.links.isEmpty {
                     Divider().padding(.leading, 60)
-                    LibraryImportToggle(title: "Link MangaBaka entries", symbol: "link", tint: .mint,
-                                        detail: account.connected ? "Links \(plan.links.count) series to their MangaBaka page. This doesn't add them to your MangaBaka list: My Library → Local shows which are in it. Existing links stay."
-                                            : "Connect MangaBaka to link \(plan.links.count) series to their MangaBaka page.",
+                    LibraryImportToggle(title: L("Link MangaBaka entries"), symbol: "link", tint: .mint,
+                                        detail: account.connected ? L("Links \(plan.links.count) series to their MangaBaka page. This doesn't add them to your MangaBaka list: My Library → Local shows which are in it. Existing links stay.")
+                                            : L("Connect MangaBaka to link \(plan.links.count) series to their MangaBaka page."),
                                         isOn: $model.options.links).disabled(!account.connected)
                 }
             }.libraryImportCard()
@@ -567,7 +568,7 @@ private struct LibraryImportPreview: View {
     private var bottomBar: some View {
         VStack(spacing: 6) {
             Button { confirming = true } label: {
-                Text(chosen.isEmpty ? "Nothing to import" : "Import \(chosen.count) series")
+                Text(chosen.isEmpty ? L("Nothing to import") : L(chosen.count, "Import 1 series", "Import \(chosen.count) series"))
                     .font(.headline).frame(maxWidth: .infinity).frame(minHeight: 50)
             }.buttonStyle(.borderedProminent).disabled(chosen.isEmpty)
                 .accessibilityIdentifier("library-import-confirm")
@@ -627,7 +628,7 @@ private struct LibraryImportSourcesCard: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(source.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text(([LibraryImportModel.language(source.language)].compactMap { $0 } + ["\(source.count) series"]).joined(separator: " · "))
+                Text(([LibraryImportModel.language(source.language)].compactMap { $0 } + [L("\(source.count) series")]).joined(separator: " · "))
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
@@ -775,20 +776,20 @@ private struct LibraryImportReview: View {
 
     static func label(_ choice: LibraryImportOptions.DuplicateChoice) -> String {
         switch choice {
-        case .link: return "Link"
-        case .separate: return "Separate"
-        case .skip: return "Skip"
+        case .link: return L("Link")
+        case .separate: return L("Separate")
+        case .skip: return L("Skip")
         }
     }
 
     private func duplicateDetail(_ item: LibraryImportPlan.Item) -> String {
         if let twin = item.twinID.flatMap({ id in plan.items.first { $0.id == id } }) {
-            return item.sourceName + " · also in this backup from " + twin.sourceName
+            return item.sourceName + L(" · also in this backup from \(twin.sourceName)")
         }
         if let existing = item.existingID.flatMap({ reading.record($0) }) {
-            return item.sourceName + " · saved from " + existing.title.source.name
+            return item.sourceName + L(" · saved from \(existing.title.source.name)")
         }
-        return item.sourceName + " · saved from another source"
+        return item.sourceName + L(" · saved from another source")
     }
 
     @ViewBuilder private func cover(_ item: LibraryImportPlan.Item) -> some View {
@@ -798,28 +799,28 @@ private struct LibraryImportReview: View {
 
     private func detail(_ item: LibraryImportPlan.Item) -> String {
         var parts = [item.sourceName]
-        if item.series.readCount > 0 { parts.append("\(item.series.readCount) read") }
-        if !item.series.inLibrary { parts.append("History") }
-        if item.action == .update, item.newProgress > 0 { parts.append("+\(item.newProgress) progress") }
+        if item.series.readCount > 0 { parts.append(L("\(item.series.readCount) read")) }
+        if !item.series.inLibrary { parts.append(L("History")) }
+        if item.action == .update, item.newProgress > 0 { parts.append(L("+\(item.newProgress) progress")) }
         return parts.joined(separator: " · ")
     }
 
     private func title(_ action: LibraryImportPlan.Action) -> String {
         switch action {
-        case .add: return "New"
-        case .update: return "Already in AniNext"
-        case .duplicate: return "Saved from another source"
-        case .unavailable: return "Can't import"
+        case .add: return L("New")
+        case .update: return L("Already in AniNext")
+        case .duplicate: return L("Saved from another source")
+        case .unavailable: return L("Can't import")
         }
     }
 
     private func footer(_ action: LibraryImportPlan.Action) -> String {
         switch action {
-        case .add: return "Added to Saved with their progress. History-only series join Reading history instead."
-        case .update: return "Progress, bookmarks and categories are merged in. Nothing already here changes."
-        case .duplicate: return plan.canLink ? "Link joins the series you have as another source, so it stays one entry in Saved. Separate adds a second entry. Nothing you have is replaced."
-            : "Skip leaves the series you have as it is. Separate adds a second entry."
-        case .unavailable: return "No installed or installable extension reads these sources."
+        case .add: return L("Added to Saved with their progress. History-only series join Reading history instead.")
+        case .update: return L("Progress, bookmarks and categories are merged in. Nothing already here changes.")
+        case .duplicate: return plan.canLink ? L("Link joins the series you have as another source, so it stays one entry in Saved. Separate adds a second entry. Nothing you have is replaced.")
+            : L("Skip leaves the series you have as it is. Separate adds a second entry.")
+        case .unavailable: return L("No installed or installable extension reads these sources.")
         }
     }
 }
@@ -862,19 +863,19 @@ private struct LibraryImportDone: View {
                 .sensoryFeedback(.success, trigger: appeared)
 
                 VStack(spacing: 0) {
-                    line("plus.circle.fill", Theme.accent, "\(undo.result.added) added", undo.result.added)
-                    line("arrow.triangle.merge", .mint, "\(undo.result.updated) merged with series you had", undo.result.updated)
-                    line("square.stack.fill", .purple, "\(undo.result.joined) linked as another source", undo.result.joined)
-                    line("checkmark.circle.fill", .green, "\(undo.result.progress) chapter\(undo.result.progress == 1 ? "" : "s") of progress", undo.result.progress)
-                    line("bookmark.fill", .orange, "\(undo.result.bookmarks) bookmarks", undo.result.bookmarks)
-                    line("folder.fill", .orange, "\(undo.result.categorized) series sorted into categories" +
-                         (undo.result.categoriesCreated > 0 ? " · \(undo.result.categoriesCreated) new" : ""), undo.result.categorized)
-                    line("link", .mint, "\(undo.result.linked) linked to MangaBaka (not added to your list)", undo.result.linked)
+                    line("plus.circle.fill", Theme.accent, L("\(undo.result.added) added"), undo.result.added)
+                    line("arrow.triangle.merge", .mint, L("\(undo.result.updated) merged with series you had"), undo.result.updated)
+                    line("square.stack.fill", .purple, L("\(undo.result.joined) linked as another source"), undo.result.joined)
+                    line("checkmark.circle.fill", .green, L(undo.result.progress, "1 chapter of progress", "\(undo.result.progress) chapters of progress"), undo.result.progress)
+                    line("bookmark.fill", .orange, L("\(undo.result.bookmarks) bookmarks"), undo.result.bookmarks)
+                    line("folder.fill", .orange, L("\(undo.result.categorized) series sorted into categories") +
+                         (undo.result.categoriesCreated > 0 ? L(" · \(undo.result.categoriesCreated) new") : ""), undo.result.categorized)
+                    line("link", .mint, L("\(undo.result.linked) linked to MangaBaka (not added to your list)"), undo.result.linked)
                 }.libraryImportCard()
 
                 if !waiting.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("\(waiting.count) series need\(waiting.count == 1 ? "s" : "") a source").font(.headline)
+                        Text(L(waiting.count, "1 series needs a source", "\(waiting.count) series need a source")).font(.headline)
                         Text("AniNext looks for them on your installed sources. You check each match before anything moves, and what you read comes along.")
                             .font(.subheadline).foregroundStyle(.secondary)
                         Button { choosing = true } label: {
@@ -960,9 +961,9 @@ private struct LibraryImportDuplicates: View {
     }
     private var detail: String {
         switch model.options.duplicates {
-        case .link: return "\(count) are saved already from another source. Each joins its series as another source, with its progress."
-        case .separate: return "\(count) are added as their own series next to the ones you have."
-        case .skip: return "\(count) are left out. The series you have stay as they are."
+        case .link: return L("\(count) are saved already from another source. Each joins its series as another source, with its progress.")
+        case .separate: return L("\(count) are added as their own series next to the ones you have.")
+        case .skip: return L("\(count) are left out. The series you have stay as they are.")
         }
     }
     private var custom: Int { model.options.duplicateChoices.filter { $0.value != model.options.duplicates }.count }

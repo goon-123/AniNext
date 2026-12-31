@@ -55,13 +55,13 @@ struct MangaBakaLibraryView: View {
         let firstLoad = account.connected && account.loadingLibrary && entries.isEmpty && page.query.isEmpty
         let covers = showsCovers && account.connected && account.libraryError == nil && (firstLoad || !entries.isEmpty)
         let lists = LibraryLists(choices: titles.choices, chosen: list ?? "", choose: { page.reading = $0; page.wide = false },
-                                 searchIdentifier: "mangabaka-library-search", searchPrompt: "Search your manga and novels")
+                                 searchIdentifier: "mangabaka-library-search", searchPrompt: L("Search your manga and novels"))
         LibraryPage(page: page, collection: .libraryReading, startsWithCovers: covers, identifier: "mangabaka-library", list: page.reading, lists: lists,
                     loading: account.connected && account.loadingLibrary && !firstLoad, refresh: pull) { viewport in
             if account.connected { content(titles, lists: lists, firstLoad: firstLoad, viewport: viewport) }
             else {
-                LibraryEmpty(title: "Your reading life, together", symbol: "books.vertical",
-                             detail: "Connect MangaBaka to keep manga, manhwa, novels and more in My Library. You can explore without signing in.") {
+                LibraryEmpty(title: L("Your reading life, together"), symbol: "books.vertical",
+                             detail: L("Connect MangaBaka to keep manga, manhwa, novels and more in My Library. You can explore without signing in.")) {
                     Button("Connect MangaBaka") { page.request = .connectReading }.buttonStyle(.borderedProminent).foregroundStyle(Theme.onAccent)
                 }
             }
@@ -132,12 +132,12 @@ struct MangaBakaLibraryView: View {
     }
     @ViewBuilder private var empty: some View {
         if page.query.isEmpty {
-            LibraryEmpty(title: "No titles here", symbol: "book.closed", detail: "Add a series from Explore, or choose another list.") {
+            LibraryEmpty(title: L("No titles here"), symbol: "book.closed", detail: L("Add a series from Explore, or choose another list.")) {
                 Button("Explore manga and novels") { navigation.openReading() }.buttonStyle(.bordered)
             }
         } else {
-            LibraryEmpty(title: "No matching titles", symbol: "magnifyingglass", detail: "Try another title or list.") {
-                if list != nil { LibraryLookWider(title: "Look in all your manga and novels") { page.wide = true } }
+            LibraryEmpty(title: L("No matching titles"), symbol: "magnifyingglass", detail: L("Try another title or list.")) {
+                if list != nil { LibraryLookWider(title: L("Look in all your manga and novels")) { page.wide = true } }
             }
         }
     }
@@ -167,9 +167,9 @@ struct MangaBakaLibraryRow: View {
     let series: MangaBakaSeries
     var posterWidth: CGFloat = 128
     private var progressText: String {
-        let chapter = "Ch. " + (entry.chapter ?? 0).formatted()
+        let chapter = L("Ch. \((entry.chapter ?? 0).formatted())")
         guard let volume = entry.volume else { return chapter }
-        return chapter + " · Vol. " + volume.formatted()
+        return chapter + L(" · Vol. \(volume.formatted())")
     }
     var body: some View {
         let full = details.complete(series)
@@ -228,7 +228,7 @@ struct MangaBakaTrackingView: View {
         Form {
             Section {
                 Text(series.displayTitle).font(.headline)
-                if let name = account.profile?.name { Text("MangaBaka · " + name).font(.caption).foregroundStyle(.secondary) }
+                if let name = account.profile?.name { Text(L("MangaBaka · \(name)")).font(.caption).foregroundStyle(.secondary) }
             }
             if ready {
                 Section("Reading progress") {
@@ -285,7 +285,7 @@ struct MangaBakaTrackingView: View {
             guard connection == account.connectionID else { return }
             existing = entry != nil
             if let entry {
-                guard MangaBakaReadingStatus(rawValue: entry.state) != nil else { throw MangaBakaError.message("This entry uses a reading status the app does not yet support. Edit it on MangaBaka.") }
+                guard MangaBakaReadingStatus(rawValue: entry.state) != nil else { throw MangaBakaError.message(L("This entry uses a reading status the app does not yet support. Edit it on MangaBaka.")) }
                 status = entry.state; chapter = entry.chapter.map { $0.formatted(.number.grouping(.never)) } ?? ""
                 volume = entry.volume.map { $0.formatted(.number.grouping(.never)) } ?? ""
                 rating = entry.rating ?? -1; note = entry.note ?? ""; isPrivate = entry.isPrivate
@@ -298,7 +298,7 @@ struct MangaBakaTrackingView: View {
         if text.isEmpty { return nil }
         let formatter = NumberFormatter(); formatter.numberStyle = .decimal; formatter.isLenient = false
         guard let value = formatter.number(from: text)?.doubleValue, value.isFinite, value >= 0 else {
-            throw MangaBakaError.message("Progress must be a positive number, zero, or blank.")
+            throw MangaBakaError.message(L("Progress must be a positive number, zero, or blank."))
         }
         return value
     }
@@ -351,7 +351,7 @@ struct MangaBakaAccountView: View {
                                     .foregroundStyle(saved.id == account.activeAccountID ? Color.mint : .secondary)
                             }.padding(.vertical, 6).contentShape(Rectangle())
                         }.buttonStyle(.plain).disabled(account.connecting || !account.saving.isEmpty)
-                            .accessibilityLabel("Switch to " + saved.name)
+                            .accessibilityLabel(L("Switch to \(saved.name)"))
                             .accessibilityValue(saved.id == account.activeAccountID ? "Active" : "Saved")
                             .accessibilityIdentifier("mangabaka-saved-account-" + (saved.profile?.id ?? saved.id.uuidString))
                             .swipeActions { Button("Remove", role: .destructive) { removingAccount = saved } }
@@ -382,7 +382,7 @@ struct MangaBakaAccountView: View {
                 }
                 Button("Cancel", role: .cancel) { removingAccount = nil }
             } message: {
-                Text("Remove " + (removingAccount?.name ?? "this account") + " from this device? Other saved accounts and online libraries stay available.")
+                Text(L("Remove \(removingAccount?.name ?? L("this account")) from this device? Other saved accounts and online libraries stay available."))
             }
     }
 }

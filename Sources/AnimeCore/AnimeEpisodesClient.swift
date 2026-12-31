@@ -22,7 +22,7 @@ public struct AnimeEpisodeMetadata: Codable, Identifiable, Hashable, Sendable {
     }
     /// "12. The Quiet Village", or "Episode 12" when it has no title of its own.
     public var heading: String {
-        let name = "Episode \(number)"
+        let name = L("Episode \(number)")
         guard let title, title.caseInsensitiveCompare(name) != .orderedSame else { return name }
         return "\(number). \(title)"
     }
@@ -248,14 +248,14 @@ public actor AnimeEpisodesClient {
             var sources: [String] = []
             if !local.isEmpty { sources.append("ani.zip") }
             if listed != nil { sources.append("MyAnimeList") }
-            if !streamed.isEmpty { sources.append("AniList streaming artwork") }
+            if !streamed.isEmpty { sources.append(L("AniList streaming artwork")) }
             let url = listed != nil ? anime.idMal.map { "https://myanimelist.net/anime/\($0)/_/episode" } : nil
             return AnimeEpisodePage(episodes: values, hasMore: listed?.1 == true || mapped.count > start + Self.pageSize,
                 source: sources.joined(separator: " · "),
                 sourceURL: URL(string: url ?? (!local.isEmpty
                     ? "https://api.ani.zip/mappings?anilist_id=\(anime.id)"
                     : "https://anilist.co/anime/\(anime.id)"))!,
-                notice: mappingResult.stale && listed == nil ? "Showing saved episode details · Refresh unavailable" : nil)
+                notice: mappingResult.stale && listed == nil ? L("Showing saved episode details · Refresh unavailable") : nil)
         }
         publish(assembled(), forKey: key, preserving: saved?.value)
         try await withThrowingTaskGroup(of: ProviderResult.self) { group in
@@ -297,9 +297,9 @@ public actor AnimeEpisodesClient {
             return result
         }
         if let previous = await cached(for: anime, page: page) {
-            var result = previous; result.notice = "Showing saved episode details · Refresh unavailable"; return result
+            var result = previous; result.notice = L("Showing saved episode details · Refresh unavailable"); return result
         }
-        throw ServiceError.message("Episode details are unavailable. Numbered episodes remain playable; try refreshing later.")
+        throw ServiceError.message(L("Episode details are unavailable. Numbered episodes remain playable; try refreshing later."))
     }
     private struct MappingResult: Sendable { let values: [AnimeEpisodeMetadata]; let stale: Bool }
     private func savedMapping(for anime: Anime) async -> HomeContentSnapshot<[AnimeEpisodeMetadata]>? {

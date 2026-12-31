@@ -16,11 +16,11 @@ enum HomeReadingItem: Identifiable {
         return record.lastChapterURL.flatMap { record.position(for: $0) }
     }
     var chapter: String {
-        if case .tracked(let entry, _) = self { return "Ch. " + (entry.chapter ?? 0).formatted() }
-        return position?.chapterName ?? "Start reading"
+        if case .tracked(let entry, _) = self { return L("Ch. \((entry.chapter ?? 0).formatted())") }
+        return position?.chapterName ?? L("Start reading")
     }
     var page: String? { position.flatMap { $0.pageCount > 0 ? "p. \($0.pageIndex + 1)/\($0.pageCount)" : nil } }
-    var pageWords: String? { position.flatMap { $0.pageCount > 0 ? "page \($0.pageIndex + 1) of \($0.pageCount)" : nil } }
+    var pageWords: String? { position.flatMap { $0.pageCount > 0 ? L("page \($0.pageIndex + 1) of \($0.pageCount)") : nil } }
     /// A chapter was opened here, so there is a place to go back to.
     var started: Bool { position != nil }
     var finished: Bool { position?.completed == true }
@@ -103,14 +103,14 @@ struct HomeReadingWidget: View {
         let items = self.items
         VStack(alignment: .leading, spacing: 14) {
             HomeWidgetHeader(title: HomeSection.reading.title) {
-                HomeMoreButton(label: "Reading history", title: "History") { navigation.openReadingHistory() }
+                HomeMoreButton(label: L("Reading history"), title: L("History")) { navigation.openReadingHistory() }
                     .accessibilityIdentifier("home-reading-see-history")
             }
             if items.isEmpty {
                 if reading.loading || sourceLinks.loading || !records.ready || books.restoring || books.loadingLibrary || (!reading.state.records.isEmpty && extensions.loading) {
                     HomeRowPlaceholder(height: visuals.value(104, 144))
                 } else {
-                    HomeWidgetEmpty(symbol: "book", title: "Your next chapter is waiting.", detail: "Read from a source to see your saved place here.")
+                    HomeWidgetEmpty(symbol: "book", title: L("Your next chapter is waiting."), detail: L("Read from a source to see your saved place here."))
                 }
             } else if textSize.isAccessibilitySize { list(items) }
             else {
@@ -136,7 +136,7 @@ struct HomeReadingWidget: View {
             case .record(let record, let linked):
                 if let linked {
                     NavigationLink(value: LinkedSeriesRoute(link: linked.link), label: label)
-                        .contextMenu { NavigationLink(value: MangaTitleRoute(title: record.title, resume: true)) { SwiftUI.Label("Continue reading", systemImage: "book.fill") } }
+                        .contextMenu { NavigationLink(value: MangaTitleRoute(title: record.title, resume: true)) { SwiftUI.Label(L("Continue reading"), systemImage: "book.fill") } }
                         .accessibilityIdentifier("home-read-" + record.id)
                 } else {
                     NavigationLink(value: MangaTitleRoute(title: record.title, resume: true), label: label).accessibilityIdentifier("home-read-" + record.id)
@@ -148,7 +148,7 @@ struct HomeReadingWidget: View {
     }
     private func tile(_ item: HomeReadingItem, width: CGFloat?) -> some View {
         HomePosterTile(artwork: item.artwork, title: item.title, detail: item.detail, note: showsSource ? item.source : nil,
-                       progress: item.progress, badge: fresh[item.id].map { "\($0) new" }, badgeColor: .blue, width: width)
+                       progress: item.progress, badge: fresh[item.id].map { L("\($0) new") }, badgeColor: .blue, width: width)
     }
     private func shelf(_ items: [HomeReadingItem]) -> some View {
         HomeShelf { ForEach(items) { item in link(item) { tile(item, width: visuals.poster(layout)) } } }
@@ -157,7 +157,7 @@ struct HomeReadingWidget: View {
         HomeRows(items: items) { item in
             link(item) {
                 HomeCompactRow(artwork: item.artwork, title: item.title, detail: item.detail, note: showsSource ? item.source : nil, progress: item.progress) {
-                    if let count = fresh[item.id] { HomePill(text: "\(count) new", color: .blue, onArtwork: false) }
+                    if let count = fresh[item.id] { HomePill(text: L("\(count) new"), color: .blue, onArtwork: false) }
                 }
             }
         }
@@ -195,7 +195,7 @@ private struct HomeReadingFeature: View {
         HStack(spacing: 14) {
             HomeCover(artwork: item.artwork, width: visuals.poster(layout) * 0.78, cornerRadius: 10).shadow(color: .black.opacity(0.35), radius: 8, y: 4)
             VStack(alignment: .leading, spacing: 6) {
-                if let fresh { HomePill(text: "\(fresh) new chapter\(fresh == 1 ? "" : "s")", color: .blue) }
+                if let fresh { HomePill(text: L(fresh, "1 new chapter", "\(fresh) new chapters"), color: .blue) }
                 Text(item.title).wideText(18).lineLimit(2)
                 Text(item.chapter).font(.subheadline).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
                 HStack(spacing: 6) {
@@ -244,17 +244,17 @@ struct HomeNewChaptersWidget: View {
         let links = HomeBookLinks(reading: reading, books: books, links: sourceLinks, filter: anime.mangaBakaContent, records: records.records)
         let linked = Dictionary(shown.compactMap { item in links.link(item.record.title).map { (item.id, $0) } }, uniquingKeysWith: { first, _ in first })
         VStack(alignment: .leading, spacing: 14) {
-            HomeWidgetHeader(title: HomeSection.newChapters.title, detail: total > 0 ? "\(total) to read in your saved series" : nil) {
-                HomeMoreButton(label: "New chapters, see saved series") { navigation.openSavedSeries() }
+            HomeWidgetHeader(title: HomeSection.newChapters.title, detail: total > 0 ? L("\(total) to read in your saved series") : nil) {
+                HomeMoreButton(label: L("New chapters, see saved series")) { navigation.openSavedSeries() }
             }
             if shown.isEmpty {
                 if !ready || reading.loading { HomeRowPlaceholder(height: 104) }
-                else { HomeWidgetEmpty(symbol: "checkmark.circle", title: "You're up to date.", detail: "New chapters of saved series you've started appear here after a refresh.") }
+                else { HomeWidgetEmpty(symbol: "checkmark.circle", title: L("You're up to date."), detail: L("New chapters of saved series you've started appear here after a refresh.")) }
             } else if style == .list || textSize.isAccessibilitySize {
                 HomeRows(items: shown) { item in
                     link(item, linked[item.id]) {
                         HomeCompactRow(artwork: artwork(item, linked[item.id]), title: item.record.title.manga.title, detail: item.record.chapterDigest?.latestName ?? "", note: age(item)) {
-                            HomePill(text: "\(item.count) new", color: .blue, onArtwork: false)
+                            HomePill(text: L("\(item.count) new"), color: .blue, onArtwork: false)
                         }
                     }
                 }
@@ -272,12 +272,12 @@ struct HomeNewChaptersWidget: View {
         .linkedSeriesRecords(shown.compactMap { linked[$0.id]?.link.library.seriesID }, api: books.api)
     }
     /// "Ch. 41": the count comes first, and a cover is narrow.
-    private func shortChapter(_ name: String) -> String { name.hasPrefix("Chapter ") ? "Ch. " + name.dropFirst(8) : name }
+    private func shortChapter(_ name: String) -> String { name.hasPrefix("Chapter ") ? L("Ch. \(name.dropFirst("Chapter ".count))") : name }
     private func age(_ item: HomeNewChapters) -> String? { item.date.map { $0.formatted(.relative(presentation: .named)) } }
     private func artwork(_ item: HomeNewChapters, _ linked: HomeBookLink?) -> HomeArtwork { linked?.series.map(HomeArtwork.series) ?? .source(item.record.title) }
     private func tile(_ item: HomeNewChapters, _ linked: HomeBookLink?, width: CGFloat?) -> some View {
         HomePosterTile(artwork: artwork(item, linked), title: item.record.title.manga.title,
-                       detail: ["\(item.count) new", (item.record.chapterDigest?.latestName).map(shortChapter)].compactMap { $0 }.joined(separator: " · "), note: age(item), width: width)
+                       detail: [L("\(item.count) new"), (item.record.chapterDigest?.latestName).map(shortChapter)].compactMap { $0 }.joined(separator: " · "), note: age(item), width: width)
     }
     private func link<Label: View>(_ item: HomeNewChapters, _ linked: HomeBookLink?, @ViewBuilder label: @escaping () -> Label) -> some View {
         SavedSeriesLink(title: item.record.title, link: linked?.link, label: label).buttonStyle(.plain).accessibilityIdentifier("home-new-chapters-" + item.id)

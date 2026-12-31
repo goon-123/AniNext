@@ -117,15 +117,15 @@ final class OfflineDownloadStore: NSObject, ObservableObject {
                     // Build 154 used one message for disk-full and permissions.
                     // Its saved records do not prove the device was out of space.
                     items[i].issue = .fileSave
-                    items[i].message = "This earlier attempt could not save the video file. Tap Retry to download it again."
+                    items[i].message = L("This earlier attempt could not save the video file. Tap Retry to download it again.")
                 }
                 if items[i].state == .ready && !FileManager.default.fileExists(atPath: fileURL(items[i]).path) {
-                    items[i].state = .failed; items[i].message = "The saved file is missing. Choose its source to download again."
+                    items[i].state = .failed; items[i].message = L("The saved file is missing. Choose its source to download again.")
                 } else if items[i].state != .ready { recoverCompletedFile(at: i) }
             }
         } catch {
             loadFailed = true
-            notice = "Saved downloads could not be loaded. Unlock the device, then tap Reconnect. Existing files have been kept."
+            notice = L("Saved downloads could not be loaded. Unlock the device, then tap Reconnect. Existing files have been kept.")
         }
     }
     private func prepareDirectory() throws {
@@ -146,11 +146,11 @@ final class OfflineDownloadStore: NSObject, ObservableObject {
             try JSONEncoder().encode(items).write(to: directory.appendingPathComponent("index.json"),
                 options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             return true
-        } catch { notice = "Downloads could not be saved. Check available storage and unlock the device."; return false }
+        } catch { notice = L("Downloads could not be saved. Check available storage and unlock the device."); return false }
     }
     func enqueue(url: URL, title: String, filename: String, provider: String, anime: Anime? = nil,
                  episode: Int? = nil, adult: Bool = false) {
-        guard !resetting, !restoring, !loadFailed else { notice = "Downloads are reconnecting. Try again in a moment."; return }
+        guard !resetting, !restoring, !loadFailed else { notice = L("Downloads are reconnecting. Try again in a moment."); return }
         do {
             let item = try OfflineDownload(url: url, title: anime?.displayTitle ?? title, filename: filename,
                 provider: provider, animeID: anime?.id, episode: anime == nil ? nil : episode, adult: adult || anime?.isAdult == true)
@@ -161,13 +161,13 @@ final class OfflineDownloadStore: NSObject, ObservableObject {
                     items[i].received = 0; items[i].expected = 0
                     rates.removeValue(forKey: items[i].id); samples.removeValue(forKey: items[i].id)
                     resetAttempt(at: i)
-                    notice = "Updated the source for this download."; if persist() { pump() }; return
+                    notice = L("Updated the source for this download."); if persist() { pump() }; return
                 }
-                notice = "This file is already in Downloads."; return
+                notice = L("This file is already in Downloads."); return
             }
             items.insert(item, at: 0)
             guard persist() else { items.removeAll { $0.id == item.id }; return }
-            notice = "Added to Downloads."; pump()
+            notice = L("Added to Downloads."); pump()
         } catch { notice = error.localizedDescription }
     }
     func setActive(_ active: Bool, now: Date = Date()) {
@@ -223,12 +223,12 @@ final class OfflineDownloadStore: NSObject, ObservableObject {
             if now.timeIntervalSince(firstMissing) >= 5 {
                 missingTasks.removeValue(forKey: taskID)
                 items[i].taskID = nil; items[i].state = .paused; items[i].retryAt = nil
-                items[i].message = "Interrupted by iOS or an app restart. Tap Resume to continue, or Restart for a fresh transfer."
+                items[i].message = L("Interrupted by iOS or an app restart. Tap Resume to continue, or Restart for a fresh transfer.")
             } else {
                 // Completed tasks can disappear from getAllTasks before queued
                 // delegate callbacks arrive. Keep their identity valid briefly.
                 missingTasks[taskID] = firstMissing
-                items[i].message = "Checking the saved transfer with iOS…"
+                items[i].message = L("Checking the saved transfer with iOS…")
             }
         }
         missingTasks = missingTasks.filter { entry in items.contains { $0.taskID == entry.key && $0.state.hasTransfer } }
@@ -250,7 +250,7 @@ final class OfflineDownloadStore: NSObject, ObservableObject {
             if link.allowsTransfer && !before.allowsTransfer {
                 items[i].state = items[i].retryAt.map { $0 > now } == true ? .retrying : .preparing
                 items[i].lastActivityAt = now
-                items[i].message = link == .wifi ? "Reconnecting after Wi-Fi returned…" : "Reconnecting over mobile data…"
+                items[i].message = link == .wifi ? L("Reconnecting after Wi-Fi returned…") : L("Reconnecting over mobile data…")
             } else if link != .checking && !link.allowsTransfer {
                 items[i].state = .waiting; items[i].message = waitingMessage(link); rates.removeValue(forKey: items[i].id)
             }
@@ -317,7 +317,7 @@ final class OfflineDownloadStore: NSObject, ObservableObject {
         items[i].state = items[i].retryAt.map { $0 > Date() } == true ? .retrying : .preparing
         let link = connection.forTransfer(allowsCellular: items[i].allowsCellular)
         if link != .checking && !link.allowsTransfer { items[i].state = .waiting; items[i].message = waitingMessage(link) }
-        else if items[i].state == .preparing { items[i].message = "Waiting for the source to send video data…" }
+        else if items[i].state == .preparing { items[i].message = L("Waiting for the source to send video data…") }
         let key = compatibility ? -task.taskIdentifier : task.taskIdentifier
         items[i].taskID = key; items[i].lastActivityAt = Date()
         guard persist() else { items[i].state = .paused; items[i].taskID = nil; task.cancel(); return }
@@ -351,18 +351,18 @@ final class OfflineDownloadStore: NSObject, ObservableObject {
         discardResume(items[i].id); discardRetainedFile(items[i].id)
         items[i].compatibilityMode = true; items[i].received = 0
         items[i].retryAt = nil; items[i].retryCount = 0; items[i].taskID = nil; items[i].state = .queued
-        items[i].message = "Retrying the download inside AniNext. Keep the app open until it finishes."
+        items[i].message = L("Retrying the download inside AniNext. Keep the app open until it finishes.")
     }
     private func protectCompatibilityTransfers() {
         guard backgroundLease == .invalid, tasks.keys.contains(where: { $0 < 0 }) else { return }
-        backgroundLease = UIApplication.shared.beginBackgroundTask(withName: "Finish compatibility downloads") { [weak self] in
+        backgroundLease = UIApplication.shared.beginBackgroundTask(withName: L("Finish compatibility downloads")) { [weak self] in
             Task { @MainActor in
                 guard let self else { return }
                 let ids = self.items.filter { $0.compatibilityMode == true && $0.state.hasTransfer }.map(\.id)
                 for id in ids {
                     self.pause(id)
                     if let i = self.items.firstIndex(where: { $0.id == id }) {
-                        self.items[i].message = "Paused to preserve this transfer. Open AniNext and tap Resume to finish."
+                        self.items[i].message = L("Paused to preserve this transfer. Open AniNext and tap Resume to finish.")
                     }
                 }
                 self.persist(); self.endBackgroundLease()
@@ -410,7 +410,7 @@ final class OfflineDownloadStore: NSObject, ObservableObject {
         let attempt = (items[i].retryCount ?? 0) + 1
         items[i].retryCount = attempt; items[i].retryAt = now.addingTimeInterval(OfflineDownloadRecovery.retryDelay(attempt: attempt, retryAfter: retryAfter))
         items[i].state = .retrying; items[i].taskID = nil; items[i].issue = issue
-        items[i].message = "Automatic recovery \(attempt) of \(OfflineDownloadRecovery.maximumRetries). Waiting briefly before reconnecting…"
+        items[i].message = L("Automatic recovery \(attempt) of \(OfflineDownloadRecovery.maximumRetries). Waiting briefly before reconnecting…")
         if discardPartial { discardResume(items[i].id); items[i].received = 0; items[i].expected = 0 }
         persist()
     }
@@ -423,7 +423,7 @@ final class OfflineDownloadStore: NSObject, ObservableObject {
             }
             if items[i].state == .downloading, now.timeIntervalSince(items[i].lastActivityAt ?? now) > 15 {
                 rates.removeValue(forKey: items[i].id)
-                items[i].message = "Waiting for more data from the source. Automatic recovery will try reconnecting if it stays stalled."
+                items[i].message = L("Waiting for more data from the source. Automatic recovery will try reconnecting if it stays stalled.")
             }
             if OfflineDownloadRecovery.isStalled(lastActivity: items[i].lastActivityAt ?? items[i].createdAt,
                 foregroundSince: foregroundSince, now: now, connection: connection.forTransfer(allowsCellular: items[i].allowsCellular),
@@ -441,7 +441,7 @@ final class OfflineDownloadStore: NSObject, ObservableObject {
         if received > items[i].received { items[i].lastActivityAt = now }
         items[i].received = max(0, received); if expected > 0 { items[i].expected = expected }
         items[i].state = received > 0 ? .downloading : .preparing
-        items[i].retryAt = nil; items[i].message = received > 0 ? nil : "Waiting for the source to send video data…"
+        items[i].retryAt = nil; items[i].message = received > 0 ? nil : L("Waiting for the source to send video data…")
         if let previous = samples[id], now.timeIntervalSince(previous.date) >= 1 {
             rates[id] = max(0, Double(received - previous.bytes) / now.timeIntervalSince(previous.date))
             samples[id] = (now, received)
@@ -460,7 +460,7 @@ final class OfflineDownloadStore: NSObject, ObservableObject {
         if let error, error.domain == NSURLErrorDomain, error.code == URLError.cancelled.rawValue {
             saveResume(error.userInfo[NSURLSessionDownloadTaskResumeData] as? Data, id: items[i].id)
             items[i].state = .paused; items[i].retryAt = nil
-            items[i].message = "iOS interrupted this transfer. Tap Resume to continue or Restart for a fresh transfer."
+            items[i].message = L("iOS interrupted this transfer. Tap Resume to continue or Restart for a fresh transfer.")
             persist()
         } else if let error, OfflineDownloadRecovery.isStorage(error) { fail(at: i, issue: .storage) }
         else if let error, OfflineDownloadRecovery.isFileWrite(error) {
@@ -557,7 +557,7 @@ final class OfflineDownloadStore: NSObject, ObservableObject {
         do {
             for url in [fileURL(items[i]), resumeURL(id), pendingURL(id), pendingURL(id).appendingPathExtension("owned"), pendingURL(id).appendingPathExtension("incoming")] where FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
             items.removeAll { $0.id == id }; persist()
-        } catch { fail(at: i, issue: .storage, message: "This file could not be deleted. Unlock the device and try Delete again.") }
+        } catch { fail(at: i, issue: .storage, message: L("This file could not be deleted. Unlock the device and try Delete again.")) }
         pump()
     }
     func reset() async {

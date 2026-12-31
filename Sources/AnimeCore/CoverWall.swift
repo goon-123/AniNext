@@ -83,20 +83,20 @@ public struct CoverDetails: Equatable, Sendable {
     }
     public static func title(_ detail: CoverDetail, in collection: SeriesCollection) -> String {
         switch detail {
-        case .title: return "Title"
+        case .title: return L("Title")
         case .status:
             switch collection {
-            case .libraryAnime: return "Next episode"
-            case .libraryReading: return "New chapters"
-            case .saved: return "Unread"
-            default: return "What's next"
+            case .libraryAnime: return L("Next episode")
+            case .libraryReading: return L("New chapters")
+            case .saved: return L("Unread")
+            default: return L("What's next")
             }
-        case .progress: return "Progress"
-        case .kind: return "Format"
-        case .dub: return "Dub"
-        case .score: return "Score"
-        case .genres: return "Genres"
-        case .source: return "Source"
+        case .progress: return L("Progress")
+        case .kind: return L("Format")
+        case .dub: return L("Dub")
+        case .score: return L("Score")
+        case .genres: return L("Genres")
+        case .source: return L("Source")
         }
     }
     public func shows(_ detail: CoverDetail) -> Bool { shown.contains(detail) }

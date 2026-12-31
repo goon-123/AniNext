@@ -14,7 +14,7 @@ public enum LibraryScope: String, CaseIterable, Identifiable, Sendable {
     case anime, reading
     public var id: String { rawValue }
     public var label: String {
-        switch self { case .anime: return "Anime"; case .reading: return "MangaBaka" }
+        switch self { case .anime: return L("Anime"); case .reading: return "MangaBaka" }
     }
     public var defaultStatusKey: String { "library.\(rawValue).defaultStatus" }
     public var initialStatus: String {
@@ -41,13 +41,13 @@ public enum ReadingLibrarySort: String, CaseIterable, Identifiable, Sendable {
     public func directionLabel(ascending: Bool) -> String {
         switch self {
         case .title: return ascending ? "A–Z" : "Z–A"
-        case .updated: return ascending ? "Oldest first" : "Newest first"
-        case .year: return ascending ? "Oldest first" : "Newest first"
-        default: return ascending ? "Lowest first" : "Highest first"
+        case .updated: return ascending ? L("Oldest first") : L("Newest first")
+        case .year: return ascending ? L("Oldest first") : L("Newest first")
+        default: return ascending ? L("Lowest first") : L("Highest first")
         }
     }
     public func sorted(_ values: [MangaBakaLibraryEntry], ascending: Bool) -> [MangaBakaLibraryEntry] {
-        values.ordered { (id: "\($0.id)", title: $0.series?.displayTitle ?? "Untitled series", number: number($0)) } before: { first, second in
+        values.ordered { (id: "\($0.id)", title: $0.series?.displayTitle ?? L("Untitled series"), number: number($0)) } before: { first, second in
             if self != .title {
                 if (first.number == nil) != (second.number == nil) { return first.number != nil }
                 if let a = first.number, let b = second.number, a != b { return ascending ? a < b : a > b }
@@ -91,11 +91,11 @@ public enum AnimeLibrarySort: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public func directionLabel(reversed: Bool) -> String {
         switch self {
-        case .airing: return reversed ? "Latest first" : "Soonest first"
+        case .airing: return reversed ? L("Latest first") : L("Soonest first")
         case .title: return reversed ? "Z–A" : "A–Z"
-        case .updated, .year: return reversed ? "Oldest first" : "Newest first"
-        case .rating, .score: return reversed ? "Lowest first" : "Highest first"
-        case .behind, .progress, .completion: return reversed ? "Fewest first" : "Most first"
+        case .updated, .year: return reversed ? L("Oldest first") : L("Newest first")
+        case .rating, .score: return reversed ? L("Lowest first") : L("Highest first")
+        case .behind, .progress, .completion: return reversed ? L("Fewest first") : L("Most first")
         }
     }
     /// A title without the value sorted by stays last either way, and equal ones go by name.
@@ -144,9 +144,9 @@ public enum SavedSeriesOrder: String, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
     public func directionLabel(reversed: Bool) -> String {
         switch self {
-        case .recent, .added: return reversed ? "Oldest first" : "Newest first"
+        case .recent, .added: return reversed ? L("Oldest first") : L("Newest first")
         case .title: return reversed ? "Z–A" : "A–Z"
-        case .unread: return reversed ? "Fewest first" : "Most first"
+        case .unread: return reversed ? L("Fewest first") : L("Most first")
         }
     }
     /// Series never read, or whose chapters weren't loaded yet, stay last either

@@ -7,7 +7,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
     case videoSources, player, readingExtensions, reader
     case homeExplore, library, content
     case sync, storage
-    case setupGuide, about
+    case language, setupGuide, about
     // Pages inside them.
     case aniList, mangaBaka, switchAccount
     case gridDensity, seriesAppearance, tabletLayout, pageDesigns
@@ -19,42 +19,43 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
 
     public var title: String {
         switch self {
-        case .accounts: return "Accounts"
-        case .appearance: return "Look"
-        case .videoSources: return "Video sources"
-        case .player: return "Video player"
-        case .readingExtensions: return "Manga sources"
-        case .reader: return "Reader"
-        case .homeExplore: return "Home and Explore"
-        case .library: return "My Library"
-        case .content: return "Ratings and discussions"
-        case .sync: return "Sync and backup"
-        case .storage: return "Downloads and storage"
-        case .setupGuide: return "Setup guide"
-        case .about: return "About"
+        case .accounts: return L("Accounts")
+        case .appearance: return L("Look")
+        case .videoSources: return L("Video sources")
+        case .player: return L("Video player")
+        case .readingExtensions: return L("Manga sources")
+        case .reader: return L("Reader")
+        case .homeExplore: return L("Home and Explore")
+        case .library: return L("My Library")
+        case .content: return L("Ratings and discussions")
+        case .sync: return L("Sync and backup")
+        case .storage: return L("Downloads and storage")
+        case .language: return L("Language")
+        case .setupGuide: return L("Setup guide")
+        case .about: return L("About")
         case .aniList: return "AniList"
         case .mangaBaka: return "MangaBaka"
-        case .switchAccount: return "Switch account"
-        case .gridDensity: return "Grid density"
-        case .seriesAppearance: return "Series appearance"
-        case .tabletLayout: return "iPhone & iPad view"
-        case .pageDesigns: return "Page designs"
-        case .stremio: return "Stremio & AIOStreams"
-        case .torrentExtensions: return "Torrent extensions"
+        case .switchAccount: return L("Switch account")
+        case .gridDensity: return L("Grid density")
+        case .seriesAppearance: return L("Series appearance")
+        case .tabletLayout: return L("iPhone & iPad view")
+        case .pageDesigns: return L("Page designs")
+        case .stremio: return L("Stremio & AIOStreams")
+        case .torrentExtensions: return L("Torrent extensions")
         case .torBox: return "TorBox"
-        case .safari: return "Safari → VidHub"
-        case .homeSections: return "Home sections"
-        case .explore: return "Explore settings"
-        case .navigation: return "Navigation"
-        case .importLibrary: return "Import library"
-        case .exportLibrary: return "Export library"
-        case .downloads: return "How downloads work"
+        case .safari: return L("Safari → VidHub")
+        case .homeSections: return L("Home sections")
+        case .explore: return L("Explore settings")
+        case .navigation: return L("Navigation")
+        case .importLibrary: return L("Import library")
+        case .exportLibrary: return L("Export library")
+        case .downloads: return L("How downloads work")
         }
     }
     /// The row on the first page that a page belongs to; nil for such a row itself.
     public var category: SettingsPage? {
         switch self {
-        case .accounts, .appearance, .videoSources, .player, .readingExtensions, .reader, .homeExplore, .library, .content, .sync, .storage, .setupGuide, .about: return nil
+        case .accounts, .appearance, .videoSources, .player, .readingExtensions, .reader, .homeExplore, .library, .content, .sync, .storage, .language, .setupGuide, .about: return nil
         case .aniList, .mangaBaka, .switchAccount: return .accounts
         case .gridDensity, .seriesAppearance, .tabletLayout, .pageDesigns: return .appearance
         case .stremio, .torrentExtensions, .torBox, .safari: return .videoSources
@@ -104,70 +105,77 @@ public struct SettingsItem: Identifiable, Hashable, Sendable {
 public enum SettingsIndex {
     public static let items: [SettingsItem] = [
         // Look
-        .init("Series title placement", "Titles below covers or on them, in Explore, sources, search and feeds", "card cards cover covers grid overlay classic poster name text position below under on top library explore stacks feeds", .appearance, .cardTitles),
-        .init("Theme", "Light, dark or matching your device", "appearance dark mode light mode system night colour color scheme", .appearance, .theme),
-        .init("Accent color", "The color of buttons and highlights", "colour tint theme custom highlight", .appearance, .theme),
-        .init("Background & cards", "The app's background style", "canvas black oled amoled surface theme color colour", .appearance, .theme),
-        .init("App icon", "The icon on your home screen", "logo home screen change alternate picture book books page symbol", .appearance, .appIcon),
-        .init("Grid density", "Titles per row and cover size", "columns grid per row card cover size poster width layout compact density library explore pinch", .gridDensity),
-        .init("Navigation", "Choose and reorder the tabs in the dock", "dock tab tabs bar bottom hide reorder order", .navigation),
-        .init("iPhone or iPad view", "Use either device's pages on this one", "switch phone tablet layout design style mode", .tabletLayout),
-        .init("Manga & Novels page", "Tiles, or a large picture on top", "iphone ipad style design switch explore manga novels page picture formats tiles spotlight", .pageDesigns),
-        .init("My Library layout", "Shelves or a wall of covers", "iphone ipad style design switch phone tablet", .library),
-        .init("Airing and Dub in My Library", "On the cover, or as words under the title", "style design switch green dot dub airing badge marks rating library cover", .library),
-        .init("Source page", "Source header, clean, new and popular, or the earlier page", "style design switch manga source browse toolbar search layout", .pageDesigns),
-        .init("Season tiles", "Winter, spring, summer and fall on Explore", "style design switch seasons anime kinds colors covers explore tiles", .pageDesigns),
-        .init("Manga on Home's picture", "A sharp cover, a cover beside the text, or full screen", "style design switch blurry spotlight cover novel home picture", .pageDesigns),
-        .init("iPad navigation", "At the top or on the left, and side-by-side pages", "tablet sidebar left top split view columns tabs layout", .tabletLayout, tabletOnly: true),
-        .init("MangaBaka series page", "Tidy, or the earlier page", "style design switch manga novel series details more info similar read sources layout", .seriesAppearance),
-        .init("Anime series appearance", "How anime pages look", "details hero poster banner spotlight artwork layout page episodes list slim rows cards numbers", .seriesAppearance),
+        .init(L("Series title placement"), L("Titles below covers or on them, in Explore, sources, search and feeds"), both("card cards cover covers grid overlay classic poster name text position below under on top library explore stacks feeds"), .appearance, .cardTitles),
+        .init(L("Theme"), L("Light, dark or matching your device"), both("appearance dark mode light mode system night colour color scheme"), .appearance, .theme),
+        .init(L("Accent color"), L("The color of buttons and highlights"), both("colour tint theme custom highlight"), .appearance, .theme),
+        .init(L("Background & cards"), L("The app's background style"), both("canvas black oled amoled surface theme color colour"), .appearance, .theme),
+        .init(L("App icon"), L("The icon on your home screen"), both("logo home screen change alternate picture book books page symbol"), .appearance, .appIcon),
+        .init(L("Grid density"), L("Titles per row and cover size"), both("columns grid per row card cover size poster width layout compact density library explore pinch"), .gridDensity),
+        .init(L("Navigation"), L("Choose and reorder the tabs in the dock"), both("dock tab tabs bar bottom hide reorder order"), .navigation),
+        .init(L("iPhone or iPad view"), L("Use either device's pages on this one"), both("switch phone tablet layout design style mode"), .tabletLayout),
+        .init(L("Manga & Novels page"), L("Tiles, or a large picture on top"), both("iphone ipad style design switch explore manga novels page picture formats tiles spotlight"), .pageDesigns),
+        .init(L("My Library layout"), L("Shelves or a wall of covers"), both("iphone ipad style design switch phone tablet"), .library),
+        .init(L("Airing and Dub in My Library"), L("On the cover, or as words under the title"), both("style design switch green dot dub airing badge marks rating library cover"), .library),
+        .init(L("Source page"), L("Source header, clean, new and popular, or the earlier page"), both("style design switch manga source browse toolbar search layout"), .pageDesigns),
+        .init(L("Season tiles"), L("Winter, spring, summer and fall on Explore"), both("style design switch seasons anime kinds colors covers explore tiles"), .pageDesigns),
+        .init(L("Manga on Home's picture"), L("A sharp cover, a cover beside the text, or full screen"), both("style design switch blurry spotlight cover novel home picture"), .pageDesigns),
+        .init(L("iPad navigation"), L("At the top or on the left, and side-by-side pages"), both("tablet sidebar left top split view columns tabs layout"), .tabletLayout, tabletOnly: true),
+        .init(L("MangaBaka series page"), L("Tidy, or the earlier page"), both("style design switch manga novel series details more info similar read sources layout"), .seriesAppearance),
+        .init(L("Anime series appearance"), L("How anime pages look"), both("details hero poster banner spotlight artwork layout page episodes list slim rows cards numbers"), .seriesAppearance),
         // Reader
-        .init("Page background", "Black, charcoal or paper", "reader colour color white dark theme webtoon manga", .reader, .readerDisplay),
-        .init("Side padding", "Space at the sides of pages", "reader margin width gap border webtoon", .reader, .readerDisplay),
-        .init("Play animated images", "Animated pages and covers", "gif webp apng motion reader", .reader, .readerAnimation),
-        .init("Load next chapter automatically", "Keep reading without stopping", "continuous infinite chapters endless reader", .reader, .readerNextChapter),
-        .init("Hold to scroll", "Hold a finger on the page to scroll, slide to change speed", "gesture press slide speed haptic vibration reader direction", .reader, .readerHold),
-        .init("Auto-scroll speed", "How fast pages scroll by themselves", "automatic hands free reader autoscroll", .reader, .readerAutoScroll),
-        .init("Keep screen awake", "Stops the screen from locking while reading", "sleep dim lock display always on reader", .reader, .readerAwake),
+        .init(L("Page background"), L("Black, charcoal or paper"), both("reader colour color white dark theme webtoon manga"), .reader, .readerDisplay),
+        .init(L("Side padding"), L("Space at the sides of pages"), both("reader margin width gap border webtoon"), .reader, .readerDisplay),
+        .init(L("Play animated images"), L("Animated pages and covers"), both("gif webp apng motion reader"), .reader, .readerAnimation),
+        .init(L("Load next chapter automatically"), L("Keep reading without stopping"), both("continuous infinite chapters endless reader"), .reader, .readerNextChapter),
+        .init(L("Hold to scroll"), L("Hold a finger on the page to scroll, slide to change speed"), both("gesture press slide speed haptic vibration reader direction"), .reader, .readerHold),
+        .init(L("Auto-scroll speed"), L("How fast pages scroll by themselves"), both("automatic hands free reader autoscroll"), .reader, .readerAutoScroll),
+        .init(L("Keep screen awake"), L("Stops the screen from locking while reading"), both("sleep dim lock display always on reader"), .reader, .readerAwake),
         // My Library and tracking
-        .init("Open library on", "The list each library starts with", "default status start watching reading library first", .library, .libraryStart),
-        .init("Ask for categories when saving", "Choose categories each time you save a series", "category folder collection save bookmark default", .library, .saveCategories),
-        .init("Airing catch-up comparison", "Compare progress with original or dub episodes", "caught up behind dub sub anime tracking progress green yellow", .accounts, .airingCatchUp),
-        .init("Complete at the final episode", "Moves a finished anime to Completed", "automatic completion watched tracking anilist finish", .accounts, .autoComplete),
-        .init("Reading progress sync", "Send chapters read here to MangaBaka", "tracking tracker automatic manga chapter list linked", .mangaBaka),
+        .init(L("Open library on"), L("The list each library starts with"), both("default status start watching reading library first"), .library, .libraryStart),
+        .init(L("Ask for categories when saving"), L("Choose categories each time you save a series"), both("category folder collection save bookmark default"), .library, .saveCategories),
+        .init(L("Airing catch-up comparison"), L("Compare progress with original or dub episodes"), both("caught up behind dub sub anime tracking progress green yellow"), .accounts, .airingCatchUp),
+        .init(L("Complete at the final episode"), L("Moves a finished anime to Completed"), both("automatic completion watched tracking anilist finish"), .accounts, .autoComplete),
+        .init(L("Reading progress sync"), L("Send chapters read here to MangaBaka"), both("tracking tracker automatic manga chapter list linked"), .mangaBaka),
         // Home, Explore and ratings
-        .init("Home sections", "Choose and reorder what Home shows", "widgets dashboard rows start page customize feeds edit size style shortcuts quick access", .homeSections),
-        .init("Home columns", "Widgets side by side on wide screens, or one column", "single column two columns ipad grid landscape home layout", .homeSections, .homeColumns, tabletOnly: true),
-        .init("Color from the picture", "Home and Explore take the color of the picture on top", "home explore header artwork background gradient colour dynamic banner tint page", .homeSections, .homeHeader),
-        .init("Explore settings", "Explore's rows and filters", "discover browse shelves spotlight featured poster rows layout dub filter season", .explore),
-        .init("Adult anime (18+)", "Show or hide adult anime", "nsfw explicit mature hentai filter content", .content, .adultAnime),
-        .init("Manga & novel ratings", "Which content ratings are shown", "nsfw explicit mature erotica pornographic suggestive safe adult filter content", .content, .mangaRatings),
-        .init("Show unrated titles", "Titles without a content rating", "unknown rating filter content", .content, .unrated),
-        .init("Discussions", "Where discussions come from", "comments reddit forum threads", .content, .discussions),
+        .init(L("Home sections"), L("Choose and reorder what Home shows"), both("widgets dashboard rows start page customize feeds edit size style shortcuts quick access"), .homeSections),
+        .init(L("Home columns"), L("Widgets side by side on wide screens, or one column"), both("single column two columns ipad grid landscape home layout"), .homeSections, .homeColumns, tabletOnly: true),
+        .init(L("Color from the picture"), L("Home and Explore take the color of the picture on top"), both("home explore header artwork background gradient colour dynamic banner tint page"), .homeSections, .homeHeader),
+        .init(L("Explore settings"), L("Explore's rows and filters"), both("discover browse shelves spotlight featured poster rows layout dub filter season"), .explore),
+        .init(L("Adult anime (18+)"), L("Show or hide adult anime"), both("nsfw explicit mature hentai filter content"), .content, .adultAnime),
+        .init(L("Manga & novel ratings"), L("Which content ratings are shown"), both("nsfw explicit mature erotica pornographic suggestive safe adult filter content"), .content, .mangaRatings),
+        .init(L("Show unrated titles"), L("Titles without a content rating"), both("unknown rating filter content"), .content, .unrated),
+        .init(L("Discussions"), L("Where discussions come from"), both("comments reddit forum threads"), .content, .discussions),
         // Watch and read
-        .init("Manga sources", "Install and update places to read", "reading extensions manga manhwa webtoon source sources extension keiyoushi tachiyomi mihon", .readingExtensions),
-        .init("Stremio & AIOStreams", "Streaming add-ons", "addon add-on manifest streaming streams", .stremio),
-        .init("Torrent extensions", "Seanime providers", "seanime torrent nyaa provider", .torrentExtensions),
-        .init("TorBox", "Cloud account and files", "debrid cloud api key webdav", .torBox),
-        .init("Video player", "The player videos open in", "vidhub outplayer infuse external playback resume watched threshold", .player),
-        .init("Safari → VidHub", "Play videos from websites", "safari extension browser website video", .safari),
+        .init(L("Manga sources"), L("Install and update places to read"), both("reading extensions manga manhwa webtoon source sources extension keiyoushi tachiyomi mihon"), .readingExtensions),
+        .init(L("Stremio & AIOStreams"), L("Streaming add-ons"), both("addon add-on manifest streaming streams"), .stremio),
+        .init(L("Torrent extensions"), L("Seanime providers"), both("seanime torrent nyaa provider"), .torrentExtensions),
+        .init("TorBox", L("Cloud account and files"), both("debrid cloud api key webdav"), .torBox),
+        .init(L("Video player"), L("The player videos open in"), both("vidhub outplayer infuse external playback resume watched threshold"), .player),
+        .init(L("Safari → VidHub"), L("Play videos from websites"), both("safari extension browser website video"), .safari),
         // Your data
-        .init("Downloads", "Offline videos, mobile data and the Downloads tab", "offline storage save wifi cellular dock episodes", .storage, .savedVideos),
-        .init("How downloads work", "File types, background transfers and what stays on this device", "offline downloads help mp4 mkv", .downloads),
-        .init("Clear image cache", "Frees space used by covers and pages you've viewed", "storage memory space covers pages cache performance slow", .storage, .imageCache),
-        .init("Sync and backup", "Backups on this device and sync between devices", "icloud github gist export import restore device transfer save copy file daily automatic", .sync),
-        .init("Import library", "From Mihon, Tachimanga, Aidoku, Paperback, a list or a tracker", "tachibk tmb aib pas4 mihon tachimanga tachiyomi aidoku paperback anilist myanimelist mal text json list backup restore migrate", .importLibrary),
-        .init("Export library", "A file for Mihon, Tachimanga, Aidoku, Paperback or a list", "tachibk aib pas4 mihon tachimanga tachiyomi aidoku paperback text json list backup save share move", .exportLibrary),
+        .init(L("Downloads"), L("Offline videos, mobile data and the Downloads tab"), both("offline storage save wifi cellular dock episodes"), .storage, .savedVideos),
+        .init(L("How downloads work"), L("File types, background transfers and what stays on this device"), both("offline downloads help mp4 mkv"), .downloads),
+        .init(L("Clear image cache"), L("Frees space used by covers and pages you've viewed"), both("storage memory space covers pages cache performance slow"), .storage, .imageCache),
+        .init(L("Sync and backup"), L("Backups on this device and sync between devices"), both("icloud github gist export import restore device transfer save copy file daily automatic"), .sync),
+        .init(L("Import library"), L("From Mihon, Tachimanga, Aidoku, Paperback, a list or a tracker"), both("tachibk tmb aib pas4 mihon tachimanga tachiyomi aidoku paperback anilist myanimelist mal text json list backup restore migrate"), .importLibrary),
+        .init(L("Export library"), L("A file for Mihon, Tachimanga, Aidoku, Paperback or a list"), both("tachibk aib pas4 mihon tachimanga tachiyomi aidoku paperback text json list backup save share move"), .exportLibrary),
         // Accounts, setup and about
-        .init("Switch account", "Your connected libraries", "profile login user anilist mangabaka", .switchAccount),
-        .init("AniList", "Your anime account", "login sign in out connect anime tracking tracker account", .aniList),
-        .init("MangaBaka", "Your manga and novel account", "login sign in out connect manga novel tracking tracker account", .mangaBaka),
-        .init("Setup guide", "Connect services step by step", "onboarding tutorial help start introduction", .setupGuide),
-        .init("Updates", "Hear of new versions of AniNext and download them", "update upgrade version new latest release download ipa github notify notification check", .about, .updates),
-        .init("Discord", "Talk with other people who use AniNext", "community chat server invite join help support feedback contact", .about, .discord),
-        .init("Reset app", "Erase everything on this device and start over", "delete data logout sign out factory clear erase", .about, .resetApp),
-        .init("About and data sources", "Version, licenses and credits", "license credits attribution privacy version build", .about)
+        .init(L("Switch account"), L("Your connected libraries"), both("profile login user anilist mangabaka"), .switchAccount),
+        .init("AniList", L("Your anime account"), both("login sign in out connect anime tracking tracker account"), .aniList),
+        .init("MangaBaka", L("Your manga and novel account"), both("login sign in out connect manga novel tracking tracker account"), .mangaBaka),
+        .init(L("Language"), L("The language AniNext is shown in"), both("translation translate locale english spanish español idioma langue sprache language"), .language),
+        .init(L("Setup guide"), L("Connect services step by step"), both("onboarding tutorial help start introduction"), .setupGuide),
+        .init(L("Updates"), L("Hear of new versions of AniNext and download them"), both("update upgrade version new latest release download ipa github notify notification check"), .about, .updates),
+        .init("Discord", L("Talk with other people who use AniNext"), both("community chat server invite join help support feedback contact"), .about, .discord),
+        .init(L("Reset app"), L("Erase everything on this device and start over"), both("delete data logout sign out factory clear erase"), .about, .resetApp),
+        .init(L("About and data sources"), L("Version, licenses and credits"), both("license credits attribution privacy version build"), .about)
     ]
+
+    /// Other words in the app's language, and the English ones people know too.
+    private static func both(_ words: Phrase) -> String {
+        let here = L(words)
+        return here == words.english ? here : here + " " + words.english
+    }
 
     /// Settings matching every word of `query`, names before descriptions and other words.
     public static func search(_ query: String, tablet: Bool = false) -> [SettingsItem] {

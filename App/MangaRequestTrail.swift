@@ -30,7 +30,7 @@ final class MangaRequestTrail: @unchecked Sendable {
     /// Requests that no website has answered so far, with how long ago they went out.
     var unanswered: [String] {
         lock.lock(); defer { lock.unlock() }
-        return open.map { "\($0.request), asked \(Int(Date().timeIntervalSince($0.since))) s ago" }
+        return open.map { L("\($0.request), asked \(Int(Date().timeIntervalSince($0.since))) s ago") }
     }
     /// The lines from `start` on: the last `last` of them, after a line
     /// counting any left out.

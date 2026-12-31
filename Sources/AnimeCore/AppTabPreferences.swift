@@ -7,8 +7,8 @@ public enum AppTab: String, Codable, CaseIterable, Hashable, Identifiable, Senda
     public var belongsToHome: Bool { self == .schedule || self == .news }
     public var id: String { rawValue }
     public var title: String {
-        switch self { case .home: return "Home"; case .explore: return "Explore"; case .library: return "My Library"
-        case .downloads: return "Downloads"; case .manga: return "Manga"; case .schedule: return "Schedule"; case .news: return "News" }
+        switch self { case .home: return L("Home"); case .explore: return L("Explore"); case .library: return L("My Library")
+        case .downloads: return L("Downloads"); case .manga: return L("Manga"); case .schedule: return L("Schedule"); case .news: return L("News") }
     }
     public var symbol: String {
         switch self { case .home: return "house"; case .explore: return "safari"; case .library: return "books.vertical"

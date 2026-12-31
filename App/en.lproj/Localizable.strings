@@ -1,0 +1,3 @@
+/* English is the language of the code, so nothing needs a translation here. The file
+   tells iOS that AniNext speaks English, next to the languages made by scripts/translations.py. */
+"Language" = "Language";

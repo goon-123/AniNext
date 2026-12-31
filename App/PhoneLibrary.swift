@@ -36,7 +36,7 @@ struct LibraryLists {
     let searchIdentifier: String
     /// Local searches what is saved, so its field says so.
     var searchPrompt: String? = nil
-    var title: String { choices.first { $0.id == chosen }?.title ?? "My Library" }
+    var title: String { choices.first { $0.id == chosen }?.title ?? L("My Library") }
 }
 
 /// A library page's titles in their order, and its lists with their counts.
@@ -73,7 +73,7 @@ struct PhoneLibraryHeader: View {
     var body: some View {
         HStack(spacing: 10) {
             PageCloseButton()
-            Text("My Library").font(.system(size: 34, weight: .bold)).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
+            Text("My Library").font(.system(size: 34, weight: .bold)).lineLimit(1).minimumScaleFactor(0.45).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 4)
             if refreshing { ProgressView().frame(width: 32, height: 44).accessibilityLabel("Refreshing") }
             if let selecting {
@@ -120,7 +120,7 @@ struct PhoneLibraryTop: View {
                 }.animation(.easeOut(duration: 0.18), value: focused)
             }
             Picker("Library section", selection: Binding(get: { LibrarySection(saved: mode) }, set: { mode = $0.rawValue })) {
-                ForEach(LibrarySection.allCases) { Text($0 == .written ? "Reading" : $0.title).tag($0) }
+                ForEach(LibrarySection.allCases) { Text($0 == .written ? L("Reading") : $0.title).tag($0) }
             }.pickerStyle(.segmented).controlSize(.large).accessibilityIdentifier("library-section")
         }.padding(.horizontal, Spotlight.margin).padding(.top, 4)
     }
@@ -154,7 +154,7 @@ struct LibraryShelves<Item: Identifiable, Tile: View>: View {
                         Spacer(minLength: 12)
                         PageLink { PhoneLibraryList(section: section, list: shelf.id) } label: {
                             Text("See all \(shelf.items.count)").foregroundStyle(Theme.accent).lineLimit(1).fixedSize().frame(minHeight: 44).contentShape(Rectangle())
-                        }.buttonStyle(.plain).accessibilityLabel("See all, " + shelf.title).accessibilityValue("\(shelf.items.count)").accessibilityIdentifier(shelf.identifier)
+                        }.buttonStyle(.plain).accessibilityLabel(L("See all, \(shelf.title)")).accessibilityValue("\(shelf.items.count)").accessibilityIdentifier(shelf.identifier)
                     }.padding(.horizontal, Spotlight.margin)
                     ScrollView(.horizontal, showsIndicators: false) {
                         LazyHStack(alignment: .top, spacing: 12) {

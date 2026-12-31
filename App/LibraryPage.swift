@@ -115,7 +115,7 @@ struct LibraryPage<Content: View, Bar: View>: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { bar() }
         .background(Theme.background.ignoresSafeArea())
         .navigationTitle(lists.title).navigationBarTitleDisplayMode(.inline).toolbar(.visible, for: .navigationBar)
-        .searchable(text: $page.query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search in " + lists.title)
+        .searchable(text: $page.query, placement: .navigationBarDrawer(displayMode: .always), prompt: L("Search in \(lists.title)"))
         .toolbarTitleMenu {
             ForEach(lists.choices) { choice in
                 Button { lists.choose(choice.id) } label: {
@@ -195,7 +195,7 @@ struct LibraryPage<Content: View, Bar: View>: View {
             LibraryCoverHeader(refreshing: refreshing || loading, selecting: selecting) { page.controls = true }
         } else {
             SpotlightHeader(onPicture: false, fill: Theme.background, refreshing: refreshing || loading) {
-                SpotlightHeaderTitle(title: "My Library")
+                SpotlightHeaderTitle(title: L("My Library"))
             } actions: {
                 if let selecting {
                     Button(selecting.title, action: selecting.action).font(.body.weight(.semibold)).foregroundStyle(Theme.accent)
@@ -223,13 +223,13 @@ struct LibraryViewMenu: View {
     var body: some View {
         Menu {
             Section {
-                MenuChoice(title: "List", selected: !layout.isGrid) { change { layout.mode = .list } }.accessibilityIdentifier("library-view-list")
-                MenuChoice(title: "Covers", selected: layout.isGrid) { change { layout.mode = .grid } }.accessibilityIdentifier("library-view-grid")
+                MenuChoice(title: L("List"), selected: !layout.isGrid) { change { layout.mode = .list } }.accessibilityIdentifier("library-view-list")
+                MenuChoice(title: L("Covers"), selected: layout.isGrid) { change { layout.mode = .grid } }.accessibilityIdentifier("library-view-grid")
             }
             Section("Covers across") {
-                MenuChoice(title: "Automatic", selected: layout.isGrid && density.preferred == 0) { across(0) }.accessibilityIdentifier("library-view-option-0")
+                MenuChoice(title: L("Automatic"), selected: layout.isGrid && density.preferred == 0) { across(0) }.accessibilityIdentifier("library-view-option-0")
                 ForEach(Array(density.choices(width: widths.widths[density.collection])), id: \.self) { count in
-                    MenuChoice(title: "\(count) across", selected: layout.isGrid && density.preferred == count) { across(count) }.accessibilityIdentifier("library-view-option-\(count)")
+                    MenuChoice(title: L("\(count) across"), selected: layout.isGrid && density.preferred == count) { across(count) }.accessibilityIdentifier("library-view-option-\(count)")
                 }
             }
         } label: { Image(systemName: layout.isGrid ? "square.grid.2x2" : "list.bullet") }

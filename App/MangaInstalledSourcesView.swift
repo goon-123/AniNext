@@ -23,7 +23,7 @@ struct MangaInstalledSourcesView: View {
     enum Grouping: String, CaseIterable {
         case alphabetical, language, extensionPackage
         var label: String {
-            switch self { case .alphabetical: return "A–Z"; case .language: return "Language"; case .extensionPackage: return "Extension" }
+            switch self { case .alphabetical: return "A–Z"; case .language: return L("Language"); case .extensionPackage: return L("Extension") }
         }
     }
 
@@ -132,7 +132,7 @@ struct MangaInstalledSourcesView: View {
     private var hero: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(allSources.count) \(allSources.count == 1 ? "source" : "sources")").font(.title2.bold()).monospacedDigit()
+                Text(L(allSources.count, "1 source", "\(allSources.count) sources")).font(.title2.bold()).monospacedDigit()
                 Text(heroDetail).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -147,8 +147,8 @@ struct MangaInstalledSourcesView: View {
     }
     private var heroDetail: String {
         let languageCount = languages.count + (allSources.contains { $0.language == "all" } ? 1 : 0)
-        return [enabled.count == 1 ? "1 extension" : "\(enabled.count) extensions",
-                languageCount == 1 ? "1 language" : "\(languageCount) languages"].joined(separator: " · ")
+        return [enabled.count == 1 ? L("1 extension") : L("\(enabled.count) extensions"),
+                languageCount == 1 ? L("1 language") : L("\(languageCount) languages")].joined(separator: " · ")
     }
     private var searchCard: some View {
         NavigationLink(value: MangaSearchRoute(titles: [])) {
@@ -186,7 +186,7 @@ struct MangaInstalledSourcesView: View {
 
     private var pinnedSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            heading("Pinned", count: pinned.count)
+            heading(L("Pinned"), count: pinned.count)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 104, maximum: 150), spacing: 10)], spacing: 10) {
                 ForEach(pinned) { source in
                     NavigationLink(value: MangaSourceBrowseRoute(source: source)) {
@@ -205,7 +205,7 @@ struct MangaInstalledSourcesView: View {
     }
     private var recentSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            heading("Jump back in", count: recent.count)
+            heading(L("Jump back in"), count: recent.count)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(recent) { source in
@@ -346,5 +346,5 @@ struct MangaInstalledSourcesView: View {
         Locale.current.localizedString(forIdentifier: code.replacingOccurrences(of: "-", with: "_"))
             ?? Locale.current.localizedString(forLanguageCode: code) ?? code.uppercased()
     }
-    static func languageLabel(_ code: String) -> String { code == "all" ? "Multilingual" : languageName(code) }
+    static func languageLabel(_ code: String) -> String { code == "all" ? L("Multilingual") : languageName(code) }
 }

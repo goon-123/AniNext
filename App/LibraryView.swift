@@ -63,7 +63,7 @@ struct LibraryView: View {
         let titles = titles, entries = titles.shown
         let covers = showsCovers && store.isSignedIn && store.libraryError == nil && (firstLoad || !entries.isEmpty)
         let lists = LibraryLists(choices: titles.choices, chosen: selected?.rawValue ?? "",
-                                 choose: { page.anime = LibraryStatus(rawValue: $0) ?? page.anime; page.wide = false }, searchIdentifier: "library-search", searchPrompt: "Search your anime")
+                                 choose: { page.anime = LibraryStatus(rawValue: $0) ?? page.anime; page.wide = false }, searchIdentifier: "library-search", searchPrompt: L("Search your anime"))
         LibraryPage(page: page, collection: .libraryAnime, startsWithCovers: covers, identifier: "library-scroll", list: page.anime.rawValue, lists: lists,
                     loading: store.isSignedIn && store.loadingLibrary && !firstLoad, refresh: pull) { viewport in
             if store.isSignedIn { content(titles, lists: lists, viewport: viewport) }
@@ -134,12 +134,12 @@ struct LibraryView: View {
     }
     @ViewBuilder private var empty: some View {
         if page.query.isEmpty {
-            LibraryEmpty(title: "Your \(selected?.label.lowercased() ?? "anime") list is empty", symbol: "books.vertical", detail: "Add a title from Explore.") {
+            LibraryEmpty(title: selected.map { L("Your \($0.label.lowercased()) list is empty") } ?? L("Your anime list is empty"), symbol: "books.vertical", detail: L("Add a title from Explore.")) {
                 Button("Explore anime") { UserDefaults.standard.set("anime", forKey: "app.mediaSection"); navigation.open(.explore) }.buttonStyle(.bordered)
             }
         } else {
-            LibraryEmpty(title: "No matching anime", symbol: "magnifyingglass", detail: "Try another title or list.") {
-                if selected != nil { LibraryLookWider(title: "Look in all your anime") { page.wide = true } }
+            LibraryEmpty(title: L("No matching anime"), symbol: "magnifyingglass", detail: L("Try another title or list.")) {
+                if selected != nil { LibraryLookWider(title: L("Look in all your anime")) { page.wide = true } }
             }
         }
     }

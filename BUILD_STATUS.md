@@ -1,15 +1,9 @@
-## Import from and export to Mihon, Tachimanga, Aidoku, Paperback, lists and trackers (0.62.134, build 289)
+## Import from and export to Mihon, Tachimanga, Aidoku, Paperback, lists and trackers (0.62.138, build 293)
 
-Everything in build 288, plus the changes below. On the branch `claude/peaceful-johnson-qx2vkr`, not on main yet.
+Everything in build 292, plus the changes below. MAIN_LINE
 
-IPA: https://github.com/goon-123/AniNext/actions/runs/52875031423/artifacts/18294827942 (expires 2027-01-30)
-UI tests: import from a list, choosing sources and export pass on iPhone and iPad with iOS 18.5 (52894420964); backups and moving series pass too (52880782017).
-
-Fixed after this IPA, so in the next build: after importing a list the page counted each series as one chapter of progress, whatever was read. Only the
-number shown was wrong.
-
-The branch `claude/languages` (builds 289 to 292, Spanish) changes many of the same files and has a different build 289. Whoever joins the two takes the
-next free number, translates the import and export pages, and keeps the rename of `TachimangaBackup.swift` to `LibraryBackup.swift`.
+IPA: IPA_LINK
+UI tests: UI_RESULT
 
 - **Import library** takes the place of "Import from Tachimanga", in the same places. It reads backups of Mihon and its forks (`.tachibk`, `.proto.gz`),
   Tachimanga (`.tmb`, `.tachibk`), Aidoku (`.aib`) and Paperback (`.pas4`); a text or JSON list, pasted or as a file; and AniList (by username) and
@@ -25,6 +19,8 @@ next free number, translates the import and export pages, and keeps the rename o
 - **Checked offline only:** the files are written after the other apps' own formats and AniNext reads them back whole. None was opened in Mihon,
   Tachimanga, Aidoku or Paperback yet.
 
+- **All of it is in Spanish too.** Stored chapter names stay English in every language: "read up to 45" is read back from them.
+
 ### Checklist
 1. My Library, controls, Export library: "Mihon and Tachimanga", Save to Files. In Tachimanga: Settings, Backup & Restore, Import Tachiyomi Backup. The
    series, read chapters and categories are there, and a linked series is one entry. Make a backup in Tachimanga first.
@@ -32,6 +28,33 @@ next free number, translates the import and export pages, and keeps the rename o
 3. Import library, Text or JSON list: paste two titles, one with " | 5" after it. Import, then Choose sources. The five chapters are read.
 4. Import library, Tracker: your AniList name brings your manga list.
 5. Import a Tachimanga backup as before: nothing changed there.
+
+---
+
+## AniNext in Spanish, and a Language setting (0.62.137, build 292)
+
+Everything in build 288, plus the changes below. On main since 2026-12-31. Public release v0.62.137.
+
+IPA: https://github.com/goon-123/AniNext/actions/runs/52891486017/artifacts/18302127783 (expires 2027-01-30)
+UI tests: the Spanish and Language tests passed on iPhone and iPad with build 291's code (run 52883222688); the two that show build 292's changes passed
+again on iPhone (run 52891491213). 20 English tests passed on iPhone with build 291's code (run 52890622224). Pictures looked at.
+
+- **AniNext speaks Spanish.** It opens in the language of the iPhone or iPad when AniNext has it, and in English otherwise. All of the app's
+  own texts are translated (about 4,700). Titles, descriptions, reviews and news stay in the language their websites send them in.
+- **Settings has a Language row.** It shows the current language. Pick another one, close AniNext and open it again. "Same as this device" goes
+  back to the device's language. iOS shows the same choice in Settings, Apps, AniNext.
+- **Settings search finds things in both languages.** In Spanish, "reader" and "lector" both work.
+- **Ready for more languages.** A new one is one file with the translations; the code doesn't change.
+- Links to AniNext on GitHub use the project's new name.
+- Since build 290: counts ("13 capítulos", "hoy a las 9:30") and a few buttons that were still English are Spanish, "Acerca de" and other
+  wordings read better, and a value in Settings goes under its name where a long word leaves no room beside it.
+- **The last leftovers (292).** "ch." and names like "Prequel" on manga pages, one installed source, and "Mi biblioteca" cut short beside Seleccionar.
+
+### Checklist
+1. Settings, Language: choose Español, close the app and open it again. Everything is in Spanish.
+2. Look through Home, Explore, My Library, a series page and the reader: no cut-off words, nothing left in English that belongs to AniNext.
+3. Choose "Same as this device" (Igual que este dispositivo) and reopen: back to the device's language.
+4. In English, everything reads as before.
 
 ---
 

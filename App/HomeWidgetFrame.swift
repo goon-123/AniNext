@@ -21,7 +21,7 @@ struct HomeWidgetFrame<Content: View>: View {
     private var feeds: DiscoveryFeeds { SavedLayouts.feeds(savedFeeds) }
     private var feed: DiscoveryFeed? { slot.feedID.flatMap { feeds[$0] } }
     private var feedIDs: Set<UUID> { Set(feeds.items.map(\.id)) }
-    private var hideTitle: String { slot.feedID == nil ? "Remove widget" : "Unpin from Home" }
+    private var hideTitle: String { slot.feedID == nil ? L("Remove widget") : L("Unpin from Home") }
 
     var body: some View {
         content.frame(maxWidth: .infinity, alignment: .topLeading).contentShape(Rectangle())

@@ -4,14 +4,14 @@ public enum NewsTopic: String, CaseIterable, Codable, Sendable {
     case all, announcements, dubs, trailers, manga, industry, events, reviews
     public var label: String {
         switch self {
-        case .all: return "All stories"
-        case .announcements: return "Announcements"
-        case .dubs: return "Dubs"
-        case .trailers: return "Trailers & visuals"
-        case .manga: return "Manga & novels"
-        case .industry: return "Industry"
-        case .events: return "Events"
-        case .reviews: return "Reviews"
+        case .all: return L("All stories")
+        case .announcements: return L("Announcements")
+        case .dubs: return L("Dubs")
+        case .trailers: return L("Trailers & visuals")
+        case .manga: return L("Manga & novels")
+        case .industry: return L("Industry")
+        case .events: return L("Events")
+        case .reviews: return L("Reviews")
         }
     }
     public var symbol: String {
@@ -48,16 +48,16 @@ public enum NewsTopic: String, CaseIterable, Codable, Sendable {
 public enum NewsCollection: String, CaseIterable, Hashable, Sendable {
     case latest, forYou, saved, history
     public var label: String {
-        switch self { case .latest: return "Latest"; case .forYou: return "For You"; case .saved: return "Saved"; case .history: return "History" }
+        switch self { case .latest: return L("Latest"); case .forYou: return L("For You"); case .saved: return L("Saved"); case .history: return L("History") }
     }
 }
 public enum NewsSort: String, CaseIterable, Sendable {
     case newest, oldest, unreadFirst
-    public var label: String { switch self { case .newest: return "Newest first"; case .oldest: return "Oldest first"; case .unreadFirst: return "Unread first" } }
+    public var label: String { switch self { case .newest: return L("Newest first"); case .oldest: return L("Oldest first"); case .unreadFirst: return L("Unread first") } }
 }
 public enum NewsTimeRange: String, CaseIterable, Sendable {
     case all, today, week, month
-    public var label: String { switch self { case .all: return "Any time"; case .today: return "Today"; case .week: return "Last 7 days"; case .month: return "Last 30 days" } }
+    public var label: String { switch self { case .all: return L("Any time"); case .today: return L("Today"); case .week: return L("Last 7 days"); case .month: return L("Last 30 days") } }
     public func includes(_ date: Date?, now: Date, calendar: Calendar = .current) -> Bool {
         guard self != .all else { return true }
         guard let date, date <= now else { return false }

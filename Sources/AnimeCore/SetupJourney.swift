@@ -65,7 +65,7 @@ public enum SetupPlaybackRoute: String, CaseIterable, Identifiable, Sendable {
     case stremio, seanime
     public static let storageKey = "setup.playback.route.v1"
     public var id: String { rawValue }
-    public var label: String { self == .stremio ? "AIOStreams" : "Seanime + TorBox" }
+    public var label: String { self == .stremio ? "AIOStreams" : L("Seanime + TorBox") }
 }
 
 /// Configuration checks, not a promise that a provider can serve every title.
@@ -91,10 +91,10 @@ public enum SetupNeed: String, CaseIterable, Sendable {
     public static let hiddenKey = "setup.card.hidden.v1"
     public var title: String {
         switch self {
-        case .video: return "Choose where videos come from"
-        case .reading: return "Add a place to read"
-        case .account: return "Connect AniList or MangaBaka"
-        case .sync: return "Turn on sync with your other device"
+        case .video: return L("Choose where videos come from")
+        case .reading: return L("Add a place to read")
+        case .account: return L("Connect AniList or MangaBaka")
+        case .sync: return L("Turn on sync with your other device")
         }
     }
     /// The guide's page for it. Sync has its own page in Settings.

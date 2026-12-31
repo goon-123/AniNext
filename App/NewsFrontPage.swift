@@ -28,7 +28,7 @@ extension NewsStory {
     var topic: NewsTopic? { [NewsTopic.dubs, .trailers, .manga, .reviews, .events, .industry, .announcements].first { $0.matches(lead) } }
     /// "Anime News Network and 2 more · 3 hours ago"
     var byline: String {
-        [lead.source.label + (others.isEmpty ? "" : " and \(others.count) more"), lead.homeAge].compactMap { $0 }.joined(separator: " · ")
+        [lead.source.label + (others.isEmpty ? "" : L(" and \(others.count) more")), lead.homeAge].compactMap { $0 }.joined(separator: " · ")
     }
     var identifier: String { lead.url.lastPathComponent }
 }
@@ -193,7 +193,7 @@ private struct NewsListenButton: View {
     let articles: [NewsArticle]
     var body: some View {
         let on = listening.current != nil
-        Button { if on { listening.stop() } else { listening.start(articles) } } label: { SpotlightChip(title: on ? "Stop" : "Listen", symbol: on ? "stop.fill" : "speaker.wave.2.fill") }
+        Button { if on { listening.stop() } else { listening.start(articles) } } label: { SpotlightChip(title: on ? L("Stop") : L("Listen"), symbol: on ? "stop.fill" : "speaker.wave.2.fill") }
             .buttonStyle(.plain).accessibilityLabel(on ? "Stop reading aloud" : "Read the headlines aloud").accessibilityIdentifier("news-listen")
     }
 }
@@ -331,11 +331,11 @@ private struct NewsStoryControls<Icons: View>: View {
     private var words: some View {
         HStack(spacing: 16) {
             if !story.others.isEmpty {
-                Button { showsAll.toggle() } label: { word("\(story.articles.count) publishers", showsAll ? "chevron.up" : "chevron.down", trailing: true) }
+                Button { showsAll.toggle() } label: { word(L("\(story.articles.count) publishers"), showsAll ? "chevron.up" : "chevron.down", trailing: true) }
                     .accessibilityValue(showsAll ? "Shown" : "Hidden").accessibilityIdentifier("news-publishers-\(story.identifier)")
             }
             if trailer != nil, playing != story.id {
-                Button { playing = story.id } label: { word("Trailer", "play.fill") }.accessibilityLabel("Play trailer").accessibilityIdentifier("news-play-\(story.identifier)")
+                Button { playing = story.id } label: { word(L("Trailer"), "play.fill") }.accessibilityLabel("Play trailer").accessibilityIdentifier("news-play-\(story.identifier)")
             }
             if let plan {
                 Button { actions.plan(story) } label: { word(plan.label, plan.isDone ? "checkmark" : "plus") }
@@ -418,14 +418,14 @@ struct NewsPlanningView: View {
         }.presentationDetents([.medium, .large])
     }
     private func detail(_ anime: Anime) -> String {
-        let format = anime.format.map { $0 == "TV" || $0 == "OVA" || $0 == "ONA" ? $0 : $0.replacingOccurrences(of: "_", with: " ").capitalized }
-        return [format, anime.seasonYear.map(String.init), anime.status == "NOT_YET_RELEASED" ? "Not out yet" : nil].compactMap { $0 }.joined(separator: " · ")
+        let format = anime.format.map { $0 == "TV" || $0 == "OVA" || $0 == "ONA" ? $0 : tr($0.replacingOccurrences(of: "_", with: " ").capitalized) }
+        return [format, anime.seasonYear.map(String.init), anime.status == "NOT_YET_RELEASED" ? L("Not out yet") : nil].compactMap { $0 }.joined(separator: " · ")
     }
     private func add(_ anime: Anime) async {
         guard saving == nil else { return }
         saving = anime.id; error = nil
         defer { saving = nil }
-        do { try await store.save(anime: anime, progress: 0, status: .planning); added("In Planning"); dismiss() }
+        do { try await store.save(anime: anime, progress: 0, status: .planning); added(L("In Planning")); dismiss() }
         catch { self.error = error.localizedDescription }
     }
 }

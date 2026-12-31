@@ -201,10 +201,10 @@ struct MangaBakaDetailView: View {
     /// What the bar's wide button does before a source is linked.
     private var unlinkedAction: SeriesBarAction {
         if series.type == "novel" {
-            return SeriesBarAction(title: "Reading options", symbol: "book.fill", identifier: "mangabaka-read-now", run: showChapters)
+            return SeriesBarAction(title: L("Reading options"), symbol: "book.fill", identifier: "mangabaka-read-now", run: showChapters)
         }
         if sourceLinks.loading { return .loadingChapters }
-        return SeriesBarAction(title: "Find a reading source", symbol: "magnifyingglass", identifier: "mangabaka-read-now") {
+        return SeriesBarAction(title: L("Find a reading source"), symbol: "magnifyingglass", identifier: "mangabaka-read-now") {
             navigator?.findReadingSource(for: series, linkingTo: account.sourceLinkTarget(for: series))
         }
     }
@@ -228,7 +228,7 @@ struct MangaBakaDetailView: View {
                 } label: {
                     VStack(spacing: 14) {
                         HStack(spacing: 7) {
-                            Text(tab == .read && linkedSource != nil ? "Chapters" : tab.rawValue).font(.subheadline.weight(selectedTab == tab ? .bold : .medium))
+                            Text(tab == .read && linkedSource != nil ? L("Chapters") : tr(tab.rawValue)).font(.subheadline.weight(selectedTab == tab ? .bold : .medium))
                                 .foregroundStyle(selectedTab == tab ? .primary : .secondary)
                             if tab == .read, selectedTab != .read, linkedSource == nil { SeriesSourceSearchMark(finder: search.finder) }
                         }.frame(maxWidth: .infinity)

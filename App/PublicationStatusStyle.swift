@@ -32,7 +32,7 @@ struct PublicationStatusLabel: View {
     let status: PublicationStatus
     var body: some View {
         Text(status.label).lineLimit(1).foregroundStyle(status.color)
-            .accessibilityLabel("Publication status: " + status.label)
+            .accessibilityLabel(L("Publication status: \(status.label)"))
     }
 }
 

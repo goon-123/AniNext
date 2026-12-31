@@ -7,11 +7,11 @@ public enum ServiceError: LocalizedError, Equatable {
     case http(Int), unauthorized, rateLimited(Int), message(String), invalidResponse
     public var errorDescription: String? {
         switch self {
-        case .http(let code): return "The service returned HTTP \(code). Please try again."
-        case .unauthorized: return "Your AniList connection expired. Please reconnect."
-        case .rateLimited(let seconds): return "The service is busy. Please try again in \(seconds) seconds."
+        case .http(let code): return L("The service returned HTTP \(code). Please try again.")
+        case .unauthorized: return L("Your AniList connection expired. Please reconnect.")
+        case .rateLimited(let seconds): return L("The service is busy. Please try again in \(seconds) seconds.")
         case .message(let message): return message
-        case .invalidResponse: return "The service returned an unexpected response."
+        case .invalidResponse: return L("The service returned an unexpected response.")
         }
     }
 }

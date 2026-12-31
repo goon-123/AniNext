@@ -15,19 +15,19 @@ public enum MangaCompatibilityStatus: String, Codable, Sendable, Comparable {
 
     public var label: String {
         switch self {
-        case .tested: return "Tested"
-        case .partial: return "Partly tested"
-        case .testedEarlier: return "Tested earlier version"
-        case .knownIssue: return "Known issue"
+        case .tested: return L("Tested")
+        case .partial: return L("Partly tested")
+        case .testedEarlier: return L("Tested earlier version")
+        case .knownIssue: return L("Known issue")
         }
     }
 
     public var explanation: String {
         switch self {
-        case .tested: return "This version passed AniNext’s reading test: catalog, details, chapters, pages and images."
-        case .partial: return "Some reading steps of this version passed AniNext’s test. Others have not been tested yet."
-        case .testedEarlier: return "An earlier version of this extension passed AniNext’s reading test. This version hasn’t been tested yet."
-        case .knownIssue: return "AniNext’s test found something this source needs that the app doesn’t support yet. It may fail until an app update."
+        case .tested: return L("This version passed AniNext’s reading test: catalog, details, chapters, pages and images.")
+        case .partial: return L("Some reading steps of this version passed AniNext’s test. Others have not been tested yet.")
+        case .testedEarlier: return L("An earlier version of this extension passed AniNext’s reading test. This version hasn’t been tested yet.")
+        case .knownIssue: return L("AniNext’s test found something this source needs that the app doesn’t support yet. It may fail until an app update.")
         }
     }
 

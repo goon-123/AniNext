@@ -6,14 +6,14 @@ public enum OfflineDownloadState: String, Codable, Sendable {
     public var canPause: Bool { self == .queued || hasTransfer }
     public var label: String {
         switch self {
-        case .queued: return "Queued"
-        case .preparing: return "Connecting to source"
-        case .waiting: return "Waiting for connection"
-        case .retrying: return "Retrying connection"
-        case .downloading: return "Downloading"
-        case .paused: return "Paused"
-        case .failed: return "Needs attention"
-        case .ready: return "Available offline"
+        case .queued: return L("Queued")
+        case .preparing: return L("Connecting to source")
+        case .waiting: return L("Waiting for connection")
+        case .retrying: return L("Retrying connection")
+        case .downloading: return L("Downloading")
+        case .paused: return L("Paused")
+        case .failed: return L("Needs attention")
+        case .ready: return L("Available offline")
         }
     }
 }
@@ -92,11 +92,11 @@ public enum OfflineDownloadError: LocalizedError {
     case unsupported, playlist, invalidFile, incompleteFile, http(Int)
     public var errorDescription: String? {
         switch self {
-        case .unsupported: return "Choose a direct HTTP video source. Webpages and torrent links cannot be saved for offline playback."
-        case .playlist: return "This source is a streaming playlist. Choose a direct MP4 or MKV file to download."
-        case .incompleteFile: return "The file is incomplete. Retry the download before playing it offline."
-        case .invalidFile: return "The source returned an empty file or an error page. Refresh its sources and try another link."
-        case .http(let code): return "The source returned HTTP \(code). Its link may have expired. Refresh the source and download again."
+        case .unsupported: return L("Choose a direct HTTP video source. Webpages and torrent links cannot be saved for offline playback.")
+        case .playlist: return L("This source is a streaming playlist. Choose a direct MP4 or MKV file to download.")
+        case .incompleteFile: return L("The file is incomplete. Retry the download before playing it offline.")
+        case .invalidFile: return L("The source returned an empty file or an error page. Refresh its sources and try another link.")
+        case .http(let code): return L("The source returned HTTP \(code). Its link may have expired. Refresh the source and download again.")
         }
     }
 }

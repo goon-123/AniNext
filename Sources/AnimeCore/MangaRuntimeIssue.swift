@@ -19,41 +19,41 @@ public struct MangaRuntimeIssue: Decodable, LocalizedError, Equatable, Sendable 
     public var errorDescription: String? {
         switch kind {
         case "unsupportedAPI":
-            let detail = safeAPI.map { " Missing support: \($0)." } ?? ""
-            return "This extension needs a runtime API that this build does not support. Update AniNext to try the latest compatibility fixes." + detail
+            let detail = safeAPI.map { L(" Missing support: \($0).") } ?? ""
+            return L("This extension needs a runtime API that this build does not support. Update AniNext to try the latest compatibility fixes.") + detail
         case "runtimeGap":
             // A platform method names exactly what AniNext lacks; anything else
             // shows only the exception's short name.
             let detail: String
             switch (safeAPI ?? exceptionName, safeLocation) {
-            case let (name?, place?): detail = " (\(name) at \(place))"
+            case let (name?, place?): detail = L(" (\(name) at \(place))")
             case let (name?, nil): detail = " (\(name))"
-            case let (nil, place?): detail = " (at \(place))"
+            case let (nil, place?): detail = L(" (at \(place))")
             case (nil, nil): detail = ""
             }
-            return "AniNext's source runtime could not run part of this extension\(detail). This is on AniNext's side; update AniNext to try the latest compatibility fixes."
+            return L("AniNext's source runtime could not run part of this extension\(detail). This is on AniNext's side; update AniNext to try the latest compatibility fixes.")
         case "executionLimit":
-            return "This extension exceeded the device’s execution limit. Try again or use another source."
+            return L("This extension exceeded the device’s execution limit. Try again or use another source.")
         case "notOffered":
-            return "This source doesn’t offer this. The extension itself says it isn’t supported, in Mihon too."
+            return L("This source doesn’t offer this. The extension itself says it isn’t supported, in Mihon too.")
         case "websiteVerification":
             return MangaExtensionError.websiteVerification.errorDescription
         case "sourceResponse":
-            return "This extension could not read the website’s response. Open the source website to check access, then use the session and try again."
+            return L("This extension could not read the website’s response. Open the source website to check access, then use the session and try again.")
         case "httpStatus":
-            guard let status = safeStatus else { return "The website answered with an error." }
-            return "The website answered HTTP \(status)\(Self.statusMeaning(status)). Try again later, or open the website to check it."
+            guard let status = safeStatus else { return L("The website answered with an error.") }
+            return L("The website answered HTTP \(status)\(Self.statusMeaning(status)). Try again later, or open the website to check it.")
         case "network":
-            return "The website did not answer in time or could not be reached. Try again later."
+            return L("The website did not answer in time or could not be reached. Try again later.")
         case "sourceError":
-            if let message = safeMessage { return "The source says: “\(message)”" }
+            if let message = safeMessage { return L("The source says: “\(message)”") }
             let detail: String
             switch (exceptionName, safeLocation) {
-            case let (name?, place?): detail = " (\(name) in \(place))"
+            case let (name?, place?): detail = L(" (\(name) in \(place))")
             case let (name?, nil): detail = " (\(name))"
             default: detail = ""
             }
-            return "The extension stopped while reading the website\(detail). The website may have changed; check whether the source works in Mihon."
+            return L("The extension stopped while reading the website\(detail). The website may have changed; check whether the source works in Mihon.")
         default: return MangaExtensionError.runtimeFailure.errorDescription
         }
     }
@@ -107,12 +107,12 @@ public struct MangaRuntimeIssue: Decodable, LocalizedError, Equatable, Sendable 
     }
     static func statusMeaning(_ status: Int) -> String {
         switch status {
-        case 401, 403: " (access refused)"
-        case 404, 410: " (not found)"
-        case 429: " (too many requests)"
-        case 500: " (server error)"
-        case 502, 504: " (the site's server did not respond)"
-        case 503: " (temporarily unavailable)"
+        case 401, 403: L(" (access refused)")
+        case 404, 410: L(" (not found)")
+        case 429: L(" (too many requests)")
+        case 500: L(" (server error)")
+        case 502, 504: L(" (the site's server did not respond)")
+        case 503: L(" (temporarily unavailable)")
         default: ""
         }
     }
@@ -125,21 +125,21 @@ public enum MangaFailureOrigin: String, Codable, Sendable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .aniNext: "AniNext side"
-        case .website: "Website side"
-        case .source: "Source side"
-        case .connection: "Your connection"
-        case .unknown: "Unclassified"
+        case .aniNext: L("AniNext side")
+        case .website: L("Website side")
+        case .source: L("Source side")
+        case .connection: L("Your connection")
+        case .unknown: L("Unclassified")
         }
     }
     /// One line on what the group means and what to do about it.
     public var explanation: String {
         switch self {
-        case .aniNext: "AniNext's runtime is missing something the extension needs. These are fixed in AniNext."
-        case .website: "The website refused, erred or did not answer. Nothing in AniNext can fix these; try again later."
-        case .source: "The extension stopped on what the website sent, or found nothing. Usually the site changed; if the source also fails in Mihon, it is the extension's to fix."
-        case .connection: "This device was offline or lost its connection. Check again on a working network."
-        case .unknown: "The error did not say where it came from."
+        case .aniNext: L("AniNext's runtime is missing something the extension needs. These are fixed in AniNext.")
+        case .website: L("The website refused, erred or did not answer. Nothing in AniNext can fix these; try again later.")
+        case .source: L("The extension stopped on what the website sent, or found nothing. Usually the site changed; if the source also fails in Mihon, it is the extension's to fix.")
+        case .connection: L("This device was offline or lost its connection. Check again on a working network.")
+        case .unknown: L("The error did not say where it came from.")
         }
     }
 

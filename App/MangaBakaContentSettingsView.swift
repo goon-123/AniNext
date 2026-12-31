@@ -29,7 +29,7 @@ struct ContentPreferencesView: View {
                     Text("Read, like, reply and start conversations about this season and your shows. My Shows, likes and replies use your connected AniList account.")
                 }
             }
-        }.navigationTitle(inSettings ? SettingsPage.content.title : "Content preferences").navigationBarTitleDisplayMode(.inline)
+        }.navigationTitle(inSettings ? SettingsPage.content.title : L("Content preferences")).navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -55,7 +55,7 @@ struct MangaBakaRatingSection: View {
 }
 
 struct MangaBakaContentButton: View {
-    var title = "Content preferences"
+    var title = L("Content preferences")
     /// The wide button at the end of a page.
     var wide = false
     /// A row in the card that ends an iPhone page.
@@ -66,7 +66,7 @@ struct MangaBakaContentButton: View {
         Group {
             if row {
                 Button { presented = true } label: {
-                    PhoneFootRow(title: title, value: "\(preferences.mangaBakaContent.ratings.count) of \(MangaBakaContentRating.allCases.count) shown")
+                    PhoneFootRow(title: title, value: L("\(preferences.mangaBakaContent.ratings.count) of \(MangaBakaContentRating.allCases.count) shown"))
                 }.buttonStyle(.plain)
             } else if wide { SpotlightFootButton(title: title, symbol: "checkmark.shield") { presented = true } }
             else { Button { presented = true } label: { Label(title, systemImage: "eye") } }

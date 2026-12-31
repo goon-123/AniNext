@@ -34,7 +34,7 @@ final class SeanimeRunner: NSObject, ObservableObject, WKScriptMessageHandler, W
             "options": ["query": query, "media": media]])
         struct Result: Decodable { let torrents: [SeanimeTorrent]; let warnings: Int? }
         guard let result = try? JSONDecoder().decode(Result.self, from: data) else { throw SeanimeError.invalidResults }
-        warning = (result.warnings ?? 0) > 0 ? "The provider reported errors. These results may be incomplete." : nil
+        warning = (result.warnings ?? 0) > 0 ? L("The provider reported errors. These results may be incomplete.") : nil
         var seen = Set<String>()
         return result.torrents.filter { !$0.name.isEmpty && seen.insert($0.id).inserted }
     }

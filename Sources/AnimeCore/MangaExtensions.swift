@@ -20,23 +20,23 @@ public enum MangaExtensionError: LocalizedError, Equatable {
     case websiteStalled
     public var errorDescription: String? {
         switch self {
-        case .invalidSourceSettings: return "These source settings could not be saved. Check the values and try again."
-        case .invalidChecksums: return "Keiyoushi's package verification list could not be read. Check for updates again; installed extensions are unchanged."
-        case .invalidRepository: return "Use the Keiyoushi website, GitHub repository, repo.json or index.pb link."
-        case .invalidCatalog: return "Keiyoushi returned an unreadable extension catalog. Try refreshing it."
-        case .oversized: return "This extension response exceeds the device’s size limit."
-        case .checksumUnavailable: return "GitHub has no matching SHA-256 for this release file. Try the update again later; your installed extension is unchanged."
-        case .checksumMismatch: return "The downloaded package did not match its published checksum. Refresh the catalog and try again."
-        case .packageMismatch: return "The package identity or version did not match this extension. The previous version is unchanged."
-        case .unsupportedAPI: return "This extension needs a different version of the source runtime."
-        case .sourceUnavailable: return "This source is unavailable or has been removed. Refresh the extension catalog."
-        case .runtimeUnavailable: return "The on-device manga runtime is missing from this build. Install a build that includes it."
-        case .runtimeFailure: return "This source could not run on this device. It may need a runtime update or the website may be unavailable."
-        case .websiteVerification: return "This website wants a quick security check. Finish it on the website and AniNext tries again."
-        case .requestLimit: return "This extension sent more website requests in one step than AniNext allows (\(Self.maxRequestsPerStep)). Try again, or open a smaller part of the series."
-        case .timeLimit: return "This extension took longer than AniNext allows for one step (\(Int(Self.stepSeconds)) seconds). Try again; slow or rate-limited websites can need several tries."
-        case .websiteStalled: return "The website’s page opened but nothing came of it, so AniNext stopped waiting. Open the website to see what it shows, then try again."
-        case .privateAddress: return "This source points at a local or private server address, which AniNext does not connect to. If it is your own server, set its public https address in the extension settings."
+        case .invalidSourceSettings: return L("These source settings could not be saved. Check the values and try again.")
+        case .invalidChecksums: return L("Keiyoushi's package verification list could not be read. Check for updates again; installed extensions are unchanged.")
+        case .invalidRepository: return L("Use the Keiyoushi website, GitHub repository, repo.json or index.pb link.")
+        case .invalidCatalog: return L("Keiyoushi returned an unreadable extension catalog. Try refreshing it.")
+        case .oversized: return L("This extension response exceeds the device’s size limit.")
+        case .checksumUnavailable: return L("GitHub has no matching SHA-256 for this release file. Try the update again later; your installed extension is unchanged.")
+        case .checksumMismatch: return L("The downloaded package did not match its published checksum. Refresh the catalog and try again.")
+        case .packageMismatch: return L("The package identity or version did not match this extension. The previous version is unchanged.")
+        case .unsupportedAPI: return L("This extension needs a different version of the source runtime.")
+        case .sourceUnavailable: return L("This source is unavailable or has been removed. Refresh the extension catalog.")
+        case .runtimeUnavailable: return L("The on-device manga runtime is missing from this build. Install a build that includes it.")
+        case .runtimeFailure: return L("This source could not run on this device. It may need a runtime update or the website may be unavailable.")
+        case .websiteVerification: return L("This website wants a quick security check. Finish it on the website and AniNext tries again.")
+        case .requestLimit: return L("This extension sent more website requests in one step than AniNext allows (\(Self.maxRequestsPerStep)). Try again, or open a smaller part of the series.")
+        case .timeLimit: return L("This extension took longer than AniNext allows for one step (\(Int(Self.stepSeconds)) seconds). Try again; slow or rate-limited websites can need several tries.")
+        case .websiteStalled: return L("The website’s page opened but nothing came of it, so AniNext stopped waiting. Open the website to see what it shows, then try again.")
+        case .privateAddress: return L("This source points at a local or private server address, which AniNext does not connect to. If it is your own server, set its public https address in the extension settings.")
         }
     }
 }

@@ -64,7 +64,7 @@ struct DisplayOptionsView: View {
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 Section("List view") {
-                    sizeControl("List poster width", value: preferences.$listWidth, range: 60...240, key: "list-size")
+                    sizeControl(L("List poster width"), value: preferences.$listWidth, range: 60...240, key: "list-size")
                     Text("Larger covers leave less room for text. Narrow windows keep enough space to read episode and dub information.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -79,7 +79,7 @@ struct DisplayOptionsView: View {
                 // My Library's covers have their own words; every other grid follows this.
                 CardTitlesSection()
                 Section("Grid view") {
-                    sizeControl("Grid cover size", value: preferences.$libraryGridMinimum, range: 100...260, key: "grid-size")
+                    sizeControl(L("Grid cover size"), value: preferences.$libraryGridMinimum, range: 100...260, key: "grid-size")
                     Text("Used by pages set to Automatic, here and in My Library. Larger sizes fit fewer titles per row.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -89,13 +89,13 @@ struct DisplayOptionsView: View {
                     Toggle("Shorter picture", isOn: preferences.$balancedFeatured)
                         .disabled(!preferences.fillFeaturedScreen)
                         .accessibilityIdentifier("explore-featured-balanced")
-                    sizeControl("Picture height", value: preferences.$featuredHeight, range: 400...950, key: "featured-size")
+                    sizeControl(L("Picture height"), value: preferences.$featuredHeight, range: 400...950, key: "featured-size")
                         .disabled(preferences.fillFeaturedScreen)
                     Text("A shorter picture leaves more room for what is below it. Turn off Size to this window to set the height yourself.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Section("Rows of covers") {
-                    sizeControl("Cover width", value: preferences.$shelfWidth, range: 100...360, key: "shelf-size")
+                    sizeControl(L("Cover width"), value: preferences.$shelfWidth, range: 100...360, key: "shelf-size")
                     Text("Applies to Trending, Last season and Top anime of all time.").font(.caption).foregroundStyle(.secondary)
                 }
                 Section {

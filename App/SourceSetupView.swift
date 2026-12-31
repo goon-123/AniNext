@@ -70,7 +70,7 @@ struct SetupAccountsStep: View {
     }
     private var aniList: some View {
         VStack(alignment: .leading, spacing: 14) {
-            heading("AniList", "Anime: your list, ratings and episodes.", connected: store.isSignedIn, name: store.viewer?.name)
+            heading("AniList", L("Anime: your list, ratings and episodes."), connected: store.isSignedIn, name: store.viewer?.name)
             if !store.isSignedIn {
                 if AppConfiguration.clientID != nil {
                     Button { Task { await store.connect() } } label: {
@@ -85,7 +85,7 @@ struct SetupAccountsStep: View {
     }
     private var reading: some View {
         VStack(alignment: .leading, spacing: 14) {
-            heading("MangaBaka", "Manga and novels: your list and chapters read.", connected: mangaBaka.connected, name: mangaBaka.profile?.name)
+            heading("MangaBaka", L("Manga and novels: your list and chapters read."), connected: mangaBaka.connected, name: mangaBaka.profile?.name)
             if !mangaBaka.connected {
                 if enteringKey { MangaBakaKeyEntry() } else {
                     Button { enteringKey = true } label: { Text("Paste your MangaBaka key").frame(maxWidth: .infinity, minHeight: 30) }
@@ -98,7 +98,7 @@ struct SetupAccountsStep: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.headline)
-                Text(connected ? "Connected" + (name.map { " as " + $0 } ?? "") : detail).font(.subheadline).foregroundStyle(.secondary).privacySensitive()
+                Text(connected ? (name.map { L("Connected as \($0)") } ?? L("Connected")) : detail).font(.subheadline).foregroundStyle(.secondary).privacySensitive()
             }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
             if connected { Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Theme.accent).accessibilityHidden(true) }
         }.accessibilityElement(children: .combine)
@@ -117,22 +117,22 @@ struct SetupVideoStep: View {
     private var status: SourceSetupStatus { SourceSetupStatus(playback: playback, seanime: seanime, manga: manga, allowAdult: app.includeAdult) }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SetupChoice(title: "AIOStreams", detail: "Easiest to start with. One add-on is enough.", symbol: "puzzlepiece.extension", on: route == .stremio) { routeValue = SetupPlaybackRoute.stremio.rawValue }
+            SetupChoice(title: L("AIOStreams"), detail: L("Easiest to start with. One add-on is enough."), symbol: "puzzlepiece.extension", on: route == .stremio) { routeValue = SetupPlaybackRoute.stremio.rawValue }
                 .accessibilityIdentifier("setup-route-stremio")
-            SetupChoice(title: "Torrent extension and TorBox", detail: "If you already have a TorBox account.", symbol: "shippingbox", on: route == .seanime) { routeValue = SetupPlaybackRoute.seanime.rawValue }
+            SetupChoice(title: L("Torrent extension and TorBox"), detail: L("If you already have a TorBox account."), symbol: "shippingbox", on: route == .seanime) { routeValue = SetupPlaybackRoute.seanime.rawValue }
                 .accessibilityIdentifier("setup-route-seanime")
             VStack(spacing: 6) {
                 if route == .stremio {
                     NavigationLink { PlaybackSettingsView() } label: {
-                        SetupLine(title: "Add AIOStreams", detail: status.stremioConfigured ? "On" : "Set it up on its page, then add it here.", done: status.stremioConfigured, opens: true)
+                        SetupLine(title: L("Add AIOStreams"), detail: status.stremioConfigured ? L("On") : L("Set it up on its page, then add it here."), done: status.stremioConfigured, opens: true)
                     }.accessibilityIdentifier("setup-aiostreams")
                 } else {
                     NavigationLink { SeanimeSettingsView() } label: {
-                        SetupLine(title: "Add a torrent extension", detail: status.torrentProviders > 0 ? "\(status.torrentProviders) on" : "It finds the episodes.", done: status.torrentProviders > 0, opens: true)
+                        SetupLine(title: L("Add a torrent extension"), detail: status.torrentProviders > 0 ? L("\(status.torrentProviders) on") : L("It finds the episodes."), done: status.torrentProviders > 0, opens: true)
                     }.accessibilityIdentifier("setup-seanime")
                     Divider()
                     NavigationLink { TorBoxSettingsView() } label: {
-                        SetupLine(title: "Connect TorBox", detail: status.torBoxConnected ? "Connected" : "It plays them. Needs your TorBox key.", done: status.torBoxConnected, opens: true)
+                        SetupLine(title: L("Connect TorBox"), detail: status.torBoxConnected ? L("Connected") : L("It plays them. Needs your TorBox key."), done: status.torBoxConnected, opens: true)
                     }.accessibilityIdentifier("setup-torbox")
                 }
             }.buttonStyle(.plain).companionPanel()
@@ -202,7 +202,7 @@ struct SetupReadingStep: View {
                 }.companionPanel()
             }
             if let error = manga.error { Text(error).font(.footnote).foregroundStyle(.orange) }
-            PageLink { MangaExtensionsView() } label: { SetupLineLink(title: "See all sources") }.accessibilityIdentifier("setup-keiyoushi")
+            PageLink { MangaExtensionsView() } label: { SetupLineLink(title: L("See all sources")) }.accessibilityIdentifier("setup-keiyoushi")
         }.task { await load() }
             // The whole list can load, or be loaded again, on its own page.
             .onChange(of: manga.catalog?.extensions.count) { _, _ in suggest() }
@@ -225,8 +225,8 @@ struct SetupReadingStep: View {
     }
     private func languages(_ entry: MangaExtensionDescriptor) -> String {
         let all = entry.selectableLanguages
-        if all.count > 1 { return "\(all.count) languages" }
-        guard let code = all.first ?? entry.languages.first, code != "all" else { return "Many languages" }
+        if all.count > 1 { return L("\(all.count) languages") }
+        guard let code = all.first ?? entry.languages.first, code != "all" else { return L("Many languages") }
         return Locale.current.localizedString(forIdentifier: code) ?? code.uppercased()
     }
     private func add(_ entry: MangaExtensionDescriptor) async {
@@ -286,23 +286,23 @@ struct SetupSummary: View {
     private var status: SourceSetupStatus { SourceSetupStatus(playback: playback, seanime: seanime, manga: manga, allowAdult: store.includeAdult) }
     private var accounts: String {
         let names = [store.isSignedIn ? "AniList" : nil, mangaBaka.connected ? "MangaBaka" : nil].compactMap { $0 }
-        return names.isEmpty ? "None connected" : names.joined(separator: " and ") + " connected"
+        return names.isEmpty ? L("None connected") : L("\(names.formatted(.list(type: .and))) connected")
     }
     private var watching: String {
-        guard status.videoConfigured else { return "No video source yet" }
-        return (status.stremioConfigured ? "Add-on" : "Torrents and TorBox") + ", opens in " + playback.player.label
+        guard status.videoConfigured else { return L("No video source yet") }
+        return status.stremioConfigured ? L("Add-on, opens in \(playback.player.label)") : L("Torrents and TorBox, opens in \(playback.player.label)")
     }
     private var reading: String {
-        status.mangaSources == 0 ? "No source yet" : status.mangaSources == 1 ? "1 source" : "\(status.mangaSources) sources"
+        status.mangaSources == 0 ? L("No source yet") : status.mangaSources == 1 ? L("1 source") : L("\(status.mangaSources) sources")
     }
     var body: some View {
         VStack(spacing: 8) {
-            SetupLine(title: "Accounts", detail: accounts, done: store.isSignedIn || mangaBaka.connected).accessibilityIdentifier("setup-summary-accounts")
+            SetupLine(title: L("Accounts"), detail: accounts, done: store.isSignedIn || mangaBaka.connected).accessibilityIdentifier("setup-summary-accounts")
             if interests.anime {
-                Divider(); SetupLine(title: "Watching", detail: watching, done: status.videoConfigured).accessibilityIdentifier("setup-summary-watching")
+                Divider(); SetupLine(title: L("Watching"), detail: watching, done: status.videoConfigured).accessibilityIdentifier("setup-summary-watching")
             }
             if interests.reading {
-                Divider(); SetupLine(title: "Reading", detail: reading, done: status.readingConfigured).accessibilityIdentifier("setup-summary-reading")
+                Divider(); SetupLine(title: L("Reading"), detail: reading, done: status.readingConfigured).accessibilityIdentifier("setup-summary-reading")
             }
         }.companionPanel().task { await manga.load(refreshCatalog: false) }
     }
@@ -324,9 +324,9 @@ struct SetupRestoreStep: View {
     @State private var imported = false
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            choice(.iCloud, "iCloud Drive", "Your other device uses the same Apple Account.", "icloud")
-            choice(.gitHub, "GitHub", "For devices with different Apple Accounts.", "arrow.triangle.2.circlepath")
-            choice(.file, "A backup file", "From AniNext or another manga app.", "doc")
+            choice(.iCloud, "iCloud Drive", L("Your other device uses the same Apple Account."), "icloud")
+            choice(.gitHub, "GitHub", L("For devices with different Apple Accounts."), "arrow.triangle.2.circlepath")
+            choice(.file, L("A backup file"), L("From AniNext or another manga app."), "doc")
             if way == .iCloud, !sync.iCloudAvailable {
                 Text("Next, pick the same iCloud Drive folder your other device uses.").font(.subheadline).foregroundStyle(.secondary)
             }

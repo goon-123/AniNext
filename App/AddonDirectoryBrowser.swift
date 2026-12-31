@@ -22,7 +22,7 @@ struct AddonDirectoryBrowser: View {
                     .disabled(!session.canGoBack).accessibilityLabel("Back in add-on browser")
                 Button { session.webView?.goForward() } label: { Image(systemName: "chevron.right").frame(width: 44, height: 44) }
                     .disabled(!session.canGoForward).accessibilityLabel("Forward in add-on browser")
-                Text(session.url.host ?? "Add-ons").font(.caption).lineLimit(1).frame(maxWidth: .infinity)
+                Text(session.url.host ?? L("Add-ons")).font(.caption).lineLimit(1).frame(maxWidth: .infinity)
                 Button { session.reload() } label: { Image(systemName: "arrow.clockwise").frame(width: 44, height: 44) }
                     .accessibilityLabel("Reload add-on browser")
                 Link(destination: session.url) { Image(systemName: "safari").frame(width: 44, height: 44) }
@@ -43,7 +43,7 @@ struct AddonDirectoryBrowser: View {
                     AddonInstallReview(endpoint: link.endpoint, configure: { url in
                         session.installLink = nil; session.navigate(url)
                     }, installed: { name in
-                        installedNotice = "\(name) installed. Manage it in Add-ons & playback."
+                        installedNotice = L("\(name) installed. Manage it in Add-ons & playback.")
                         session.installLink = nil
                     })
                 }
@@ -180,7 +180,7 @@ private struct AddonWebView: UIViewRepresentable {
             }
             #endif
             guard AddonBrowserLink.permitsPage(url) else {
-                if topLevel { session.error = "This link needs another app or an unsupported transport. Use an HTTPS manifest install link." }
+                if topLevel { session.error = L("This link needs another app or an unsupported transport. Use an HTTPS manifest install link.") }
                 decisionHandler(.cancel); return
             }
             if topLevel { session.url = url; session.error = nil }
@@ -207,7 +207,7 @@ private struct AddonWebView: UIViewRepresentable {
         private func fail(_ error: Error) {
             if (error as NSError).code == NSURLErrorCancelled { return }
             session.loading = false
-            session.error = "The page could not load. Retry or open it in Safari, then paste its install link here."
+            session.error = L("The page could not load. Retry or open it in Safari, then paste its install link here.")
         }
     }
     #if DEBUG

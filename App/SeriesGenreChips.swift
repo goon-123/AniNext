@@ -1,3 +1,4 @@
+import AnimeCore
 import SwiftUI
 
 /// Genres wrapped to at most two rows. The rest wait behind “+N more”, so a
@@ -40,7 +41,7 @@ struct SeriesGenreChips: View {
         let widths = names.map { min(width, chipWidth($0)) }
         if fits(widths) { return names.count }
         for count in stride(from: names.count - 1, to: 0, by: -1)
-        where fits(Array(widths.prefix(count)) + [chipWidth("+\(names.count - count) more")]) { return count }
+        where fits(Array(widths.prefix(count)) + [chipWidth(L("+\(names.count - count) more"))]) { return count }
         return 1
     }
     private func fits(_ widths: [CGFloat]) -> Bool {

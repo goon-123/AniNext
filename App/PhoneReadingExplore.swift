@@ -70,7 +70,7 @@ struct PhoneReadingExplore: View {
     @ViewBuilder private func row(_ row: ExploreCatalogRow) -> some View {
         switch row {
         case .formats:
-            PhoneGreeting(question: "What will you read?", kinds: Self.kinds, covers: covers.covers, identifier: "explore-format-") { kind in
+            PhoneGreeting(question: L("What will you read?"), kinds: Self.kinds, covers: covers.covers, identifier: "explore-format-") { kind in
                 MangaBakaBrowseRoute(query: .init(format: MangaBakaFormat(rawValue: kind.id)))
             }.accessibilityElement(children: .contain).accessibilityIdentifier("explore-formats")
         case .stacks: MangaBakaStacksShelf(tiles: true, refreshID: widgetRefreshID).padding(.horizontal, Spotlight.margin)
@@ -121,8 +121,8 @@ struct PhoneSourcesShelf: View {
         // One extension can have the same source in several languages.
         let names = Dictionary(grouping: sources, by: \.name).filter { $0.value.count > 1 }
         VStack(alignment: .leading, spacing: 14) {
-            HomeWidgetHeader(title: "Your sources") {
-                NavigationLink(value: MangaReadingDestination.sources) { SpotlightLink(title: "Manage") }.buttonStyle(.plain)
+            HomeWidgetHeader(title: L("Your sources")) {
+                NavigationLink(value: MangaReadingDestination.sources) { SpotlightLink(title: L("Manage")) }.buttonStyle(.plain)
                     .accessibilityLabel("Manage your sources").accessibilityIdentifier("explore-reading-sources")
             }
             if !sources.isEmpty {
@@ -156,9 +156,9 @@ struct PhoneSourcesShelf: View {
             }
             if searches {
                 HStack(spacing: 8) {
-                    NavigationLink(value: MangaSearchRoute(titles: [])) { SpotlightChip(title: "Search all sources", symbol: "magnifyingglass") }
+                    NavigationLink(value: MangaSearchRoute(titles: [])) { SpotlightChip(title: L("Search all sources"), symbol: "magnifyingglass") }
                         .accessibilityHint("Finds a title in every source you installed").accessibilityIdentifier("explore-reading-search")
-                    Button { navigation.openSavedSeries() } label: { SpotlightChip(title: "Saved series", symbol: "bookmark") }
+                    Button { navigation.openSavedSeries() } label: { SpotlightChip(title: L("Saved series"), symbol: "bookmark") }
                         .accessibilityHint("Opens Local in My Library").accessibilityIdentifier("explore-open-saved-library")
                 }.buttonStyle(.plain)
             }
@@ -198,12 +198,12 @@ struct PhoneForYou: View {
         let feeds = self.feeds
         let current = feeds.first { $0.id == chosen } ?? (account.connected || wantsPicks ? nil : feeds.first)
         VStack(alignment: .leading, spacing: 12) {
-            HomeWidgetHeader(title: current?.name ?? "For you") {
+            HomeWidgetHeader(title: current?.name ?? L("For you")) {
                 if let current {
-                    NavigationLink(value: DiscoveryFeedRoute(id: current.id)) { SpotlightLink(title: "See all") }.buttonStyle(.plain)
-                        .accessibilityLabel("See all, " + current.name).accessibilityIdentifier("explore-feed-see-all")
+                    NavigationLink(value: DiscoveryFeedRoute(id: current.id)) { SpotlightLink(title: L("See all")) }.buttonStyle(.plain)
+                        .accessibilityLabel(L("See all, \(current.name)")).accessibilityIdentifier("explore-feed-see-all")
                 } else if account.connected {
-                    NavigationLink(value: MangaBakaBrowseRoute(query: .init(shelf: .recommended))) { SpotlightLink(title: "See all") }.buttonStyle(.plain)
+                    NavigationLink(value: MangaBakaBrowseRoute(query: .init(shelf: .recommended))) { SpotlightLink(title: L("See all")) }.buttonStyle(.plain)
                         .accessibilityLabel("See all picks for you").accessibilityIdentifier("explore-personal-see-all")
                 }
             }.padding(.horizontal, Spotlight.margin)
@@ -226,7 +226,7 @@ struct PhoneForYou: View {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
-                        Button { choose(nil) } label: { SpotlightChip(title: "For you", selected: current == nil) }.buttonStyle(.plain).id("for-you")
+                        Button { choose(nil) } label: { SpotlightChip(title: L("For you"), selected: current == nil) }.buttonStyle(.plain).id("for-you")
                             .accessibilityAddTraits(current == nil ? .isSelected : []).accessibilityIdentifier("explore-feed-for-you")
                         ForEach(feeds) { feed in
                             Button { choose(feed.id) } label: { SpotlightChip(title: feed.name, selected: current?.id == feed.id) }.buttonStyle(.plain).id(feed.id.uuidString)
@@ -297,7 +297,7 @@ private struct PhoneLargeCovers: View {
                 Text("Keep going").font(.subheadline.weight(.semibold))
             }.frame(width: width, height: width * 1.45)
                 .background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel("Keep going in " + feed.name).accessibilityIdentifier("explore-feed-end")
+        }.buttonStyle(.plain).accessibilityLabel(L("Keep going in \(feed.name)")).accessibilityIdentifier("explore-feed-end")
     }
 }
 
@@ -320,7 +320,7 @@ private struct PhonePicks: View {
                 if let notice = account.recommendationCacheNotice { Text(notice).font(.footnote).foregroundStyle(.orange) }
             } else {
                 Text("Connect MangaBaka for picks based on what you read, new every week. Or tap + to make a feed of your own.").font(.subheadline).foregroundStyle(.secondary)
-                Button { signingIn = true } label: { SpotlightChip(title: "Connect MangaBaka", symbol: "person.crop.circle.badge.plus") }.buttonStyle(.plain)
+                Button { signingIn = true } label: { SpotlightChip(title: L("Connect MangaBaka"), symbol: "person.crop.circle.badge.plus") }.buttonStyle(.plain)
                     .accessibilityIdentifier("explore-connect-mangabaka")
             }
         }
@@ -360,7 +360,7 @@ private struct PhoneFeedCovers: View {
         let items = shown.visible(state?.items ?? [], feed: feed, filter: filter, library: library)
         VStack(alignment: .leading, spacing: 12) {
             PhoneLargeCovers(width: width, items: items, loading: state == nil || state?.loading == true || (state?.updated == nil && state?.error == nil),
-                             empty: state?.error == nil ? "No series match this feed yet. It fills in as series are added." : "", feed: feed)
+                             empty: state?.error == nil ? L("No series match this feed yet. It fills in as series are added.") : "", feed: feed)
             if let error = state?.error {
                 NoticeView(message: error) { Task { await DiscoveryFeedLoader.shared.load(feed, api: account.api, contentFilter: filter, refresh: true) } }
             }

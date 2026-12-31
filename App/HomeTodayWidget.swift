@@ -40,13 +40,13 @@ struct HomeTodayWidget: View {
     }
     private var selectionAwareContent: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HomeWidgetHeader(title: "Airing today", detail: now.formatted(.dateTime.weekday(.wide).month(.wide).day())) {
-                HomeMoreButton(label: "Calendar", title: "Calendar") { navigation.openSchedule(on: now) }
+            HomeWidgetHeader(title: L("Airing today"), detail: now.formatted(.dateTime.weekday(.wide).month(.wide).day())) {
+                HomeMoreButton(label: L("Calendar"), title: L("Calendar")) { navigation.openSchedule(on: now) }
             }
             if events.isEmpty {
                 if schedule.snapshot(in: week.window).loading && !tracked.isEmpty { ProgressView("Checking today's releases…") }
                 else {
-                    HomeWidgetEmpty(symbol: "calendar", title: "No tracked releases today.", detail: "Original and English dub releases from your library appear here.")
+                    HomeWidgetEmpty(symbol: "calendar", title: L("No tracked releases today."), detail: L("Original and English dub releases from your library appear here."))
                 }
             } else {
                 let shown = Array(events.prefix(limit))
@@ -64,7 +64,7 @@ struct HomeTodayWidget: View {
                         HStack(spacing: 6) {
                             AnimeLink(id: event.anime.id) {
                                 HStack(spacing: 12) {
-                                    Text(event.date?.formatted(date: .omitted, time: .shortened) ?? "Today").font(.callout.weight(.bold).monospacedDigit())
+                                    Text(event.date?.formatted(date: .omitted, time: .shortened) ?? L("Today")).font(.callout.weight(.bold).monospacedDigit())
                                         .foregroundStyle(Spotlight.time).frame(width: visuals.value(76, 92), alignment: .leading).lineLimit(1).minimumScaleFactor(0.7)
                                     HomeCompactRow(artwork: .anime(event.anime), title: event.anime.displayTitle, detail: episode(event), note: ScheduleCountdown.label(for: event, at: now))
                                 }.contentShape(Rectangle())
@@ -89,7 +89,7 @@ struct HomeTodayWidget: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in now = ScheduleClock.now }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in now = ScheduleClock.now }
     }
-    private func episode(_ event: ReleaseEvent) -> String { "Ep \(event.episode) · " + (event.kind == .dub ? "Dub" : "Original") }
+    private func episode(_ event: ReleaseEvent) -> String { L("Ep \(event.episode) · \(event.kind == .dub ? L("Dub") : L("Original"))") }
     private func refresh(force: Bool = false) async {
         guard !tracked.isEmpty else { return }
         async let originals: Void = schedule.load(in: week.window, using: anime.aniList, refresh: force)

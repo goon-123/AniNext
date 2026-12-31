@@ -59,7 +59,7 @@ struct MangaExtensionsView: View {
                         }.companionPanel().accessibilityIdentifier("manga-update-progress")
                     }
                     HStack {
-                        Text(mode == .updates ? "Updates · \(updates.count)" : "\(mode.rawValue) · \(rows.count)").font(.title2.bold())
+                        Text(mode == .updates ? L("Updates · \(updates.count)") : "\(tr(mode.rawValue)) · \(rows.count)").font(.title2.bold())
                         Spacer()
                         if mode != .available && !updateable.isEmpty && !store.updatingAll {
                             Button("Update all (\(updateable.count))") { updateTask = Task { await store.updateAll(includeAdult: showMature) } }
@@ -82,7 +82,7 @@ struct MangaExtensionsView: View {
                 AppNavigationStack {
                     MangaLanguageSelectionView(name: descriptor.name, languages: descriptor.selectableLanguages,
                                                initial: MangaLanguageSelectionView.suggested(for: descriptor.selectableLanguages),
-                                               confirmTitle: "Install") { languages in
+                                               confirmTitle: L("Install")) { languages in
                         Task { await store.install(descriptor, languages: languages) }
                     }
                 }
@@ -155,7 +155,7 @@ struct MangaExtensionsView: View {
                 else if store.state.repositoryAdded { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
             }
             if store.state.repositoryAdded {
-                if let date = store.lastRefresh { Text("Last checked " + date.formatted(.relative(presentation: .named))).font(.caption).foregroundStyle(.secondary) }
+                if let date = store.lastRefresh { Text(L("Last checked \(date.formatted(.relative(presentation: .named)))")).font(.caption).foregroundStyle(.secondary) }
                 Button { Task { await store.refresh() } } label: {
                     Label("Check for updates", systemImage: "arrow.clockwise").frame(maxWidth: .infinity, minHeight: 44)
                 }.buttonStyle(.bordered).disabled(store.busy).accessibilityIdentifier("manga-refresh")
@@ -171,7 +171,7 @@ struct MangaExtensionsView: View {
     }
     private var filters: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Picker("Extensions", selection: $mode) { ForEach(Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+            Picker("Extensions", selection: $mode) { ForEach(Mode.allCases, id: \.self) { Text(tr($0.rawValue)).tag($0) } }
                 .pickerStyle(.segmented).accessibilityIdentifier("manga-extension-list-mode")
             if !language.isEmpty {
                 Button { filtering = true } label: {
@@ -191,7 +191,7 @@ struct MangaExtensionsView: View {
         let update = installed.flatMap { store.update(for: $0) }
         return HStack(spacing: 12) {
             PageLink { MangaExtensionDetailView(store: store, descriptor: descriptor) } label: {
-                MangaExtensionLabel(entry: descriptor, status: installed.map { update != nil ? "Update available" : ($0.enabled ? "Installed" : "Disabled") })
+                MangaExtensionLabel(entry: descriptor, status: installed.map { update != nil ? L("Update available") : ($0.enabled ? L("Installed") : L("Disabled")) })
                     .frame(maxWidth: .infinity, alignment: .leading)
             }.buttonStyle(.plain)
             if store.installing == descriptor.id { ProgressView() }
@@ -218,7 +218,7 @@ private struct MangaExtensionLabel: View {
             MangaExtensionIcon(entry: entry, size: 52)
             VStack(alignment: .leading, spacing: 4) {
                 Text(entry.name).foregroundStyle(.primary)
-                Text("\(entry.languages.prefix(4).map { $0 == "all" ? "Multilingual" : $0.uppercased() }.joined(separator: " · ")) · \(entry.versionName)")
+                Text(verbatim: "\(entry.languages.prefix(4).map { $0 == "all" ? L("Multilingual") : $0.uppercased() }.joined(separator: " · ")) · \(entry.versionName)")
                     .font(.caption).foregroundStyle(.secondary)
                 if let compatibility = MangaCompatibilityData.status(entry) { MangaCompatibilityBadge(status: compatibility) }
                 if let status { Text(status).font(.caption.weight(.medium)).foregroundStyle(.mint) }
@@ -247,7 +247,7 @@ struct MangaExtensionDetailView: View {
                     MangaExtensionIcon(entry: entry, size: 60)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(entry.name).font(.headline)
-                        Text(entry.languages.map { $0 == "all" ? "Multilingual" : $0.uppercased() }.joined(separator: " · "))
+                        Text(entry.languages.map { $0 == "all" ? L("Multilingual") : $0.uppercased() }.joined(separator: " · "))
                             .font(.caption).foregroundStyle(.secondary).lineLimit(2)
                     }
                 }.padding(.vertical, 4)
@@ -259,7 +259,7 @@ struct MangaExtensionDetailView: View {
                 if let installed = installation, installed.availableLanguages.count > 1 {
                     Button { editingLanguages = true } label: {
                         LabeledContent("Languages") {
-                            Text(installed.languages.map { "\($0.count) of \(installed.availableLanguages.count)" } ?? "All \(installed.availableLanguages.count)")
+                            Text(installed.languages.map { L("\($0.count) of \(installed.availableLanguages.count)") } ?? L("All \(installed.availableLanguages.count)"))
                                 .foregroundStyle(Theme.accent)
                         }
                     }.disabled(store.busy).accessibilityIdentifier("manga-extension-languages")
@@ -269,9 +269,9 @@ struct MangaExtensionDetailView: View {
                     Toggle("Enabled", isOn: Binding(get: { store.installed(entry.id)?.enabled ?? false }, set: { enabled in Task { await store.setEnabled(entry.id, enabled) } }))
                         .disabled(store.busy).accessibilityIdentifier("manga-extension-enabled")
                     if let update = store.update(for: installed) {
-                        installButton(update, title: "Update to \(update.versionName)")
+                        installButton(update, title: L("Update to \(update.versionName)"))
                     }
-                } else { installButton(entry, title: "Install extension", fresh: true) }
+                } else { installButton(entry, title: L("Install extension"), fresh: true) }
             } footer: {
                 if !entry.supportsRuntime { Text("This source’s extension format needs a newer runtime.") }
                 else { Text("Packages are verified before loading. Updates are installed only when you choose them.") }
@@ -298,7 +298,7 @@ struct MangaExtensionDetailView: View {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(source.name)
                                     HStack(spacing: 6) {
-                                        Text(source.language == "all" ? "Multilingual" : source.language.uppercased()).font(.caption).foregroundStyle(.secondary)
+                                        Text(source.language == "all" ? L("Multilingual") : source.language.uppercased()).font(.caption).foregroundStyle(.secondary)
                                         if let compatibility = MangaCompatibilityData.status(entry, sourceID: source.id) {
                                             MangaCompatibilityBadge(status: compatibility, compact: true)
                                         }
@@ -341,7 +341,7 @@ struct MangaExtensionDetailView: View {
                 AppNavigationStack {
                     MangaLanguageSelectionView(name: entry.name, languages: entry.selectableLanguages,
                                                initial: MangaLanguageSelectionView.suggested(for: entry.selectableLanguages),
-                                               confirmTitle: "Install") { languages in
+                                               confirmTitle: L("Install")) { languages in
                         Task { await store.install(entry, languages: languages) }
                     }
                 }
@@ -350,7 +350,7 @@ struct MangaExtensionDetailView: View {
                 if let installed = installation {
                     AppNavigationStack {
                         MangaLanguageSelectionView(name: entry.name, languages: installed.availableLanguages,
-                                                   initial: installed.languages, confirmTitle: "Save") { languages in
+                                                   initial: installed.languages, confirmTitle: L("Save")) { languages in
                             Task { await store.setLanguages(entry.id, languages) }
                         }
                     }

@@ -9,7 +9,7 @@ struct SeriesCommunityView: View {
     var body: some View {
         VStack(spacing: 0) {
             Picker("Community", selection: $tab) {
-                ForEach(CommunityTab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                ForEach(CommunityTab.allCases, id: \.self) { Text(tr($0.rawValue)).tag($0) }
             }.pickerStyle(.segmented).padding(16).accessibilityIdentifier("series-community-tabs")
             switch tab {
             case .reviews:
@@ -37,7 +37,7 @@ private struct SeriesReviewCard: View {
     @State private var expanded = false
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(TextSanitizer.plain(review.summary ?? "Series review")).font(.headline)
+            Text(TextSanitizer.plain(review.summary ?? L("Series review"))).font(.headline)
             if let score = review.score { Label("\(score) / 100", systemImage: "star.fill").font(.caption.bold()).foregroundStyle(Theme.highlight) }
             if let body = review.body, !body.isEmpty {
                 Text(TextSanitizer.plain(body)).font(.subheadline).foregroundStyle(.secondary)

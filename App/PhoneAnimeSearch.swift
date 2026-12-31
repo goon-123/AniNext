@@ -7,8 +7,8 @@ import AnimeCore
 
 /// The names AniList's formats and statuses go by.
 enum AnimeFilterNames {
-    static let formats: [(id: String, title: String)] = [("TV", "TV show"), ("TV_SHORT", "TV short"), ("MOVIE", "Movie"), ("OVA", "OVA"), ("ONA", "ONA"), ("SPECIAL", "Special"), ("MUSIC", "Music")]
-    static let statuses: [(id: String, title: String)] = [("RELEASING", "Releasing"), ("NOT_YET_RELEASED", "Not yet released"), ("FINISHED", "Finished"), ("HIATUS", "On hiatus"), ("CANCELLED", "Cancelled")]
+    static let formats: [(id: String, title: String)] = [("TV", L("TV show")), ("TV_SHORT", L("TV short")), ("MOVIE", L("Movie")), ("OVA", "OVA"), ("ONA", "ONA"), ("SPECIAL", L("Special")), ("MUSIC", L("Music"))]
+    static let statuses: [(id: String, title: String)] = [("RELEASING", L("Releasing")), ("NOT_YET_RELEASED", L("Not yet released")), ("FINISHED", L("Finished")), ("HIATUS", L("On hiatus")), ("CANCELLED", L("Cancelled"))]
     static let ratings = [50, 60, 70, 80, 90]
     static func rating(_ value: Int) -> String { String(format: "%.1f+", Double(value) / 10) }
     static func several(_ formats: [String]) -> String {
@@ -25,7 +25,7 @@ struct AnimeActiveFilter: Identifiable {
     /// What is picked on top of what the page opened with: "This season" names its season already.
     static func list(_ filters: DiscoveryFilters, opening: DiscoveryFilters, dub: DiscoveryPreferences) -> [Self] {
         var values: [Self] = []
-        if let genre = filters.genre, genre != opening.genre { values.append(.init(id: "genre", title: genre) { value, _ in value.genre = opening.genre }) }
+        if let genre = filters.genre, genre != opening.genre { values.append(.init(id: "genre", title: tr(genre)) { value, _ in value.genre = opening.genre }) }
         if let season = filters.season, season != opening.season { values.append(.init(id: "season", title: season.label) { value, _ in value.season = opening.season }) }
         if let year = filters.year, year != opening.year { values.append(.init(id: "year", title: String(year)) { value, _ in value.year = opening.year }) }
         if let format = filters.format, format != opening.format {
@@ -36,7 +36,7 @@ struct AnimeActiveFilter: Identifiable {
         }
         if dub.dub != .all { values.append(.init(id: "dub", title: dub.dub.label) { _, dub in dub.dub = .all }) }
         if dub.minimumScore > 0 { values.append(.init(id: "rating", title: "★ " + AnimeFilterNames.rating(dub.minimumScore)) { _, dub in dub.minimumScore = 0 }) }
-        if dub.hideCompleted { values.append(.init(id: "completed", title: "Completed hidden") { _, dub in dub.hideCompleted = false }) }
+        if dub.hideCompleted { values.append(.init(id: "completed", title: L("Completed hidden")) { _, dub in dub.hideCompleted = false }) }
         return values
     }
 }
@@ -79,7 +79,7 @@ struct PhoneAnimeSearchTop: View {
         }
     }
     private var field: some View {
-        CatalogSearchField(text: $filters.search, prompt: prompt, identifier: "discovery-search", clear: "Clear category search", searching: searching)
+        CatalogSearchField(text: $filters.search, prompt: prompt, identifier: "discovery-search", clear: L("Clear category search"), searching: searching)
     }
     private func button(_ count: Int) -> some View {
         CatalogFilterButton(count: count, identifier: "anime-filters") { searching.wrappedValue = false; showFilters() }
@@ -155,7 +155,7 @@ struct CatalogFilterChips: View {
                             Image(systemName: "xmark").font(.caption2.weight(.bold)).accessibilityHidden(true)
                         }.font(.subheadline.weight(.semibold)).foregroundStyle(Color(uiColor: .systemBackground)).padding(.horizontal, 14).frame(minHeight: 36)
                             .background(Color.primary, in: Capsule()).frame(minHeight: 44).contentShape(Rectangle())
-                    }.buttonStyle(.plain).accessibilityLabel("Remove " + item.title).accessibilityIdentifier(item.id)
+                    }.buttonStyle(.plain).accessibilityLabel(L("Remove \(item.title)")).accessibilityIdentifier(item.id)
                 }
             }
         }.contentMargins(.horizontal, Spotlight.margin, for: .scrollContent).padding(.horizontal, -Spotlight.margin)
@@ -181,7 +181,7 @@ struct PhoneSearchPlaceMenu: View {
                 Text(place.placeTitle).font(.headline)
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(.secondary).accessibilityHidden(true)
             }.foregroundStyle(Color.primary).lineLimit(1).frame(minHeight: 44).contentShape(Rectangle())
-        }.menuStyle(.button).buttonStyle(.plain).accessibilityLabel("Search in " + place.placeTitle).accessibilityHint("Search somewhere else").accessibilityIdentifier("search-place")
+        }.menuStyle(.button).buttonStyle(.plain).accessibilityLabel(L("Search in \(place.placeTitle)")).accessibilityHint("Search somewhere else").accessibilityIdentifier("search-place")
     }
 }
 
@@ -197,9 +197,9 @@ struct PhoneAnimeSearchOptions: View {
         Menu {
             if grid {
                 Menu("Covers across", systemImage: "square.grid.3x2") {
-                    MenuChoice(title: "Automatic", selected: density.preferred == 0) { density.set(0) }.accessibilityIdentifier("discovery-column-option-0")
+                    MenuChoice(title: L("Automatic"), selected: density.preferred == 0) { density.set(0) }.accessibilityIdentifier("discovery-column-option-0")
                     ForEach(Array(density.choices(width: widths.widths[density.collection])), id: \.self) { count in
-                        MenuChoice(title: "\(count) across", selected: density.preferred == count) { density.set(count) }.accessibilityIdentifier("discovery-column-option-\(count)")
+                        MenuChoice(title: L("\(count) across"), selected: density.preferred == count) { density.set(count) }.accessibilityIdentifier("discovery-column-option-\(count)")
                     }
                 }
                 Menu("Titles", systemImage: "textformat") {
@@ -232,33 +232,33 @@ struct PhoneAnimeFilters: View {
         return plain != opening || dubFilters.selection.isActive
     }
     private var show: String {
-        if loading { return "Finding titles…" }
-        if found == 0 { return more ? "Show titles" : "No titles match" }
-        return "Show \(found)\(more ? "+" : "") \(found == 1 && !more ? "title" : "titles")"
+        if loading { return L("Finding titles…") }
+        if found == 0 { return more ? L("Show titles") : L("No titles match") }
+        return more ? L("Show \(found)+ titles") : L(found, "Show 1 title", "Show \(found) titles")
     }
 
     var body: some View {
         AppNavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
-                    group("Order") {
+                    group(L("Order")) {
                         ForEach(DiscoverySort.allCases, id: \.self) { order in
                             chip(order.label, selected: filters.sort == order, identifier: "sort-" + String(describing: order)) { filters.sort = order }
                         }
                     }
                     dubs
-                    group("Genre") {
+                    group(L("Genre")) {
                         ForEach(DiscoveryGenres.all, id: \.self) { genre in
-                            chip(genre, selected: filters.genre == genre, identifier: "genre-" + genre) { filters.genre = filters.genre == genre ? nil : genre }
+                            chip(tr(genre), selected: filters.genre == genre, identifier: "genre-" + genre) { filters.genre = filters.genre == genre ? nil : genre }
                         }
                     }
-                    group("Season") {
+                    group(L("Season")) {
                         ForEach(AnimeSeason.allCases, id: \.self) { season in
                             chip(season.label, selected: filters.season == season, identifier: "season-" + season.label) { filters.season = filters.season == season ? nil : season }
                         }
                     }
                     years
-                    group("Format") {
+                    group(L("Format")) {
                         ForEach(AnimeFilterNames.formats, id: \.id) { format in
                             // A page can open with a few formats at once; picking one of them narrows it.
                             chip(format.title, selected: filters.format == format.id || filters.formats.contains(format.id), identifier: "format-" + format.id) {
@@ -266,25 +266,25 @@ struct PhoneAnimeFilters: View {
                             }
                         }
                     }
-                    group("Status") {
+                    group(L("Status")) {
                         ForEach(AnimeFilterNames.statuses, id: \.id) { status in
                             chip(status.title, selected: filters.status == status.id, identifier: "status-" + status.id) { filters.status = filters.status == status.id ? nil : status.id }
                         }
                     }
-                    group("AniList rating") {
+                    group(L("AniList rating")) {
                         ForEach(AnimeFilterNames.ratings, id: \.self) { value in
                             let selected = dubFilters.selection.minimumScore == value
                             chip("★ " + AnimeFilterNames.rating(value), selected: selected, identifier: "rating-\(value)") { dubFilters.selection.minimumScore = selected ? 0 : value }
                         }
                     }
                     VStack(alignment: .leading, spacing: 10) {
-                        group("Anime you completed") {
-                            chip("Hide completed", selected: dubFilters.selection.hideCompleted, identifier: "completed") { dubFilters.selection.hideCompleted.toggle() }
+                        group(L("Anime you completed")) {
+                            chip(L("Hide completed"), selected: dubFilters.selection.hideCompleted, identifier: "completed") { dubFilters.selection.hideCompleted.toggle() }
                         }
-                        if !store.isSignedIn { note("Connect AniList in Settings to hide titles you have completed.") }
-                        else if store.libraryError != nil { note("This uses your last synced library. Refresh My Library to update it.") }
+                        if !store.isSignedIn { note(L("Connect AniList in Settings to hide titles you have completed.")) }
+                        else if store.libraryError != nil { note(L("This uses your last synced library. Refresh My Library to update it.")) }
                     }
-                    note("Dub, rating and completed also apply to the rows on Explore's anime page.")
+                    note(L("Dub, rating and completed also apply to the rows on Explore's anime page."))
                 }.padding(.horizontal, Spotlight.margin).padding(.top, 12).padding(.bottom, 28).frame(maxWidth: .infinity, alignment: .leading)
             }.accessibilityIdentifier("anime-filters-page")
                 .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -308,7 +308,7 @@ struct PhoneAnimeFilters: View {
     }
     private var dubs: some View {
         VStack(alignment: .leading, spacing: 10) {
-            group("English dub") {
+            group(L("English dub")) {
                 ForEach(DiscoveryDubFilter.allCases.filter { $0 != .all }, id: \.self) { option in
                     let selected = dubFilters.selection.dub == option
                     chip(option.label, selected: selected, identifier: "dub-" + option.rawValue) { dubFilters.selection.dub = selected ? .all : option }
@@ -319,7 +319,7 @@ struct PhoneAnimeFilters: View {
     }
     private var years: some View {
         let older = filters.year.map { !Self.nearYears.contains($0) } ?? false
-        return group("Year") {
+        return group(L("Year")) {
             ForEach(Self.nearYears, id: \.self) { year in
                 chip(String(year), selected: filters.year == year, identifier: "year-\(year)") { filters.year = filters.year == year ? nil : year }
             }
@@ -328,7 +328,7 @@ struct PhoneAnimeFilters: View {
                 ForEach(Array((1970...Self.thisYear + 2).reversed()), id: \.self) { year in
                     MenuChoice(title: String(year), selected: filters.year == year) { filters.year = year }
                 }
-            } label: { SpotlightChip(title: older ? String(filters.year ?? 0) : "Other years", selected: older, opensMenu: true) }
+            } label: { SpotlightChip(title: older ? String(filters.year ?? 0) : L("Other years"), selected: older, opensMenu: true) }
                 .accessibilityIdentifier("anime-filter-year-other")
         }
     }
@@ -374,7 +374,7 @@ struct PhoneAnimeTile: View {
                 if !LibraryCard.isCompact(width) {
                     AnimeFactsLine(anime: anime).lineLimit(1).minimumScaleFactor(0.8)
                     if let status {
-                        Text(status.status?.label ?? "In library").font(.caption.weight(.semibold)).foregroundStyle(TrackingStatusTone(status.status).color).lineLimit(1)
+                        Text(status.status?.label ?? L("In library")).font(.caption.weight(.semibold)).foregroundStyle(TrackingStatusTone(status.status).color).lineLimit(1)
                             .accessibilityIdentifier("explore-library-\(anime.id)")
                     }
                 }

@@ -85,8 +85,8 @@ struct AiringThisWeekView: View {
         let releases = self.releases, days = releases.days, now = self.now
         let shown = days.first { $0.day == focusedDay } ?? days.first { Calendar.current.isDate($0.day, inSameDayAs: now) } ?? days.first
         return VStack(alignment: .leading, spacing: 12) {
-            HomeWidgetHeader(title: "This week") {
-                HomeMoreButton(label: "Open full calendar", title: "Calendar") { navigation.openSchedule() }.accessibilityIdentifier("home-week-calendar")
+            HomeWidgetHeader(title: L("This week")) {
+                HomeMoreButton(label: L("Open full calendar"), title: L("Calendar")) { navigation.openSchedule() }.accessibilityIdentifier("home-week-calendar")
             }
             VStack(alignment: .leading, spacing: 6) {
                 if style == .grid { covers(days, shown: shown) }
@@ -106,8 +106,8 @@ struct AiringThisWeekView: View {
     private func dayButton<Label: View>(_ item: DayReleases, selected: Bool, @ViewBuilder label: () -> Label) -> some View {
         let isToday = Calendar.current.isDate(item.day, inSameDayAs: now)
         return Button { focusedDay = isToday ? nil : item.day } label: { label().contentShape(Rectangle()) }.buttonStyle(.plain)
-            .accessibilityLabel(item.day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()) + (isToday ? ", Today" : ""))
-            .accessibilityValue(item.titles.isEmpty ? "No tracked releases" : item.titles.map(\.anime.displayTitle).joined(separator: ", "))
+            .accessibilityLabel(item.day.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()) + (isToday ? L(", Today") : ""))
+            .accessibilityValue(item.titles.isEmpty ? L("No tracked releases") : item.titles.map(\.anime.displayTitle).joined(separator: ", "))
             .accessibilityHint("Lists this day's releases").accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier("home-week-\(Calendar.current.component(.weekday, from: item.day))")
     }
@@ -179,7 +179,7 @@ struct AiringThisWeekView: View {
                 HomeRows(items: Array(shown.titles.prefix(limit))) { releaseRow($0) }
                 if shown.titles.count > limit {
                     HomeLine()
-                    Button { chosenDay = HomeDaySelection(day: shown.day, anime: shown.titles.map(\.anime)) } label: { SpotlightLink(title: "Show all \(shown.titles.count)") }
+                    Button { chosenDay = HomeDaySelection(day: shown.day, anime: shown.titles.map(\.anime)) } label: { SpotlightLink(title: L("Show all \(shown.titles.count)")) }
                         .buttonStyle(.plain).accessibilityIdentifier("home-week-show-all")
                 }
             }
@@ -194,7 +194,7 @@ struct AiringThisWeekView: View {
         return HStack(spacing: 6) {
             AnimeLink(id: title.id) {
                 layout {
-                    Text(event?.date?.formatted(date: .omitted, time: .shortened) ?? "Soon").font(.callout.weight(.bold).monospacedDigit())
+                    Text(event?.date?.formatted(date: .omitted, time: .shortened) ?? L("Soon")).font(.callout.weight(.bold).monospacedDigit())
                         .foregroundStyle(aired ? Color.secondary : Spotlight.time).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(width: large ? nil : visuals.value(84, 96), alignment: .leading)
                     VStack(alignment: .leading, spacing: 1) {
@@ -215,12 +215,12 @@ struct AiringThisWeekView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(total > 0 ? "Nothing on \(shown.day.formatted(.dateTime.weekday(.wide)))" : "Nothing from your library this week")
                     .font(.callout.weight(.semibold))
-                Text(next?.titles.first.map { "Next: " + $0.anime.displayTitle } ?? (total > 0 ? "No more releases this week." : "Shows in your AniList library appear here when they air."))
+                Text(next?.titles.first.map { L("Next: \($0.anime.displayTitle)") } ?? (total > 0 ? L("No more releases this week.") : L("Shows in your AniList library appear here when they air.")))
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(textSize.isAccessibilitySize ? 4 : 2)
             }.frame(maxWidth: .infinity, alignment: .leading)
             if let next {
                 Button { focusedDay = next.day } label: { SpotlightChip(title: next.day.formatted(.dateTime.weekday(.abbreviated))) }.buttonStyle(.plain)
-                    .accessibilityLabel("Show " + next.day.formatted(.dateTime.weekday(.wide))).accessibilityIdentifier("home-week-next")
+                    .accessibilityLabel(L("Show \(next.day.formatted(.dateTime.weekday(.wide)))")).accessibilityIdentifier("home-week-next")
             }
         }.padding(.vertical, 10)
     }

@@ -22,7 +22,7 @@ actor MangaSourceSettingsVault {
         let status = SecItemCopyMatching(request as CFDictionary, &result)
         if status == errSecItemNotFound { return MangaSourceSettings() }
         guard status == errSecSuccess, let data = result as? Data else {
-            throw ServiceError.message("Source settings could not be read. Unlock this device and try again. Existing values have been kept.")
+            throw ServiceError.message(L("Source settings could not be read. Unlock this device and try again. Existing values have been kept."))
         }
         return try MangaSourceSettings.decode(data)
     }
@@ -36,10 +36,10 @@ actor MangaSourceSettingsVault {
                 request[kSecValueData as String] = data
                 request[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
                 guard SecItemAdd(request as CFDictionary, nil) == errSecSuccess else {
-                    throw ServiceError.message("Source settings could not be saved securely. Previous values are unchanged.")
+                    throw ServiceError.message(L("Source settings could not be saved securely. Previous values are unchanged."))
                 }
             } else if status != errSecSuccess {
-                throw ServiceError.message("Source settings could not be saved securely. Previous values are unchanged.")
+                throw ServiceError.message(L("Source settings could not be saved securely. Previous values are unchanged."))
             }
         }
     }

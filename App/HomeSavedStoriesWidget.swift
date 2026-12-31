@@ -19,11 +19,11 @@ struct HomeSavedStoriesWidget: View {
     var body: some View {
         let articles = self.articles, reader = self.reader
         VStack(alignment: .leading, spacing: 14) {
-            HomeWidgetHeader(title: "Saved stories") {
-                HomeMoreButton(label: "Saved stories, see all") { navigation.openNews(.saved) }
+            HomeWidgetHeader(title: L("Saved stories")) {
+                HomeMoreButton(label: L("Saved stories, see all")) { navigation.openNews(.saved) }
             }
             if articles.isEmpty {
-                HomeWidgetEmpty(symbol: "bookmark", title: "Keep a story for later.", detail: "Bookmark a headline in News to see it here.")
+                HomeWidgetEmpty(symbol: "bookmark", title: L("Keep a story for later."), detail: L("Bookmark a headline in News to see it here."))
             } else {
                 if style == .carousel {
                     HomeShelf {

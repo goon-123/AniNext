@@ -55,10 +55,10 @@ public enum ExploreSurface: String, CaseIterable, Sendable {
     public var defaultRows: [ExploreRow] { defaultOrder.filter { !defaultHidden.contains($0) } }
     /// What a row is called on this page. The iPhone names its lists like their tabs.
     public func title(_ row: ExploreRow) -> String {
-        if self == .reading, row == .catalog(.personal) { return "For you and feeds" }
+        if self == .reading, row == .catalog(.personal) { return L("For you and feeds") }
         guard isPhone, case .catalog(let catalog) = row else { return row.title }
         if let shelf = catalog.readingShelf { return shelf.word }
-        return catalog == .personal ? "For you and feeds" : (catalog == .trending ? "Trending this week" : row.title)
+        return catalog == .personal ? L("For you and feeds") : (catalog == .trending ? L("Trending this week") : row.title)
     }
     /// What earlier versions saved for a page nobody arranged.
     fileprivate func isEarlierDefault(order: [String], hidden: Set<String>) -> Bool {
@@ -82,28 +82,28 @@ public enum ExploreCatalogRow: String, CaseIterable, Sendable {
     case studios, animeGenres, topTen, yourReading, stacks, animeFormats
     public var title: String {
         switch self {
-        case .spotlight: return "Picture on top"
-        case .yourReading: return "Your sources"
-        case .stacks: return "Stacks"
-        case .trending: return "Trending anime"
-        case .topTen: return "Top 10 this week"
-        case .seasonal: return "This season"
-        case .previousSeason: return "Last season"
-        case .topAnime: return "Top anime of all time"
-        case .upcoming: return "Coming soon"
-        case .personal: return "For your next read"
-        case .gems: return "Hidden gems"
-        case .formats: return "Reading formats"
-        case .genres: return "Genres & tags"
-        case .readingTrending: return "Trending reads"
-        case .rising: return "Rising reads"
-        case .popular: return "Popular reads"
-        case .topReading: return "Top rated reads"
-        case .newReleases: return "New releases"
-        case .recentlyAdded: return "Recently added"
-        case .studios: return "Animation studios"
-        case .animeGenres: return "Genres"
-        case .animeFormats: return "Kinds and seasons"
+        case .spotlight: return L("Picture on top")
+        case .yourReading: return L("Your sources")
+        case .stacks: return L("Stacks")
+        case .trending: return L("Trending anime")
+        case .topTen: return L("Top 10 this week")
+        case .seasonal: return L("This season")
+        case .previousSeason: return L("Last season")
+        case .topAnime: return L("Top anime of all time")
+        case .upcoming: return L("Coming soon")
+        case .personal: return L("For your next read")
+        case .gems: return L("Hidden gems")
+        case .formats: return L("Reading formats")
+        case .genres: return L("Genres & tags")
+        case .readingTrending: return L("Trending reads")
+        case .rising: return L("Rising reads")
+        case .popular: return L("Popular reads")
+        case .topReading: return L("Top rated reads")
+        case .newReleases: return L("New releases")
+        case .recentlyAdded: return L("Recently added")
+        case .studios: return L("Animation studios")
+        case .animeGenres: return L("Genres")
+        case .animeFormats: return L("Kinds and seasons")
         }
     }
     public var discoveryCategory: DiscoveryCategory? {
@@ -134,7 +134,7 @@ public enum ExploreCatalogRow: String, CaseIterable, Sendable {
 public enum ExploreCollectionSize: String, CaseIterable, Codable, Identifiable, Sendable {
     case small, medium, large
     public var id: String { rawValue }
-    public var title: String { rawValue.capitalized }
+    public var title: String { tr(rawValue.capitalized) }
 }
 
 public enum ExploreRow: Hashable, Identifiable, Sendable {
@@ -148,7 +148,7 @@ public enum ExploreRow: Hashable, Identifiable, Sendable {
         }
     }
     public var title: String {
-        switch self { case .catalog(let row): return row.title; case .widget(let section): return section.title; case .feed: return "Discovery feed" }
+        switch self { case .catalog(let row): return row.title; case .widget(let section): return section.title; case .feed: return L("Discovery feed") }
     }
     public var feedID: UUID? { if case .feed(let id) = self { return id }; return nil }
     public init?(id: String) {

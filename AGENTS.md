@@ -47,4 +47,7 @@ The essentials:
   - bump `project.yml`, `SafariExtension/Resources/manifest.json` and
     `runtimeSince` in `App/MangaCatalogCheck.swift`;
   - add a section at the top of `BUILD_STATUS.md` and `HANDOFF.md`.
+- Every text people read can be translated. A plain SwiftUI literal is fine; a text
+  that is a `String` first needs `L("…")` (`Sources/AnimeCore/Phrases.swift`). Add its
+  translations to `Translations/*.json` and run `python3 scripts/translations.py write`.
 - Keep the user's personal details out of commits and requests.

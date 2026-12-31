@@ -8,7 +8,7 @@ struct MangaBakaTaxonomyView: View {
     private let selecting: Bool
     @State private var mode = "genres"
     @State private var search = ""
-    @State private var category = "All categories"
+    @State private var category = L("All categories")
     init(selection: Binding<MangaBakaQuery>? = nil) {
         _selection = selection ?? .constant(.init()); selecting = selection != nil
     }
@@ -18,7 +18,7 @@ struct MangaBakaTaxonomyView: View {
     }
     private var tags: [MangaBakaTag] {
         account.catalogTags.filter {
-            (category == "All categories" || $0.category == category) &&
+            (category == L("All categories") || $0.category == category) &&
             (search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) || $0.path.localizedCaseInsensitiveContains(search))
         }
     }
@@ -67,10 +67,10 @@ struct MangaBakaTaxonomyView: View {
                 else { selection.genres.append(genre) }
                 regularQuery()
             } label: {
-                HStack { Text(genre.label); Spacer(); if selection.genres.contains(where: { $0.value == genre.value }) { Image(systemName: "checkmark.circle.fill").foregroundStyle(.mint) } }
+                HStack { Text(genre.shown); Spacer(); if selection.genres.contains(where: { $0.value == genre.value }) { Image(systemName: "checkmark.circle.fill").foregroundStyle(.mint) } }
             }.foregroundStyle(.primary)
         } else {
-            NavigationLink(genre.label, value: MangaBakaBrowseRoute(query: .init(genres: [genre])))
+            NavigationLink(genre.shown, value: MangaBakaBrowseRoute(query: .init(genres: [genre])))
         }
     }
     @ViewBuilder private func tagRow(_ tag: MangaBakaTag) -> some View {
@@ -93,7 +93,7 @@ struct MangaBakaTaxonomyView: View {
                         selection.tags.removeAll { $0.id == tag.id }; selection.excludedTags.removeAll { $0.id == tag.id }
                     }
                 } label: { Image(systemName: "ellipsis.circle").frame(minWidth: 44, minHeight: 44) }
-                    .buttonStyle(.borderless).accessibilityLabel("More for " + tag.label)
+                    .buttonStyle(.borderless).accessibilityLabel(L("More for \(tag.label)"))
             }
         } else {
             NavigationLink(value: MangaBakaBrowseRoute(query: .init(tags: [tag]))) { tagLabel(tag) }
@@ -151,7 +151,7 @@ struct MangaBakaFilterSheet: View {
                     Label("Browse all genres & tags", systemImage: "tag")
                 }
                 ForEach(draft.genres) { genre in
-                    selectedRow(genre.label, excluded: false) { draft.genres.removeAll { $0.value == genre.value } }
+                    selectedRow(genre.shown, excluded: false) { draft.genres.removeAll { $0.value == genre.value } }
                 }
                 ForEach(draft.tags, id: \.self) { tag in selectedRow(tag.label, excluded: false) { draft.tags.removeAll { $0.id == tag.id } } }
                 ForEach(draft.excludedTags, id: \.self) { tag in selectedRow(tag.label, excluded: true) { draft.excludedTags.removeAll { $0.id == tag.id } } }
@@ -189,10 +189,10 @@ struct MangaBakaFilterSheet: View {
     }
     private func selectedRow(_ title: String, excluded: Bool, remove: @escaping () -> Void) -> some View {
         HStack {
-            Label((excluded ? "Exclude: " : "") + title, systemImage: excluded ? "minus.circle" : "checkmark.circle")
+            Label((excluded ? L("Exclude: ") : "") + title, systemImage: excluded ? "minus.circle" : "checkmark.circle")
                 .foregroundStyle(excluded ? Color.orange : Color.mint)
             Spacer()
-            Button(action: remove) { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }.buttonStyle(.borderless).accessibilityLabel("Remove " + title)
+            Button(action: remove) { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }.buttonStyle(.borderless).accessibilityLabel(L("Remove \(title)"))
         }.font(.subheadline)
     }
 }
@@ -206,10 +206,10 @@ struct MangaBakaBadges: View {
             if basics { badge(series.formatLabel, symbol: "book.closed") }
             if basics { badge(series.publicationStatus.label, symbol: series.publicationStatus.symbol) }
             if basics, let year = series.year { badge(String(year), symbol: "calendar") }
-            if let rating = series.contentRating { badge(rating.capitalized, symbol: "eye") }
-            if let count = series.totalChapters { badge(count.formatted() + " ch.", symbol: "list.number") }
-            if let count = series.finalVolume { badge(count.formatted() + " vol.", symbol: "books.vertical") }
-            if series.isLicensed { badge("Licensed", symbol: "checkmark.seal") }
+            if let rating = series.contentRating { badge(tr(rating.capitalized), symbol: "eye") }
+            if let count = series.totalChapters { badge(L("\(count.formatted()) ch."), symbol: "list.number") }
+            if let count = series.finalVolume { badge(L("\(count.formatted()) vol."), symbol: "books.vertical") }
+            if series.isLicensed { badge(L("Licensed"), symbol: "checkmark.seal") }
         }
     }
     private func badge(_ text: String, symbol: String) -> some View {

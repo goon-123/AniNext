@@ -62,7 +62,7 @@ struct MangaCatalogCheckHistory {
     /// The first build whose runtime and check behave like this one. Raise
     /// it whenever the runtime or the check changes: failures and
     /// verification requests from before it are checked again.
-    var runtimeSince = 289
+    var runtimeSince = 288
 
     private struct Snapshot: Codable {
         let build: String
@@ -250,7 +250,7 @@ final class MangaCatalogCheck: ObservableObject {
         var first = true
         for (entry, sources) in plan {
             if Task.isCancelled { return }
-            status = "Downloading \(entry.name) v\(entry.versionName)"
+            status = L("Downloading \(entry.name) v\(entry.versionName)")
             let package: (InstalledMangaExtension, Data)
             do {
                 guard entry.supportsRuntime else { throw MangaExtensionError.unsupportedAPI }
@@ -260,7 +260,7 @@ final class MangaCatalogCheck: ObservableObject {
                 // GitHub's hourly limit would fail every package that follows:
                 // stop, keep the results, and let Continue resume later.
                 if let limit = error as? MangaRepositoryLimit {
-                    notice = (limit.errorDescription ?? "") + " Results so far are kept; tap Continue then."
+                    notice = (limit.errorDescription ?? "") + L(" Results so far are kept; tap Continue then.")
                     return
                 }
                 // A package the repository serves wrong is the repository's; one
@@ -287,15 +287,15 @@ final class MangaCatalogCheck: ObservableObject {
                 first = false
                 guard let runtime = installation.sources.first(where: { $0.id == wanted.id }) else {
                     record(entry, wanted.id, name: wanted.name, language: wanted.language, MangaSourceCheckRecord(
-                        result: .failed, stage: Self.packageStage, detail: "The package does not contain this source.",
+                        result: .failed, stage: Self.packageStage, detail: L("The package does not contain this source."),
                         extensionVersion: entry.versionName, checkedAt: Date(), origin: .source))
                     done += 1; continue
                 }
-                status = "Checking \(runtime.name) (\(runtime.language))"
+                status = L("Checking \(runtime.name) (\(runtime.language))")
                 let reference = MangaSourceReference(installation: installation, source: runtime)
                 guard var result = await checkOnce(reference, using: temporary, version: entry.versionName, imageSize: imageSize) else { return }
                 if Self.retries(result) {
-                    status = "Checking \(runtime.name) (\(runtime.language)) again"
+                    status = L("Checking \(runtime.name) (\(runtime.language)) again")
                     do { try await Task.sleep(for: pause) } catch { return }
                     guard let second = await checkOnce(reference, using: temporary, version: entry.versionName, imageSize: imageSize) else { return }
                     result = Self.merge(first: result, second: second)
@@ -347,9 +347,9 @@ final class MangaCatalogCheck: ObservableObject {
         }
         var title: String {
             switch self {
-            case .read: "Read"
-            case .verification: "Needs verification"
-            case .failed(let origin): "Failed — \(origin.title)"
+            case .read: L("Read")
+            case .verification: L("Needs verification")
+            case .failed(let origin): L("Failed — \(origin.title)")
             }
         }
         func contains(_ record: MangaSourceCheckRecord) -> Bool {
@@ -580,8 +580,8 @@ final class MangaCatalogCheck: ObservableObject {
         guard let entry = entries[key] else { return [] }
         let record = entry.record, debug = record.debug
         let heading = switch record.result {
-        case .read: "Read"
-        case .verification: "Needs verification"
+        case .read: tr("Read (a check)", or: "Read")
+        case .verification: L("Needs verification")
         case .failed: (record.origin ?? .unknown).title
         }
         var lines: [String] = []
@@ -660,9 +660,9 @@ private struct MangaCatalogVerifyQueueView: View {
         }
     }
     private func progress(_ item: MangaCatalogCheck.VerifySite) -> String {
-        var text = "Website \(index + 1) of \(sites.count) · \(item.host)"
-        if item.keys.count > 1 { text += " · \(item.keys.count) sources" }
-        if check.running || !check.queued.isEmpty { text += " · checking the ones you verified" }
+        var text = L("Website \(index + 1) of \(sites.count) · \(item.host)")
+        if item.keys.count > 1 { text += L(" · \(item.keys.count) sources") }
+        if check.running || !check.queued.isEmpty { text += L(" · checking the ones you verified") }
         return text
     }
     private func next() {
@@ -774,7 +774,7 @@ struct MangaCatalogCheckView: View {
                             }.disabled(extensions.catalog == nil).accessibilityIdentifier("catalog-check-verify-all")
                         }
                         if !check.queued.isEmpty {
-                            Text("\(check.queued.count) verified \(check.queued.count == 1 ? "source waits" : "sources wait") to be checked again.")
+                            Text(L(check.queued.count, "1 verified source waits to be checked again.", "\(check.queued.count) verified sources wait to be checked again."))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         ForEach(verify, id: \.self) { key in
@@ -856,7 +856,7 @@ struct MangaCatalogCheckView: View {
                             Text(entry.name)
                             Text(entry.language.uppercased()).font(.caption2.weight(.bold)).foregroundStyle(.secondary)
                         }
-                        Text("Asked at: \(entry.record.stage ?? "Check")").font(.caption).foregroundStyle(.secondary)
+                        Text(L("Asked at: \(tr(entry.record.stage ?? "Check"))")).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
                 }.contentShape(Rectangle())
@@ -894,17 +894,17 @@ struct MangaCatalogCheckRow: View {
     }
     private var tag: String {
         switch entry.record.result {
-        case .read: "Read"
-        case .verification: "Needs verification"
+        case .read: tr("Read (a check)", or: "Read")
+        case .verification: L("Needs verification")
         case .failed: (entry.record.origin ?? .unknown).title
         }
     }
     private var summary: String {
         let record = entry.record
         switch record.result {
-        case .read: return record.detail.isEmpty ? "Read" : "First page \(record.detail)"
-        case .verification: return "Asked at: \(record.stage ?? "Check")"
-        case .failed: return "\(record.stage ?? "Check"): \(record.detail)"
+        case .read: return record.detail.isEmpty ? tr("Read (a check)", or: "Read") : L("First page \(record.detail)")
+        case .verification: return L("Asked at: \(tr(record.stage ?? "Check"))")
+        case .failed: return "\(tr(record.stage ?? "Check")): \(record.detail)"
         }
     }
 }
@@ -962,7 +962,7 @@ struct MangaCatalogCheckEntryView: View {
                 Text("This source is no longer in the results.").foregroundStyle(.secondary)
             }
         }
-        .navigationTitle(check.entries[key]?.name ?? "Source").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(check.entries[key]?.name ?? L("Source")).navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if closes { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
@@ -1007,7 +1007,7 @@ struct MangaCatalogCheckEntryView: View {
             Button(check.queued.contains(key) ? "Waiting to check again" : "Check this source again") { checkAgain() }
                 .disabled(plan == nil || check.queued.contains(key)).accessibilityIdentifier("catalog-entry-check")
             if check.running {
-                ProgressView { Text(check.status.isEmpty ? "Checking" : check.status).lineLimit(1) }
+                ProgressView { Text(check.status.isEmpty ? L("Checking") : check.status).lineLimit(1) }
             }
             Button(copied ? "Details copied" : "Copy details") {
                 UIPasteboard.general.string = check.details(for: key).joined(separator: "\n")
@@ -1027,8 +1027,8 @@ struct MangaCatalogCheckEntryView: View {
             LabeledContent("AniNext build", value: entry.build ?? "?")
         }
         if let debug = record.debug {
-            let diagnostic = Self.present([("Kind", debug.kind), ("API", debug.api), ("Thrown at", debug.location),
-                                           ("HTTP status", debug.status.map { "\($0)" })])
+            let diagnostic = Self.present([(L("Kind"), debug.kind), ("API", debug.api), (L("Thrown at"), debug.location),
+                                           (L("HTTP status"), debug.status.map { "\($0)" })])
             if !diagnostic.isEmpty {
                 Section("Diagnostic") {
                     ForEach(diagnostic.indices, id: \.self) { index in
@@ -1036,8 +1036,8 @@ struct MangaCatalogCheckEntryView: View {
                     }
                 }
             }
-            let used = Self.present([("Series", debug.series), ("Chapter", debug.chapter), ("First image", debug.image),
-                                     ("Searched for", debug.search)])
+            let used = Self.present([(L("Series"), debug.series), (L("Chapter"), debug.chapter), (L("First image"), debug.image),
+                                     (L("Searched for"), debug.search)])
             if !used.isEmpty {
                 Section("What the check used") {
                     ForEach(used.indices, id: \.self) { index in
@@ -1056,7 +1056,7 @@ struct MangaCatalogCheckEntryView: View {
                         }
                     }
                     if debug.attempts == 2 {
-                        Text(debug.firstTry.map { "Checked twice. First try: \($0)" } ?? "Failed twice the same way.")
+                        Text(debug.firstTry.map { L("Checked twice. First try: \($0)") } ?? L("Failed twice the same way."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }

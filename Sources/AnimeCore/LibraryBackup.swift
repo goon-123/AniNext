@@ -13,13 +13,13 @@ public struct LibraryBackup: Equatable, Sendable {
         case tmb, aidoku, paperback, list, myAnimeList, aniList
         public var label: String {
             switch self {
-            case .tachibk: return "Mihon or Tachimanga backup"
-            case .tmb: return "Full Tachimanga backup"
-            case .aidoku: return "Aidoku backup"
-            case .paperback: return "Paperback backup"
-            case .list: return "List of titles"
-            case .myAnimeList: return "MyAnimeList export"
-            case .aniList: return "AniList manga list"
+            case .tachibk: return L("Mihon or Tachimanga backup")
+            case .tmb: return L("Full Tachimanga backup")
+            case .aidoku: return L("Aidoku backup")
+            case .paperback: return L("Paperback backup")
+            case .list: return L("List of titles")
+            case .myAnimeList: return L("MyAnimeList export")
+            case .aniList: return L("AniList manga list")
             }
         }
         /// Where series of this format come from when no source in AniNext reads

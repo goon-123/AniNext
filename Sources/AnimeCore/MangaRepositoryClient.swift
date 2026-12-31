@@ -144,6 +144,6 @@ public struct MangaRepositoryLimit: LocalizedError, Equatable, Sendable {
     public var errorDescription: String? {
         let formatter = DateFormatter()
         formatter.dateStyle = .none; formatter.timeStyle = .short
-        return "GitHub's limit for extension downloads was reached on this network. Try again after \(formatter.string(from: retryAt))."
+        return L("GitHub's limit for extension downloads was reached on this network. Try again after \(formatter.string(from: retryAt)).")
     }
 }

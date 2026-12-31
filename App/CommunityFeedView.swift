@@ -101,7 +101,7 @@ private struct CommunityPage: View {
             VStack(alignment: .leading, spacing: 26) {
                 if searching {
                     HStack(spacing: 10) {
-                        SourceSearchField(text: $query, prompt: "Search conversations", identifier: "community-search-field", opensKeyboard: true) {}
+                        SourceSearchField(text: $query, prompt: L("Search conversations"), identifier: "community-search-field", opensKeyboard: true) {}
                         Button("Cancel") { endSearch() }.font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 44).accessibilityIdentifier("community-search-cancel")
                     }
                 } else {
@@ -198,8 +198,8 @@ private struct CommunityPage: View {
                             Text("All listed shows").tag(0)
                             ForEach(shows) { Text($0.displayTitle).tag($0.id) }
                         }
-                    } label: { CommunityShowCircle(url: nil, symbol: "list.bullet", title: "All shows", state: selected == nil ? .chosen : .plain) }
-                        .accessibilityLabel("Choose a show").accessibilityValue(selected?.displayTitle ?? "All shows").accessibilityIdentifier("community-show-menu")
+                    } label: { CommunityShowCircle(url: nil, symbol: "list.bullet", title: L("All shows"), state: selected == nil ? .chosen : .plain) }
+                        .accessibilityLabel("Choose a show").accessibilityValue(selected?.displayTitle ?? L("All shows")).accessibilityIdentifier("community-show-menu")
                     ForEach(shows) { show in
                         Button { selectedShow = selectedShow == show.id ? 0 : show.id } label: {
                             CommunityShowCircle(url: show.coverURL, symbol: nil, title: show.displayTitle,
@@ -208,7 +208,7 @@ private struct CommunityPage: View {
                             .accessibilityAddTraits(selected?.id == show.id ? .isSelected : []).accessibilityIdentifier("community-show-\(show.id)")
                     }
                     if filter == .season, moreSeasonal {
-                        Button { Task { await loadShows() } } label: { CommunityShowCircle(url: nil, symbol: loadingShows ? "ellipsis" : "chevron.right", title: "More shows", state: .plain) }
+                        Button { Task { await loadShows() } } label: { CommunityShowCircle(url: nil, symbol: loadingShows ? "ellipsis" : "chevron.right", title: L("More shows"), state: .plain) }
                             .buttonStyle(.plain).disabled(loadingShows).accessibilityLabel("Load more seasonal shows").accessibilityIdentifier("community-more-shows")
                     }
                 }.frame(height: 112)
@@ -220,8 +220,8 @@ private struct CommunityPage: View {
 
     private func readySection(_ ready: [CommunityThread], of total: Int, grows: Bool, progress: [Int: Int]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HomeWidgetHeader(title: searching ? "Found" : (filter == .saved ? "Saved" : "Ready to read"),
-                             detail: searching ? "Conversations on AniList" : (filter == .saved ? "Kept here with a count of new replies" : "Episodes you\u{2019}ve watched, and talk about the series")) {
+            HomeWidgetHeader(title: searching ? L("Found") : (filter == .saved ? L("Saved") : L("Ready to read")),
+                             detail: searching ? L("Conversations on AniList") : (filter == .saved ? L("Kept here with a count of new replies") : L("Episodes you\u{2019}ve watched, and talk about the series"))) {
                 Menu {
                     Picker("Order", selection: $sort) { ForEach(CommunityThreadSort.allCases) { Text($0.title).tag($0) } }
                 } label: {
@@ -240,19 +240,19 @@ private struct CommunityPage: View {
             if ready.isEmpty { emptyReady }
             if loading || (searching && found == nil && searchError == nil && !query.isEmpty) { ProgressView("Loading conversations…").frame(maxWidth: .infinity).padding(.vertical, 12) }
             else if grows, !ready.isEmpty || hasMore, total > ready.count || hasMore {
-                Button { readsLeft = 3; readyLimit += 8 } label: { SpotlightChip(title: ready.isEmpty ? "Look further" : "Show more") }
+                Button { readsLeft = 3; readyLimit += 8 } label: { SpotlightChip(title: ready.isEmpty ? L("Look further") : L("Show more")) }
                     .buttonStyle(.plain).frame(maxWidth: .infinity).padding(.top, 4).accessibilityIdentifier("community-more")
             }
         }
     }
     @ViewBuilder private var emptyReady: some View {
-        let text: String? = searching ? (query.isEmpty ? "Type a show, an episode or a topic." : (found == nil ? nil : "Nothing found for \u{201C}\(query)\u{201D}."))
-            : (filter == .saved ? "Conversations you save show here, with a count of new replies." : (loading || shows.isEmpty || error != nil ? nil : "Nothing to read here yet."))
+        let text: String? = searching ? (query.isEmpty ? L("Type a show, an episode or a topic.") : (found == nil ? nil : L("Nothing found for \u{201C}\(query)\u{201D}.")))
+            : (filter == .saved ? L("Conversations you save show here, with a count of new replies.") : (loading || shows.isEmpty || error != nil ? nil : L("Nothing to read here yet.")))
         if let text { Text(text).font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 14).accessibilityIdentifier("community-empty") }
     }
     private func waitingSection(_ waiting: [CommunityThread], of total: Int, shows: [Anime], progress: [Int: Int]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HomeWidgetHeader(title: "Watch first", detail: "They open here once you\u{2019}ve seen the episode")
+            HomeWidgetHeader(title: L("Watch first"), detail: L("They open here once you\u{2019}ve seen the episode"))
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(waiting) { thread in
                     let anime = show(of: thread, in: shows), next = anime.map { (progress[$0.id] ?? 0) + 1 }
@@ -261,7 +261,7 @@ private struct CommunityPage: View {
                             CommunityWaitingRow(thread: thread, left: thread.episodesToWatch(progress: progress))
                         }.buttonStyle(.plain).contextMenu { actions(thread) }.accessibilityIdentifier("community-waiting-\(thread.threadID)")
                         if let anime, let next, thread.episode != nil, !AnimePremiere.defersEpisodes(for: anime) {
-                            Button { watching = CommunityEpisode(anime: anime, episode: next) } label: { SpotlightChip(title: "Watch", symbol: "play.fill") }
+                            Button { watching = CommunityEpisode(anime: anime, episode: next) } label: { SpotlightChip(title: L("Watch"), symbol: "play.fill") }
                                 .buttonStyle(.plain).accessibilityLabel("Watch episode \(next) of \(anime.displayTitle)").accessibilityIdentifier("community-watch-\(thread.threadID)")
                         }
                     }.padding(.vertical, 10)
@@ -269,7 +269,7 @@ private struct CommunityPage: View {
                 }
             }
             if total > waiting.count {
-                Button { waitingLimit += 8 } label: { SpotlightChip(title: "Show \(min(8, total - waiting.count)) more") }
+                Button { waitingLimit += 8 } label: { SpotlightChip(title: L("Show \(min(8, total - waiting.count)) more")) }
                     .buttonStyle(.plain).frame(maxWidth: .infinity).accessibilityIdentifier("community-more-waiting")
             }
         }
@@ -459,7 +459,7 @@ private struct CommunityReadyRow: View {
     private var words: String {
         if let highlight { return "\u{201C}" + CommunityText.preview(highlight.body, limit: 220) + "\u{201D}" }
         let opening = CommunityText.preview(thread.body ?? "")
-        return opening == "[No text]" ? "" : opening
+        return opening == L("[No text]") ? "" : opening
     }
 }
 
@@ -475,8 +475,8 @@ private struct CommunityWaitingRow: View {
                     .overlay { Image(systemName: "lock.fill").font(.callout).foregroundStyle(.white).padding(8).background(.black.opacity(0.55), in: Circle()) }
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(thread.seriesName ?? "Anime discussion").font(.callout.weight(.semibold)).lineLimit(2)
-                Text([thread.episode.map { "Episode \($0)" } ?? "Several episodes", thread.commentCount.map { "\($0.formatted()) repl\($0 == 1 ? "y" : "ies")" }].compactMap { $0 }.joined(separator: ", "))
+                Text(thread.seriesName ?? L("Anime discussion")).font(.callout.weight(.semibold)).lineLimit(2)
+                Text([thread.episode.map { L("Episode \($0)") } ?? L("Several episodes"), thread.commentCount.map { L($0, "1 reply", "\($0.formatted()) replies") }].compactMap { $0 }.joined(separator: ", "))
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                 if let left, left > 0 { Text(left == 1 ? "Watch 1 more episode" : "Watch \(left) more episodes").font(.footnote.weight(.medium)).foregroundStyle(Theme.accent).lineLimit(2) }
             }.frame(maxWidth: .infinity, alignment: .leading)
@@ -550,7 +550,7 @@ private struct CommunityConnect: ViewModifier {
     @EnvironmentObject private var store: AppStore
     @Binding var isPresented: Bool
     func body(content: Content) -> some View {
-        content.alert("Connect AniList", isPresented: $isPresented) {
+        content.alert(L("Connect AniList"), isPresented: $isPresented) {
             Button("Connect") { Task { await store.connect() } }
             Button("Not now", role: .cancel) {}
         } message: { Text("Likes, replies and new conversations come from your AniList account.") }
@@ -579,7 +579,7 @@ struct CommunityThreadRow: View {
                 if hiddenPreview {
                     Label("Plot preview hidden · Tap to read", systemImage: "eye.slash")
                         .font(.caption2).foregroundStyle(.secondary)
-                } else if !snippet.isEmpty && snippet != "[No text]" {
+                } else if !snippet.isEmpty && snippet != L("[No text]") {
                     Text(snippet).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }
                 CommunityThreadMetadata(thread: thread)
@@ -623,8 +623,8 @@ struct HomeCommunityWidget: View {
         let previews = self.previews, progress = self.progress
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
-                HomeWidgetHeader(title: "People are talking") {
-                    PageLink { CommunityFeedView(initialFilter: filter) } label: { SpotlightLink(title: "Community") }
+                HomeWidgetHeader(title: L("People are talking")) {
+                    PageLink { CommunityFeedView(initialFilter: filter) } label: { SpotlightLink(title: L("Community")) }
                         .buttonStyle(.plain).accessibilityLabel("Open Community").accessibilityIdentifier("home-community-open")
                 }
                 Menu {
@@ -652,14 +652,14 @@ struct HomeCommunityWidget: View {
                     }
                     let hidden = previews.filter { $0.hidesPreview(progress: progress) }.count
                     if hidden > 0 {
-                        Label("\(hidden) title\(hidden == 1 ? "" : "s") hidden until you watch \(hidden == 1 ? "that episode" : "those episodes")", systemImage: "shield")
+                        Label(L(hidden, "1 title hidden until you watch that episode", "\(hidden) titles hidden until you watch those episodes"), systemImage: "shield")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
                 if loading && previews.isEmpty { HomeRowPlaceholder(height: visuals.value(144, 180)) }
                 else if previews.isEmpty {
-                    Text(filter == .myShows && libraryIDs.isEmpty ? "Add shows to AniList to see their conversations." :
-                        (failed ? "Open Community to retry." : "No conversations found for these shows yet."))
+                    Text(filter == .myShows && libraryIDs.isEmpty ? L("Add shows to AniList to see their conversations.") :
+                        (failed ? L("Open Community to retry.") : L("No conversations found for these shows yet.")))
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
                 if failed && !previews.isEmpty { Text("Showing saved conversations. Open Community to retry.").font(.footnote).foregroundStyle(.secondary) }
@@ -738,7 +738,7 @@ private struct HomeCommunityRow: View {
     }
     private var facts: String {
         let name = thread.seriesName.flatMap { title.contains($0) ? nil : $0 }
-        let replies = thread.commentCount.map { "\($0.formatted()) repl\($0 == 1 ? "y" : "ies")" }
+        let replies = thread.commentCount.map { L($0, "1 reply", "\($0.formatted()) replies") }
         let age = thread.activityAt.map { min($0, .now).formatted(.relative(presentation: .named)) }
         return [name, replies, age].compactMap { $0 }.joined(separator: " · ")
     }

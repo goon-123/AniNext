@@ -68,11 +68,11 @@ struct PhoneFeedForm: View {
     // MARK: What it finds
 
     private var count: String {
-        if loading { return "Finding series…" }
+        if loading { return L("Finding series…") }
         if let error { return error }
-        if preview.isEmpty { return "Nothing matches" }
-        guard let total, total >= preview.count else { return "Live results" }
-        return total == 1 ? "1 series found" : "\(total.formatted()) series found"
+        if preview.isEmpty { return L("Nothing matches") }
+        guard let total, total >= preview.count else { return L("Live results") }
+        return total == 1 ? L("1 series found") : L("\(total.formatted()) series found")
     }
     /// What was found, without the person's own series when those stay out.
     private var covers: [MangaBakaSeries] {
@@ -103,7 +103,7 @@ struct PhoneFeedForm: View {
                             }
                         }.contentMargins(.horizontal, 14, for: .scrollContent).padding(.horizontal, -14).opacity(loading ? 0.5 : 1)
                     } else if error != nil {
-                        Button(action: retry) { SpotlightChip(title: "Try again", symbol: "arrow.clockwise") }.buttonStyle(SheetTap(.plain))
+                        Button(action: retry) { SpotlightChip(title: L("Try again"), symbol: "arrow.clockwise") }.buttonStyle(SheetTap(.plain))
                     } else {
                         Text(preview.isEmpty ? "No series has everything picked below. Take something out to find more." : "Everything at the top is in your library already.")
                             .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
@@ -130,24 +130,24 @@ struct PhoneFeedForm: View {
     }
     /// Something picked on another page; a tap takes it out again.
     private func picked(_ title: String, remove: @escaping () -> Void) -> some View {
-        Button(action: remove) { SpotlightChip(title: title, symbol: "xmark", selected: true) }.buttonStyle(SheetTap(.plain)).accessibilityLabel("Remove " + title)
+        Button(action: remove) { SpotlightChip(title: title, symbol: "xmark", selected: true) }.buttonStyle(SheetTap(.plain)).accessibilityLabel(L("Remove \(title)"))
     }
     private var genres: some View {
         let query = self.query
         let popular = ReadingFormatsAndGenres.popular(account.catalogGenres, limit: 9)
         let others = query.genres.filter { genre in !popular.contains { $0.value == genre.value } }
         return VStack(alignment: .leading, spacing: 12) {
-            heading("Genres")
+            heading(L("Genres"))
             MangaBakaFlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(popular) { genre in
                     let selected = query.genres.contains { $0.value == genre.value }
-                    chip(genre.label, selected: selected, identifier: "discovery-feed-genre-" + genre.value) {
+                    chip(genre.shown, selected: selected, identifier: "discovery-feed-genre-" + genre.value) {
                         change { if selected { $0.genres.removeAll { $0.value == genre.value } } else { $0.genres.append(genre) } }
                     }
                 }
-                ForEach(others) { genre in picked(genre.label) { change { $0.genres.removeAll { $0.value == genre.value } } } }
+                ForEach(others) { genre in picked(genre.shown) { change { $0.genres.removeAll { $0.value == genre.value } } } }
                 ForEach(query.tags, id: \.self) { tag in picked(tag.label) { change { $0.tags.removeAll { $0 == tag } } } }
-                ForEach(query.excludedTags, id: \.self) { tag in picked("Not " + tag.label) { change { $0.excludedTags.removeAll { $0 == tag } } } }
+                ForEach(query.excludedTags, id: \.self) { tag in picked(L("Not ") + tag.label) { change { $0.excludedTags.removeAll { $0 == tag } } } }
                 if let publisher = query.publisher { picked(publisher.name) { change { $0.publisher = nil } } }
                 if !query.text.isEmpty { picked("“\(query.text)”") { change { $0.text = "" } } }
             }
@@ -156,17 +156,17 @@ struct PhoneFeedForm: View {
                 else { ProgressView("Loading genres…").font(.subheadline) }
             }
             card {
-                Button { step = .genres } label: { PhoneFootRow(title: "All genres and tags") }.buttonStyle(SheetTap(.plain))
+                Button { step = .genres } label: { PhoneFootRow(title: L("All genres and tags")) }.buttonStyle(SheetTap(.plain))
                     .accessibilityIdentifier("discovery-feed-all-genres")
                 line
-                Button { step = .filters } label: { PhoneFootRow(title: "More filters") }.buttonStyle(SheetTap(.plain))
+                Button { step = .filters } label: { PhoneFootRow(title: L("More filters")) }.buttonStyle(SheetTap(.plain))
                     .accessibilityIdentifier("discovery-feed-filters")
             }
         }
     }
     private var formats: some View {
         VStack(alignment: .leading, spacing: 12) {
-            heading("Format")
+            heading(L("Format"))
             MangaBakaFlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(MangaBakaFormat.allCases, id: \.self) { format in
                     let selected = query.format == format
@@ -182,16 +182,16 @@ struct PhoneFeedForm: View {
                     Button { change { $0.shelf = shelf } } label: { if query.shelf == shelf { Label(shelf.label, systemImage: "checkmark") } else { Text(shelf.label) } }
                         .disabled(shelf.isCurated && (query.format != nil || query.status != nil || query.hasFacets))
                 }
-            } label: { PhoneFootRow(title: "Order", value: draft.query.sortLabel) }.buttonStyle(.plain).disabled(!draft.query.text.isEmpty).accessibilityIdentifier("discovery-feed-order")
+            } label: { PhoneFootRow(title: L("Order"), value: draft.query.sortLabel) }.buttonStyle(.plain).disabled(!draft.query.text.isEmpty).accessibilityIdentifier("discovery-feed-order")
             line
             Menu {
                 Picker("Status", selection: Binding(get: { query.status }, set: { value in change { $0.status = value } })) {
                     Text("Any").tag(String?.none)
                     ForEach(Self.statuses, id: \.self) { Text(PublicationStatus(name: $0).label).tag(Optional($0)) }
                 }
-            } label: { PhoneFootRow(title: "Status", value: query.status.map { PublicationStatus(name: $0).label } ?? "Any") }.buttonStyle(.plain).accessibilityIdentifier("discovery-feed-status")
+            } label: { PhoneFootRow(title: L("Status"), value: query.status.map { PublicationStatus(name: $0).label } ?? L("Any")) }.buttonStyle(.plain).accessibilityIdentifier("discovery-feed-status")
             line
-            toggle("Leave out my library", isOn: $draft.excludeLibrary, identifier: "discovery-feed-exclude-library")
+            toggle(L("Leave out my library"), isOn: $draft.excludeLibrary, identifier: "discovery-feed-exclude-library")
         }
     }
 
@@ -199,7 +199,7 @@ struct PhoneFeedForm: View {
 
     private var name: some View {
         VStack(alignment: .leading, spacing: 12) {
-            heading("Name")
+            heading(L("Name"))
             card {
                 HStack(spacing: 8) {
                     TextField(draft.query.suggestedName, text: $draft.name).textInputAutocapitalization(.words).submitLabel(.done).focused($naming)
@@ -217,7 +217,7 @@ struct PhoneFeedForm: View {
     }
     private var look: some View {
         VStack(alignment: .leading, spacing: 12) {
-            heading("Color and icon")
+            heading(L("Color and icon"))
             row {
                 ForEach(DiscoveryFeedAccent.allCases) { accent in
                     Button { draft.accent = accent } label: {
@@ -241,16 +241,16 @@ struct PhoneFeedForm: View {
     }
     private var places: some View {
         VStack(alignment: .leading, spacing: 12) {
-            heading("Where it shows")
+            heading(L("Where it shows"))
             card {
-                toggle("Explore", isOn: $explore, identifier: "discovery-feed-pin-explore")
+                toggle(L("Explore"), isOn: $explore, identifier: "discovery-feed-pin-explore")
                 line
-                toggle("Home", isOn: $home, identifier: "discovery-feed-pin-home")
+                toggle(L("Home"), isOn: $home, identifier: "discovery-feed-pin-home")
                 if home {
                     line
                     Menu {
                         Picker("Look on Home", selection: $draft.style) { ForEach(DiscoveryFeedStyle.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) } }
-                    } label: { PhoneFootRow(title: "Look on Home", value: draft.style.title) }.buttonStyle(.plain).accessibilityIdentifier("discovery-feed-style")
+                    } label: { PhoneFootRow(title: L("Look on Home"), value: draft.style.title) }.buttonStyle(.plain).accessibilityIdentifier("discovery-feed-style")
                 }
             }
             Text(explore || home ? "On Explore the feed is a button in For you." : "The feed is kept in All feeds: hold + in For you.").font(.footnote).foregroundStyle(.secondary)
@@ -258,10 +258,10 @@ struct PhoneFeedForm: View {
     }
     private var manage: some View {
         card {
-            Button(action: duplicate) { action("Copy this feed", symbol: "plus.square.on.square") }.buttonStyle(SheetTap(.plain))
+            Button(action: duplicate) { action(L("Copy this feed"), symbol: "plus.square.on.square") }.buttonStyle(SheetTap(.plain))
                 .disabled(DiscoveryFeeds(saved: savedFeeds).isFull).accessibilityIdentifier("discovery-feed-duplicate")
             line
-            Button(action: delete) { action("Delete feed", symbol: "trash").foregroundStyle(.red) }.buttonStyle(SheetTap(.plain)).accessibilityIdentifier("discovery-feed-delete")
+            Button(action: delete) { action(L("Delete feed"), symbol: "trash").foregroundStyle(.red) }.buttonStyle(SheetTap(.plain)).accessibilityIdentifier("discovery-feed-delete")
         }
     }
 

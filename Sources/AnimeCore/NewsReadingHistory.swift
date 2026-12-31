@@ -2,7 +2,7 @@ import Foundation
 
 public enum NewsPeriod: String, CaseIterable, Codable, Sendable {
     case week, month
-    public var label: String { self == .week ? "This week" : "This month" }
+    public var label: String { self == .week ? L("This week") : L("This month") }
     public var days: Int { self == .week ? 7 : 30 }
 }
 public struct NewsRead: Equatable, Codable, Sendable {

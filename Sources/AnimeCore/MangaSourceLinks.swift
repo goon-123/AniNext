@@ -33,9 +33,9 @@ public enum MangaSourceLinkError: LocalizedError {
     case unreadable, tooLarge, invalidLink
     public var errorDescription: String? {
         switch self {
-        case .unreadable: return "Saved reading-source links could not be opened. Existing links have been kept."
-        case .tooLarge: return "Saved reading-source links exceed this device's storage limit."
-        case .invalidLink: return "This title or reading source cannot be linked. Choose it again."
+        case .unreadable: return L("Saved reading-source links could not be opened. Existing links have been kept.")
+        case .tooLarge: return L("Saved reading-source links exceed this device's storage limit.")
+        case .invalidLink: return L("This title or reading source cannot be linked. Choose it again.")
         }
     }
 }

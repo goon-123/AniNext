@@ -74,7 +74,7 @@ public enum CommunityHighlight {
         comments.filter { comment in
             let pieces = CommunityText.segments(comment.body)
             guard !pieces.contains(where: { if case .spoiler = $0 { return true }; return false }) else { return false }
-            return CommunityText.preview(comment.body).count >= 12 && comment.body != "[Comment unavailable]"
+            return CommunityText.preview(comment.body).count >= 12 && comment.body != L("[Comment unavailable]")
         }.enumerated().max { ($0.element.score ?? 0, -$0.offset) < ($1.element.score ?? 0, -$1.offset) }?.element
     }
 }

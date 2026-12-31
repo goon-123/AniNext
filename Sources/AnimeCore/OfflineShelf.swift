@@ -6,7 +6,7 @@ public enum OfflineShowOrder: String, CaseIterable, Identifiable, Sendable {
     public static let storageKey = "downloads.order.v1"
     public var id: String { rawValue }
     public var title: String {
-        switch self { case .newest: return "Newest first"; case .title: return "By title"; case .size: return "Largest first" }
+        switch self { case .newest: return L("Newest first"); case .title: return L("By title"); case .size: return L("Largest first") }
     }
 }
 
@@ -20,8 +20,8 @@ public struct OfflineShow: Identifiable, Sendable {
     public var bytes: Int64 { items.reduce(0) { $0 + $1.received } }
     public var newest: Date { items.map(\.createdAt).max() ?? .distantPast }
     public var countText: String {
-        let known = items.allSatisfy { $0.episode != nil }, noun = known ? "episode" : "file"
-        return items.count == 1 ? "1 " + noun : "\(items.count) \(noun)s"
+        let known = items.allSatisfy { $0.episode != nil }, count = items.count
+        return known ? L(count, "1 episode", "\(count) episodes") : L(count, "1 file", "\(count) files")
     }
     /// Several files of one episode are told apart by their names.
     public func repeats(_ item: OfflineDownload) -> Bool {
@@ -61,5 +61,5 @@ public extension OfflineDownload {
     /// Files of one show belong together, whichever source each came from.
     var showID: String { animeID.map { "anime-\($0)" } ?? "title-" + title }
     /// "Starfall Relay, episode 8"
-    var name: String { episode.map { "\(title), episode \($0)" } ?? title }
+    var name: String { episode.map { L("\(title), episode \($0)") } ?? title }
 }

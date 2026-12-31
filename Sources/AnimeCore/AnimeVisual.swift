@@ -35,10 +35,10 @@ public struct AnimeVisualGallery: Sendable {
     public static func aniListImages(_ anime: Anime) -> [AnimeVisual] {
         var images: [AnimeVisual] = []
         if let url = anime.coverURL, VisualURL.accepts(url) {
-            images.append(AnimeVisual(imageURL: url, title: "Poster", source: .aniList))
+            images.append(AnimeVisual(imageURL: url, title: L("Poster"), source: .aniList))
         }
         if let raw = anime.bannerImage, let url = URL(string: raw), VisualURL.accepts(url), !images.contains(where: { $0.id == url.absoluteString }) {
-            images.append(AnimeVisual(imageURL: url, title: "Banner", source: .aniList))
+            images.append(AnimeVisual(imageURL: url, title: L("Banner"), source: .aniList))
         }
         return images
     }
@@ -102,7 +102,7 @@ public enum AnimeVisualParser {
             let credit = suppliedCredit.isEmpty ? copyrightStart.map { String(text[$0...].prefix(300)) } : String(suppliedCredit.prefix(300))
             let caption = String((copyrightStart.map { String(text[..<$0]) } ?? text).trimmingCharacters(in: .whitespacesAndNewlines).prefix(180))
             let suppliedTitle = try card.attr("data-anime-visual-label").trimmingCharacters(in: .whitespacesAndNewlines)
-            let title = !suppliedTitle.isEmpty ? String(suppliedTitle.prefix(180)) : (!alt.isEmpty ? String(alt.prefix(180)) : (!caption.isEmpty ? caption : "Visual \(images.count + 1)"))
+            let title = !suppliedTitle.isEmpty ? String(suppliedTitle.prefix(180)) : (!alt.isEmpty ? String(alt.prefix(180)) : (!caption.isEmpty ? caption : L("Visual \(images.count + 1)")))
             let thumbnail = try img.flatMap {
                 let lazy = try $0.attr("data-src")
                 if let url = VisualURL.image(lazy, source: .liveChart) { return url }
@@ -151,7 +151,7 @@ public enum AnimeVisualParser {
             guard let url = variants.compactMap({ $0.large_image_url ?? $0.image_url }).compactMap({ VisualURL.image($0, source: .myAnimeList) }).first,
                   seen.insert(url.absoluteString).inserted else { continue }
             let thumbnail = variants.compactMap { $0.small_image_url ?? $0.image_url }.compactMap { VisualURL.image($0, source: .myAnimeList) }.first
-            result.append(AnimeVisual(imageURL: url, thumbnailURL: thumbnail, title: "Artwork \(result.count + 1)", source: .myAnimeList))
+            result.append(AnimeVisual(imageURL: url, thumbnailURL: thumbnail, title: L("Artwork \(result.count + 1)"), source: .myAnimeList))
         }
         if !response.data.isEmpty && result.isEmpty { throw AnimeVisualsError.invalidResponse }
         return result

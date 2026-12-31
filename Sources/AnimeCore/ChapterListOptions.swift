@@ -5,10 +5,10 @@ public enum ChapterSortKey: String, Codable, CaseIterable, Identifiable, Sendabl
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .number: return "Chapter number"
-        case .source: return "Source order"
-        case .uploaded: return "Upload date"
-        case .name: return "Chapter name"
+        case .number: return L("Chapter number")
+        case .source: return L("Source order")
+        case .uploaded: return L("Upload date")
+        case .name: return L("Chapter name")
         }
     }
     public var symbol: String {
@@ -22,10 +22,10 @@ public enum ChapterSortKey: String, Codable, CaseIterable, Identifiable, Sendabl
     /// What each direction means, for the arrow's label: "Oldest first".
     public func label(descending: Bool) -> String {
         switch self {
-        case .number: return descending ? "Highest number first" : "Lowest number first"
-        case .source: return descending ? "Newest first" : "Oldest first"
-        case .uploaded: return descending ? "Newest uploads first" : "Oldest uploads first"
-        case .name: return descending ? "Z to A" : "A to Z"
+        case .number: return descending ? L("Highest number first") : L("Lowest number first")
+        case .source: return descending ? L("Newest first") : L("Oldest first")
+        case .uploaded: return descending ? L("Newest uploads first") : L("Oldest uploads first")
+        case .name: return descending ? L("Z to A") : L("A to Z")
         }
     }
 }
@@ -34,7 +34,7 @@ public enum ChapterSortKey: String, Codable, CaseIterable, Identifiable, Sendabl
 public enum ChapterTriState: String, Codable, CaseIterable, Identifiable, Sendable {
     case any, only, hide
     public var id: String { rawValue }
-    public var title: String { switch self { case .any: return "Any"; case .only: return "Only"; case .hide: return "Hide" } }
+    public var title: String { switch self { case .any: return L("Any"); case .only: return L("Only"); case .hide: return L("Hide") } }
     func keeps(_ matches: Bool) -> Bool {
         switch self { case .any: return true; case .only: return matches; case .hide: return !matches }
     }
@@ -43,7 +43,7 @@ public enum ChapterTriState: String, Codable, CaseIterable, Identifiable, Sendab
 public enum ChapterReadFilter: String, Codable, CaseIterable, Identifiable, Sendable {
     case all, unread, read
     public var id: String { rawValue }
-    public var title: String { rawValue.capitalized }
+    public var title: String { tr(rawValue.capitalized) }
 }
 
 /// Show every group's chapters except hidden ones, or rank groups and show one
@@ -51,7 +51,7 @@ public enum ChapterReadFilter: String, Codable, CaseIterable, Identifiable, Send
 public enum ChapterGroupMode: String, Codable, CaseIterable, Identifiable, Sendable {
     case filter, priority
     public var id: String { rawValue }
-    public var title: String { self == .filter ? "Filter" : "Priority" }
+    public var title: String { self == .filter ? L("Filter") : L("Priority") }
 }
 
 /// How one series' chapter list is sorted and filtered.
@@ -125,7 +125,7 @@ public struct ChapterListResult: Sendable {
 
 public enum ChapterList {
     /// The label for chapters without a group.
-    public static let noGroup = "No group"
+    public static let noGroup = L("No group")
 
     public static func group(of chapter: SourceMangaChapter) -> String {
         MangaChapterBrowsing.scanlator(chapter.scanlator) ?? noGroup

@@ -8,7 +8,7 @@ public enum AniNextPalette {
 public enum AppAccent: String, CaseIterable, Identifiable, Codable, Sendable {
     case peach, violet, ocean, rose, emerald, amber, monochrome
     public var id: String { rawValue }
-    public var label: String { rawValue.capitalized }
+    public var label: String { tr(rawValue.capitalized) }
     public func hex(dark: Bool) -> String {
         switch self {
         case .peach: return dark ? AniNextPalette.peach : "985038"
@@ -25,7 +25,7 @@ public enum AppAccent: String, CaseIterable, Identifiable, Codable, Sendable {
 public enum AppCanvas: String, CaseIterable, Identifiable, Codable, Sendable {
     case plum, classic, slate, midnight, warm, forest
     public var id: String { rawValue }
-    public var label: String { rawValue.capitalized }
+    public var label: String { tr(rawValue.capitalized) }
     public func background(dark: Bool) -> String {
         switch self {
         case .plum: return dark ? "241829" : "FBF4EE"

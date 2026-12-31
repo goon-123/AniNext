@@ -932,8 +932,8 @@ private final class WebtoonPageView: UIView {
         spinner.stopAnimating(); setNeedsLayout()
         guard failure == nil else { return }
         let message = UILabel(), button = UIButton(type: .system)
-        message.text = "This page could not load."; message.textColor = .lightGray; message.textAlignment = .center; message.font = .systemFont(ofSize: 14)
-        button.setTitle("Retry page \(number)", for: .normal); button.tintColor = UIColor(red: 0.69, green: 0.77, blue: 1, alpha: 1)
+        message.text = L("This page could not load."); message.textColor = .lightGray; message.textAlignment = .center; message.font = .systemFont(ofSize: 14)
+        button.setTitle(L("Retry page \(number)"), for: .normal); button.tintColor = UIColor(red: 0.69, green: 0.77, blue: 1, alpha: 1)
         button.accessibilityIdentifier = "webtoon-retry-\(number - 1)"
         button.addTarget(self, action: #selector(retryTapped), for: .touchUpInside)
         addSubview(message); addSubview(button)
@@ -975,7 +975,7 @@ private final class WebtoonPageView: UIView {
                 view = MangaAnimationView()
                 view.gravity = .resize
                 view.isAccessibilityElement = true
-                view.accessibilityLabel = "Page \(number)"
+                view.accessibilityLabel = L("Page \(number)")
                 view.accessibilityIdentifier = "webtoon-page-image-\(number - 1)"
                 addSubview(view); animated = view
                 view.show(bitmap.image, animation: animation)
@@ -1007,7 +1007,7 @@ private final class WebtoonPageView: UIView {
             let view = reusableTiles.popLast() ?? UIImageView()
             view.image = bitmap.tiles[index]
             view.contentMode = .scaleToFill; view.isAccessibilityElement = true
-            view.accessibilityLabel = "Page \(number)"
+            view.accessibilityLabel = L("Page \(number)")
             view.accessibilityIdentifier = index == 0 ? "webtoon-page-image-\(number - 1)" : nil
             view.frame = frame
             addSubview(view); tiles[index] = view
@@ -1049,7 +1049,7 @@ private final class WebtoonChapterBreakView: UIView {
     }
 
     init(previous: String, next: String) {
-        labels = ["Finished", previous, "Current", next].map { text in
+        labels = [L("Finished"), previous, L("Current"), next].map { text in
             let label = UILabel()
             label.text = text
             label.textAlignment = .center
@@ -1073,7 +1073,7 @@ private final class WebtoonChapterBreakView: UIView {
         ])
         isAccessibilityElement = true
         accessibilityIdentifier = "webtoon-chapter-break"
-        accessibilityLabel = "Finished \(previous). Current \(next)."
+        accessibilityLabel = L("Finished \(previous). Current \(next).")
         accessibilityTraits = .header
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
@@ -1100,22 +1100,22 @@ private final class WebtoonEndView: UIView {
         button.isHidden = true
         spinner.stopAnimating()
         if !automatic {
-            label.text = "End of chapter"
+            label.text = L("End of chapter")
             button.isHidden = !hasNext
-            button.setTitle("Next chapter", for: .normal)
+            button.setTitle(L("Next chapter"), for: .normal)
             return
         }
         switch load {
         case .idle:
-            label.text = hasNext ? nil : "End of chapter"
+            label.text = hasNext ? nil : L("End of chapter")
         case .loading:
-            label.text = "Loading next chapter…"
+            label.text = L("Loading next chapter…")
             spinner.startAnimating()
         case .failed(let message, let needsVerification):
-            label.text = "Couldn’t load the next chapter"
+            label.text = L("Couldn’t load the next chapter")
             subtitle.text = message
             button.isHidden = false
-            button.setTitle(needsVerification ? "Verify on website" : "Retry", for: .normal)
+            button.setTitle(needsVerification ? L("Verify on website") : L("Retry"), for: .normal)
         }
     }
     override func layoutSubviews() {

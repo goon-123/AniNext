@@ -30,7 +30,7 @@ struct MangaBakaSeriesTags: View {
             } message: { Text(information ?? "") }
     }
     private func genre(_ genre: MangaBakaTag) -> MangaBakaGenre {
-        account.catalogGenres.first { $0.value == genre.name } ?? MangaBakaGenre(value: genre.name, label: genre.label)
+        account.catalogGenres.first { $0.value == genre.name } ?? genre.asGenre
     }
     @ViewBuilder private var displayOptions: some View {
         Toggle("Show spoiler tags", isOn: $spoilers)
@@ -45,14 +45,14 @@ struct MangaBakaSeriesTags: View {
                     Image(systemName: "line.3.horizontal.decrease").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
                         .frame(minWidth: 32, minHeight: 44).contentShape(Rectangle())
                 }.accessibilityLabel("Which tags to show").accessibilityIdentifier("mangabaka-tags-display")
-                PageLink { MangaBakaTaxonomyView() } label: { SpotlightLink(title: "Browse all") }.buttonStyle(.plain)
+                PageLink { MangaBakaTaxonomyView() } label: { SpotlightLink(title: L("Browse all")) }.buttonStyle(.plain)
                     .accessibilityLabel("Browse every genre and tag").accessibilityIdentifier("mangabaka-tags-browse")
             }
             MangaBakaFlowLayout {
                 ForEach(series.genres, id: \.self) { value in
                     let genre = self.genre(value)
                     NavigationLink(value: MangaBakaBrowseRoute(query: .init(genres: [genre]))) {
-                        Text(genre.label).font(.subheadline.weight(.semibold)).foregroundStyle(LinkStyle.tint).lineLimit(1)
+                        Text(genre.shown).font(.subheadline.weight(.semibold)).foregroundStyle(LinkStyle.tint).lineLimit(1)
                             .padding(.horizontal, 15).frame(minHeight: 44).background(LinkStyle.tint.opacity(0.14), in: Capsule()).contentShape(Capsule())
                     }.buttonStyle(.plain)
                 }
@@ -82,7 +82,7 @@ struct MangaBakaSeriesTags: View {
             .background(Spotlight.panel, in: Capsule()).contentShape(Capsule())
     }
     private func about(_ tag: MangaBakaTag) -> String {
-        tag.path + (tag.weightLabel.map { "\n" + $0.capitalized + " in this series" } ?? "") + (tag.description.isEmpty ? "" : "\n\n" + tag.description)
+        tag.path + (tag.weightLabel.map { "\n" + L("\(tr($0.capitalized)) in this series") } ?? "") + (tag.description.isEmpty ? "" : "\n\n" + tag.description)
     }
 }
 
@@ -116,7 +116,7 @@ struct MangaBakaCoverGallery: View {
                 Text("Covers").font(.title3.bold()).accessibilityAddTraits(.isHeader)
                 Spacer()
                 if visible.count > 3 {
-                    PageLink { MangaBakaCoversPage(series: series) } label: { SpotlightLink(title: total.map { "All \($0)" } ?? "See all") }.buttonStyle(.plain)
+                    PageLink { MangaBakaCoversPage(series: series) } label: { SpotlightLink(title: total.map { L("All \($0)") } ?? L("See all")) }.buttonStyle(.plain)
                         .accessibilityLabel("See every cover").accessibilityIdentifier("mangabaka-covers-all")
                 }
             }.frame(minHeight: 44)
@@ -160,7 +160,7 @@ struct MangaBakaCoverGallery: View {
                 }.clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
                 Text(cover.caption).font(.footnote).foregroundStyle(.secondary).lineLimit(2).multilineTextAlignment(.leading)
             }.frame(width: width, alignment: .leading).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel("Enlarge " + cover.caption)
+        }.buttonStyle(.plain).accessibilityLabel(L("Enlarge \(cover.caption)"))
     }
     private func load(next: Bool = false) async {
         if next && loading { return }
@@ -173,7 +173,7 @@ struct MangaBakaCoverGallery: View {
             try Task.checkCancellation(); guard request == generation else { return }
             var seen = Set(covers.map(\.id))
             let additions = result.items.filter { seen.insert($0.id).inserted }
-            if next && additions.isEmpty && result.hasNext { throw MangaBakaError.message("No new covers were returned. Refresh this series to try again.") }
+            if next && additions.isEmpty && result.hasNext { throw MangaBakaError.message(L("No new covers were returned. Refresh this series to try again.")) }
             covers += additions; page = targetPage; hasMore = result.hasNext; total = result.total
         } catch is CancellationError {} catch { if generation == request { self.error = error.localizedDescription } }
     }

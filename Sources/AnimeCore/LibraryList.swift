@@ -51,7 +51,7 @@ public enum LibraryList {
         }
         guard !series.isEmpty else { throw LibraryBackupError.empty }
         let names = LibraryBackupReader.unique(categories)
-        return LibraryBackup(format: format, sources: [.init(id: sourceID, name: "No source yet")],
+        return LibraryBackup(format: format, sources: [.init(id: sourceID, name: tr("No source yet (a title)", or: "No source yet"))],
                              categories: names.enumerated().map { .init(name: $0.element, order: $0.offset) }, series: series)
     }
 
@@ -162,9 +162,9 @@ private final class MyAnimeListReader: NSObject, XMLParserDelegate {
             fields = current
         }
     }
-    /// The same names as AniList's.
+    /// The same names as AniList's. They become the person's own categories, so in their language.
     private static func status(_ text: String) -> String {
-        ["plan to read": "Planning", "on-hold": "Paused"][text.lowercased()] ?? text
+        tr(["plan to read": "Planning", "on-hold": "Paused"][text.lowercased()] ?? text)
     }
 }
 
@@ -199,7 +199,7 @@ enum AniListMangaList {
             var title = LibraryList.Title(name: name)
             title.cover = media.coverImage?.large ?? ""
             title.readThrough = entry.progress.map(Double.init)
-            title.categories = [entry.status.flatMap { names[$0] }].compactMap { $0 }
+            title.categories = [entry.status.flatMap { names[$0] }].compactMap { $0.map(tr) }
             title.adult = media.isAdult ?? false
             return title
         }

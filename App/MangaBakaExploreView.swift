@@ -85,8 +85,8 @@ struct MangaBakaCard: View {
             MangaBakaSeriesFacts(series: series)
             HStack(spacing: 5) {
                 if let year = series.year { Text(String(year)) }
-                if let chapters = series.totalChapters { Text(chapters.formatted() + " ch.") }
-                if let rating = series.contentRating, !rating.isEmpty { Text(rating.capitalized) }
+                if let chapters = series.totalChapters { Text(L("\(chapters.formatted()) ch.")) }
+                if let rating = series.contentRating, !rating.isEmpty { Text(tr(rating.capitalized)) }
             }.font(.caption2).foregroundStyle(.secondary).lineLimit(1)
         }.frame(width: width, alignment: .leading).contentShape(Rectangle())
             .onAppear { account.needDetails(self.series) }
@@ -212,7 +212,7 @@ struct MangaBakaAttribution: View {
     var body: some View {
         VStack(alignment: centered ? .center : .leading, spacing: large ? 14 : 5) {
             Link("Catalog & tracking by MangaBaka ↗", destination: URL(string: "https://mangabaka.org/data/api")!)
-            Text(providers.isEmpty ? "With metadata from AniList, Anime-Planet, Kitsu, MangaUpdates, MyAnimeList and Shikimori. Artwork belongs to its respective owners." : "Underlying metadata: " + providers.joined(separator: ", ") + ". Artwork belongs to its respective owners.")
+            Text(providers.isEmpty ? L("With metadata from AniList, Anime-Planet, Kitsu, MangaUpdates, MyAnimeList and Shikimori. Artwork belongs to its respective owners.") : L("Underlying metadata: \(providers.joined(separator: ", ")). Artwork belongs to its respective owners."))
             Text("MangaBaka-original data · CC BY-NC-SA 4.0")
         }.font(large ? .body : .caption2).foregroundStyle(.secondary).multilineTextAlignment(centered ? .center : .leading)
     }

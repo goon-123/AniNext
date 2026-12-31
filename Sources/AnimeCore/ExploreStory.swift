@@ -10,7 +10,7 @@ public enum ExploreStory: Identifiable, Sendable {
         switch self { case .anime(let value): return value.displayTitle; case .reading(let value): return value.displayTitle }
     }
     public var format: String {
-        switch self { case .anime: return "Anime"; case .reading(let value): return value.formatLabel }
+        switch self { case .anime: return L("Anime"); case .reading(let value): return value.formatLabel }
     }
     public static func mix(anime: [Anime], reading: [MangaBakaSeries], novels: [MangaBakaSeries] = [], includeAdult: Bool, contentFilter: MangaBakaContentFilter? = nil) -> [Self] {
         var seen = Set<String>()

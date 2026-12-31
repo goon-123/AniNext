@@ -21,7 +21,7 @@ struct TorBoxSettingsView: View {
                 Button("Verify connection") {
                     editing = false; busy = true; notice = nil; failed = false
                     work = Task { defer { busy = false }
-                        do { try await seanime.torBox().verify(); try Task.checkCancellation(); notice = "TorBox connected. No torrents were added." }
+                        do { try await seanime.torBox().verify(); try Task.checkCancellation(); notice = L("TorBox connected. No torrents were added.") }
                         catch is CancellationError {} catch { failed = true; notice = error.localizedDescription }
                     }
                 }.disabled(!seanime.hasTorBoxKey || busy).accessibilityIdentifier("torbox-verify")
@@ -34,7 +34,7 @@ struct TorBoxSettingsView: View {
                     .textInputAutocapitalization(.never).autocorrectionDisabled().focused($editing)
                     .submitLabel(.done).onSubmit { editing = false }.accessibilityIdentifier("torbox-api-key")
                 Button(seanime.hasTorBoxKey ? "Update TorBox key" : "Save TorBox key") {
-                    if seanime.saveKey(key) { key = ""; editing = false; failed = false; notice = "TorBox key saved." }
+                    if seanime.saveKey(key) { key = ""; editing = false; failed = false; notice = L("TorBox key saved.") }
                 }.disabled(key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy).accessibilityIdentifier("torbox-save-key")
                 Link("Find your API key", destination: URL(string: "https://torbox.app/settings")!)
             } header: { Text("Connection") } footer: { Text("Stored securely on this device. Seanime extensions never receive your key. Changing it clears local torrent references, not cloud files.") }
@@ -48,7 +48,7 @@ struct TorBoxSettingsView: View {
         }.navigationTitle("TorBox").navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $files) { TorBoxFilesView() }
             .confirmationDialog("Disconnect TorBox on this device?", isPresented: $removeConfirmed, titleVisibility: .visible) {
-                Button("Disconnect TorBox", role: .destructive) { if seanime.saveKey("") { key = ""; notice = "TorBox disconnected. Cloud files were not deleted." } }
+                Button("Disconnect TorBox", role: .destructive) { if seanime.saveKey("") { key = ""; notice = L("TorBox disconnected. Cloud files were not deleted.") } }
             } message: { Text("Removes your saved key and local torrent references. Your TorBox cloud files stay in your account.") }
             .onDisappear { work?.cancel(); key = "" }
     }

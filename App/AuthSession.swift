@@ -34,7 +34,7 @@ enum KeychainTokenStore {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(query as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = result as? Data else { throw ServiceError.message("Unable to read the saved AniList connection.") }
+        guard status == errSecSuccess, let data = result as? Data else { throw ServiceError.message(L("Unable to read the saved AniList connection.")) }
         return try JSONDecoder().decode(OAuthToken.self, from: data)
     }
     static func save(_ token: OAuthToken) throws {
@@ -45,12 +45,12 @@ enum KeychainTokenStore {
             var query = base
             query[kSecValueData as String] = data
             query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            guard SecItemAdd(query as CFDictionary, nil) == errSecSuccess else { throw ServiceError.message("Unable to save the AniList connection securely.") }
-        } else if status != errSecSuccess { throw ServiceError.message("Unable to update the saved AniList connection.") }
+            guard SecItemAdd(query as CFDictionary, nil) == errSecSuccess else { throw ServiceError.message(L("Unable to save the AniList connection securely.")) }
+        } else if status != errSecSuccess { throw ServiceError.message(L("Unable to update the saved AniList connection.")) }
     }
     static func delete() throws {
         let status = SecItemDelete(base as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw ServiceError.message("Unable to remove the saved connection.") }
+        guard status == errSecSuccess || status == errSecItemNotFound else { throw ServiceError.message(L("Unable to remove the saved connection.")) }
     }
 }
 
@@ -59,7 +59,7 @@ final class AuthSession: NSObject, ASWebAuthenticationPresentationContextProvidi
     private var session: ASWebAuthenticationSession?
     func cancel() { session?.cancel(); session = nil }
     func signIn(clientID: String) async throws -> OAuthToken {
-        guard session == nil else { throw ServiceError.message("AniList sign-in is already open.") }
+        guard session == nil else { throw ServiceError.message(L("AniList sign-in is already open.")) }
         let state = UUID().uuidString
         var url = URLComponents(string: "https://anilist.co/api/v2/oauth/authorize")!
         // Keep the registered redirect URI; state binds the callback to this sign-in attempt.
@@ -82,7 +82,7 @@ final class AuthSession: NSObject, ASWebAuthenticationPresentationContextProvidi
             web.presentationContextProvider = self
             web.prefersEphemeralWebBrowserSession = false
             session = web
-            if !web.start() { session = nil; continuation.resume(throwing: ServiceError.message("Could not open AniList sign-in.")) }
+            if !web.start() { session = nil; continuation.resume(throwing: ServiceError.message(L("Could not open AniList sign-in."))) }
         }
     }
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {

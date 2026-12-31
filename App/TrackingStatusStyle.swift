@@ -63,7 +63,7 @@ struct AnimeListStatusBadge: View {
     let entry: LibraryEntry
     var identifier: String? = nil
     var body: some View {
-        TrackingStatusBadge(tone: TrackingStatusTone(entry.status), label: entry.status?.label ?? "In library", identifier: identifier)
+        TrackingStatusBadge(tone: TrackingStatusTone(entry.status), label: entry.status?.label ?? L("In library"), identifier: identifier)
     }
 }
 

@@ -108,7 +108,7 @@ struct HomeSpotlight: View {
             if !items.isEmpty {
                 SpotlightHero(titles: items.map { SpotlightTitle(id: $0.id, artwork: $0.artwork, title: $0.title) }, viewport: viewport, height: height,
                               fill: fill, identifier: "home-picture", selection: $selection, header: header,
-                              more: SpotlightMore(label: "See all in My Library") { navigation.open(.library) },
+                              more: SpotlightMore(label: L("See all in My Library")) { navigation.open(.library) },
                               covers: look == .cover, besideText: look == .beside) { title in
                     if let item = known[title.id] { seriesLink(item) { Color.clear.contentShape(Rectangle()) }.accessibilityHidden(true) }
                 } info: { title in
@@ -118,7 +118,7 @@ struct HomeSpotlight: View {
                 if waits { SpotlightPlaceholder(viewport: viewport, height: height) } else { Color.clear.frame(height: Spotlight.header) }
                 SpotlightTopMarker(top: viewport.top, header: header)
                 if !waits && !loading && !preferences.pictures.isEmpty && (anime.isSignedIn || books.connected) {
-                    HomeWidgetEmpty(symbol: "play.rectangle", title: "What you watch and read opens here.", detail: "Start an episode or a chapter, and it fills the top of Home.")
+                    HomeWidgetEmpty(symbol: "play.rectangle", title: L("What you watch and read opens here."), detail: L("Start an episode or a chapter, and it fills the top of Home."))
                         .padding(.horizontal, viewport.inset).padding(.top, 16)
                 }
             }
@@ -195,15 +195,15 @@ struct HomeSpotlight: View {
         switch item {
         case .show(let value, let show):
             let behind = LibraryAiringProgress(anime: show, watched: value.entry.progressValue)?.behindCount ?? 0
-            return value.resume == nil && behind > 0 ? "\(behind) episode\(behind == 1 ? "" : "s") behind" : HomeSection.watching.title
+            return value.resume == nil && behind > 0 ? L(behind, "1 episode behind", "\(behind) episodes behind") : HomeSection.watching.title
         case .book(let book):
-            return fresh[book.id].map { "\($0) new chapter\($0 == 1 ? "" : "s")" } ?? HomeSection.reading.title
+            return fresh[book.id].map { L($0, "1 new chapter", "\($0) new chapters") } ?? HomeSection.reading.title
         }
     }
     private func facts(_ item: HomePictureItem) -> String {
         switch item {
         case .show(let value, let show):
-            let episode = show.format == "MOVIE" ? "Movie" : "Episode \(value.episode)" + (show.episodes.map { " of \($0)" } ?? "")
+            let episode = show.format == "MOVIE" ? L("Movie") : show.episodes.map { L("Episode \(value.episode) of \($0)") } ?? L("Episode \(value.episode)")
             return [episode, value.resume.flatMap(HomeCountdown.remaining)].compactMap { $0 }.joined(separator: " · ")
         case .book(let book):
             return [book.chapter, book.finished ? "finished" : book.pageWords, showsSource ? book.source : nil].compactMap { $0 }.joined(separator: " · ")
@@ -223,27 +223,27 @@ struct HomeSpotlight: View {
         switch item {
         case .show(let value, let show):
             let movie = show.format == "MOVIE"
-            Button { watching = show } label: { SpotlightPill(title: value.resume != nil ? "Resume" : (movie ? "Watch" : "Watch episode \(value.episode)"), symbol: "play.fill") }
+            Button { watching = show } label: { SpotlightPill(title: value.resume != nil ? L("Resume") : (movie ? L("Watch") : L("Watch episode \(value.episode)")), symbol: "play.fill") }
                 .buttonStyle(.plain).disabled(show.status == "NOT_YET_RELEASED")
                 .accessibilityLabel(movie ? "Watch \(show.displayTitle)" : "Continue \(show.displayTitle), episode \(value.episode)")
                 .accessibilityHint("Choose a stream and open it in your video player").accessibilityIdentifier("home-watch-\(show.id)")
         case .book(.record(let record, let linked)):
             let book = HomeReadingItem.record(record, linked)
             NavigationLink(value: MangaTitleRoute(title: record.title, resume: true)) {
-                SpotlightPill(title: book.finished ? "Read next" : (book.started ? "Resume" : "Start reading"), symbol: "book.fill")
+                SpotlightPill(title: book.finished ? L("Read next") : (book.started ? L("Resume") : L("Start reading")), symbol: "book.fill")
             }.buttonStyle(.plain).accessibilityLabel("Read \(record.title.manga.title)").accessibilityIdentifier("home-read-" + record.id)
         case .book(.tracked(let entry, let series)):
-            NavigationLink(value: MangaBakaSeriesRoute(series: series)) { SpotlightPill(title: "Open", symbol: "book.fill") }
+            NavigationLink(value: MangaBakaSeriesRoute(series: series)) { SpotlightPill(title: L("Open"), symbol: "book.fill") }
                 .buttonStyle(.plain).accessibilityLabel("Open \(series.displayTitle)").accessibilityIdentifier("home-reading-library-\(entry.id)")
         }
     }
     @ViewBuilder private func check(_ item: HomePictureItem) -> some View {
         switch item {
         case .show(let value, let show):
-            if anime.isSignedIn { checkButton(item, show.format == "MOVIE" ? "Mark watched" : "Mark episode \(value.episode) watched") }
+            if anime.isSignedIn { checkButton(item, show.format == "MOVIE" ? L("Mark watched") : L("Mark episode \(value.episode) watched")) }
         case .book(.record(let record, let linked)):
             let book = HomeReadingItem.record(record, linked)
-            if book.started && !book.finished { checkButton(item, "Mark \(book.chapter) read") }
+            if book.started && !book.finished { checkButton(item, L("Mark \(book.chapter) read")) }
         case .book(.tracked): EmptyView()
         }
     }
@@ -262,7 +262,7 @@ struct HomeSpotlight: View {
             case .show(let value, let show):
                 do {
                     try await anime.markNextWatched(anime: show)
-                    marked = Marked(text: show.format == "MOVIE" ? "Marked watched" : "Episode \(value.episode) marked watched") {
+                    marked = Marked(text: show.format == "MOVIE" ? L("Marked watched") : L("Episode \(value.episode) marked watched")) {
                         do { try await anime.undo(anime: show); marked = nil }
                         catch { marked = Marked(text: error.localizedDescription, undo: nil) }
                     }
@@ -271,7 +271,7 @@ struct HomeSpotlight: View {
                 guard let url = record.lastChapterURL, let place = record.position(for: url) else { return }
                 let chapter = SourceMangaChapter(url: url, name: place.chapterName)
                 await reading.mark(record.title, chapter: chapter, read: true)
-                marked = Marked(text: place.chapterName + " marked read") {
+                marked = Marked(text: L("\(place.chapterName) marked read")) {
                     // Unread again, and back on the page it was left on.
                     await reading.mark(record.title, chapter: chapter, read: false)
                     _ = await reading.progress(record.title, positions: [MangaReadingPosition(chapterURL: url, chapterName: place.chapterName, pageIndex: place.pageIndex,

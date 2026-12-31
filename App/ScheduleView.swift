@@ -96,7 +96,7 @@ struct ScheduleView: View {
             .task(id: dubPresentationKey) { await presentDubs() }
             .sheet(isPresented: $pickingDate) {
                 AppNavigationStack {
-                    DatePicker("Schedule date", selection: Binding(get: { selectedDate }, set: { selectDate($0) }), displayedComponents: .date)
+                    DatePicker(L("Schedule date"), selection: Binding(get: { selectedDate }, set: { selectDate($0) }), displayedComponents: .date)
                         .datePickerStyle(.graphical).padding()
                         .navigationTitle("Choose a date").navigationBarTitleDisplayMode(.inline)
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { pickingDate = false } } }
@@ -146,8 +146,8 @@ struct ScheduleView: View {
                     Text("No listed releases for this day.")
                         .font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 20)
                 }
-                releaseGroup("Upcoming", events: releases.upcoming)
-                releaseGroup(selectedDate == today ? "Aired today" : "Already aired", events: releases.aired)
+                releaseGroup(L("Upcoming"), events: releases.upcoming)
+                releaseGroup(selectedDate == today ? L("Aired today") : L("Already aired"), events: releases.aired)
                 scheduleFootnote.padding(.vertical, 8)
             }.padding(16).padding(.bottom, 28).readableContent(width: 1000)
         }.id(dayID(selectedDate)).accessibilityIdentifier("schedule-single-day")
@@ -155,8 +155,8 @@ struct ScheduleView: View {
     }
     @ViewBuilder private var scheduleNotices: some View {
         if loading { ProgressView("Loading releases…") }
-        if filter != .dub, let error = subError { NoticeView(message: "Original schedule: \(error)") { Task { await load(refresh: true) } } }
-        if filter != .sub, let error = dubNotice { NoticeView(message: "Dub schedule: \(error)") { Task { await load(refresh: true) } } }
+        if filter != .dub, let error = subError { NoticeView(message: L("Original schedule: \(error)")) { Task { await load(refresh: true) } } }
+        if filter != .sub, let error = dubNotice { NoticeView(message: L("Dub schedule: \(error)")) { Task { await load(refresh: true) } } }
     }
     private var scheduleFootnote: some View {
         Text("Times in \(TimeZone.current.identifier). Sub times are original Japanese broadcasts. English dub dates use AniSchedule; estimates and delays are labeled. Missing dates remain unconfirmed.")
@@ -201,7 +201,7 @@ struct ScheduleView: View {
                     .accessibilityLabel("This week").accessibilityIdentifier("schedule-this-week")
             }.buttonStyle(.plain).foregroundStyle(Theme.accent)
             HStack(spacing: 12) {
-                Picker("Release type", selection: $filterValue) { ForEach(ScheduleFilter.allCases, id: \.self) { Text($0.rawValue).tag($0.rawValue) } }
+                Picker("Release type", selection: $filterValue) { ForEach(ScheduleFilter.allCases, id: \.self) { Text(tr($0.rawValue)).tag($0.rawValue) } }
                     .pickerStyle(.segmented).frame(maxWidth: 240).accessibilityIdentifier("schedule-release-type")
                 Spacer(minLength: 0)
                 if store.isSignedIn {
@@ -257,12 +257,12 @@ struct ScheduleView: View {
     private func dayHeading(_ date: Date, count: Int) -> some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(date == today ? "Today" : date.formatted(.dateTime.weekday(.wide))).font(.headline)
+                Text(date == today ? L("Today") : date.formatted(.dateTime.weekday(.wide))).font(.headline)
                     .foregroundStyle(date == today ? Theme.accent : Color.primary)
                 Text(date.formatted(.dateTime.month(.abbreviated).day())).font(.caption).foregroundStyle(.secondary)
             }
             Spacer(minLength: 8)
-            Text("\(count) \(count == 1 ? "release" : "releases")").font(.caption).foregroundStyle(.secondary)
+            Text(L(count, "1 release", "\(count) releases")).font(.caption).foregroundStyle(.secondary)
         }.accessibilityAddTraits(.isHeader)
     }
     private var weekdayStrip: some View {
@@ -278,7 +278,7 @@ struct ScheduleView: View {
                             selectDate(date)
                         } label: {
                             VStack(spacing: 5) {
-                                Text(date == today ? "Today" : date.formatted(.dateTime.weekday(.abbreviated))).font(.caption2.weight(.medium))
+                                Text(date == today ? L("Today") : date.formatted(.dateTime.weekday(.abbreviated))).font(.caption2.weight(.medium))
                                 Text(date.formatted(.dateTime.day())).font(.title3.bold())
                                 Circle().fill(count > 0 ? (selected ? Theme.background : Theme.accent) : Color.clear).frame(width: 4, height: 4)
                             }.frame(width: dayWidth, height: weekdayHeight)
@@ -287,9 +287,9 @@ struct ScheduleView: View {
                                 .overlay { RoundedRectangle(cornerRadius: 14).stroke(date == today && !selected ? Theme.accent : Color.clear, lineWidth: 1) }
                         }.buttonStyle(.plain).id(dayID(date))
                             .accessibilityIdentifier("schedule-jump-\(dayID(date))")
-                            .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()) + (date == today ? ", Today" : ""))
+                            .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()) + (date == today ? L(", Today") : ""))
                             .accessibilityHint(weeklyMode == .day ? "Show only this day's releases" : "Scroll to this day's releases")
-                            .accessibilityValue("\(count) \(count == 1 ? "release" : "releases")")
+                            .accessibilityValue(L(count, "1 release", "\(count) releases"))
                             .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
@@ -369,7 +369,7 @@ struct ScheduleView: View {
                     }
                 } catch is CancellationError {} catch {
                     if dubRequestID == attempt, revision == dubs.revision, selected == window {
-                        dubError = "Some titles could not be resolved. " + error.localizedDescription
+                        dubError = L("Some titles could not be resolved. \(error.localizedDescription)")
                     }
                 }
             }

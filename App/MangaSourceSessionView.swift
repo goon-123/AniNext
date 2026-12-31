@@ -68,7 +68,7 @@ struct MangaSourceSessionView: View {
                 }
                 if verifying && pageState == .blocked {
                     Label {
-                        Text("This website blocked the connection itself; there is no check to complete here. Try again later or on another network\(onSkip == nil ? "." : ", or skip it.")")
+                        Text(onSkip == nil ? "This website blocked the connection itself; there is no check to complete here. Try again later or on another network." : "This website blocked the connection itself; there is no check to complete here. Try again later or on another network, or skip it.")
                     } icon: { Image(systemName: "hand.raised").foregroundStyle(.orange) }
                         .font(.footnote).padding()
                         .frame(maxWidth: .infinity, alignment: .leading)

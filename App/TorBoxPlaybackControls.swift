@@ -21,7 +21,7 @@ struct TorBoxPlaybackControls: View {
     @State private var job: TorBoxJob?
     @State private var cloud: TorBoxTorrent?
     @State private var busy = false
-    @State private var activity = "Checking existing files…"
+    @State private var activity = L("Checking existing files…")
     @State private var checked = false
     @State private var magnet: String?
     @State private var error: String?
@@ -37,16 +37,16 @@ struct TorBoxPlaybackControls: View {
         return min(1, max(0, value))
     }
     private var status: String {
-        if cloud?.ready == true { return "Ready to play" }
+        if cloud?.ready == true { return L("Ready to play") }
         if let cloud {
             let state = cloud.download_state?.lowercased() ?? ""
-            if state.contains("fail") || state.contains("error") { return "TorBox needs attention · Check your dashboard" }
-            if state.contains("stall") { return "Waiting for peers" }
-            if state.contains("meta") { return "Fetching torrent details" }
-            if state.contains("queue") { return "Queued in TorBox" }
-            return progress.map { "Downloading · \(Int(($0 * 100).rounded()))%" } ?? "Preparing download"
+            if state.contains("fail") || state.contains("error") { return L("TorBox needs attention · Check your dashboard") }
+            if state.contains("stall") { return L("Waiting for peers") }
+            if state.contains("meta") { return L("Fetching torrent details") }
+            if state.contains("queue") { return L("Queued in TorBox") }
+            return progress.map { L("Downloading · \(Int(($0 * 100).rounded()))%") } ?? L("Preparing download")
         }
-        return job?.queuedID != nil ? "Queued in TorBox" : "Checking submitted request"
+        return job?.queuedID != nil ? L("Queued in TorBox") : L("Checking submitted request")
     }
     private var needsAttention: Bool {
         let state = cloud?.download_state?.lowercased() ?? ""
@@ -84,7 +84,7 @@ struct TorBoxPlaybackControls: View {
             } else {
                 HStack(alignment: .top, spacing: 8) {
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(cloud?.ready == true && cloud?.videoFiles.isEmpty == true ? "No playable video files" : status)
+                        Text(cloud?.ready == true && cloud?.videoFiles.isEmpty == true ? L("No playable video files") : status)
                             .font(.subheadline.weight(.semibold)).foregroundStyle(cloud?.ready == true ? Spotlight.finished : .primary)
                             .accessibilityIdentifier("torbox-job-status")
                         if cloud?.ready != true && error == nil && !needsAttention {
@@ -134,7 +134,7 @@ struct TorBoxPlaybackControls: View {
                             }.buttonStyle(SheetTap(.plain)).disabled(busy || provider == nil)
                                 .accessibilityLabel("Play in \(playback.player.label) · \(file.name) · \(audio.label)")
                                 .accessibilityIdentifier("torbox-file-\(file.id)")
-                            StreamSaveButton(request: OfflineDownloadRequest(title: file.name, filename: file.name, provider: "Seanime / TorBox",
+                            StreamSaveButton(request: OfflineDownloadRequest(title: file.name, filename: file.name, provider: L("Seanime / TorBox"),
                                 anime: anime, episode: cloud.videoFiles.count == 1 ? episode : nil, adult: provider?.adult == true,
                                 resolve: { try seanime.torBox().playbackURL(torrent: cloud, fileID: file.id) }), size: 48, plain: true) { notice = $0 }
                                 .disabled(busy || provider == nil)
@@ -163,8 +163,8 @@ struct TorBoxPlaybackControls: View {
     }
     private func facts(_ file: TorBoxFile, _ audio: StreamAudioInfo) -> String {
         var parts: [String] = []
-        if audio.english && audio.japanese { parts.append("English + Japanese") }
-        else if audio.english { parts.append("English") } else if audio.japanese { parts.append("Japanese") } else { parts.append("Audio not listed") }
+        if audio.english && audio.japanese { parts.append(L("English + Japanese")) }
+        else if audio.english { parts.append(L("English")) } else if audio.japanese { parts.append(L("Japanese")) } else { parts.append(L("Audio not listed")) }
         if let size = file.size, size.isFinite, size > 0, size < 1e15 { parts.append(ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)) }
         return parts.joined(separator: " · ")
     }
@@ -184,12 +184,12 @@ struct TorBoxPlaybackControls: View {
         try Task.checkCancellation(); magnet = value; return value
     }
     private func save(_ value: TorBoxJob) throws {
-        guard seanime.recordJob(value, for: torrent) else { throw ServiceError.message("The TorBox reference could not be saved on this device. Check your TorBox dashboard before submitting again.") }
+        guard seanime.recordJob(value, for: torrent) else { throw ServiceError.message(L("The TorBox reference could not be saved on this device. Check your TorBox dashboard before submitting again.")) }
         job = value
     }
     private func load() {
         guard !busy, let provider, seanime.hasTorBoxKey else { return }
-        statusWork?.cancel(); busy = true; activity = job == nil ? "Checking existing files…" : "Updating download status…"
+        statusWork?.cancel(); busy = true; activity = job == nil ? L("Checking existing files…") : L("Updating download status…")
         error = nil; let attempt = UUID(); generation = attempt
         work = Task {
             var follow = false
@@ -204,13 +204,13 @@ struct TorBoxPlaybackControls: View {
                 if let value { try save(TorBoxJob(torrentID: value.id, infoHash: lookup.infoHash)) }
                 follow = job != nil
             } catch is CancellationError {} catch {
-                if generation == attempt { self.error = "Could not retrieve TorBox files. \(error.localizedDescription)" }
+                if generation == attempt { self.error = L("Could not retrieve TorBox files. \(error.localizedDescription)") }
             }
         }
     }
     private func add(cachedOnly: Bool) {
         guard job == nil, checked, !busy, let provider else { return }
-        busy = true; activity = cachedOnly ? "Finding cached files…" : "Starting TorBox download…"
+        busy = true; activity = cachedOnly ? L("Finding cached files…") : L("Starting TorBox download…")
         error = nil; let attempt = UUID(); generation = attempt
         work = Task {
             var follow = false
@@ -228,7 +228,7 @@ struct TorBoxPlaybackControls: View {
                 accepted = true
                 try Task.checkCancellation(); guard generation == attempt else { return }
                 try save(receipt)
-                activity = "Retrieving TorBox files…"
+                activity = L("Retrieving TorBox files…")
                 cloud = try await client.resolve(receipt)
                 try Task.checkCancellation(); guard generation == attempt else { return }
                 if let cloud { try save(TorBoxJob(torrentID: cloud.id, infoHash: receipt.infoHash)) }
@@ -240,13 +240,13 @@ struct TorBoxPlaybackControls: View {
                     seanime.forgetJob(for: torrent); job = nil; submitted = false
                     if rejection == .notCached { needsDownload = true; return }
                 }
-                self.error = submitted ? "The request may have reached TorBox. Check its status before trying again. \(error.localizedDescription)" : error.localizedDescription
+                self.error = submitted ? L("The request may have reached TorBox. Check its status before trying again. \(error.localizedDescription)") : error.localizedDescription
             }
         }
     }
     private func play(_ file: TorBoxFile, cloud: TorBoxTorrent) {
         guard !busy, provider != nil else { return }
-        statusWork?.cancel(); busy = true; activity = "Opening \(playback.player.label)…"; error = nil; let attempt = UUID(); generation = attempt
+        statusWork?.cancel(); busy = true; activity = L("Opening \(playback.player.label)…"); error = nil; let attempt = UUID(); generation = attempt
         work = Task {
             defer { if generation == attempt { busy = false } }
             do {
@@ -258,7 +258,7 @@ struct TorBoxPlaybackControls: View {
                 if let anime { await playback.play(stream: stream, anime: anime, episode: episode, subtitle: nil, restart: restart) }
                 else { await playback.playUntracked(stream: stream, title: file.name) }
             } catch is CancellationError {} catch {
-                if generation == attempt { self.error = "Could not get this file's playback link. \(error.localizedDescription)" }
+                if generation == attempt { self.error = L("Could not get this file's playback link. \(error.localizedDescription)") }
             }
         }
     }

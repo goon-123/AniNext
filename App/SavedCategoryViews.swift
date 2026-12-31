@@ -155,7 +155,7 @@ struct SavedCategoryPicker: View {
     @EnvironmentObject private var store: SavedCategoryStore
     @Environment(\.dismiss) private var dismiss
     let seriesIDs: [String]
-    var title: String = "Categories"
+    var title: String = L("Categories")
 
     var body: some View {
         List {

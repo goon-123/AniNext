@@ -36,7 +36,7 @@ struct QuickAddMenu: View {
                 Button {
                     guard saved else { add(to: [category.id], named: category.name); return }
                     store.set(ids, in: category.id, included: !included)
-                    said(included ? "Taken out of \(category.name)" : "Added to \(category.name)")
+                    said(included ? L("Taken out of \(category.name)") : L("Added to \(category.name)"))
                 } label: { Label(category.name, systemImage: included ? "checkmark" : "folder") }
             }
             if !saved { Button("Uncategorized", systemImage: "tray") { add(to: [], named: "Local") } }
@@ -51,7 +51,7 @@ struct QuickAddMenu: View {
         let mature = preferences.mangaBakaContent.allowsMatureSources
         Task {
             if let question = await reading.quickAdd(title, to: chosen, showMature: mature) { request = .ask(question) }
-            else if reading.record(title.id)?.saved == true { said("Added to \(name)") }
+            else if reading.record(title.id)?.saved == true { said(L("Added to \(name)")) }
         }
     }
 }
@@ -104,7 +104,7 @@ private struct QuickAddQuestions: ViewModifier {
             } message: { title in Text("“\(title.manga.title)” is saved in it.") }
             .confirmationDialog("Remove from Local?", isPresented: shows(removing != nil), titleVisibility: .visible, presenting: removing) { title in
                 Button("Remove", role: .destructive) {
-                    Task { await reading.unsaveSeries(title.id); message = "Removed from Local" }
+                    Task { await reading.unsaveSeries(title.id); message = L("Removed from Local") }
                 }
                 Button("Cancel", role: .cancel) {}
             } message: { _ in Text("Reading progress is kept.") }
@@ -118,12 +118,12 @@ private struct QuickAddQuestions: ViewModifier {
         guard let category = store.categories.first(where: { $0.name.caseInsensitiveCompare(clean) == .orderedSame }) ?? store.create(clean) else { return }
         let ids = reading.memberIDs(of: title.id), mature = preferences.mangaBakaContent.allowsMatureSources
         guard !reading.linkedSources(of: title.id).contains(where: \.saved) else {
-            store.set(ids, in: category.id, included: true); message = "Added to \(category.name)"
+            store.set(ids, in: category.id, included: true); message = L("Added to \(category.name)")
             return
         }
         Task {
             if let question = await reading.quickAdd(title, to: [category.id], showMature: mature) { request = .ask(question) }
-            else if reading.record(title.id)?.saved == true { message = "Added to \(category.name)" }
+            else if reading.record(title.id)?.saved == true { message = L("Added to \(category.name)") }
         }
     }
 }

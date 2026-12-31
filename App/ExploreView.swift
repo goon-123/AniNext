@@ -128,13 +128,13 @@ struct ExploreView: View {
         }
     }
     private func kicker(_ show: Anime) -> String {
-        if let rank = (shown?.trending.media ?? []).firstIndex(where: { $0.id == show.id }) { return "Number \(rank + 1) in Trending" }
-        return (shown?.seasonal.media ?? []).contains { $0.id == show.id } ? "Popular in \(season.label)" : "Coming in \(season.advanced(by: 1).label)"
+        if let rank = (shown?.trending.media ?? []).firstIndex(where: { $0.id == show.id }) { return L("Number \(rank + 1) in Trending") }
+        return (shown?.seasonal.media ?? []).contains { $0.id == show.id } ? L("Popular in \(season.label)") : L("Coming in \(season.advanced(by: 1).label)")
     }
     private func facts(_ show: Anime) -> Text {
-        var parts = [show.genres?.prefix(2).joined(separator: ", ")].compactMap { $0 }.filter { !$0.isEmpty }
-        if show.format == "MOVIE" { parts.append("Film") } else if let count = show.episodes { parts.append(count == 1 ? "1 episode" : "\(count) episodes") }
-        if dubs.progress(for: show)?.hasAvailableDub == true { parts.append("Dub") }
+        var parts = [show.genres?.prefix(2).map(tr).joined(separator: ", ")].compactMap { $0 }.filter { !$0.isEmpty }
+        if show.format == "MOVIE" { parts.append(L("Film")) } else if let count = show.episodes { parts.append(count == 1 ? L("1 episode") : L("\(count) episodes")) }
+        if dubs.progress(for: show)?.hasAvailableDub == true { parts.append(L("Dub")) }
         let rest = Text(parts.joined(separator: " · "))
         guard let score = show.averageScore else { return rest }
         return Text(Image(systemName: "star.fill")).font(.footnote).foregroundStyle(Spotlight.star)
@@ -154,7 +154,7 @@ struct ExploreView: View {
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityHint("Opens the series").accessibilityIdentifier("featured-title-\(show.id)")
             HStack(spacing: 10) {
-                AnimeLink(id: show.id, preview: show) { SpotlightPill(title: "Open") }.buttonStyle(.plain)
+                AnimeLink(id: show.id, preview: show) { SpotlightPill(title: L("Open")) }.buttonStyle(.plain)
                     .accessibilityLabel("Open \(show.displayTitle)").accessibilityIdentifier("featured-details-\(show.id)")
                 if !AnimePremiere.defersEpisodes(for: show) { ExploreWatchButton(anime: show) }
                 ShowLibraryButton(anime: show, size: 50, identifier: "featured-add-library-\(show.id)")
@@ -165,10 +165,10 @@ struct ExploreView: View {
     // MARK: Under the picture
 
     private static let kinds: [(kind: PhoneKind, formats: [String])] = [
-        (PhoneKind(id: "tv", title: "TV shows", detail: "Full seasons", tint: PhoneKind.tints[1]), ["TV"]),
-        (PhoneKind(id: "movie", title: "Movies", detail: "One evening", tint: PhoneKind.tints[2]), ["MOVIE"]),
-        (PhoneKind(id: "online", title: "Online", detail: "Made for streaming", tint: PhoneKind.tints[0]), ["ONA"]),
-        (PhoneKind(id: "special", title: "Specials", detail: "OVAs and extras", tint: PhoneKind.tints[5]), ["OVA", "SPECIAL"])]
+        (PhoneKind(id: "tv", title: L("TV shows"), detail: L("Full seasons"), tint: PhoneKind.tints[1]), [L("TV")]),
+        (PhoneKind(id: "movie", title: L("Movies"), detail: L("One evening"), tint: PhoneKind.tints[2]), ["MOVIE"]),
+        (PhoneKind(id: "online", title: L("Online"), detail: L("Made for streaming"), tint: PhoneKind.tints[0]), ["ONA"]),
+        (PhoneKind(id: "special", title: L("Specials"), detail: L("OVAs and extras"), tint: PhoneKind.tints[5]), ["OVA", "SPECIAL"])]
     /// Dub filters that are on, and what went wrong, above the rows.
     @ViewBuilder private var picked: some View {
         let dub = dubFilters.selection.isActive
@@ -186,7 +186,7 @@ struct ExploreView: View {
         Button { showDubFilters = true } label: { SpotlightChip(title: dubFilters.selection.summary, symbol: "mic.fill", selected: true) }
             .accessibilityLabel("Dub filters: \(dubFilters.selection.summary)").accessibilityHint("Adjust dub filters")
             .accessibilityIdentifier("explore-active-dub-filters")
-        Button { dubFilters.selection = DiscoveryPreferences() } label: { SpotlightChip(title: "Clear", symbol: "xmark") }
+        Button { dubFilters.selection = DiscoveryPreferences() } label: { SpotlightChip(title: L("Clear"), symbol: "xmark") }
             .accessibilityLabel("Clear dub filters").accessibilityIdentifier("explore-clear-dub-filters")
     }
     private var seasonLook: SeasonTilesLook { SeasonTilesLook(saved: savedSeasonLook) }
@@ -202,7 +202,7 @@ struct ExploreView: View {
             }.padding(.horizontal, Spotlight.margin)
         } else if seasonLook == .hidden { kindTiles } else {
             VStack(spacing: 16) {
-                PhoneQuestion(text: "What will you watch?")
+                PhoneQuestion(text: L("What will you watch?"))
                 tilesSwitch.frame(maxWidth: 260)
                 tiles(across: 2)
             }.padding(.horizontal, Spotlight.margin)
@@ -244,7 +244,7 @@ struct ExploreView: View {
         }
     }
     private var kindTiles: some View {
-        PhoneGreeting(question: "What will you watch?", kinds: Self.kinds.map(\.kind), covers: covers.covers, identifier: "explore-kind-", route: { kindRoute($0) })
+        PhoneGreeting(question: L("What will you watch?"), kinds: Self.kinds.map(\.kind), covers: covers.covers, identifier: "explore-kind-", route: { kindRoute($0) })
             .accessibilityElement(children: .contain).accessibilityIdentifier("explore-kinds")
     }
     /// The tiles show titles this page already has. Only a kind it has none of is looked up.
@@ -265,7 +265,7 @@ struct ExploreView: View {
         if dubFilters.selection.isActive && !dubs.loaded { ProgressView("Checking English dubs…").frame(maxWidth: .infinity) }
         if let error { NoticeView(message: error) { Task { await load(refresh: true) } }.padding(.horizontal, Spotlight.margin) }
         if dubFilters.selection.dub != .all && dubs.loaded && dubs.unavailable {
-            NoticeView(message: "Dub information is temporarily incomplete. Existing matches are shown; adjust your dub filters to browse all anime.") {
+            NoticeView(message: L("Dub information is temporarily incomplete. Existing matches are shown; adjust your dub filters to browse all anime.")) {
                 Task { await dubs.load(using: store.dubs, refresh: true) }
             }.padding(.horizontal, Spotlight.margin)
         }
@@ -276,24 +276,24 @@ struct ExploreView: View {
     private var coverWidth: CGFloat { min(CGFloat(min(360, max(100, posters.shelfWidth))), viewport.width * 0.8) }
     private var waits: Bool { error == nil && (loading || catalog.state.loadedKey == nil || waitsForDubs) }
     private var nothing: String {
-        dubFilters.selection.isActive ? "No matches in this preview. Open See all to browse more titles or adjust your dub filters." : "No titles listed yet."
+        dubFilters.selection.isActive ? L("No matches in this preview. Open See all to browse more titles or adjust your dub filters.") : L("No titles listed yet.")
     }
     @ViewBuilder private func row(_ row: ExploreCatalogRow) -> some View {
         switch row {
         case .animeFormats: greeting
         case .topTen:
-            section("Top 10 this week", link: .trending, identifier: "explore-category-topTen", values: values(.trending)) { TopTenShelf(anime: $0) }
+            section(L("Top 10 this week"), link: .trending, identifier: "explore-category-topTen", values: values(.trending)) { TopTenShelf(anime: $0) }
                 .accessibilityElement(children: .contain).accessibilityIdentifier("explore-top-ten-widget")
         case .seasonal:
-            section("This season", detail: season.label + ", in the order they air", link: .seasonal, values: values(.seasonal)) {
+            section(L("This season"), detail: L("\(season.label), in the order they air"), link: .seasonal, values: values(.seasonal)) {
                 SeasonShelf(anime: $0, wide: viewport.isWide)
             }
         case .upcoming:
-            section("Coming soon", link: .upcoming, values: values(.upcoming)) { ComingSoonRows(anime: $0, columns: viewport.isWide && !textSize.isAccessibilitySize ? 2 : 1) }
+            section(L("Coming soon"), link: .upcoming, values: values(.upcoming)) { ComingSoonRows(anime: $0, columns: viewport.isWide && !textSize.isAccessibilitySize ? 2 : 1) }
         case .previousSeason:
-            section("Last season", detail: season.advanced(by: -1).label, link: .previousSeason, values: values(.previousSeason)) { shelf($0) }
-        case .topAnime: section("Top anime of all time", link: .topRated, values: values(.topRated)) { shelf($0) }
-        case .trending: section(phone ? "Trending this week" : "Trending", detail: phone ? nil : "Popular right now", link: .trending, values: values(.trending)) { shelf($0) }
+            section(L("Last season"), detail: season.advanced(by: -1).label, link: .previousSeason, values: values(.previousSeason)) { shelf($0) }
+        case .topAnime: section(L("Top anime of all time"), link: .topRated, values: values(.topRated)) { shelf($0) }
+        case .trending: section(phone ? L("Trending this week") : L("Trending"), detail: phone ? nil : L("Popular right now"), link: .trending, values: values(.trending)) { shelf($0) }
         case .studios: AnimeStudioCollectionsWidget(refreshID: widgetRefreshID).padding(.horizontal, Spotlight.margin)
         case .animeGenres: AnimeGenreWords().padding(.horizontal, Spotlight.margin)
         default: EmptyView()
@@ -306,7 +306,7 @@ struct ExploreView: View {
                                         @ViewBuilder content: ([Anime]) -> Content) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HomeWidgetHeader(title: title, detail: detail) {
-                NavigationLink(value: DiscoveryRoute(category: link, selection: season)) { SpotlightLink(title: "See all") }.buttonStyle(.plain)
+                NavigationLink(value: DiscoveryRoute(category: link, selection: season)) { SpotlightLink(title: L("See all")) }.buttonStyle(.plain)
                     .accessibilityLabel("See all, \(title)").accessibilityIdentifier(identifier ?? "explore-category-\(link.rawValue)")
             }
             if !values.isEmpty { content(values) }
@@ -320,10 +320,10 @@ struct ExploreView: View {
     private var foot: some View {
         VStack(spacing: 18) {
             if phone {
-                Button(action: customize) { PhoneFootRow(title: "Customize this page") }.buttonStyle(.plain)
+                Button(action: customize) { PhoneFootRow(title: L("Customize this page")) }.buttonStyle(.plain)
                     .background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .accessibilityLabel("Customize Explore").accessibilityIdentifier("explore-customize-page")
-            } else { SpotlightFootButton(title: "Customize Explore", symbol: "pencil", action: customize).accessibilityIdentifier("explore-customize-page") }
+            } else { SpotlightFootButton(title: L("Customize Explore"), symbol: "pencil", action: customize).accessibilityIdentifier("explore-customize-page") }
             VStack(spacing: 4) {
                 if let saved = catalog.state.savedAt {
                     HStack(spacing: 6) {

@@ -20,7 +20,7 @@ struct AnimeWatchlistStrip: View {
                         Image(systemName: entry.map { TrackingStatusTone($0.status).symbol() } ?? "bookmark")
                             .foregroundStyle(entry.map { TrackingStatusTone($0.status).color } ?? Theme.accent)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(entry.map { $0.status?.label ?? "In library" } ?? "Add to watchlist").font(.caption.weight(.semibold))
+                            Text(entry.map { $0.status?.label ?? L("In library") } ?? L("Add to watchlist")).font(.caption.weight(.semibold))
                                 .foregroundStyle(entry.map { TrackingStatusTone($0.status).color } ?? Theme.accent)
                             if entry != nil {
                                 Text("\(entry?.progressValue ?? 0) / \(anime.episodes.map(String.init) ?? "?") watched")
@@ -62,19 +62,19 @@ struct AnimeEpisodeFacts: View {
             let aired = "\(summary.aired.map(String.init) ?? "—")/\(anime.episodes.flatMap { $0 > 0 ? String($0) : nil } ?? "?")"
             let dubbed = dub?.released.map(String.init) ?? "—"
             HStack(spacing: 8) {
-                fact("Aired", value: aired, key: "aired")
+                fact(L("Aired"), value: aired, key: "aired")
                 PageLink {
                     AnimeDubScheduleView(anime: anime)
                 } label: {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Dubbed " + (dub?.confidence == .estimated ? "~" : "") + dubbed).fontWeight(.semibold)
+                        Text(L("Dubbed \((dub?.confidence == .estimated ? "~" : "") + dubbed)")).fontWeight(.semibold)
                         HStack(spacing: 4) { Text("Dub schedule"); Image(systemName: "chevron.right").fontWeight(.semibold) }.font(.caption2)
                     }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 9)
                         .foregroundStyle(Theme.accent).background(Theme.accent.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
                 }.buttonStyle(.plain).accessibilityIdentifier("detail-episodes-dubbed")
                     .accessibilityLabel("Dubbed \(dubbed). English dub schedule")
                     .accessibilityHint("Open the English dub schedule")
-                fact("Watched", value: entry.map { String($0.progressValue) } ?? "—", key: "watched")
+                fact(L("Watched"), value: entry.map { String($0.progressValue) } ?? "—", key: "watched")
             }.font(.caption).foregroundStyle(.secondary)
         }
     }

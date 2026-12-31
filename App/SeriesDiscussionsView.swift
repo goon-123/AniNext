@@ -85,7 +85,7 @@ struct SeriesDiscussionsView: View {
                     AutomaticPageFooter(cursor: page, ready: hasMore && !loading && error == nil) {
                         await load(reset: false)
                     }.id(loadKey)
-                    CommunityWebButton(title: "Open AniList discussions", url: originalURL)
+                    CommunityWebButton(title: L("Open AniList discussions"), url: originalURL)
                 }
             }.padding(16).frame(maxWidth: 860, alignment: .leading).frame(maxWidth: .infinity)
         }.background(Theme.background).navigationTitle("Discussions").navigationBarTitleDisplayMode(.inline)
@@ -137,7 +137,7 @@ struct SeriesDiscussionsView: View {
             var ids = Set(threads.map(\.id))
             let incoming = result.threads.filter { ids.insert($0.id).inserted }
             if requestedPage > 1 && incoming.isEmpty && result.hasNextPage {
-                throw ServiceError.message("This page repeated the same discussions. Try again.")
+                throw ServiceError.message(L("This page repeated the same discussions. Try again."))
             }
             threads += incoming
             page = requestedPage; hasMore = result.hasNextPage

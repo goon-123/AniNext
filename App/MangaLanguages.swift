@@ -8,8 +8,8 @@ enum MangaLanguages {
     static func name(_ code: String) -> String {
         let base = base(code)
         switch base {
-        case "all": return "Multilingual"
-        case "other": return "Other"
+        case "all": return L("Multilingual")
+        case "other": return L("Other")
         default: return Locale.current.localizedString(forLanguageCode: base)?.capitalized(with: .current) ?? base.uppercased()
         }
     }
@@ -28,7 +28,7 @@ enum MangaLanguages {
     }
     /// "Spanish, English +2" for a list of source languages.
     static func summary(_ codes: [String], limit: Int = 2) -> String {
-        if codes.allSatisfy({ $0 == "all" }) { return "Multilingual" }
+        if codes.allSatisfy({ $0 == "all" }) { return L("Multilingual") }
         let names = options(codes).map(name)
         return names.prefix(limit).joined(separator: ", ") + (names.count > limit ? " +\(names.count - limit)" : "")
     }
@@ -43,7 +43,7 @@ struct MangaLanguageChips: View {
         if options.count > 1 {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    chip("All languages", selected: selection.isEmpty) { selection = "" }
+                    chip(L("All languages"), selected: selection.isEmpty) { selection = "" }
                     ForEach(options, id: \.self) { code in
                         let selected = !selection.isEmpty && MangaLanguages.base(selection) == code
                         chip(MangaLanguages.name(code), selected: selected) { selection = selected ? "" : code }

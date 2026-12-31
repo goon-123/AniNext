@@ -65,13 +65,13 @@ struct HomeCustomizationView: View {
             } message: { Text("This resets the order, styles and sizes of every widget and your shortcuts, and takes feeds off Home. The feeds themselves are kept.") }
     }
     private func header(_ done: @escaping () -> Void) -> some View {
-        EditSheetHeader(title: "Edit Home", fill: fill, identifier: "home-finish-editing", done: done)
+        EditSheetHeader(title: L("Edit Home"), fill: fill, identifier: "home-finish-editing", done: done)
     }
 
     // MARK: On Home
 
     private func row(_ slot: HomeSlot, _ preferences: HomePreferences, _ feeds: DiscoveryFeeds, _ page: [HomeSlot]) -> some View {
-        let feed = slot.feedID.flatMap { feeds[$0] }, title = slot.section?.title ?? feed.map { "Feed: " + $0.name } ?? "Widget"
+        let feed = slot.feedID.flatMap { feeds[$0] }, title = slot.section?.title ?? feed.map { L("Feed: \($0.name)") } ?? L("Widget")
         let index = page.firstIndex(of: slot)
         return HStack(spacing: 4) {
             HStack(spacing: 14) {
@@ -87,7 +87,7 @@ struct HomeCustomizationView: View {
                 }
             Button { navigator?.open { HomeWidgetSettingsView(slot: slot) } } label: {
                 Image(systemName: "slider.horizontal.3").font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(width: 44, height: 44).contentShape(Rectangle())
-            }.buttonStyle(.borderless).accessibilityLabel("Options for " + title).accessibilityIdentifier("home-settings-" + slot.id)
+            }.buttonStyle(.borderless).accessibilityLabel(L("Options for \(title)")).accessibilityIdentifier("home-settings-" + slot.id)
             Button { update { value in if let section = slot.section { value.setVisible(section, false) } else if let id = slot.feedID { value.unpinFeed(id) } } } label: {
                 Image(systemName: "minus").font(.footnote.weight(.heavy)).foregroundStyle(Color.primary).frame(width: 26, height: 26).background(Color.primary.opacity(0.16), in: Circle())
                     .frame(width: 44, height: 44).contentShape(Rectangle())
@@ -109,15 +109,18 @@ struct HomeCustomizationView: View {
     /// "Shelf · Medium · 6 titles", or what the widget is when it has no choices.
     private func summary(_ section: HomeSection, _ preferences: HomePreferences) -> String {
         let count = preferences.count(for: section)
-        if preferences.isPicture(section) { return "The picture on top · \(count) title\(count == 1 ? "" : "s")" }
+        if preferences.isPicture(section) { return L(count, "The picture on top · 1 title", "The picture on top · \(count) titles") }
         var parts = [String]()
-        if section == .featureLinks { parts.append("\(preferences.shortcuts.count) shortcut\(preferences.shortcuts.count == 1 ? "" : "s")") }
+        if section == .featureLinks { parts.append(L(preferences.shortcuts.count, "1 shortcut", "\(preferences.shortcuts.count) shortcuts")) }
         else if !section.styles.isEmpty { parts.append(section.title(of: preferences.style(for: section))) }
         if section.supportsLayout { parts.append(preferences.layout(for: section).title) }
-        if section == .weekly { parts.append("7 days") }
+        if section == .weekly { parts.append(L("7 days")) }
         if section.supportsItemLimit {
-            let noun = section == .news || section == .savedNews ? ("story", "stories") : (section == .community ? ("thread", "threads") : ("title", "titles"))
-            parts.append("\(count) \(count == 1 ? noun.0 : noun.1)")
+            switch section {
+            case .news, .savedNews: parts.append(L(count, "1 story", "\(count) stories"))
+            case .community: parts.append(L(count, "1 thread", "\(count) threads"))
+            default: parts.append(L(count, "1 title", "\(count) titles"))
+            }
         }
         return parts.isEmpty ? section.detail : parts.joined(separator: " · ")
     }
@@ -128,13 +131,13 @@ struct HomeCustomizationView: View {
         HStack(alignment: .firstTextBaseline) {
             Text("Add more").wideText(21).accessibilityAddTraits(.isHeader)
             Spacer()
-            Button { navigator?.open { HomeWidgetGallery() } } label: { SpotlightLink(title: "See all") }
+            Button { navigator?.open { HomeWidgetGallery() } } label: { SpotlightLink(title: L("See all")) }
                 .buttonStyle(.borderless).accessibilityLabel("See all widgets").accessibilityIdentifier("home-gallery-open")
         }.editRow(top: 26, bottom: 2)
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(HomeWidgetCategory.allCases) { category in chip(category.title, .widgets(category), "home-add-group-" + category.rawValue) }
-                chip("Your feeds", .feeds, "home-add-feeds")
+                chip(L("Your feeds"), .feeds, "home-add-feeds")
             }.padding(.horizontal, Spotlight.margin)
         }.editRow(top: 4, bottom: 12, leading: 0, trailing: 0)
         let across = textSize.isAccessibilitySize ? 1 : max(2, Int((width - Spotlight.margin * 2) / 230))
@@ -156,7 +159,7 @@ struct HomeCustomizationView: View {
                         add: { update { $0.pinFeed(feed.id) } }
                 }
             }
-            Button { editor = .new(home: true, explore: false) } label: { SpotlightChip(title: "New feed", symbol: "plus") }
+            Button { editor = .new(home: true, explore: false) } label: { SpotlightChip(title: L("New feed"), symbol: "plus") }
                 .buttonStyle(.borderless).disabled(feeds.isFull).accessibilityIdentifier("home-new-feed").editRow(top: 4, bottom: 4)
         }
     }
@@ -186,19 +189,19 @@ struct HomeCustomizationView: View {
         Toggle("Show a greeting", isOn: Binding(get: { !preferences.hidden.contains(.greeting) }, set: { value in update { $0.setVisible(.greeting, value) } }))
             .optionRow().accessibilityIdentifier("home-visible-greeting").editRow(top: 0, bottom: 0)
         if !isPad {
-            OptionChoiceRow(title: "Manga on the picture", identifier: "home-picture-look", choices: HomePictureLook.allCases, name: \.title,
+            OptionChoiceRow(title: L("Manga on the picture"), identifier: "home-picture-look", choices: HomePictureLook.allCases, name: \.title,
                           selection: Binding(get: { HomePictureLook(saved: pictureLook) }, set: { pictureLook = $0.rawValue }))
                 .editRow(top: 0, bottom: 0)
         }
         if isPad {
-            OptionChoiceRow(title: "Widgets", identifier: "home-columns", choices: HomeColumns.allCases.map(\.rawValue), name: { HomeColumns(rawValue: $0)?.title ?? $0 }, selection: $columns)
+            OptionChoiceRow(title: L("Widgets"), identifier: "home-columns", choices: HomeColumns.allCases.map(\.rawValue), name: { HomeColumns(rawValue: $0)?.title ?? $0 }, selection: $columns)
                 .settingsAnchor(.homeColumns, ground: .clear).editRow(top: 0, bottom: 0)
-            OptionChoiceRow(title: "Artwork size", identifier: "home-ipad-artwork-size", choices: HomeArtworkSize.allCases.map(\.rawValue), name: { HomeArtworkSize(rawValue: $0)?.title ?? $0 }, selection: $artworkSize)
+            OptionChoiceRow(title: L("Artwork size"), identifier: "home-ipad-artwork-size", choices: HomeArtworkSize.allCases.map(\.rawValue), name: { HomeArtworkSize(rawValue: $0)?.title ?? $0 }, selection: $artworkSize)
                 .editRow(top: 0, bottom: 0)
         }
-        action("Restore the default Home", "arrow.clockwise", "home-restore") { confirmReset = true }
-        action("Show every widget", "eye", "home-show-all") { update { $0.setAllVisible(true) } }
-        action("Remove every widget", "eye.slash", "home-hide-all") { update { $0.setAllVisible(false) } }
+        action(L("Restore the default Home"), "arrow.clockwise", "home-restore") { confirmReset = true }
+        action(L("Show every widget"), "eye", "home-show-all") { update { $0.setAllVisible(true) } }
+        action(L("Remove every widget"), "eye.slash", "home-hide-all") { update { $0.setAllVisible(false) } }
         Color.clear.frame(height: 24).editRow(top: 0, bottom: 0).accessibilityHidden(true)
     }
     private func action(_ title: String, _ symbol: String, _ identifier: String, _ run: @escaping () -> Void) -> some View {

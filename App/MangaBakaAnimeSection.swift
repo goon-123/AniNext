@@ -28,7 +28,7 @@ struct MangaBakaAnimeSection: View {
             }
     }
     private var searchLink: some View {
-        NavigationLink(value: MangaBakaAnimeSearchRoute(title: series.displayTitle)) { SpotlightLink(title: "Search anime") }
+        NavigationLink(value: MangaBakaAnimeSearchRoute(title: series.displayTitle)) { SpotlightLink(title: L("Search anime")) }
             .buttonStyle(.plain).accessibilityIdentifier("mangabaka-search-anime")
     }
     private var card: some View {
@@ -60,8 +60,8 @@ struct MangaBakaAnimeSection: View {
                 }
                 if let coverage, coverage.hasCoverage {
                     VStack(alignment: .leading, spacing: 0) {
-                        if let start = coverage.start { HomeLine(); MangaBakaFactRow(label: "Starts at", value: start) }
-                        if let end = coverage.end { HomeLine(); MangaBakaFactRow(label: "Ends at", value: end) }
+                        if let start = coverage.start { HomeLine(); MangaBakaFactRow(label: L("Starts at"), value: start) }
+                        if let end = coverage.end { HomeLine(); MangaBakaFactRow(label: L("Ends at"), value: end) }
                     }.accessibilityElement(children: .contain).accessibilityIdentifier("mangabaka-anime-coverage")
                 }
             }.padding(.horizontal, 16).frame(maxWidth: .infinity, alignment: .leading)

@@ -566,7 +566,7 @@ extension XCUIApplication {
     /// The first page's rows, top to bottom.
     @MainActor private static let settingsRows = ["settings-accounts", "settings-personalization", "settings-app-icon", "settings-video-sources", "settings-player", "settings-manga-extensions",
                                                   "settings-reader", "settings-discovery", "settings-library", "settings-browsing", "settings-device-sync",
-                                                  "settings-storage", "settings-setup-guide", "settings-about"]
+                                                  "settings-storage", "settings-language", "settings-setup-guide", "settings-about"]
     /// iPad's adaptive tabs may be represented as a top bar or sidebar rather
     /// than the phone's bottom tab bar. Keep feature assertions in both modes.
     @MainActor func appTab(_ title: String) -> XCUIElement {

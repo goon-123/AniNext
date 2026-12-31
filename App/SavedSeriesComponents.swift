@@ -98,7 +98,7 @@ struct SavedSeriesRow: View {
             } details: {
                 SavedSourceLine(record: record, sources: sources)
                 if let url = record.lastChapterURL, let point = record.position(for: url) {
-                    Text("Read to " + point.chapterName).font(.caption).foregroundStyle(.secondary)
+                    Text(L("Read to \(point.chapterName)")).font(.caption).foregroundStyle(.secondary)
                 } else {
                     Text(LinkedSourceText.summary(record)).font(.caption).foregroundStyle(.secondary)
                 }
@@ -158,10 +158,10 @@ enum SavedSeriesText {
     }
     static func accessibility(_ record: MangaReadingRecord, sources: Int, tracking: SeriesTracking) -> String {
         var parts = [record.title.manga.title, record.title.source.name]
-        if sources > 1 { parts.append("\(sources) linked sources") }
+        if sources > 1 { parts.append(L("\(sources) linked sources")) }
         if let text = SeriesTrackingText.accessibility(tracking.state) { parts.append(text) }
-        if tracking.syncFailed { parts.append("Last MangaBaka sync failed") }
-        if let unread = record.unreadCount, unread > 0 { parts.append("\(unread) unread") }
+        if tracking.syncFailed { parts.append(L("Last MangaBaka sync failed")) }
+        if let unread = record.unreadCount, unread > 0 { parts.append(L("\(unread) unread")) }
         return parts.joined(separator: ", ")
     }
 }
@@ -187,7 +187,7 @@ struct SavedSeriesPreview: View {
                     .font(.caption.weight(.medium)).foregroundStyle(MangaStyle.accent).lineLimit(1)
                 Text(LinkedSourceText.summary(record)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 if let url = record.lastChapterURL, let point = record.position(for: url) {
-                    Text("Read to " + point.chapterName).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(L("Read to \(point.chapterName)")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 SeriesTrackingLine(tracking: tracking, font: .caption)
             }

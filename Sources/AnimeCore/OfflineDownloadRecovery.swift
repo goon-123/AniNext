@@ -7,18 +7,18 @@ public enum OfflineDownloadConnection: String, Sendable {
     public var allowsTransfer: Bool { self == .wifi || self == .cellularAllowed }
     public var label: String {
         switch self {
-        case .checking: return "Checking connection"
-        case .wifi: return "Wi-Fi connected"
-        case .cellular: return "Waiting for Wi-Fi · cellular downloads are off"
-        case .cellularAllowed: return "On cellular · downloads use mobile data"
-        case .offline: return "No connection · resumes when you are back online"
+        case .checking: return L("Checking connection")
+        case .wifi: return L("Wi-Fi connected")
+        case .cellular: return L("Waiting for Wi-Fi · cellular downloads are off")
+        case .cellularAllowed: return L("On cellular · downloads use mobile data")
+        case .offline: return L("No connection · resumes when you are back online")
         }
     }
     /// UserDefaults key of the "Allow cellular downloads" setting.
     public static let cellularSettingKey = "offlineDownloads.allowCellular.v1"
     /// Shown on a transfer that started while cellular downloads were off: its
     /// request keeps that rule, so it waits for Wi-Fi until it is restarted.
-    public static let startedWithoutCellular = "Started while cellular downloads were off · it continues on Wi-Fi, or tap Restart to use mobile data"
+    public static let startedWithoutCellular = L("Started while cellular downloads were off · it continues on Wi-Fi, or tap Restart to use mobile data")
     public static func current(satisfied: Bool, wifi: Bool, cellularAllowed: Bool) -> OfflineDownloadConnection {
         guard satisfied else { return .offline }
         if wifi { return .wifi }
@@ -39,14 +39,14 @@ public enum OfflineDownloadIssue: String, Codable, Sendable {
     case stalled, network, expiredSource, storage, fileAccess, fileSave, server, invalidFile
     public var message: String {
         switch self {
-        case .stalled: return "The source stopped sending data. Automatic recovery has stopped. Try Resume, Restart, or choose another source."
-        case .network: return "The connection was interrupted. Resume when you are connected again."
-        case .expiredSource: return "This source link has expired or access was denied. Choose a fresh source for this file."
-        case .storage: return "There is not enough free space to save this download. Free some space, then retry."
-        case .fileAccess: return "iOS blocked file access. Unlock the device, then retry saving it."
-        case .fileSave: return "AniNext could not save the video file. Tap Retry to try saving it again."
-        case .server: return "The source is unavailable. Try again later or choose another source."
-        case .invalidFile: return "This source did not return a complete video file. Choose another direct video source."
+        case .stalled: return L("The source stopped sending data. Automatic recovery has stopped. Try Resume, Restart, or choose another source.")
+        case .network: return L("The connection was interrupted. Resume when you are connected again.")
+        case .expiredSource: return L("This source link has expired or access was denied. Choose a fresh source for this file.")
+        case .storage: return L("There is not enough free space to save this download. Free some space, then retry.")
+        case .fileAccess: return L("iOS blocked file access. Unlock the device, then retry saving it.")
+        case .fileSave: return L("AniNext could not save the video file. Tap Retry to try saving it again.")
+        case .server: return L("The source is unavailable. Try again later or choose another source.")
+        case .invalidFile: return L("This source did not return a complete video file. Choose another direct video source.")
         }
     }
 }

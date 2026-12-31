@@ -24,13 +24,13 @@ public struct LibraryBroadcastSummary: Equatable, Sendable {
     public func countdown(at now: Date) -> String? {
         guard let next else { return nil }
         let interval = next.date.timeIntervalSince(now)
-        guard interval > 0 else { return "Airing time updating" }
+        guard interval > 0 else { return L("Airing time updating") }
         let minutes = max(1, Int(ceil(interval / 60)))
-        if minutes < 60 { return "Airs in \(minutes)min" }
+        if minutes < 60 { return L("Airs in \(minutes)min") }
         let hours = minutes / 60
-        if hours < 24 { return "Airs in \(hours)hrs" }
+        if hours < 24 { return L("Airs in \(hours)hrs") }
         let days = hours / 24, remainder = hours % 24
-        return "Airs in \(days)d" + (remainder > 0 ? " \(remainder)hrs" : "")
+        return L("Airs in \(days)d") + (remainder > 0 ? L(" \(remainder)hrs") : "")
     }
 }
 

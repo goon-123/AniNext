@@ -145,11 +145,11 @@ public actor MangaBakaClient {
         try await browse(query, page: page, limit: limit, contentFilter: .legacy(includeAdult: includeAdult), refresh: refresh)
     }
     public func browse(_ query: MangaBakaQuery, page: Int = 1, limit: Int = 24, contentFilter: MangaBakaContentFilter, refresh: Bool = false) async throws -> MangaBakaPage<MangaBakaSeries> {
-        guard query.shelf != .recommended else { throw MangaBakaError.message("Connect MangaBaka to load personal recommendations.") }
+        guard query.shelf != .recommended else { throw MangaBakaError.message(L("Connect MangaBaka to load personal recommendations.")) }
         if let publisher = query.publisher, publisher.id == nil, publisher.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            throw MangaBakaError.message("This publisher is missing its identity.")
+            throw MangaBakaError.message(L("This publisher is missing its identity."))
         }
-        guard !query.allowedRatings(contentFilter: contentFilter).isEmpty else { throw MangaBakaError.message("Enable a matching MangaBaka content rating in Browsing & content.") }
+        guard !query.allowedRatings(contentFilter: contentFilter).isEmpty else { throw MangaBakaError.message(L("Enable a matching MangaBaka content rating in Browsing & content.")) }
         let discovery = query.discoveryPath != nil
         if discovery && page > 1 { return .init(selection: []) }
         let url = Self.browseURL(query, page: page, limit: limit, contentFilter: contentFilter)
@@ -165,7 +165,7 @@ public actor MangaBakaClient {
             responseURL = alternate.url!
             do { data = try await publicData(responseURL, refresh: refresh) }
             catch MangaBakaError.http(404) {
-                throw MangaBakaError.message("MangaBaka’s \(query.shelf.label) selection is temporarily unavailable. Pull to refresh to try again.")
+                throw MangaBakaError.message(L("MangaBaka’s \(query.shelf.label) selection is temporarily unavailable. Pull to refresh to try again."))
             }
         }
         do {
@@ -285,7 +285,7 @@ public actor MangaBakaClient {
         try await recommendationPayload(credential, contentFilter: .legacy(includeAdult: includeAdult))
     }
     public func recommendationPayload(_ credential: MangaBakaCredential, contentFilter: MangaBakaContentFilter) async throws -> MangaBakaRecommendationPayload {
-        guard !contentFilter.ratings.isEmpty else { throw MangaBakaError.message("Enable a MangaBaka content rating before refreshing recommendations.") }
+        guard !contentFilter.ratings.isEmpty else { throw MangaBakaError.message(L("Enable a MangaBaka content rating before refreshing recommendations.")) }
         var c = URLComponents(url: api("/v1/my/series/recommendations"), resolvingAgainstBaseURL: false)!
         c.queryItems = [.init(name: "limit", value: "24")]
         for rating in MangaBakaContentRating.allCases where contentFilter.ratings.contains(rating) { c.queryItems?.append(.init(name: "content_rating", value: rating.rawValue)) }
@@ -421,7 +421,7 @@ public actor MangaBakaClient {
         let url = api("/v2/stacks/\(id)")
         let data: Data
         do { data = try await publicData(url, refresh: refresh) }
-        catch MangaBakaError.http(404) { throw MangaBakaError.message("This stack is private, a draft or no longer on MangaBaka.") }
+        catch MangaBakaError.http(404) { throw MangaBakaError.message(L("This stack is private, a draft or no longer on MangaBaka.")) }
         do {
             let detail = try decode(MBStackDetailResponse.self, data).detail
             guard detail.stack.id == id else { throw MangaBakaError.invalidResponse }
@@ -525,7 +525,7 @@ public actor MangaBakaClient {
         if let isAllowed { guard await isAllowed() else { throw CancellationError() }; try Task.checkCancellation() }
         var r = URLRequest(url: url); r.httpMethod = method; r.httpBody = body; r.timeoutInterval = 20
         r.setValue("application/json", forHTTPHeaderField: "Accept")
-        r.setValue("AnimeCompanion/0.25 (https://github.com/goon-123/AnimeCompanion)", forHTTPHeaderField: "User-Agent")
+        r.setValue("AniNext/0.62 (https://github.com/goon-123/AniNext)", forHTTPHeaderField: "User-Agent")
         if body != nil { r.setValue(form ? "application/x-www-form-urlencoded" : "application/json", forHTTPHeaderField: "Content-Type") }
         if let credential {
             guard url.host == "api.mangabaka.org", url.path.contains("/my/") else { throw MangaBakaError.invalidResponse }

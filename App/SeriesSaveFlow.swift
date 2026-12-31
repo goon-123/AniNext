@@ -109,7 +109,7 @@ struct SaveSeriesSheet: View {
             List {
                 Section { summary(selection) }
                 Section {
-                    CategoryChoiceRow(name: "Uncategorized", membership: selection.isEmpty ? .all : .none, symbol: "tray") {
+                    CategoryChoiceRow(name: L("Uncategorized"), membership: selection.isEmpty ? .all : .none, symbol: "tray") {
                         withAnimation(.snappy(duration: 0.2)) { chosen = [] }
                     }.accessibilityIdentifier("save-series-uncategorized")
                     ForEach(store.categories) { category in
@@ -140,7 +140,7 @@ struct SaveSeriesSheet: View {
                     } footer: { Text("Change this in My Library, under Categories.") }
                 }
                 if failed {
-                    Section { Text(reading.error ?? "This series couldn't be saved. Try again.").font(.subheadline).foregroundStyle(StatusPalette.orange) }
+                    Section { Text(reading.error ?? L("This series couldn't be saved. Try again.")).font(.subheadline).foregroundStyle(StatusPalette.orange) }
                 }
             }
             .navigationTitle(request.saved ? "Saved series" : "Save series").navigationBarTitleDisplayMode(.inline)
@@ -163,7 +163,7 @@ struct SaveSeriesSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(request.title.manga.title).font(.headline).lineLimit(2)
                 Text(request.title.source.name).font(.caption).foregroundStyle(.secondary)
-                Text(store.categories.filter { selection.contains($0.id) }.map(\.name).joined(separator: ", ").ifEmpty("Uncategorized"))
+                Text(store.categories.filter { selection.contains($0.id) }.map(\.name).joined(separator: ", ").ifEmpty(L("Uncategorized")))
                     .font(.caption.weight(.medium)).foregroundStyle(Theme.accent).lineLimit(2)
             }
         }.accessibilityElement(children: .combine)
@@ -212,7 +212,7 @@ struct SavedCategoryPreferenceSection: View {
                     }
                 } label: {
                     LabeledContent("Default categories") {
-                        Text(known.isEmpty ? "Uncategorized" : known.map(\.name).joined(separator: ", ")).lineLimit(1)
+                        Text(known.isEmpty ? L("Uncategorized") : known.map(\.name).joined(separator: ", ")).lineLimit(1)
                     }.contentShape(Rectangle())
                 }.foregroundStyle(.primary).accessibilityIdentifier("saved-category-defaults")
             }

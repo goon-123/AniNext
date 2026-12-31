@@ -49,7 +49,7 @@ private struct StickyHeaderHeightKey: PreferenceKey {
 /// The compact bar above a chapter or episode list: counts on the left, then
 /// search, the sort direction and filters.
 struct ChapterListToolbar: View {
-    var noun = ("chapter", "chapters")
+    var episodes = false
     let total: Int
     var groups = 0
     /// How many rows are shown, when a filter or search narrows the list.
@@ -76,15 +76,15 @@ struct ChapterListToolbar: View {
     let openFilters: () -> Void
 
     private var directionLabel: String {
-        sort?.label(descending: descending) ?? (descending ? "Newest first" : "Oldest first")
+        sort?.label(descending: descending) ?? (descending ? L("Newest first") : L("Oldest first"))
     }
 
-    private var countText: String { "\(total.formatted()) \(total == 1 ? noun.0 : noun.1)" }
+    private var countText: String { episodes ? L(total, "1 episode", "\(total.formatted()) episodes") : L(total, "1 chapter", "\(total.formatted()) chapters") }
     private var facts: [String] {
         var parts: [String] = []
-        if let unread { parts.append(unread == 0 ? "All read" : "\(unread.formatted()) unread") }
-        if groups > 1 { parts.append("\(groups) groups") }
-        if let updated { parts.append("Updated " + updated.formatted(.relative(presentation: .named))) }
+        if let unread { parts.append(unread == 0 ? L("All read") : L("\(unread.formatted()) unread")) }
+        if groups > 1 { parts.append(L("\(groups) groups")) }
+        if let updated { parts.append(L("Updated \(updated.formatted(.relative(presentation: .named)))")) }
         if let onlyGroup { parts.append(onlyGroup) }
         if parts.isEmpty, matching == nil, let sort { parts.append(sort.title) }
         return parts
@@ -96,19 +96,19 @@ struct ChapterListToolbar: View {
                 Text(countText)
                     .font(.subheadline.weight(.semibold)).monospacedDigit().lineLimit(1)
                     .contentTransition(.numericText())
-                (Text(matching.map { "\($0.formatted()) shown" } ?? "").foregroundStyle(accent)
+                (Text(matching.map { L("\($0.formatted()) shown") } ?? "").foregroundStyle(accent)
                     + Text((matching != nil && !facts.isEmpty ? " · " : "") + facts.joined(separator: " · ")).foregroundStyle(.secondary))
-                    .font(.caption).lineLimit(1).monospacedDigit()
+                    .font(.caption).lineLimit(1).minimumScaleFactor(0.75).monospacedDigit()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(([countText] + (matching.map { ["\($0.formatted()) shown"] } ?? []) + facts).joined(separator: ", "))
+            .accessibilityLabel(([countText] + (matching.map { [L("\($0.formatted()) shown")] } ?? []) + facts).joined(separator: ", "))
             .accessibilityIdentifier("chapter-toolbar-counts")
             if let layoutSwitch {
                 control(layoutSwitch.symbol, active: false, label: layoutSwitch.label, id: layoutSwitch.id, action: layoutSwitch.action)
             }
             control(searching ? "xmark" : "magnifyingglass", active: searching,
-                    label: searching ? "Close search" : "Search \(noun.1)", id: "chapter-search-button", action: toggleSearch)
+                    label: searching ? L("Close search") : (episodes ? L("Search episodes") : L("Search chapters")), id: "chapter-search-button", action: toggleSearch)
             Button(action: flip) {
                 Image(systemName: descending ? "arrow.down" : "arrow.up")
                     .font(.system(size: 15, weight: .semibold))
@@ -139,7 +139,7 @@ struct ChapterListToolbar: View {
                     .frame(width: 44, height: 44).contentShape(Rectangle())
             }.buttonStyle(.plain).foregroundStyle(filterCount > 0 ? accent : .primary)
                 .accessibilityLabel("Sort and filter")
-                .accessibilityValue(filterCount > 0 ? "\(filterCount) \(filterCount == 1 ? "filter" : "filters") on" : "No filters")
+                .accessibilityValue(filterCount > 0 ? L(filterCount, "1 filter on", "\(filterCount) filters on") : L("No filters"))
                 .accessibilityIdentifier("chapter-filter-button")
             if let menu {
                 Menu { menu } label: {
@@ -194,7 +194,7 @@ struct ChapterListOptionsSheet: View {
             List {
                 Section {
                     Picker("Options", selection: $tab) {
-                        ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                        ForEach(Tab.allCases) { Text(tr($0.rawValue)).tag($0) }
                     }.pickerStyle(.segmented).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
                         .accessibilityIdentifier("chapter-options-tab")
                 }
@@ -236,8 +236,8 @@ struct ChapterListOptionsSheet: View {
             }.pickerStyle(.segmented).accessibilityIdentifier("chapter-filter-read")
         }
         Section {
-            triState("Bookmarked", systemImage: "bookmark", value: $options.bookmarked, id: "chapter-filter-bookmarked")
-            triState("Downloaded", systemImage: "arrow.down.circle", value: $options.downloaded, id: "chapter-filter-downloaded")
+            triState(L("Bookmarked"), systemImage: "bookmark", value: $options.bookmarked, id: "chapter-filter-bookmarked")
+            triState(L("Downloaded"), systemImage: "arrow.down.circle", value: $options.downloaded, id: "chapter-filter-downloaded")
                 .disabled(options.downloaded == .any)
         } footer: {
             Text("Tap to cycle: show only, hide, or don't filter. AniNext doesn't save manga chapters for offline reading yet, so Downloaded has nothing to filter.")
@@ -267,7 +267,7 @@ struct ChapterListOptionsSheet: View {
         switch state { case .any: return "square"; case .only: return "checkmark.square.fill"; case .hide: return "xmark.square.fill" }
     }
     private func stateText(_ state: ChapterTriState) -> String {
-        switch state { case .any: return "Any"; case .only: return "Only these"; case .hide: return "Hidden" }
+        switch state { case .any: return L("Any"); case .only: return L("Only these"); case .hide: return L("Hidden") }
     }
 
     @ViewBuilder private var groupSection: some View {
