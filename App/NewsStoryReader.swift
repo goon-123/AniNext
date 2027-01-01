@@ -6,7 +6,14 @@ import AnimeCore
 struct NewsArticlePage: View {
     let article: NewsArticle
     var body: some View {
-        if article.source.hasFullStories { NewsStoryReader(article: article) } else { ArticleBrowser(url: article.url).ignoresSafeArea() }
+        if article.source.hasFullStories { NewsStoryReader(article: article).modifier(WidePage()) } else { ArticleBrowser(url: article.url).ignoresSafeArea() }
+    }
+}
+
+/// As large as a page on an iPad, where a sheet is a small window otherwise.
+private struct WidePage: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) { content.presentationSizing(.page) } else { content }
     }
 }
 
@@ -15,7 +22,6 @@ struct NewsArticlePage: View {
 private struct NewsStoryReader: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @AppStorage("news.reader.v1") private var readerJSON = ""
     let article: NewsArticle
     @State private var story: NewsStoryBody?
@@ -116,7 +122,7 @@ private struct NewsStoryReader: View {
                 ForEach(Array(pictures.enumerated()), id: \.offset) { _, item in tile(item, ratio: item.ratio ?? 16 / 9, size: 720) }
             }
         } else {
-            let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: sizeClass == .regular ? 3 : 2)
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: UIDevice.current.userInterfaceIdiom == .pad ? 3 : 2)
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(Array(pictures.enumerated()), id: \.offset) { _, item in tile(item, ratio: pictures.first?.ratio ?? 16 / 9, size: 260) }
             }

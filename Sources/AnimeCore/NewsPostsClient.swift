@@ -5,7 +5,7 @@ import FoundationNetworking
 
 /// Publishers that offer whole posts, which the app shows as its own page. The
 /// list and each post come from the public address every WordPress site has.
-/// Nothing is asked of a publisher before a person turned it on.
+/// Nothing is asked of an adult publisher while adult anime is off.
 public actor NewsPostsClient {
     private struct Text: Decodable { let rendered: String }
     private struct Post: Decodable {

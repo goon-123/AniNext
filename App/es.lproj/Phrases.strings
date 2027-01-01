@@ -1558,6 +1558,7 @@
 "Fall" = "Otoño";
 "Fallback · AniSchedule by Bas1874" = "Alternativa · AniSchedule de Bas1874";
 "Fantasy" = "Fantasía";
+"Fapservice is for adults (18+). It is here while adult anime is on, and shows in News only, never on Home or in notifications." = "Fapservice es para adultos (18+). Está aquí mientras el anime para adultos está activado y solo se muestra en Noticias, nunca en Inicio ni en las notificaciones.";
 "Fast forward" = "Avance rápido";
 "Faster" = "Más rápido";
 "Favorite" = "Favorito";
@@ -2983,7 +2984,6 @@
 "Publisher" = "Editorial";
 "Publisher title search is temporarily unavailable. Recent feed matches are still shown." = "La búsqueda por título en medios no está disponible por ahora. Se siguen mostrando las coincidencias recientes.";
 "Publishers" = "Editoriales";
-"Publishers for adults (18+)" = "Medios para adultos (18+)";
 "Pull down to refresh or try again a little later." = "Desliza hacia abajo para actualizar o inténtalo un poco más tarde.";
 "Quality not listed" = "Calidad sin indicar";
 "Question %@ of %@" = "Pregunta %@ de %@";
@@ -4378,7 +4378,6 @@
 "Unavailable" = "No disponible";
 "Unavailable sources have no extension AniNext can install, so their series stay in your backup." = "Las fuentes no disponibles no tienen una extensión que AniNext pueda instalar, así que sus series se quedan en tu copia.";
 "Uncategorized" = "Sin categoría";
-"Uncensored reviews. Stories open as a page in AniNext. They appear in News only, never on Home or in notifications, and are hidden while adult anime is off." = "Reseñas sin censura. Las noticias se abren como una página en AniNext. Solo aparecen en Noticias, nunca en Inicio ni en las notificaciones, y se ocultan mientras el anime para adultos está desactivado.";
 "Unclassified" = "Sin clasificar";
 "Unconfirmed" = "Sin confirmar";
 "Under 1m" = "Menos de 1 min";

@@ -27,12 +27,12 @@ struct NewsPreferencesView: View {
                     })) { Label("Alerts for your library", systemImage: "bell.badge") }.accessibilityIdentifier("news-library-alerts")
                 } footer: { Text("A notification when a series in your library is in the news. AniNext looks when you open it, and in the background when iOS lets it, so an alert can come later than the story. Publishers and muted words below apply too.") }
                 Section {
-                    ForEach(NewsSource.standard, id: \.self) { toggle($0) }
-                } header: { Text("Publishers") } footer: { Text("Applies to Latest and For You. Your saved stories and history remain available.") }
-                if showsAdult {
-                    Section {
-                        ForEach(NewsSource.allCases.filter(\.isAdult), id: \.self) { toggle($0) }
-                    } header: { Text("Publishers for adults (18+)") } footer: { Text("Uncensored reviews. Stories open as a page in AniNext. They appear in News only, never on Home or in notifications, and are hidden while adult anime is off.") }
+                    ForEach(showsAdult ? NewsSource.allCases : NewsSource.standard, id: \.self) { toggle($0) }
+                } header: { Text("Publishers") } footer: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Applies to Latest and For You. Your saved stories and history remain available.")
+                        if showsAdult { Text("Fapservice is for adults (18+). It is here while adult anime is on, and shows in News only, never on Home or in notifications.") }
+                    }
                 }
                 Section {
                     TextField("Words or phrases, separated by commas", text: $mutedText, axis: .vertical)
@@ -58,8 +58,6 @@ struct NewsPreferencesView: View {
             } message: { Text("Allow notifications for AniNext in Settings to get these alerts.") }
     }
     private func toggle(_ source: NewsSource) -> some View {
-        Toggle(source.label, isOn: Binding(get: { preferences.enabledSources.contains(source) }, set: { enabled in
-            if enabled { preferences.enabledSources.insert(source) } else { preferences.enabledSources.remove(source) }
-        })).accessibilityIdentifier("news-enable-\(source.rawValue)")
+        Toggle(source.label, isOn: Binding(get: { preferences.isOn(source) }, set: { preferences.turn(source, on: $0) })).accessibilityIdentifier("news-enable-\(source.rawValue)")
     }
 }

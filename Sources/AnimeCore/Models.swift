@@ -293,7 +293,7 @@ public enum DubAvailability: String, Sendable {
 
 public enum NewsSource: String, CaseIterable, Codable, Sendable {
     case animeNewsNetwork, crunchyroll, animeCorner, liveChart
-    /// Reviews for adults (18+). Off until it is turned on, and only there while adult anime is shown.
+    /// Reviews for adults (18+). Only there while adult anime is shown.
     case fapservice
     /// The publishers everyone starts with.
     public static let standard = allCases.filter { !$0.isAdult }

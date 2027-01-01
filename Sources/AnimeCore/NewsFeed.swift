@@ -71,18 +71,27 @@ public struct NewsPreferences: Codable, Equatable, Sendable {
     public var enabledSources: Set<NewsSource> = Set(NewsSource.standard)
     public var followedTopics: Set<NewsTopic> = [.dubs]
     public var mutedKeywords: [String] = []
+    /// Adult publishers come with the app's adult setting, so only the ones turned off are kept.
+    public var hiddenAdultSources: Set<NewsSource> = []
     /// Whether stories of adult publishers may be shown at all, saved and read ones too.
     /// Never saved here: it follows the app's own adult setting, and is off where nobody asks.
     public var showsAdult = false
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case enabledSources, followedTopics, mutedKeywords }
+    private enum CodingKeys: String, CodingKey { case enabledSources, followedTopics, mutedKeywords, hiddenAdultSources }
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         // Another device may know publishers and topics this version doesn't.
         enabledSources = Set(try values.decode([String].self, forKey: .enabledSources).compactMap(NewsSource.init(rawValue:)))
         followedTopics = Set(try values.decode([String].self, forKey: .followedTopics).compactMap(NewsTopic.init(rawValue:)))
         mutedKeywords = try values.decode([String].self, forKey: .mutedKeywords)
+        // Not there before build 304.
+        hiddenAdultSources = Set((try values.decodeIfPresent([String].self, forKey: .hiddenAdultSources) ?? []).compactMap(NewsSource.init(rawValue:)))
+    }
+    public func isOn(_ source: NewsSource) -> Bool { source.isAdult ? !hiddenAdultSources.contains(source) : enabledSources.contains(source) }
+    public mutating func turn(_ source: NewsSource, on: Bool) {
+        if source.isAdult { if on { hiddenAdultSources.remove(source) } else { hiddenAdultSources.insert(source) } }
+        else if on { enabledSources.insert(source) } else { enabledSources.remove(source) }
     }
 }
 
@@ -237,7 +246,7 @@ public enum NewsFeed {
         var seen = Set<String>()
         return (query.collection == .history ? input : sorted).filter { article in
             guard article.source.accepts(article.url), preferences.showsAdult || !article.source.isAdult,
-                  personal || preferences.enabledSources.contains(article.source),
+                  personal || preferences.isOn(article.source),
                   query.source == nil || query.source == article.source,
                   query.topic.matches(article), query.timeRange.includes(article.publishedAt, now: now),
                   !query.unreadOnly || query.collection == .history || !reader.isRead(article) else { return false }

@@ -33,7 +33,7 @@ private struct NewsScreen: View {
     @State private var seriesUnreadOnly = false
     @AppStorage("news.popularPeriod") private var periodValue = NewsPeriod.week.rawValue
     @State private var articles: [NewsArticle] = []
-    /// Stories of publishers that are only asked once someone turned them on.
+    /// Stories of adult publishers, which are only asked while adult anime is on.
     @State private var posts: [NewsArticle] = []
     @State private var postsProblem = false
     @State private var query = NewsFeedQuery()
@@ -86,7 +86,7 @@ private struct NewsScreen: View {
     }
     /// The publishers to ask for posts right now.
     private var postSources: [NewsSource] {
-        anime == nil && store.includeAdult ? NewsSource.allCases.filter { $0.hasFullStories && preferences.enabledSources.contains($0) } : []
+        anime == nil && store.includeAdult ? NewsSource.allCases.filter { $0.hasFullStories && preferences.isOn($0) } : []
     }
     private var unreadFilter: Binding<Bool> {
         anime == nil ? $unreadOnly : $seriesUnreadOnly

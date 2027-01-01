@@ -164,7 +164,7 @@ final class NewsExperienceUITests: XCTestCase {
         app.buttons["news-preferences-done"].tap()
         waitForCount(7, app)
     }
-    /// An adult publisher is offered only with adult content on, starts off, and its story opens as a page of the app.
+    /// An adult publisher is there only with adult content on, can be turned off like the others, and its story opens as a page of the app.
     @MainActor func testAdultPublisherIsOptionalAndItsStoriesOpenInTheApp() {
         var app = launch()
         waitForCount(7, app)
@@ -177,11 +177,15 @@ final class NewsExperienceUITests: XCTestCase {
         app.terminate()
 
         app = launch(adult: true)
-        waitForCount(7, app)
+        waitForCount(8, app)
         openPreferences(app)
         let publisher = app.switches["news-enable-fapservice"]
         reveal(publisher, in: app)
-        XCTAssertEqual(publisher.value as? String, "0")
+        XCTAssertEqual(publisher.value as? String, "1")
+        toggle(publisher, to: "0", app)
+        app.buttons["news-preferences-done"].tap()
+        waitForCount(7, app)
+        openPreferences(app)
         toggle(publisher, to: "1", app)
         capture("Adult-Publisher", app)
         app.buttons["news-preferences-done"].tap()

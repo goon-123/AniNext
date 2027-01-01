@@ -55,22 +55,25 @@ final class NewsPostsTests: XCTestCase {
             XCTAssertFalse(body.blocks.isEmpty)
         }
     }
-    func testAdultPublisherIsOffAndHiddenUntilBothAreOn() {
+    func testAdultPublisherComesWithTheAdultSettingAndCanBeTurnedOff() throws {
         let adult = article(), plain = article(.animeNewsNetwork)
         var preferences = NewsPreferences()
-        XCTAssertFalse(preferences.enabledSources.contains(.fapservice))
         func shown(_ collection: NewsCollection = .latest) -> [NewsSource] {
             var query = NewsFeedQuery(); query.collection = collection
             var reader = NewsReaderState(); reader.toggleSaved(adult)
             var history = NewsReadingHistory(); history.record(adult)
             return NewsFeed.articles([adult, plain], query: query, preferences: preferences, reader: reader, history: history, library: []).map(\.source)
         }
-        preferences.enabledSources.insert(.fapservice)
         XCTAssertEqual(shown(), [.animeNewsNetwork]); XCTAssertEqual(shown(.saved), []); XCTAssertEqual(shown(.history), [])
         preferences.showsAdult = true
         XCTAssertEqual(Set(shown()), [.animeNewsNetwork, .fapservice]); XCTAssertEqual(shown(.saved), [.fapservice]); XCTAssertEqual(shown(.history), [.fapservice])
-        preferences.enabledSources.remove(.fapservice)
-        XCTAssertEqual(shown(), [.animeNewsNetwork])
+        preferences.turn(.fapservice, on: false)
+        XCTAssertFalse(preferences.isOn(.fapservice)); XCTAssertEqual(shown(), [.animeNewsNetwork]); XCTAssertEqual(shown(.saved), [.fapservice])
+        preferences.turn(.fapservice, on: true); preferences.turn(.animeNewsNetwork, on: false)
+        XCTAssertEqual(shown(), [.fapservice])
+        // News settings from before there were adult publishers.
+        let old = try JSONDecoder().decode(NewsPreferences.self, from: Data(#"{"enabledSources":["crunchyroll"],"followedTopics":["dubs"],"mutedKeywords":[]}"#.utf8))
+        XCTAssertTrue(old.isOn(.fapservice)); XCTAssertFalse(old.isOn(.animeCorner))
     }
     func testSavedNewsSurvivesAPublisherThisVersionDoesNotKnow() throws {
         var preferences = NewsPreferences(); preferences.mutedKeywords = ["harbor"]; preferences.showsAdult = true
