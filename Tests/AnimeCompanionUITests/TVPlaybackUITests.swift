@@ -73,8 +73,7 @@ final class TVPlaybackUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: lower, evaluatedWith: nil)], timeout: 5), .completed, "\(bar.frame) beside \(comments)")
         capture(app, "TV-Bar-Page")
         XCTAssertGreaterThan(bar.frame.minX, comments.maxX); XCTAssertGreaterThanOrEqual(bar.frame.maxY, above - 8)
-        bar.tap(); XCTAssertTrue(app.staticTexts["tv-remote-title"].waitForExistence(timeout: 10)); capture(app, "TV-Remote-Volume")
-        // The website shows this one.
+        bar.tap(); XCTAssertTrue(app.staticTexts["tv-remote-title"].waitForExistence(timeout: 10)); capture(app, "TV-Website-Video")
         app.buttons["tv-remote-speed"].tap(); XCTAssertTrue(app.buttons["tv-speed-125"].waitForExistence(timeout: 5))
         app.buttons["tv-speed-125"].tap(); XCTAssertEqual(app.staticTexts["tv-speed-value"].label, "1.25×"); capture(app, "TV-Website-Speed")
     }
@@ -83,7 +82,7 @@ final class TVPlaybackUITests: XCTestCase {
         openSettingsPage(app)
         let remote = app.buttons["tv-open-remote"]
         app.revealInContent(remote); remote.tap()
-        XCTAssertTrue(app.buttons["tv-key-ok"].waitForExistence(timeout: 10)); capture(app, "TV-Keys")
+        XCTAssertTrue(app.buttons["tv-key-ok"].waitForExistence(timeout: 10)); capture(app, "TV-Website-Keys")
         for key in ["power", "up", "left", "ok", "right", "down", "back", "home", "play", "rewind", "forward"] { XCTAssertTrue(app.buttons["tv-key-" + key].isHittable, key) }
         app.buttons["tv-key-up"].tap(); app.buttons["tv-key-ok"].tap()
         app.buttons["tv-key-typing"].tap()

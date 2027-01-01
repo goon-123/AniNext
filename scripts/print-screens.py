@@ -49,7 +49,9 @@ def main():
             if used[name] > 1:
                 name = f"{name}-{used[name]}"
             small = pathlib.Path(scratch) / f"{name}.jpg"
-            done = subprocess.run(["sips", "--resampleWidth", width, "-s", "format", "jpeg", "-s", "formatOptions", "50", str(path), "--out", str(small)],
+            # "Website-…": good enough to publish.
+            size, quality = ("1000", "80") if "Website-" in name else (width, "50")
+            done = subprocess.run(["sips", "--resampleWidth", size, "-s", "format", "jpeg", "-s", "formatOptions", quality, str(path), "--out", str(small)],
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if done.returncode == 0 and small.is_file():
                 print("\n".join(lines(name, small.read_bytes())), flush=True)
