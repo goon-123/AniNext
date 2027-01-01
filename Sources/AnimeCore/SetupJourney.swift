@@ -18,14 +18,15 @@ public struct SetupInterests: Equatable, Sendable {
 
 /// The pages of the setup guide, one question on each.
 public enum SetupStep: String, CaseIterable, Sendable {
-    case welcome, restore, interests, accounts, video, reading, look, ready
+    case welcome, restore, interests, accounts, adult, video, reading, look, ready
     public static let storageKey = "setup.step.v4"
     /// Where the guide before 0.62.109 kept its place, as a number.
     public static let olderKey = "setup.guided.step.v3"
 
-    /// The questions between the welcome and the summary.
+    /// The questions between the welcome and the summary. Adult content comes
+    /// before the sources: the answer decides which ones there are to pick from.
     public static func questions(for interests: SetupInterests) -> [SetupStep] {
-        [.interests, .accounts] + (interests.anime ? [.video] : []) + (interests.reading ? [.reading] : []) + [.look]
+        [.interests, .accounts, .adult] + (interests.anime ? [.video] : []) + (interests.reading ? [.reading] : []) + [.look]
     }
     public func next(for interests: SetupInterests) -> SetupStep {
         switch self {

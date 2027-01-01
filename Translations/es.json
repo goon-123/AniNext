@@ -4982,5 +4982,19 @@
  "Same as in News": "Los mismos que en Noticias",
  "Publishers on Home": "Medios en Inicio",
  "Turn this off to choose other publishers for the headlines on Home.": "Desactívalo para elegir otros medios para los titulares de Inicio.",
- "Choose publishers under Edit Home, Headlines.": "Elige los medios en Editar Inicio, Titulares."
+ "Choose publishers under Edit Home, Headlines.": "Elige los medios en Editar Inicio, Titulares.",
+ "Show adult content?": "¿Mostrar contenido para adultos?",
+ "For adults only (18+). It also decides which sources you can pick next. Change it anytime in Settings.": "Solo para adultos (18+). También decide qué fuentes puedes elegir después. Cámbialo cuando quieras en Ajustes.",
+ "Only for the headlines on Home. News keeps its own publishers.": "Solo para los titulares de Inicio. Noticias conserva sus propios medios.",
+ "%@ only lets this video play here.": "%@ solo permite reproducir este video aquí.",
+ "Keep it hidden": "Mantenerlo oculto",
+ "No 18+ titles, sources or news.": "Sin títulos, fuentes ni noticias 18+.",
+ "Show it": "Mostrarlo",
+ "18+ titles in search and Explore, 18+ sources, and news from a publisher for adults.": "Títulos 18+ en la búsqueda y Explorar, fuentes 18+ y noticias de un medio para adultos.",
+ "Show only Fapservice": "Mostrar solo Fapservice",
+ "Fapservice is for adults (18+). It is here while adult anime is on, and never in notifications. Show only Fapservice leaves the others out while adult anime is on; with it off, News is as usual.": "Fapservice es para adultos (18+). Está aquí mientras el anime para adultos está activado, y nunca en las notificaciones. Mostrar solo Fapservice deja fuera a los demás mientras el anime para adultos está activado; cuando no lo está, Noticias funciona como siempre.",
+ "Open in %@": "Abrir en %@",
+ "Start the video first, then it can open in %@ if the website allows it.": "Primero inicia el video; después puede abrirse en %@ si el sitio web lo permite.",
+ "Downloads tab": "Pestaña Descargas",
+ "Keep episodes on this %@ to watch offline. The tab is hidden unless you turn it on.": "Guarda episodios en este %@ para verlos sin conexión. La pestaña está oculta a menos que la actives."
 }

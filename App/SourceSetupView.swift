@@ -105,6 +105,39 @@ struct SetupAccountsStep: View {
     }
 }
 
+// MARK: Downloads tab and adult content
+
+/// The Downloads tab is hidden at first, so this is where someone learns there is one.
+struct SetupDownloadsTab: View {
+    @AppStorage(AppTabPreferences.storageKey) private var saved = AppTabPreferences().saved
+    var body: some View {
+        Toggle(isOn: Binding(get: { AppTabPreferences(saved: saved).visible.contains(.downloads) }, set: { shown in
+            var tabs = AppTabPreferences(saved: saved); tabs.setVisible(.downloads, shown); saved = tabs.saved
+        })) {
+            HStack(spacing: 14) {
+                Image(systemName: "arrow.down.circle").font(.title2).foregroundStyle(Theme.accent).frame(width: 34).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Downloads tab").font(.headline)
+                    Text("Keep episodes on this \(SetupDevice.name) to watch offline. The tab is hidden unless you turn it on.").font(.subheadline).foregroundStyle(.secondary)
+                }.fixedSize(horizontal: false, vertical: true)
+            }
+        }.accessibilityIdentifier("setup-downloads-tab").padding(16).background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
+    }
+}
+
+struct SetupAdultStep: View {
+    @EnvironmentObject private var store: AppStore
+    private var shown: Bool { store.includeAdult || store.mangaBakaContent.allowsMatureSources }
+    var body: some View {
+        VStack(spacing: 12) {
+            SetupChoice(title: L("Keep it hidden"), detail: L("No 18+ titles, sources or news."), symbol: "eye.slash", on: !shown) { store.setAdultContentEnabled(false) }
+                .accessibilityIdentifier("setup-adult-hide")
+            SetupChoice(title: L("Show it"), detail: L("18+ titles in search and Explore, 18+ sources, and news from a publisher for adults."), symbol: "eye", on: shown) { store.setAdultContentEnabled(true) }
+                .accessibilityIdentifier("setup-adult-show")
+        }
+    }
+}
+
 // MARK: Videos
 
 struct SetupVideoStep: View {
@@ -253,7 +286,6 @@ private struct SetupLineLink: View {
 // MARK: Look
 
 struct SetupLookStep: View {
-    @EnvironmentObject private var store: AppStore
     let covers: [URL]
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -264,12 +296,6 @@ struct SetupLookStep: View {
                 }
             }.frame(maxWidth: .infinity).accessibilityHidden(true)
             QuickLookControls().companionPanel()
-            Toggle(isOn: Binding(get: { store.includeAdult || store.mangaBakaContent.allowsMatureSources }, set: { store.setAdultContentEnabled($0) })) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Show adult content (18+)")
-                    Text("Off unless you turn it on.").font(.subheadline).foregroundStyle(.secondary)
-                }
-            }.accessibilityIdentifier("setup-adult-content").companionPanel()
         }
     }
 }

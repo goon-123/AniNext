@@ -18,7 +18,12 @@ struct HomeNewsSection: View {
     var limit = 4
     var refreshID = 0
     @State private var appliedRefreshID = 0
+    @State private var appliedPostsRefresh = 0
     @State private var snapshot: NewsSnapshot?
+    /// Stories of publishers with whole posts, asked for only while the widget shows them.
+    @State private var posts: [NewsArticle] = []
+    @State private var postsRound = 0
+    @State private var loadingPosts = false
     @State private var selected: NewsArticle?
     @State private var loading = true
     @State private var error: String?
@@ -37,13 +42,14 @@ struct HomeNewsSection: View {
         func isSaved(_ article: NewsArticle) -> Bool { saved.contains(article.id) }
         func isRead(_ article: NewsArticle) -> Bool { read.contains(article.id) }
     }
-    private struct Key: Equatable { let reader: String, history: String, preferences: String, news: Date?, limit: Int }
+    private struct Key: Equatable { let reader: String, history: String, preferences: String, news: Date?, posts: Int, adult: Bool, limit: Int }
     private var page: Page {
-        worked.value(for: Key(reader: readerJSON, history: historyJSON, preferences: preferencesJSON, news: snapshot?.updatedAt, limit: limit)) {
+        worked.value(for: Key(reader: readerJSON, history: historyJSON, preferences: preferencesJSON, news: snapshot?.updatedAt, posts: postsRound, adult: store.includeAdult, limit: limit)) {
             let reader: NewsReaderState = decode(readerJSON) ?? NewsReaderState(), history: NewsReadingHistory = decode(historyJSON) ?? NewsReadingHistory()
-            let preferences = (decode(preferencesJSON) ?? NewsPreferences()).forHome
+            var preferences = (decode(preferencesJSON) ?? NewsPreferences()).forHome
+            preferences.showsAdult = store.includeAdult
             var kept = NewsFeedQuery(); kept.collection = .saved
-            let stories = NewsFeed.articles(snapshot?.articles ?? [], query: NewsFeedQuery(), preferences: preferences, reader: reader, history: history, library: [])
+            let stories = NewsFeed.articles((snapshot?.articles ?? []) + posts, query: NewsFeedQuery(), preferences: preferences, reader: reader, history: history, library: [])
             return Page(reader: reader, preferences: preferences, stories: Array(stories.prefix(limit)),
                         savedCount: NewsFeed.articles([], query: kept, preferences: preferences, reader: reader, history: history, library: []).count)
         }
@@ -80,7 +86,7 @@ struct HomeNewsSection: View {
                     Text("Showing saved headlines. Pull down to refresh.").font(.footnote).foregroundStyle(.secondary)
                 }
                 savedStories(page.savedCount)
-            } else if loading {
+            } else if loading || loadingPosts {
                 HomeRowPlaceholder(height: layout == .compact ? 84 : visuals.newsBannerHeight)
             } else {
                 Button { navigation.openNews() } label: {
@@ -88,7 +94,7 @@ struct HomeNewsSection: View {
                         Image(systemName: "newspaper").font(.title3).foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(error == nil ? "Your anime briefing" : "Headlines are taking a break").font(.callout.weight(.semibold))
-                            Text(page.preferences.enabledSources.isEmpty ? "Choose publishers under Edit Home, Headlines." : "Open News for stories, saved articles and your interests.")
+                            Text(page.preferences.shownSources.isEmpty ? "Choose publishers under Edit Home, Headlines." : "Open News for stories, saved articles and your interests.")
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
@@ -104,7 +110,11 @@ struct HomeNewsSection: View {
                 await load(refresh: refreshID != appliedRefreshID)
                 if !Task.isCancelled { appliedRefreshID = refreshID }
             }
-            .sheet(item: $selected) { ArticleBrowser(url: $0.url).ignoresSafeArea() }
+            .task(id: PostsKey(sources: page.preferences.shownSources.filter(\.hasFullStories), active: scenePhase == .active, refresh: refreshID)) {
+                await loadPosts(page.preferences.shownSources.filter(\.hasFullStories))
+            }
+            .onChange(of: store.includeAdult) { _, adult in if !adult, selected?.source.isAdult == true { selected = nil } }
+            .sheet(item: $selected) { NewsArticlePage(article: $0, stories: stories, opened: record) }
     }
     /// Under the last headline, with a hairline above it like the rows have.
     @ViewBuilder private func savedStories(_ count: Int) -> some View {
@@ -143,12 +153,38 @@ struct HomeNewsSection: View {
             if requestID == attempt { snapshot = fresh }
         } catch is CancellationError {} catch { if requestID == attempt { self.error = error.localizedDescription } }
     }
+    private struct PostsKey: Equatable { let sources: [NewsSource], active: Bool, refresh: Int }
+    @MainActor private func loadPosts(_ sources: [NewsSource]) async {
+        guard scenePhase == .active else { return }
+        guard !sources.isEmpty else { if !posts.isEmpty { posts = []; postsRound += 1 }; loadingPosts = false; return }
+        let client = store.news.posts, refresh = refreshID != appliedPostsRefresh
+        var found: [NewsArticle] = []
+        for source in sources { found += await client.cached(source).prefix(30) }
+        guard !Task.isCancelled else { return }
+        show(found)
+        loadingPosts = found.isEmpty
+        defer { if !Task.isCancelled { loadingPosts = false } }
+        found = []
+        for source in sources {
+            // What was there last time stays when the website doesn't answer.
+            if let fresh = try? await client.articles(from: source, refresh: refresh) { found += fresh.prefix(30) }
+            else { found += await client.cached(source).prefix(30) }
+        }
+        guard !Task.isCancelled else { return }
+        appliedPostsRefresh = refreshID
+        show(found)
+    }
+    private func show(_ found: [NewsArticle]) {
+        if posts != found { posts = found; postsRound += 1 }
+    }
     private func open(_ article: NewsArticle) {
         guard article.source.accepts(article.url) else { return }
+        record(article); selected = article
+    }
+    private func record(_ article: NewsArticle) {
         var history: NewsReadingHistory = decode(historyJSON) ?? NewsReadingHistory()
         history.record(article); historyJSON = encode(history)
         var state = page.reader; state.migrate(history); state.markRead(article); readerJSON = encode(state)
-        selected = article
     }
     private func toggleSaved(_ article: NewsArticle) {
         var state = page.reader; state.toggleSaved(article); readerJSON = encode(state)
@@ -161,28 +197,32 @@ struct HomeNewsSection: View {
 /// In the widget's own options and in Customize News.
 struct HomeNewsPublishers: View {
     @Binding var preferences: NewsPreferences
+    let showsAdult: Bool
     var body: some View {
         Section {
             Toggle("Same as in News", isOn: Binding(get: { preferences.homeSources == nil }, set: { same in
-                preferences.homeSources = same ? nil : preferences.enabledSources
+                preferences.homeSources = same ? nil : Set(NewsSource.allCases.filter(preferences.isOn))
             })).accessibilityIdentifier("home-news-same")
             if let chosen = preferences.homeSources {
-                ForEach(NewsSource.standard, id: \.self) { source in
+                ForEach(showsAdult ? NewsSource.allCases : NewsSource.standard, id: \.self) { source in
                     Toggle(source.label, isOn: Binding(get: { chosen.contains(source) }, set: { on in
                         if on { preferences.homeSources?.insert(source) } else { preferences.homeSources?.remove(source) }
                     })).accessibilityIdentifier("home-news-from-" + source.rawValue)
                 }
             }
-        } header: { Text("Publishers on Home") } footer: { Text("Turn this off to choose other publishers for the headlines on Home.") }
+        } header: { Text("Publishers on Home") } footer: {
+            Text(preferences.homeSources == nil ? L("Turn this off to choose other publishers for the headlines on Home.") : L("Only for the headlines on Home. News keeps its own publishers."))
+        }
     }
 }
 /// The same, for pages that don't hold the news preferences themselves.
 struct HomeNewsPublisherOptions: View {
+    @EnvironmentObject private var store: AppStore
     @AppStorage("news.preferences.v1") private var json = ""
     var body: some View {
         HomeNewsPublishers(preferences: Binding(get: { (try? JSONDecoder().decode(NewsPreferences.self, from: Data(json.utf8))) ?? NewsPreferences() }, set: { value in
             if let data = try? JSONEncoder().encode(value) { json = String(decoding: data, as: UTF8.self) }
-        }))
+        }), showsAdult: store.includeAdult)
     }
 }
 

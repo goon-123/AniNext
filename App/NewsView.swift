@@ -86,11 +86,13 @@ private struct NewsScreen: View {
     /// With the app's own adult setting, which goes for saved and read stories too.
     private var shownPreferences: NewsPreferences {
         var value = preferences; value.showsAdult = store.includeAdult
+        // The headlines of one series come from the other publishers.
+        if anime != nil { value.adultOnly = false }
         return value
     }
     /// The publishers to ask for posts right now.
     private var postSources: [NewsSource] {
-        anime == nil && store.includeAdult ? NewsSource.allCases.filter { $0.hasFullStories && preferences.isOn($0) } : []
+        anime == nil && store.includeAdult ? shownPreferences.shownSources.filter(\.hasFullStories) : []
     }
     private var unreadFilter: Binding<Bool> {
         anime == nil ? $unreadOnly : $seriesUnreadOnly
@@ -401,12 +403,22 @@ private struct NewsScreen: View {
     /// The publishers News shows, the same ones as in Customize News. They stay chosen.
     private var publisherChoice: some View {
         let offered = store.includeAdult ? NewsSource.allCases : NewsSource.standard
+        let onlyAdult = store.includeAdult && preferences.adultOnly
         return Section("Publishers") {
-            Toggle("All sources", isOn: Binding(get: { offered.allSatisfy(preferences.isOn) }, set: { _ in choose(offered, on: true) })).accessibilityIdentifier("news-publisher-all")
-            ForEach(offered, id: \.self) { source in
-                Toggle(source.label, isOn: Binding(get: { preferences.isOn(source) }, set: { choose([source], on: $0) })).accessibilityIdentifier("news-publisher-" + source.rawValue)
+            if store.includeAdult {
+                Toggle("Show only Fapservice", isOn: Binding(get: { preferences.adultOnly }, set: { on in
+                    query.source = nil
+                    preferences.adultOnly = on; preferencesJSON = encode(preferences)
+                })).accessibilityIdentifier("news-only-adult")
             }
+            if !onlyAdult { publisherToggles(offered) }
         }.menuActionDismissBehavior(.disabled)
+    }
+    @ViewBuilder private func publisherToggles(_ offered: [NewsSource]) -> some View {
+        Toggle("All sources", isOn: Binding(get: { offered.allSatisfy(preferences.isOn) }, set: { _ in choose(offered, on: true) })).accessibilityIdentifier("news-publisher-all")
+        ForEach(offered, id: \.self) { source in
+            Toggle(source.label, isOn: Binding(get: { preferences.isOn(source) }, set: { choose([source], on: $0) })).accessibilityIdentifier("news-publisher-" + source.rawValue)
+        }
     }
     private func choose(_ sources: [NewsSource], on: Bool) {
         // A look at one publisher would hide what is chosen here.

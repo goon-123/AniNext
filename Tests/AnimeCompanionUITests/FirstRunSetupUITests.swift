@@ -12,7 +12,10 @@ final class FirstRunSetupUITests: XCTestCase {
         XCTAssertTrue(anime.isSelected); XCTAssertTrue(reading.isSelected)
         anime.tap(); reading.tap()
         XCTAssertFalse(next.isEnabled, "Something has to be picked")
-        anime.tap(); reading.tap(); capture("Interests", app); next.tap()
+        anime.tap(); reading.tap()
+        let downloads = app.switches["setup-downloads-tab"]
+        app.revealInContent(downloads); XCTAssertEqual(downloads.value as? String, "0")
+        app.flip(downloads, to: "1"); capture("Interests", app); next.tap()
 
         title("Bring your lists", app)
         // The preview is signed in, so both say so instead of offering to connect.
@@ -20,6 +23,10 @@ final class FirstRunSetupUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.exists, name + "\n" + app.debugDescription)
         }
         capture("Accounts", app); next.tap()
+
+        title("Show adult content?", app)
+        XCTAssertTrue(app.buttons["setup-adult-hide"].isSelected, "Off unless someone turns it on")
+        capture("Adult", app); next.tap()
 
         title("Where do videos come from?", app)
         XCTAssertTrue(app.buttons["setup-aiostreams"].exists)
@@ -48,6 +55,8 @@ final class FirstRunSetupUITests: XCTestCase {
         app.buttons["setup-start-exploring"].tap()
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 15)
             || app.descendants(matching: .any).matching(identifier: "companion-sidebar").firstMatch.exists)
+        XCTAssertTrue(app.appTab("Downloads").waitForExistence(timeout: 10), "The tab picked on the first page")
+        capture("Downloads-Tab", app)
     }
 
     @MainActor
@@ -55,20 +64,21 @@ final class FirstRunSetupUITests: XCTestCase {
         let app = launch()
         app.buttons["setup-start"].tap()
         title("What are you here for?", app)
-        app.buttons["setup-want-anime"].tap(); app.buttons["setup-continue"].tap()
+        app.buttons["setup-want-anime"].tap()
+        XCTAssertTrue(app.switches["setup-downloads-tab"].waitForNonExistence(timeout: 5), "Downloads are for episodes")
+        app.buttons["setup-continue"].tap()
         title("Bring your lists", app)
         XCTAssertFalse(app.buttons["setup-anilist-connect"].exists); XCTAssertTrue(app.buttons["setup-mangabaka-connect"].exists)
         app.buttons["setup-skip"].tap()
-        title("Add a place to read", app)
-        app.buttons["setup-skip"].tap()
-        title("Make it yours", app)
-        let adult = app.switches["setup-adult-content"]
-        app.revealInContent(adult); XCTAssertEqual(adult.value as? String, "0", "Off unless someone turns it on")
-        app.flip(adult, to: "1")
-        app.buttons["setup-back"].tap(); title("Add a place to read", app)
-        app.buttons["setup-continue"].tap(); title("Make it yours", app)
-        app.revealInContent(adult); XCTAssertEqual(adult.value as? String, "1")
-        app.flip(adult, to: "0")
+        title("Show adult content?", app)
+        let hide = app.buttons["setup-adult-hide"], show = app.buttons["setup-adult-show"]
+        XCTAssertTrue(hide.isSelected, "Off unless someone turns it on")
+        show.tap(); XCTAssertTrue(show.isSelected); XCTAssertFalse(hide.isSelected)
+        app.buttons["setup-continue"].tap(); title("Add a place to read", app)
+        app.buttons["setup-back"].tap(); title("Show adult content?", app)
+        XCTAssertTrue(show.isSelected); hide.tap(); XCTAssertTrue(hide.isSelected)
+        app.buttons["setup-continue"].tap(); title("Add a place to read", app)
+        app.buttons["setup-skip"].tap(); title("Make it yours", app)
         app.buttons["setup-continue"].tap()
         title("You’re ready", app)
         XCTAssertFalse(element("setup-summary-watching", app).exists)

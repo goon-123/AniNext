@@ -1,3 +1,17 @@
+## News for adults on Home, videos in stories, and a clearer setup (0.62.150, build 305)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `NewsPreferences.shows(_:)` and `shownSources` say what is shown right now; `isOn` is only what was chosen. `adultOnly` works while `showsAdult` is on, and a series' own headlines ignore it.
+- `homeSources` can hold adult publishers; `forHome` turns the ones it doesn't hold off and drops `adultOnly`. `HomeNewsSection` asks `NewsPostsClient` itself, only for publishers it shows.
+- `NewsSelectableText` is a `UITextView`, because SwiftUI's text selection only takes a whole `Text` on an iPhone. Its links go through the page's `openURL`. In UI tests it is a text view; headings are static texts.
+- `NewsStoryPage.rows` joins paragraphs and list items up to the next picture, heading or 1200 characters. `NewsReadingPlaces` moved to v2, because rows changed.
+- `NewsStoryVideo`: a file plays in `AVPlayer`, anything else in the website's own page. It stops pop-up windows and a change to another website. It reads the address of the
+  playing `<video>` for "Open in", and first asks for two bytes without a Referer: many video hosts refuse other apps, and then it says so.
+- `SetupStep.adult` stands before the sources. `SetupDownloadsTab` writes `AppTabPreferences`, which `AppTabs` reads when it appears.
+
+---
+
 ## A better story reader, and older stories (0.62.149, build 304)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

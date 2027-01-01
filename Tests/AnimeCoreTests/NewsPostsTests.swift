@@ -172,6 +172,32 @@ final class NewsPostsTests: XCTestCase {
         let none = try JSONDecoder().decode(NewsPreferences.self, from: JSONEncoder().encode(preferences))
         XCTAssertEqual(none.forHome.enabledSources, [], "None at all is a choice too")
     }
+    func testHomeShowsTheAdultPublisherOnlyWhileAdultContentIsOn() {
+        var preferences = NewsPreferences()
+        for source in NewsSource.standard { preferences.turn(source, on: false) }
+        XCTAssertEqual(preferences.forHome.shownSources, [])
+        preferences.showsAdult = true
+        XCTAssertEqual(preferences.forHome.shownSources, [.fapservice], "The same as in News, where it is the only one")
+        preferences.homeSources = [.liveChart]
+        XCTAssertEqual(preferences.forHome.shownSources, [.liveChart]); XCTAssertEqual(preferences.shownSources, [.fapservice])
+        preferences.homeSources = [.liveChart, .fapservice]
+        XCTAssertEqual(Set(preferences.forHome.shownSources), [.liveChart, .fapservice])
+        preferences.showsAdult = false
+        XCTAssertEqual(preferences.forHome.shownSources, [.liveChart])
+    }
+    func testOnlyTheAdultPublisherLastsAsLongAsAdultContentIsOn() throws {
+        var preferences = NewsPreferences(); preferences.turn(.fapservice, on: false); preferences.adultOnly = true
+        var saved = try JSONDecoder().decode(NewsPreferences.self, from: JSONEncoder().encode(preferences))
+        XCTAssertEqual(saved, preferences)
+        XCTAssertEqual(Set(saved.shownSources), Set(NewsSource.standard), "News as usual")
+        saved.showsAdult = true
+        XCTAssertEqual(saved.shownSources, [.fapservice]); XCTAssertTrue(saved.isOn(.crunchyroll), "What was chosen stays chosen")
+        XCTAssertEqual(saved.forHome.shownSources, [.fapservice])
+        saved.homeSources = [.crunchyroll]
+        XCTAssertEqual(saved.forHome.shownSources, [.crunchyroll], "Home's own choice goes first")
+        let articles = [article(), article(.animeNewsNetwork)]
+        XCTAssertEqual(NewsFeed.articles(articles, query: NewsFeedQuery(), preferences: saved, reader: NewsReaderState(), history: NewsReadingHistory(), library: []).map(\.source), [.fapservice])
+    }
     func testSeriesNameComesFromReviewHeadlines() {
         let names = ["Harbor Nights TV Fanservice Review Episode 11-12 [END]": "Harbor Nights", "Harbor Nights – Review of episodes 11 and 12": "Harbor Nights",
                      "[Updated] Paper Lantern no Yoru Anime Fanservice Review": "Paper Lantern no Yoru", "Is the Tide High? Review Episode 12 [END]": "Is the Tide High?",

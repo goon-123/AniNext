@@ -27,14 +27,15 @@ struct NewsPreferencesView: View {
                     })) { Label("Alerts for your library", systemImage: "bell.badge") }.accessibilityIdentifier("news-library-alerts")
                 } footer: { Text("A notification when a series in your library is in the news. AniNext looks when you open it, and in the background when iOS lets it, so an alert can come later than the story. Publishers and muted words below apply too.") }
                 Section {
-                    ForEach(showsAdult ? NewsSource.allCases : NewsSource.standard, id: \.self) { toggle($0) }
+                    if showsAdult { Toggle("Show only Fapservice", isOn: $preferences.adultOnly).accessibilityIdentifier("news-enable-only-adult") }
+                    ForEach(showsAdult ? NewsSource.allCases : NewsSource.standard, id: \.self) { toggle($0) }.disabled(showsAdult && preferences.adultOnly)
                 } header: { Text("Publishers") } footer: {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Applies to Latest and For You. Your saved stories and history remain available.")
-                        if showsAdult { Text("Fapservice is for adults (18+). It is here while adult anime is on, and shows in News only, never on Home or in notifications.") }
+                        if showsAdult { Text("Fapservice is for adults (18+). It is here while adult anime is on, and never in notifications. Show only Fapservice leaves the others out while adult anime is on; with it off, News is as usual.") }
                     }
                 }
-                HomeNewsPublishers(preferences: $preferences)
+                HomeNewsPublishers(preferences: $preferences, showsAdult: showsAdult)
                 Section {
                     TextField("Words or phrases, separated by commas", text: $mutedText, axis: .vertical)
                         .lineLimit(3...5).textInputAutocapitalization(.never).autocorrectionDisabled()

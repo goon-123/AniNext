@@ -238,6 +238,26 @@ final class NewsExperienceUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["news-reader-title"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Episode 11"].waitForExistence(timeout: 10))
         capture("Story-In-App", app)
+        // Part of the text can be selected, not only all of it.
+        let words = app.textViews.firstMatch
+        XCTAssertTrue(words.waitForExistence(timeout: 5)); XCTAssertTrue((words.value as? String)?.contains("told in one sitting") == true, "Paragraphs that follow each other are one text")
+        words.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.1)).press(forDuration: 1.2)
+        let copy = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Copy'")).firstMatch
+        XCTAssertTrue(copy.waitForExistence(timeout: 5), app.debugDescription)
+        capture("Story-Selected-Words", app)
+        copy.tap()
+        // A video plays where it stands.
+        let video = app.buttons["news-reader-video"]
+        for _ in 0..<4 where !(video.exists && video.isHittable) { app.scrollViews["news-reader"].swipeUp(velocity: .slow) }
+        video.tap()
+        let handOver = app.buttons["news-reader-video-open"]
+        XCTAssertTrue(handOver.waitForExistence(timeout: 10)); XCTAssertEqual(handOver.label, "Open in VidHub")
+        let known = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: handOver)
+        XCTAssertEqual(XCTWaiter.wait(for: [known], timeout: 30), .completed, "The page's video is found")
+        capture("Story-Video", app)
+        app.buttons["news-reader-video-close"].tap()
+        XCTAssertTrue(video.waitForExistence(timeout: 5))
+        for _ in 0..<4 where !app.staticTexts["news-reader-title"].isHittable { app.scrollViews["news-reader"].swipeDown(velocity: .slow) }
         let save = app.buttons["news-reader-save"]
         save.tap()
         let saved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Remove saved story"), object: save)
@@ -276,7 +296,7 @@ final class NewsExperienceUITests: XCTestCase {
         let link = app.links["Our first review"]
         for _ in 0..<4 where !(link.exists && link.isHittable) { app.scrollViews["news-reader"].swipeUp(velocity: .slow) }
         link.tap()
-        XCTAssertTrue(app.staticTexts["The first evening at the harbor."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.textViews.matching(NSPredicate(format: "value CONTAINS %@", "The first evening at the harbor.")).firstMatch.waitForExistence(timeout: 10))
         capture("Story-Linked", app)
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(link.waitForExistence(timeout: 10))
@@ -311,6 +331,27 @@ final class NewsExperienceUITests: XCTestCase {
         for _ in 0..<30 where !app.buttons["news-story-harbor-nights-part-34"].exists { list.swipeUp(velocity: .fast) }
         XCTAssertTrue(app.buttons["news-story-harbor-nights-part-34"].waitForExistence(timeout: 5))
         capture("Older-Stories", app)
+    }
+    /// With only the adult publisher on, Home shows its stories too, and News can show nothing else.
+    @MainActor func testHomeAndNewsCanShowOnlyTheAdultPublisher() {
+        let app = launch(adult: true)
+        waitForCount(37, app)
+        app.buttons["news-sources"].tap()
+        let only = app.buttons["news-only-adult"]
+        XCTAssertTrue(only.waitForExistence(timeout: 10)); only.tap()
+        XCTAssertTrue(app.buttons["news-publisher-crunchyroll"].waitForNonExistence(timeout: 5))
+        capture("Only-Adult-Menu", app)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap()
+        waitForCount(30, app)
+        app.navigationBars["Anime News"].buttons.firstMatch.tap()
+        XCTAssertTrue(app.buttons["home-customize"].waitForExistence(timeout: 20))
+        let story = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-news-story-'")).firstMatch
+        app.revealInContent(story)
+        XCTAssertTrue(story.label.contains("Harbor Nights"), story.label)
+        capture("Home-Adult-Headlines", app)
+        story.tap()
+        XCTAssertTrue(app.staticTexts["news-reader-title"].waitForExistence(timeout: 10), "Its stories open in the app from Home too")
+        app.buttons["news-reader-close"].tap()
     }
     @MainActor private func reveal(_ item: XCUIElement, in app: XCUIApplication, upward: Bool = true) {
         // These journeys only use the News feed and its own preferences form.

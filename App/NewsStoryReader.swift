@@ -221,7 +221,7 @@ private struct NewsStoryPage: View {
     @Binding var website: NewsWebsite?
     let read: (NewsArticle) -> Void
     /// What stands in one line of the page.
-    private enum Row { case block(NewsStoryBody.Block), pictures([NewsStoryBody.Picture], ratio: Double) }
+    private enum Row { case block(NewsStoryBody.Block), text([NewsStoryBody.Block]), pictures([NewsStoryBody.Picture], ratio: Double) }
     private static let top = -1
     private static let across = UIDevice.current.userInterfaceIdiom == .pad ? 3 : 2
     @State private var rows: [Row]?
@@ -232,12 +232,13 @@ private struct NewsStoryPage: View {
     @State private var place: Int?
     @State private var finished = false
     @State private var resumed = false
+    @State private var playing: URL?
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(article.title).font(look.font(.title2, .bold)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader).accessibilityIdentifier("news-reader-title")
+                    words([.heading([.init(article.title)])], .title2, bold: true, id: "news-reader-title")
                     Text([article.source.label, article.homeAge].compactMap { $0 }.joined(separator: " · ")).font(.subheadline).foregroundStyle(.secondary)
                     if let name = NewsSeries.name(in: article.title) { NewsSeriesCard(article: article, name: name, paper: look.paper).padding(.top, 8) }
                 }.padding(.bottom, 4).id(Self.top)
@@ -245,6 +246,7 @@ private struct NewsStoryPage: View {
                     ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                         switch row {
                         case .block(let block): view(block)
+                        case .text(let blocks): words(blocks, .body)
                         case .pictures(let pictures, let ratio): line(pictures, ratio: ratio)
                         }
                     }
@@ -308,32 +310,26 @@ private struct NewsStoryPage: View {
 
     @ViewBuilder private func view(_ block: NewsStoryBody.Block) -> some View {
         switch block {
-        case .heading(let runs): Text(text(runs)).font(look.font(.title3, .bold)).fixedSize(horizontal: false, vertical: true).padding(.top, 10).accessibilityAddTraits(.isHeader)
-        case .paragraph(let runs): Text(text(runs)).font(look.font(.body)).lineSpacing(look.spacing.points).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-        case .item(let runs):
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(verbatim: "•").foregroundStyle(look.paper.accent).accessibilityHidden(true)
-                Text(text(runs)).font(look.font(.body)).lineSpacing(look.spacing.points).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-            }
-        case .quote(let runs):
-            Text(text(runs)).font(look.font(.body)).lineSpacing(look.spacing.points).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+        case .heading: words([block], .title3, bold: true).padding(.top, 10)
+        case .paragraph, .item: words([block], .body)
+        case .quote:
+            words([block], .body, quiet: true)
                 .padding(.leading, 14).overlay(alignment: .leading) { Capsule().fill(look.paper.accent).frame(width: 3) }
         case .pictures(let pictures):
             VStack(spacing: 8) {
                 ForEach(Array(pictures.enumerated()), id: \.offset) { _, item in tile(item, ratio: item.ratio ?? 16 / 9, size: 720) }
             }
         case .video(let url):
-            Button { website = NewsWebsite(url: url) } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "play.circle.fill").font(.title).foregroundStyle(look.paper.accent)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Play video").font(.callout.weight(.semibold))
-                        Text(verbatim: url.host ?? "").font(.footnote).foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                }.padding(14).background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).contentShape(Rectangle())
-            }.buttonStyle(.plain)
+            NewsStoryVideo(url: url, page: article.url, title: article.title, paper: look.paper, playing: $playing) { website = NewsWebsite(url: $0) }
         }
+    }
+    /// A heading is one text for VoiceOver, with its own trait.
+    @ViewBuilder private func words(_ blocks: [NewsStoryBody.Block], _ style: UIFont.TextStyle, bold: Bool = false, quiet: Bool = false, id: String = "") -> some View {
+        let text = NewsSelectableText(blocks, style: .init(size: look.points(style), bold: bold, spacing: look.spacing.points,
+                                                           ink: quiet ? look.paper.quietInk : look.paper.ink, accent: look.paper.accent))
+        if bold {
+            text.accessibilityRepresentation { Text(verbatim: blocks.flatMap(NewsSelectableText.runs).map(\.text).joined()).accessibilityAddTraits(.isHeader).accessibilityIdentifier(id) }
+        } else { text }
     }
     /// Pictures side by side, so a review with a hundred of them stays readable.
     private func line(_ pictures: [NewsStoryBody.Picture], ratio: Double) -> some View {
@@ -343,12 +339,25 @@ private struct NewsStoryPage: View {
         }.padding(.bottom, -10)
     }
     /// One or two pictures go across the page, more of them stand in lines.
+    /// Paragraphs that follow each other are one text, so a selection can go over
+    /// several of them, but not so long that the place in it would be lost.
     private static func rows(of story: NewsStoryBody) -> [Row] {
-        story.blocks.flatMap { block -> [Row] in
-            guard case .pictures(let all) = block, all.count > 2 else { return [.block(block)] }
-            let ratio = all.first?.ratio ?? 16 / 9
-            return stride(from: 0, to: all.count, by: across).map { .pictures(Array(all[$0..<min(all.count, $0 + across)]), ratio: ratio) }
+        var rows: [Row] = [], open: [NewsStoryBody.Block] = [], length = 0
+        func close() { if !open.isEmpty { rows.append(.text(open)) }; open = []; length = 0 }
+        for block in story.blocks {
+            switch block {
+            case .paragraph(let runs), .item(let runs):
+                if length > 1200 { close() }
+                open.append(block); length += runs.reduce(0) { $0 + $1.text.count }
+            case .pictures(let all) where all.count > 2:
+                close()
+                let ratio = all.first?.ratio ?? 16 / 9
+                rows += stride(from: 0, to: all.count, by: across).map { .pictures(Array(all[$0..<min(all.count, $0 + across)]), ratio: ratio) }
+            default: close(); rows.append(.block(block))
+            }
         }
+        close()
+        return rows
     }
     private func tile(_ item: NewsStoryBody.Picture, ratio: Double, size: CGFloat) -> some View {
         Button { picture = preview(item) } label: {
@@ -360,19 +369,6 @@ private struct NewsStoryPage: View {
     private func preview(_ item: NewsStoryBody.Picture) -> AnimeImagePreview {
         AnimeImagePreview(url: item.full, title: article.title, source: article.source.label, thumbnail: item.url)
     }
-    private func text(_ runs: [NewsStoryBody.Run]) -> AttributedString {
-        runs.reduce(into: AttributedString()) { whole, run in
-            var part = AttributedString(run.text)
-            var intent: InlinePresentationIntent = []
-            if run.bold { intent.insert(.stronglyEmphasized) }
-            if run.italic { intent.insert(.emphasized) }
-            if run.struck { intent.insert(.strikethrough) }
-            if !intent.isEmpty { part.inlinePresentationIntent = intent }
-            if let link = run.link { part.link = link; part.foregroundColor = look.paper.accent }
-            whole += part
-        }
-    }
-
     private func load() async {
         guard rows == nil, !article.source.isAdult || store.includeAdult else { return }
         problem = nil

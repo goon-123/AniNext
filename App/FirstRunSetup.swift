@@ -146,7 +146,7 @@ struct FirstRunSetupView: View {
             ToolbarItem(placement: .principal) {
                 HStack(spacing: 5) {
                     ForEach(questions.indices, id: \.self) { item in
-                        Capsule().fill(item <= index ? Theme.accent : Color.primary.opacity(0.16)).frame(width: 30, height: 5)
+                        Capsule().fill(item <= index ? Theme.accent : Color.primary.opacity(0.16)).frame(width: 26, height: 5)
                     }
                 }.accessibilityElement(children: .ignore).accessibilityLabel("Question \(index + 1) of \(questions.count)").accessibilityIdentifier("setup-progress")
             }
@@ -178,6 +178,7 @@ struct FirstRunSetupView: View {
         case .restore: return L("Welcome back")
         case .interests: return L("What are you here for?")
         case .accounts: return L("Bring your lists")
+        case .adult: return L("Show adult content?")
         case .video: return L("Where do videos come from?")
         case .reading: return L("Add a place to read")
         case .look: return L("Make it yours")
@@ -190,6 +191,7 @@ struct FirstRunSetupView: View {
         case .restore: return L("Bring your library, sources and settings to this \(SetupDevice.name). You sign in to your accounts again.")
         case .interests: return L("Pick one or both. You only see the steps you need.")
         case .accounts: return L("Optional. Everything can be browsed without an account.")
+        case .adult: return L("For adults only (18+). It also decides which sources you can pick next. Change it anytime in Settings.")
         case .video: return L("AniNext has no videos of its own. Pick one way to find them.")
         case .reading: return L("Sources from Keiyoushi. You can add more anytime.")
         case .look: return L("Change any of this later in Settings.")
@@ -207,8 +209,10 @@ struct FirstRunSetupView: View {
                     .accessibilityIdentifier("setup-want-anime")
                 SetupChoice(title: L("Manga and novels"), detail: L("Read here, with your place saved."), symbol: "book", on: interests.reading) { interests.reading.toggle(); keepInterests() }
                     .accessibilityIdentifier("setup-want-reading")
+                if interests.anime { SetupDownloadsTab().padding(.top, 10) }
             }
         case .accounts: SetupAccountsStep(interests: used)
+        case .adult: SetupAdultStep()
         case .video: SetupVideoStep()
         case .reading: SetupReadingStep()
         case .look: SetupLookStep(covers: covers)

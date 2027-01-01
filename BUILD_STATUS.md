@@ -1,10 +1,38 @@
+## News for adults on Home, videos in stories, and a clearer setup (0.62.150, build 305)
+
+Everything in build 304, plus the changes below. Not on main until it's approved.
+
+IPA: building.
+
+CI: building. Core tests passed.
+
+- **Headlines on Home** also show the publisher for adults while adult content is on, with "Same as in News" or when it is picked for Home. Stories tapped on Home open in the app's reader.
+- **Show only the publisher for adults:** a switch at the top of the News filter menu and in Customize News. It works while adult content is on; with adult content off, News is as usual.
+- **Shorter filter menu:** date and order open as menus of their own, and Customize news is in sight.
+- **Select part of a story:** hold a word and move the handles. Paragraphs that follow each other are one text.
+- **Videos in stories** play where they stand, with the website's own player and full screen. "Open in" hands the video to the player chosen in Settings, when the website lets other apps have the file.
+- **Setup guide:** adult content is a question of its own, right after the accounts and before any source is picked.
+- **Setup guide:** the first question also offers the Downloads tab, which is hidden at first.
+- A story left half read in build 304 starts at its beginning once.
+
+**Not tried:** the videos of real websites, which can't be reached from the tests.
+
+### Checklist
+1. Headlines on Home, with "Same as in News" and only the publisher for adults on: its stories are there, and open in the app.
+2. News, filter menu: turn on the switch for only the publisher for adults. Turn adult content off and on again: News goes back to normal, then to only that publisher.
+3. In a story, hold a word, move the handles and copy part of a sentence.
+4. Play a video in a story, in full screen too. Then tap "Open in" under it.
+5. Settings, Setup guide: turn on the Downloads tab on the first page. Adult content comes right after the accounts.
+
+---
+
 ## A better story reader, and older stories (0.62.149, build 304)
 
 Everything in build 303, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53193732632/artifacts/18422494831 (expires 2027-01-31)
 
-CI (run 53193732632): the build and Core tests passed; the News tests on iPhone and iPad are still running.
+CI (run 53193732632): the build and Core tests passed. On iPhone and iPad five News tests passed; the two new ones stopped early: the long filter menu on iPhone (fixed in build 305) and mistakes in the tests.
 
 - **No extra switch:** the publisher for adults stands in the ordinary Publishers list, comes on with "Show adult anime (18+)", and can be turned off like the others.
 - **The series a review is about:** a small card under the title with its cover. A tap opens its page, the plus puts it in Planning. Without a show of that very name on AniList there is no card, and none for manga.

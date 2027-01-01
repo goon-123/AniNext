@@ -28,6 +28,7 @@ enum NewsPaper: String, CaseIterable, Identifiable {
         case .dark: return Color(white: 0.92)
         }
     }
+    var quietInk: Color { self == .app ? .secondary : ink.opacity(0.68) }
     var accent: Color {
         switch self {
         case .app: return Theme.accent
@@ -49,9 +50,10 @@ struct NewsTextLook: DynamicProperty {
     @AppStorage("news.text.paper") var paper = NewsPaper.app
     @Environment(\.dynamicTypeSize) private var typeSize
     /// On top of the text size of the device, not in place of it.
-    func font(_ style: UIFont.TextStyle, _ weight: Font.Weight = .regular) -> Font {
+    func font(_ style: UIFont.TextStyle, _ weight: Font.Weight = .regular) -> Font { .system(size: points(style), weight: weight) }
+    func points(_ style: UIFont.TextStyle) -> CGFloat {
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
-        return .system(size: UIFont.preferredFont(forTextStyle: style, compatibleWith: traits).pointSize * CGFloat(size), weight: weight)
+        return UIFont.preferredFont(forTextStyle: style, compatibleWith: traits).pointSize * CGFloat(size)
     }
 }
 
@@ -60,7 +62,7 @@ private struct NewsPaperStyle: ViewModifier {
     let paper: NewsPaper
     func body(content: Content) -> some View {
         content
-            .foregroundStyle(paper.ink, paper == .app ? Color.secondary : paper.ink.opacity(0.68))
+            .foregroundStyle(paper.ink, paper.quietInk)
             .background(paper.background.ignoresSafeArea())
             .environment(\.colorScheme, paper.scheme ?? scheme)
             .tint(paper.accent)

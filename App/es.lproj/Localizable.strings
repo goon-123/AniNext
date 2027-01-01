@@ -858,6 +858,7 @@
 "Downloading" = "Descargando";
 "Downloads" = "Descargas";
 "Downloads belong to this device and are excluded from iCloud sync and backup. Files keep embedded subtitles; separate online subtitle tracks are not downloaded." = "Las descargas son de este dispositivo y no entran en la sincronización de iCloud ni en las copias. Los archivos conservan los subtítulos incluidos; las pistas de subtítulos en línea no se descargan.";
+"Downloads tab" = "Pestaña Descargas";
 "Downloads use Wi-Fi, unless mobile data is on under Downloads. Keep AniNext open meanwhile; if it stops, it goes on when you come back. A page takes longer than with a service, and the device gets warm." = "Las descargas usan Wi-Fi, salvo que los datos móviles estén activados en Descargas. Mantén AniNext abierto mientras tanto; si se detiene, continúa cuando vuelvas. Una página tarda más que con un servicio, y el dispositivo se calienta.";
 "Drag to arrange. Up to %@ shortcuts." = "Arrastra para ordenar. Hasta %@ atajos.";
 "Drag to arrange. Up to %lld shortcuts." = "Arrastra para ordenar. Hasta %lld atajos.";
@@ -999,7 +1000,7 @@
 "Failed" = "Fallaron";
 "Failures are grouped by who can fix them: AniNext, the website, or the extension itself. Results stay on this device. Save to Files keeps a copy in the Files app under AniNext › Check results. Sharing sends a text list of source names, versions and errors, nothing from your library." = "Los fallos se agrupan por quién puede arreglarlos: AniNext, el sitio web o la propia extensión. Los resultados se quedan en este dispositivo. Guardar en Archivos deja una copia en AniNext › Check results. Al compartir se envía un texto con nombres de fuentes, versiones y errores; nada de tu biblioteca.";
 "Fallback · AniSchedule by Bas1874" = "Alternativa · AniSchedule de Bas1874";
-"Fapservice is for adults (18+). It is here while adult anime is on, and shows in News only, never on Home or in notifications." = "Fapservice es para adultos (18+). Está aquí mientras el anime para adultos está activado y solo se muestra en Noticias, nunca en Inicio ni en las notificaciones.";
+"Fapservice is for adults (18+). It is here while adult anime is on, and never in notifications. Show only Fapservice leaves the others out while adult anime is on; with it off, News is as usual." = "Fapservice es para adultos (18+). Está aquí mientras el anime para adultos está activado, y nunca en las notificaciones. Mostrar solo Fapservice deja fuera a los demás mientras el anime para adultos está activado; cuando no lo está, Noticias funciona como siempre.";
 "Favorite" = "Favorito";
 "Favorites" = "Favoritos";
 "Featured titles" = "Títulos destacados";
@@ -1197,6 +1198,8 @@
 "Keep both" = "Conservar las dos";
 "Keep browsing in Safari" = "Sigue navegando en Safari";
 "Keep editing" = "Seguir editando";
+"Keep episodes on this %@ to watch offline. The tab is hidden unless you turn it on." = "Guarda episodios en este %@ para verlos sin conexión. La pestaña está oculta a menos que la actives.";
+"Keep episodes on this %lld to watch offline. The tab is hidden unless you turn it on." = "Guarda episodios en este %lld para verlos sin conexión. La pestaña está oculta a menos que la actives.";
 "Keep going" = "Seguir";
 "Keep iPhone and iPad the same" = "Tener el iPhone y el iPad iguales";
 "Keep screen awake" = "Mantener la pantalla encendida";
@@ -1663,7 +1666,6 @@
 "Numbering" = "Numeración";
 "OK" = "OK";
 "Off" = "Desactivado";
-"Off unless you turn it on." = "Desactivado a menos que lo actives.";
 "Offline playback" = "Ver sin conexión";
 "Older stories could not be loaded." = "No se pudieron cargar las noticias anteriores.";
 "Oldest first" = "Más antiguos primero";
@@ -1723,6 +1725,8 @@
 "Open content settings" = "Abrir ajustes de contenido";
 "Open each library on" = "Abrir cada biblioteca en";
 "Open full artwork gallery" = "Abrir la galería completa";
+"Open in %@" = "Abrir en %@";
+"Open in %lld" = "Abrir en %lld";
 "Open in Discovery" = "Abrir en Descubrir";
 "Open in Safari" = "Abrir en Safari";
 "Open in YouTube" = "Abrir en YouTube";
@@ -2303,7 +2307,6 @@
 "Show a greeting" = "Mostrar un saludo";
 "Show a new code" = "Mostrar un código nuevo";
 "Show adult anime (18+)" = "Mostrar anime para adultos (18+)";
-"Show adult content (18+)" = "Mostrar contenido para adultos (18+)";
 "Show all %@ recorded episodes" = "Mostrar los %@ episodios registrados";
 "Show all %lld recorded episodes" = "Mostrar los %lld episodios registrados";
 "Show all downloads" = "Mostrar todas las descargas";
@@ -2324,6 +2327,7 @@
 "Show more" = "Mostrar más";
 "Show more upcoming episodes" = "Mostrar más episodios próximos";
 "Show names" = "Mostrar nombres";
+"Show only Fapservice" = "Mostrar solo Fapservice";
 "Show only this day's releases" = "Mostrar solo los estrenos de este día";
 "Show original pages" = "Mostrar páginas originales";
 "Show recent episodes" = "Mostrar episodios recientes";
@@ -2417,6 +2421,8 @@
 "Start at page 1" = "Empezar en la página 1";
 "Start from the beginning" = "Empezar desde el principio";
 "Start over" = "Empezar de nuevo";
+"Start the video first, then it can open in %@ if the website allows it." = "Primero inicia el video; después puede abrirse en %@ si el sitio web lo permite.";
+"Start the video first, then it can open in %lld if the website allows it." = "Primero inicia el video; después puede abrirse en %lld si el sitio web lo permite.";
 "Status" = "Estado";
 "Still looking in your sources" = "Buscando todavía en tus fuentes";
 "Still on %@" = "Sigue en %@";
@@ -2673,7 +2679,6 @@
 "Turn on %lld" = "Activar %lld";
 "Turn on by itself" = "Encender por sí sola";
 "Turn prompts off in the Safari extension’s menu to use its stream list manually. Detection stays available." = "Desactiva los avisos en el menú de la extensión de Safari para usar su lista de streams a mano. La detección sigue disponible.";
-"Turn this off to choose other publishers for the headlines on Home." = "Desactívalo para elegir otros medios para los titulares de Inicio.";
 "Turns the order around" = "Invierte el orden";
 "Two half-width widgets next to each other in your order share a line. Automatic lets smaller widgets do that by themselves." = "Dos widgets de medio ancho seguidos comparten una línea. Automático deja que los más pequeños lo hagan solos.";
 "Type" = "Tipo";

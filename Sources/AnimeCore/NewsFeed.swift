@@ -75,12 +75,14 @@ public struct NewsPreferences: Codable, Equatable, Sendable {
     public var hiddenAdultSources: Set<NewsSource> = []
     /// The publishers of the headlines on Home. Nil is the same ones as in News.
     public var homeSources: Set<NewsSource>?
+    /// Leaves every other publisher out while adult content is on.
+    public var adultOnly = false
     /// Whether stories of adult publishers may be shown at all, saved and read ones too.
     /// Never saved here: it follows the app's own adult setting, and is off where nobody asks.
     public var showsAdult = false
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case enabledSources, followedTopics, mutedKeywords, hiddenAdultSources, homeSources }
+    private enum CodingKeys: String, CodingKey { case enabledSources, followedTopics, mutedKeywords, hiddenAdultSources, homeSources, adultOnly }
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         // Another device may know publishers and topics this version doesn't.
@@ -90,12 +92,24 @@ public struct NewsPreferences: Codable, Equatable, Sendable {
         // Not there before build 304.
         hiddenAdultSources = Set((try values.decodeIfPresent([String].self, forKey: .hiddenAdultSources) ?? []).compactMap(NewsSource.init(rawValue:)))
         homeSources = try values.decodeIfPresent([String].self, forKey: .homeSources).map { Set($0.compactMap(NewsSource.init(rawValue:))) }
+        adultOnly = try values.decodeIfPresent(Bool.self, forKey: .adultOnly) ?? false
     }
     /// What Home goes by: its own publishers, everything else as in News.
     public var forHome: NewsPreferences {
         var value = self
-        if let homeSources { value.enabledSources = homeSources }
+        if let homeSources {
+            value.enabledSources = homeSources.filter { !$0.isAdult }
+            value.hiddenAdultSources = Set(NewsSource.allCases.filter { $0.isAdult && !homeSources.contains($0) })
+            value.adultOnly = false
+        }
         return value
+    }
+    /// The publishers whose stories are shown right now.
+    public var shownSources: [NewsSource] { NewsSource.allCases.filter(shows) }
+    /// Whether stories of this publisher are shown right now. `isOn` is what was chosen for it.
+    public func shows(_ source: NewsSource) -> Bool {
+        if source.isAdult { return showsAdult && (adultOnly || isOn(source)) }
+        return !(adultOnly && showsAdult) && isOn(source)
     }
     public func isOn(_ source: NewsSource) -> Bool { source.isAdult ? !hiddenAdultSources.contains(source) : enabledSources.contains(source) }
     public mutating func turn(_ source: NewsSource, on: Bool) {
@@ -255,7 +269,7 @@ public enum NewsFeed {
         var seen = Set<String>()
         return (query.collection == .history ? input : sorted).filter { article in
             guard article.source.accepts(article.url), preferences.showsAdult || !article.source.isAdult,
-                  personal || preferences.isOn(article.source),
+                  personal || preferences.shows(article.source),
                   query.source == nil || query.source == article.source,
                   query.topic.matches(article), query.timeRange.includes(article.publishedAt, now: now),
                   !query.unreadOnly || query.collection == .history || !reader.isRead(article) else { return false }

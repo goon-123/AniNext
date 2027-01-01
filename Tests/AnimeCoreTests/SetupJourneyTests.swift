@@ -3,9 +3,9 @@ import XCTest
 
 final class SetupJourneyTests: XCTestCase {
     func testTheGuideOnlyAsksWhatIsNeeded() {
-        XCTAssertEqual(SetupStep.questions(for: .init()), [.interests, .accounts, .video, .reading, .look])
-        XCTAssertEqual(SetupStep.questions(for: .init(anime: true, reading: false)), [.interests, .accounts, .video, .look])
-        XCTAssertEqual(SetupStep.questions(for: .init(anime: false, reading: true)), [.interests, .accounts, .reading, .look])
+        XCTAssertEqual(SetupStep.questions(for: .init()), [.interests, .accounts, .adult, .video, .reading, .look])
+        XCTAssertEqual(SetupStep.questions(for: .init(anime: true, reading: false)), [.interests, .accounts, .adult, .video, .look])
+        XCTAssertEqual(SetupStep.questions(for: .init(anime: false, reading: true)), [.interests, .accounts, .adult, .reading, .look])
     }
     func testEveryPathGoesForwardToTheSummaryAndBackToTheWelcome() {
         for interests in [SetupInterests(), .init(anime: true, reading: false), .init(anime: false, reading: true)] {

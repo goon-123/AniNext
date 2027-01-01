@@ -208,6 +208,7 @@
 "%@ of %@ · Episode %@ is next" = "%@ de %@ · Sigue el episodio %@";
 "%@ on" = "%@ activas";
 "%@ on Home. Hold a row and drag to move it." = "%@ en Inicio. Mantén presionada una fila y arrástrala para moverla.";
+"%@ only lets this video play here." = "%@ solo permite reproducir este video aquí.";
 "%@ opens" = "Abierta %@ veces";
 "%@ other versions" = "%@ versiones más";
 "%@ pages" = "%@ páginas";
@@ -383,6 +384,7 @@
 "1 verified source waits to be checked again." = "1 fuente verificada espera otra revisión.";
 "1 volume" = "1 volumen";
 "1. Make a token" = "1. Crea un token";
+"18+ titles in search and Explore, 18+ sources, and news from a publisher for adults." = "Títulos 18+ en la búsqueda y Explorar, fuentes 18+ y noticias de un medio para adultos.";
 "2. Paste it here" = "2. Pégalo aquí";
 "7 days" = "7 días";
 "A .pas4 backup" = "Una copia .pas4";
@@ -1330,6 +1332,7 @@
 "Downloads belong to this device and are excluded from iCloud sync and backup. Files keep embedded subtitles; separate online subtitle tracks are not downloaded." = "Las descargas son de este dispositivo y no entran en la sincronización de iCloud ni en las copias. Los archivos conservan los subtítulos incluidos; las pistas de subtítulos en línea no se descargan.";
 "Downloads could not be saved. Check available storage and unlock the device." = "No se pudieron guardar las descargas. Revisa el espacio disponible y desbloquea el dispositivo.";
 "Downloads go on when you leave the app or lock the screen. Keep AniNext in the app switcher." = "Las descargas siguen al salir de la app o bloquear la pantalla. No cierres AniNext en el selector de apps.";
+"Downloads tab" = "Pestaña Descargas";
 "Downloads that are running or waiting appear here." = "Las descargas en curso o en espera aparecen aquí.";
 "Downloads use Wi-Fi, unless mobile data is on under Downloads. Keep AniNext open meanwhile; if it stops, it goes on when you come back. A page takes longer than with a service, and the device gets warm." = "Las descargas usan Wi-Fi, salvo que los datos móviles estén activados en Descargas. Mantén AniNext abierto mientras tanto; si se detiene, continúa cuando vuelvas. Una página tarda más que con un servicio, y el dispositivo se calienta.";
 "Drag the handles to arrange all manga and novel series pages." = "Arrastra las asas para ordenar todas las páginas de series de manga y novelas.";
@@ -1559,6 +1562,7 @@
 "Fall" = "Otoño";
 "Fallback · AniSchedule by Bas1874" = "Alternativa · AniSchedule de Bas1874";
 "Fantasy" = "Fantasía";
+"Fapservice is for adults (18+). It is here while adult anime is on, and never in notifications. Show only Fapservice leaves the others out while adult anime is on; with it off, News is as usual." = "Fapservice es para adultos (18+). Está aquí mientras el anime para adultos está activado, y nunca en las notificaciones. Mostrar solo Fapservice deja fuera a los demás mientras el anime para adultos está activado; cuando no lo está, Noticias funciona como siempre.";
 "Fapservice is for adults (18+). It is here while adult anime is on, and shows in News only, never on Home or in notifications." = "Fapservice es para adultos (18+). Está aquí mientras el anime para adultos está activado y solo se muestra en Noticias, nunca en Inicio ni en las notificaciones.";
 "Fast forward" = "Avance rápido";
 "Faster" = "Más rápido";
@@ -1650,6 +1654,7 @@
 "For %@. Each part of My Library keeps its own." = "Para %@. Cada parte de Mi biblioteca guarda lo suyo.";
 "For You" = "Para ti";
 "For You combines these topics with title matches from your libraries. Dubs start followed. Topics are inferred from headlines and publisher categories." = "Para ti combina estos temas con los títulos de tus bibliotecas. Los doblajes se siguen desde el principio. Los temas se deducen de los titulares y las categorías de los medios.";
+"For adults only (18+). It also decides which sources you can pick next. Change it anytime in Settings." = "Solo para adultos (18+). También decide qué fuentes puedes elegir después. Cámbialo cuando quieras en Ajustes.";
 "For devices with different Apple Accounts." = "Para dispositivos con cuentas de Apple distintas.";
 "For devices with different Apple Accounts. Needs a free GitHub account and a token." = "Para dispositivos con cuentas de Apple distintas. Necesita una cuenta gratuita de GitHub y un token.";
 "For every anime. Numbers is chosen for one anime at a time and suits long ones." = "Para todos los anime. Los números se eligen para un anime a la vez y convienen en los largos.";
@@ -1915,10 +1920,12 @@
 "Keep both" = "Conservar las dos";
 "Keep browsing in Safari" = "Sigue navegando en Safari";
 "Keep editing" = "Seguir editando";
+"Keep episodes on this %@ to watch offline. The tab is hidden unless you turn it on." = "Guarda episodios en este %@ para verlos sin conexión. La pestaña está oculta a menos que la actives.";
 "Keep going" = "Seguir";
 "Keep going in %@" = "Seguir en %@";
 "Keep iPhone and iPad the same" = "Tener el iPhone y el iPad iguales";
 "Keep it" = "Conservarla";
+"Keep it hidden" = "Mantenerlo oculto";
 "Keep reading without stopping" = "Sigue leyendo sin parar";
 "Keep screen awake" = "Mantener la pantalla encendida";
 "Keep scrolling for more anime" = "Sigue deslizando para ver más anime";
@@ -2422,6 +2429,7 @@
 "Next: Episode %@" = "Próximo: episodio %@";
 "Ninja" = "Ninjas";
 "No %@" = "Sin %@";
+"No 18+ titles, sources or news." = "Sin títulos, fuentes ni noticias 18+.";
 "No English audio listed yet" = "Aún no hay audio en inglés";
 "No English dub reported" = "Sin doblaje al inglés reportado";
 "No MangaBaka results for “%@”." = "MangaBaka no tiene resultados para “%@”.";
@@ -2701,6 +2709,7 @@
 "Only %@ other titles" = "Solo otros %@ títulos";
 "Only anime-torrent-provider extensions are supported. UI plugins, manga and online-streaming providers use different APIs." = "Solo se admiten extensiones anime-torrent-provider. Los plugins de interfaz y los proveedores de manga y streaming usan otras API.";
 "Only another title" = "Solo otro título";
+"Only for the headlines on Home. News keeps its own publishers." = "Solo para los titulares de Inicio. Noticias conserva sus propios medios.";
 "Only for this anime. Green numbers are watched." = "Solo para este anime. Los números verdes están vistos.";
 "Only if TorBox already has it. Nothing starts downloading." = "Solo si TorBox ya lo tiene. No empieza ninguna descarga.";
 "Only native code contacts TorBox. Each add/download requires your explicit action and may use account limits. While an expanded release is preparing, its status updates automatically in the foreground; checks never resubmit it." = "Solo el código de la app contacta con TorBox. Cada adición o descarga requiere que la pidas y puede contar para los límites de tu cuenta. Mientras se prepara un lanzamiento desplegado, su estado se actualiza solo con la app abierta; las comprobaciones nunca lo envían otra vez.";
@@ -2738,6 +2747,7 @@
 "Open full artwork gallery" = "Abrir la galería completa";
 "Open full calendar" = "Abrir el calendario completo";
 "Open image" = "Abrir imagen";
+"Open in %@" = "Abrir en %@";
 "Open in Discovery" = "Abrir en Descubrir";
 "Open in Safari" = "Abrir en Safari";
 "Open in WebView" = "Abrir en WebView";
@@ -3597,6 +3607,7 @@
 "Show a new code" = "Mostrar un código nuevo";
 "Show adult anime (18+)" = "Mostrar anime para adultos (18+)";
 "Show adult content (18+)" = "Mostrar contenido para adultos (18+)";
+"Show adult content?" = "¿Mostrar contenido para adultos?";
 "Show all %@" = "Mostrar los %@";
 "Show all %@ recorded episodes" = "Mostrar los %@ episodios registrados";
 "Show all downloads" = "Mostrar todas las descargas";
@@ -3617,11 +3628,13 @@
 "Show every widget" = "Mostrar todos los widgets";
 "Show fewer" = "Mostrar menos";
 "Show fewer genres" = "Mostrar menos géneros";
+"Show it" = "Mostrarlo";
 "Show less" = "Mostrar menos";
 "Show more" = "Mostrar más";
 "Show more upcoming episodes" = "Mostrar más episodios próximos";
 "Show names" = "Mostrar nombres";
 "Show on" = "Mostrar en";
+"Show only Fapservice" = "Mostrar solo Fapservice";
 "Show only this day's releases" = "Mostrar solo los estrenos de este día";
 "Show or hide adult anime" = "Mostrar u ocultar anime para adultos";
 "Show or hide header sections and arrange More Info. Episodes and recommendations have their own tabs." = "Muestra u oculta las secciones del encabezado y ordena Más info. Los episodios y las recomendaciones tienen sus propias pestañas.";
@@ -3785,6 +3798,7 @@
 "Start from the beginning" = "Empezar desde el principio";
 "Start over" = "Empezar de nuevo";
 "Start reading" = "Empezar a leer";
+"Start the video first, then it can open in %@ if the website allows it." = "Primero inicia el video; después puede abrirse en %@ si el sitio web lo permite.";
 "Started while cellular downloads were off · it continues on Wi-Fi, or tap Restart to use mobile data" = "Empezó con las descargas por datos móviles desactivadas · continúa con Wi-Fi, o toca Empezar desde el principio para usar datos móviles";
 "Starting TorBox download…" = "Iniciando la descarga en TorBox…";
 "Starts at" = "Empieza en";
