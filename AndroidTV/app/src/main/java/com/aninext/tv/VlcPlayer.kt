@@ -251,7 +251,7 @@ class VlcPlayer(
     }
 
     override fun handleSetPlaybackParameters(playbackParameters: PlaybackParameters): ListenableFuture<*> {
-        speed = playbackParameters.speed.coerceIn(0.25f, 4f)
+        speed = playbackParameters.speed.coerceIn(0.25f, 5f)
         if (!gone) vlc.setRate(speed)
         return done()
     }

@@ -129,6 +129,8 @@ final class TVLinkTests: XCTestCase {
             (try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(order)) as? [String: Any])).mapValues { "\($0)" }
         }
         XCTAssertEqual(try sent(.speed(1.5)), ["type": "control", "action": "speed", "speed": "1.5"]); XCTAssertEqual(try sent(.subtitles(nil)), ["type": "control", "action": "text"])
+        XCTAssertEqual(TVControl.speed(9).speed, 5); XCTAssertEqual(TVControl.speed(0).speed, 0.25); XCTAssertEqual(TVControl.speed(1.1000000238).speed, 1.1); XCTAssertEqual(TVControl.speed(.nan).speed, 1)
+        XCTAssertEqual(TVControl.usualSpeeds.map(TVControl.cleanSpeed), TVControl.usualSpeeds)
         XCTAssertEqual(try sent(.audio("2")), ["type": "control", "action": "audio", "track": "2"]); XCTAssertEqual(try sent(.player(vlc: true)), ["type": "control", "action": "player", "player": "vlc"])
 
         let older = #"{"type":"now","id":"a","title":"Show","state":"playing"}"#

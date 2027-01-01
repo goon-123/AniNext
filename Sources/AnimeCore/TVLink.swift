@@ -143,8 +143,14 @@ public struct TVControl: Encodable, Equatable, Sendable {
     private init(_ action: String, _ position: Double? = nil) { self.action = action; self.position = position }
     public static let pause = TVControl("pause"), resume = TVControl("resume"), stop = TVControl("stop")
     public static func seek(_ position: Double) -> TVControl { TVControl("seek", position.isFinite ? max(0, position) : 0) }
-    public static let speeds = [0.5, 0.75, 1, 1.1, 1.25, 1.5, 1.75, 2]
-    public static func speed(_ speed: Double) -> TVControl { var order = TVControl("speed"); order.speed = speed; return order }
+    /// From a quarter to five times, in twentieths. The TV may be a little off: it counts with fewer digits.
+    public static let speeds = 0.25...5.0, speedStep = 0.05
+    public static let usualSpeeds = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5]
+    public static func cleanSpeed(_ speed: Double) -> Double {
+        guard speed.isFinite else { return 1 }
+        return min(speeds.upperBound, max(speeds.lowerBound, (speed * 20).rounded() / 20))
+    }
+    public static func speed(_ speed: Double) -> TVControl { var order = TVControl("speed"); order.speed = cleanSpeed(speed); return order }
     public static func audio(_ track: String) -> TVControl { var order = TVControl("audio"); order.track = track; return order }
     public static func subtitles(_ track: String?) -> TVControl { var order = TVControl("text"); order.track = track; return order }
     /// Goes on in VLC, or in the TV's own player.

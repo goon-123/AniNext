@@ -301,6 +301,8 @@ class PlaysOnTVTest {
         val end = phone.until("moving faster") { it.text("state") == "playing" && it.text("type") == "state" && it.getDouble("position") > start + 7 }.getDouble("position")
         val rate = (end - start) / ((System.currentTimeMillis() - began) / 1000.0)
         assertTrue("$rate times as fast", rate > 1.5)
+        phone.send(order("speed", "speed", 5))
+        phone.until("the fastest") { it.text("type") == "now" && it.getDouble("speed") == 5.0 }
         phone.send(order("speed", "speed", 1))
 
         // The next episode keeps what was chosen for this show. Another show is in English again.
@@ -317,6 +319,8 @@ class PlaysOnTVTest {
         hears("Japanese in VLC", "j", "Dialogue", vlc = true)
         phone.send(order("speed", "speed", 1.5))
         phone.until("speed in VLC") { it.text("type") == "now" && it.getDouble("speed") == 1.5 }
+        phone.send(order("speed", "speed", 5))
+        phone.until("the fastest in VLC") { it.text("type") == "now" && it.getDouble("speed") == 5.0 }
         instrumentation.runOnMainSync { app.link.player?.finish() }
         app.getSharedPreferences("taste", 0).edit().clear().commit()
     }

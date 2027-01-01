@@ -4859,5 +4859,7 @@
  "Mute": "Silenciar",
  "Same as last time": "Igual que la última vez",
  "When a video has several languages, the TV starts with this one. In a language you understand, only subtitles for signs and songs are shown. You can change both in the remote; another language you pick for a show stays for its next episodes.": "Cuando un video tiene varios idiomas, la TV empieza con este. En un idioma que entiendes solo se muestran subtítulos de carteles y canciones. Puedes cambiar ambos en el control; si eliges otro idioma para una serie, se mantiene en sus próximos episodios.",
- "Volume, arrows, typing and the video that is on.": "Volumen, flechas, escritura y el video que se está reproduciendo."
+ "Volume, arrows, typing and the video that is on.": "Volumen, flechas, escritura y el video que se está reproduciendo.",
+ "Slower": "Más lento",
+ "Faster": "Más rápido"
 }

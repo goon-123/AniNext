@@ -10,7 +10,7 @@ TV app: (link follows)
   a file that is only in Japanese shows its English dialogue as before. Settings, Video player, Play on TV, Audio changes the language.
 - Another language picked during an episode stays for the next episodes of that show. Other shows start in English again.
 - When the TV has no decoder for the English sound (TrueHD, for example), the episode goes on in VLC.
-- **Remote, page "Video":** speed (0.5× to 2×), audio, subtitles, volume, chapters, stop. "…" changes between the TV's own player and VLC.
+- **Remote, page "Video":** speed (0.25× to 5×, with a slider and steps of 0.05), audio, subtitles, volume, chapters, stop. "…" changes between the TV's own player and VLC.
 - **Remote, page "Remote":** arrows and OK (hold for a long press), Back, Home, power, volume with its level, mute, play, rewind, fast forward, typing,
   and a key that opens AniNext TV. It works in every app on the TV, and needs the setup with six characters.
 - **The bar** sits right above the tabs, with the time along its bottom. On a page without tabs it goes to the bottom, beside the comments button.
@@ -21,7 +21,7 @@ TV app: (link follows)
 ### Checklist
 1. Uninstall AniNext TV on the TV, install the new one, install the IPA, and scan the code again. Tap "Set up" and type the six characters.
 2. An episode with Japanese and English sound: it starts in English. Switch to Japanese in the remote: the subtitles come along.
-3. Change the speed in the remote.
+3. Change the speed in the remote: a usual one, the slider, and + and −. Very fast, a slow TV may drop pictures or sound.
 4. The page "Remote": arrows, OK, Home, volume. Type something into the search of another app.
 5. Look at the bar on Explore, on an anime's page and on the iPad.
 

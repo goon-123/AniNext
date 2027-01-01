@@ -37,9 +37,15 @@ final class TVPlaybackUITests: XCTestCase {
         XCTAssertEqual(pause.label, "Play"); pause.tap(); XCTAssertEqual(pause.label, "Pause")
         XCTAssertEqual(app.buttons["tv-remote-audio"].value as? String, "English")
         app.buttons["tv-remote-speed"].tap()
-        let faster = app.buttons["1.5×"]
-        XCTAssertTrue(faster.waitForExistence(timeout: 5)); capture(app, "TV-Remote-Speed"); faster.tap()
-        XCTAssertTrue(NSPredicate(format: "value == '1.5×'").evaluate(with: app.buttons["tv-remote-speed"]))
+        let usual = app.buttons["tv-speed-250"], shown = app.staticTexts["tv-speed-value"]
+        XCTAssertTrue(usual.waitForExistence(timeout: 5)); usual.tap(); XCTAssertEqual(shown.label, "2.5×")
+        app.buttons["tv-speed-faster"].tap(); XCTAssertEqual(shown.label, "2.55×")
+        app.sliders["tv-speed-slider"].adjust(toNormalizedSliderPosition: 1); XCTAssertEqual(shown.label, "5×"); XCTAssertFalse(app.buttons["tv-speed-faster"].isEnabled)
+        app.buttons["tv-speed-150"].tap(); capture(app, "TV-Remote-Speed")
+        let outside = app.otherElements["PopoverDismissRegion"]
+        if outside.exists { outside.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap() }
+        XCTAssertTrue(shown.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["tv-remote-speed"].value as? String, "1.5×")
         app.swipeUp()
         let ending = app.buttons["tv-remote-chapter-3"]
         XCTAssertTrue(ending.waitForExistence(timeout: 5)); XCTAssertFalse(ending.isSelected); ending.tap()

@@ -483,7 +483,7 @@ class PlayerActivity : Activity(), Player.Listener {
             "resume" -> current.play()
             "seek" -> if (position.isFinite() && position >= 0) current.seekTo((position * 1000).toLong())
             "stop" -> finish()
-            "speed" -> order.optDouble("speed").takeIf { it in 0.25..4.0 }?.let { current.setPlaybackSpeed(it.toFloat()) }
+            "speed" -> order.optDouble("speed").takeIf { it in 0.25..5.0 }?.let { current.setPlaybackSpeed(it.toFloat()) }
             "audio" -> order.text("track")?.let { choose(C.TRACK_TYPE_AUDIO, it) }
             "text" -> choose(C.TRACK_TYPE_TEXT, order.text("track"))
             "player" -> (order.text("player") == "vlc").let { if (it != second && failure == null) change(it) }

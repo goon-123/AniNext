@@ -144,6 +144,7 @@ private struct TVVideoControls: View {
     let close: () -> Void
     /// Where the finger is on the time bar.
     @State private var drag: Double?
+    @State private var choosesSpeed = false
 
     var body: some View {
         VStack(spacing: 20) {
@@ -205,12 +206,9 @@ private struct TVVideoControls: View {
         }
     }
     private func speedMenu(_ speed: Double) -> some View {
-        let nearest = TVControl.speeds.min { abs($0 - speed) < abs($1 - speed) } ?? 1
-        let choice = Binding<Double>(get: { nearest }, set: { tv.control(.speed($0)) })
-        return Menu {
-            Picker("Speed", selection: choice) { ForEach(TVControl.speeds, id: \.self) { Text(verbatim: Self.speed($0)).tag($0) } }
-        } label: { chip("gauge.with.dots.needle.67percent", L("Speed"), Self.speed(speed)) }
+        Button { choosesSpeed = true } label: { chip("gauge.with.dots.needle.67percent", L("Speed"), TVSpeedPanel.name(speed)) }
             .buttonStyle(.plain).accessibilityIdentifier("tv-remote-speed")
+            .popover(isPresented: $choosesSpeed) { TVSpeedPanel(current: speed) { tv.control(.speed($0)) }.presentationCompactAdaptation(.popover) }
     }
     private var audioMenu: some View {
         let choice = Binding<String>(get: { playing.audio.first(where: \.selected)?.id ?? "" }, set: { if !$0.isEmpty { tv.control(.audio($0)) } })
@@ -237,7 +235,6 @@ private struct TVVideoControls: View {
         ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in Text(verbatim: track.title(number: index + 1)).tag(track.id) }
     }
     private func chosen(_ tracks: [TVTrack]) -> String? { tracks.firstIndex(where: \.selected).map { tracks[$0].short(number: $0 + 1) } }
-    private static func speed(_ speed: Double) -> String { speed.formatted(.number.precision(.fractionLength(0...2))) + "×" }
 
     // MARK: Chapters
 
@@ -268,6 +265,55 @@ private struct TVVideoControls: View {
     private static func time(_ seconds: Double, of whole: Double) -> String {
         let all = Int(max(0, seconds.isFinite ? seconds : 0)), rest = String(format: "%02d:%02d", all / 60 % 60, all % 60)
         return whole >= 3600 || all >= 3600 ? "\(all / 3600):" + rest : rest
+    }
+}
+
+/// A quarter to five times: a slider, small steps, and the usual ones.
+private struct TVSpeedPanel: View {
+    let current: Double
+    let set: (Double) -> Void
+    /// Chosen here. The TV hears it a moment later, not every step on the way.
+    @State private var wish: Double?
+    @State private var sending: Task<Void, Never>?
+    private var speed: Double { wish ?? TVControl.cleanSpeed(current) }
+    static func name(_ speed: Double) -> String { speed.formatted(.number.precision(.fractionLength(0...2))) + "×" }
+
+    var body: some View {
+        VStack(spacing: 16) {
+            HStack {
+                step("minus", L("Slower"), "tv-speed-slower", -TVControl.speedStep).disabled(speed <= TVControl.speeds.lowerBound)
+                Text(verbatim: Self.name(speed)).font(.title.weight(.bold).monospacedDigit()).frame(maxWidth: .infinity).accessibilityIdentifier("tv-speed-value")
+                step("plus", L("Faster"), "tv-speed-faster", TVControl.speedStep).disabled(speed >= TVControl.speeds.upperBound)
+            }
+            Slider(value: Binding(get: { speed }, set: choose), in: TVControl.speeds, step: TVControl.speedStep)
+                .accessibilityLabel("Speed").accessibilityValue(Self.name(speed)).accessibilityIdentifier("tv-speed-slider")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
+                ForEach(TVControl.usualSpeeds, id: \.self) { usual in
+                    let chosen = abs(usual - speed) < 0.01
+                    Button { choose(usual) } label: {
+                        Text(verbatim: Self.name(usual)).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(chosen ? Theme.background : Color.primary)
+                            .frame(maxWidth: .infinity, minHeight: 44).background(chosen ? Theme.accent : Theme.secondarySurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous)).contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityAddTraits(chosen ? .isSelected : []).accessibilityIdentifier("tv-speed-\(Int(usual * 100))")
+                }
+            }
+        }.padding(18).frame(width: 320).tint(Theme.accent).dynamicTypeSize(...DynamicTypeSize.xxxLarge).sensoryFeedback(.selection, trigger: speed)
+            .onDisappear { if let wish, sending != nil { sending?.cancel(); set(wish) } }
+    }
+    private func step(_ symbol: String, _ label: String, _ id: String, _ by: Double) -> some View {
+        Button { choose(speed + by) } label: {
+            Image(systemName: symbol).font(.title3.weight(.bold)).frame(width: 52, height: 52).background(Theme.secondarySurface, in: Circle()).contentShape(Circle())
+        }.buttonStyle(.plain).buttonRepeatBehavior(.enabled).accessibilityLabel(label).accessibilityIdentifier(id)
+    }
+    private func choose(_ speed: Double) {
+        let next = TVControl.cleanSpeed(speed)
+        guard next != wish else { return }
+        wish = next
+        sending?.cancel()
+        sending = Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
+            set(next); sending = nil
+        }
     }
 }
 
