@@ -17,6 +17,8 @@ struct MangaBitmap: @unchecked Sendable {
     /// A long page goes on screen in parts this high, one at a time.
     static let tileHeight = 1024
     var ratio: Double { Double(height) / Double(width) }
+    /// Has a translation drawn over the page's own words.
+    var translated = false
     var cost: Int { width * height * 4 + (animation?.memoryCost ?? 0) }
 }
 
@@ -133,6 +135,11 @@ actor MangaImagePipeline {
         try decoded(data, width: width, cover: true)
     }
     private static func decoded(_ data: Data, width variantWidth: Int, cover: Bool = false) throws -> MangaBitmap {
+        let (image, animation) = try opened(data, width: variantWidth, cover: cover)
+        if cover { return MangaBitmap(image: image, tiles: [], width: image.width, height: image.height, animation: animation) }
+        return try cut(image, animation: animation)
+    }
+    private static func opened(_ data: Data, width variantWidth: Int, cover: Bool) throws -> (CGImage, MangaAnimation?) {
         try Task.checkCancellation()
         let options = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithData(data as CFData, options),
@@ -155,12 +162,12 @@ actor MangaImagePipeline {
         // converted one by one below.
         if cover || CGImageSourceGetCount(source) > 1 { image = ScreenBitmap.ready(image) }
         // Later frames decode on demand at the same size as frame 0.
-        let animation = MangaAnimation(source: source, maxPixelSize: maxPixelSize, first: image)
-        let size = (width: image.width, height: image.height)
-        if cover { return MangaBitmap(image: image, tiles: [], width: size.width, height: size.height, animation: animation) }
+        return (image, MangaAnimation(source: source, maxPixelSize: maxPixelSize, first: image))
+    }
+    /// Prepare long-strip slices while decoding. Scrolling should only
+    /// attach the already decoded tiles that are near the viewport.
+    private static func cut(_ image: CGImage, animation: MangaAnimation?) throws -> MangaBitmap {
         try Task.checkCancellation()
-        // Prepare long-strip slices while decoding. Scrolling should only
-        // attach the already decoded tiles that are near the viewport.
         var tiles: [UIImage] = []
         for y in stride(from: 0, to: image.height, by: MangaBitmap.tileHeight) {
             try Task.checkCancellation()
@@ -176,7 +183,24 @@ actor MangaImagePipeline {
             tiles.append(part.preparingForDisplay() ?? part)
         }
         return MangaBitmap(image: animation == nil ? tiles.first?.cgImage ?? image : image, tiles: tiles,
-                           width: size.width, height: size.height, animation: animation)
+                           width: image.width, height: image.height, animation: animation)
+    }
+    /// A reader page in one piece, exactly as large as the reader shows it, to
+    /// translate it. Nil for one that moves. Decoded where it's called, so pages
+    /// that are being read don't wait for it.
+    static func wholePage(_ data: Data, width: Int) throws -> CGImage? {
+        let (image, animation) = try opened(data, width: widths.first { $0 >= width } ?? 1600, cover: false)
+        return animation == nil ? image : nil
+    }
+    /// A page with its translation drawn in, in the reader's form.
+    static func translatedPage(_ image: CGImage) throws -> MangaBitmap {
+        var page = try cut(image, animation: nil)
+        page.translated = true
+        return page
+    }
+    /// A page's download, joined with the reader's own and kept like it.
+    func pageData(for key: MangaImageKey, loader: @escaping @Sendable () async throws -> Data) async throws -> Data {
+        try await sourceBytes(for: key, prefetch: true, loader: loader)
     }
     /// Downloaded bytes still in memory, so a cover just shown can be kept on the device.
     func cachedBytes(for key: MangaImageKey) -> Data? { bytes.value(for: key) }

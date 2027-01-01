@@ -249,7 +249,9 @@ final class WebtoonReaderUITests: XCTestCase {
     @MainActor private func moves(_ app: XCUIApplication) -> Bool {
         let pages = app.images.matching(NSPredicate(format: "identifier BEGINSWITH %@", "webtoon-page-image-"))
         guard pages.firstMatch.waitForExistence(timeout: 10) else { return false }
-        let id = pages.allElementsBoundByIndex.last?.identifier ?? "", before = app.images[id].frame.minY
+        // The last page can scroll away between being found and being read: then they move.
+        guard let last = pages.allElementsBoundByIndex.last, let found = try? last.snapshot() else { return true }
+        let id = found.identifier, before = found.frame.minY
         let pause = expectation(description: "Watch the page"); DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { pause.fulfill() }
         wait(for: [pause], timeout: 5)
         guard app.images[id].exists else { return true }
@@ -300,7 +302,9 @@ final class WebtoonReaderUITests: XCTestCase {
         app.terminate(); app.launch()
         XCTAssertTrue(app.waitForExplore(timeout: 15))
         app.openMangaCollection("sources")
-        XCTAssertTrue(source.waitForExistence(timeout: 15)); source.tap()
+        // On iPhone the source's card is closed again.
+        let again = app.mangaSource("preview-en")
+        XCTAssertTrue(again.waitForExistence(timeout: 15)); again.tap()
         openSourceSettings(app)
         XCTAssertTrue(app.buttons["source-setting-quality"].label.contains("High"))
         XCTAssertEqual(app.switches["source-setting-split"].value as? String, "1")

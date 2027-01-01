@@ -283,6 +283,9 @@ struct WebtoonReaderView: View {
     @State private var pageNumber = ""
     @State private var restarting = false
     @State private var finishingChapter = false
+    /// Not watched here: only its button and message are drawn again when it works.
+    @State private var translation = PageTranslation()
+    @State private var translationOptions = false
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var originalIdleTimer = false
@@ -316,10 +319,15 @@ struct WebtoonReaderView: View {
             }
             if model.controls || model.pageCount == 0 { chrome.transition(.opacity) }
             ReaderSpeedIndicatorView(indicator: speedIndicator)
+            if model.pageCount > 0 {
+                PageTranslationPill(translation: translation, options: $translationOptions)
+                    .padding(.top, model.controls ? 70 : 10).frame(maxHeight: .infinity, alignment: .top)
+            }
             WebsiteCheckPill().padding(.bottom, 110).frame(maxHeight: .infinity, alignment: .bottom)
         }.environment(\.colorScheme, .dark).tint(MangaStyle.accent).statusBarHidden(!model.controls && model.pageCount > 0)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: model.controls)
             .accessibilityAction(.escape) { close() }
+            .modifier(PageTranslationReader(translation: translation, source: model.title.source, options: $translationOptions))
             .persistentSystemOverlays(model.controls ? .visible : .hidden)
             .task(id: model.layoutID) {
                 await reading.load()
@@ -360,7 +368,7 @@ struct WebtoonReaderView: View {
                 model.autoScroll = false; model.leave()
                 Task { await model.flush(); reading.showProgress(); await savePreferences() }
             }
-            .onChange(of: settings || chapters || website || pageJump || restarting || progressSettings) { _, presented in
+            .onChange(of: settings || chapters || website || pageJump || restarting || progressSettings || translationOptions) { _, presented in
                 // Auto-scroll stays on and waits: `readerInteractionAllowed` stops the page.
                 if presented { speedIndicator.hide() }
             }
@@ -376,6 +384,7 @@ struct WebtoonReaderView: View {
             } message: { Text("Your position in this chapter will resume from page 1.") }
             .sheet(isPresented: $settings, onDismiss: {
                 if model.autoScroll { model.controls = false }
+                translation.settingsClosed()
                 Task { await savePreferences() }
             }) {
                 WebtoonSettingsView(preferences: $preferences, autoScroll: $model.autoScroll)
@@ -393,7 +402,7 @@ struct WebtoonReaderView: View {
                 }
             }
             .verifiesWebsite(model.title.source, needed: model.needsVerification,
-                             allowed: { !settings && !chapters && !progressSettings && !website }, ask: { website = true }) {
+                             allowed: { !settings && !chapters && !progressSettings && !website && !translationOptions }, ask: { website = true }) {
                 await model.load(extensions: extensions, reading: reading)
             }
     }
@@ -435,7 +444,7 @@ struct WebtoonReaderView: View {
                 if !preferences.autoLoadNextChapter { Task { await model.move(1, extensions: extensions) } }
                 else if model.nextLoad.needsVerification { website = true }
                 else { model.prepareNext(extensions: extensions, retry: true) }
-            })
+            }, translation: translation)
     }
     private var chrome: some View {
         VStack(spacing: 0) {
@@ -453,6 +462,7 @@ struct WebtoonReaderView: View {
                     }.padding(.horizontal, 16).padding(.vertical, 10).readerControlSurface(in: Capsule())
                 }.buttonStyle(.plain).accessibilityIdentifier("webtoon-chapters")
                 Spacer(minLength: 0)
+                if model.pageCount > 0 { PageTranslationButton(translation: translation, source: model.title.source, options: $translationOptions) }
                 Button { settings = true } label: { Image(systemName: "slider.horizontal.3") }
                     .readerCircle().accessibilityLabel("Reader settings").accessibilityIdentifier("webtoon-settings")
             }.padding(.horizontal, 16).padding(.top, 8)
@@ -476,7 +486,7 @@ struct WebtoonReaderView: View {
         return MangaProgressPolicy.automaticLink(for: model.title.id, accountID: account.profile?.id, links: all, choice: MangaProgressPolicy.choice)
             ?? MangaProgressPolicy.link(for: model.title.id, accountID: account.profile?.id, links: all)
     }
-    private var readerInteractionAllowed: Bool { !settings && !chapters && !website && !pageJump && !restarting && !progressSettings && !closing && windowActive }
+    private var readerInteractionAllowed: Bool { !settings && !chapters && !website && !pageJump && !restarting && !progressSettings && !translationOptions && !closing && windowActive }
     private var readingPanel: some View {
         VStack(spacing: 8) {
             HStack(spacing: 14) {
@@ -629,6 +639,10 @@ struct WebtoonSettingsSections: View {
             Toggle("Automatically load next chapter", isOn: $preferences.autoLoadNextChapter)
                 .settingsAnchor(.readerNextChapter).accessibilityIdentifier("webtoon-load-next-chapter")
         } header: { Text("Chapters") }
+        Section {
+            NavigationLink { PageTranslationForm() } label: { Label("Translate pages", systemImage: "character.bubble") }
+                .settingsAnchor(.readerTranslation).accessibilityIdentifier("reader-translation")
+        } footer: { Text("Tap the speech bubble while reading to turn it on. Hold it for these options.") }
         Section {
             Toggle("Hold to scroll", isOn: $preferences.holdToScroll).settingsAnchor(.readerHold).accessibilityIdentifier("webtoon-hold-to-scroll")
             if preferences.holdToScroll {

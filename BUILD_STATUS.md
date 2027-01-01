@@ -1,7 +1,6 @@
-## TV: English by itself, a full remote, and a better bar (0.62.146, build 301; TV app 0.3.0)
+## TV: English by itself, a full remote, and a better bar (0.62.147, build 302; TV app 0.3.0)
 
-On the branch `claude/pensive-sagan-gw1m9r`, not on main yet. Everything in build 297, plus the changes below. (Builds 298 to 300 are test builds that
-translate manga pages; that isn't in here.)
+Everything in build 301 (page translation), plus the changes below. No public release yet.
 
 IPA: (link follows)
 TV app: (link follows)
@@ -26,6 +25,126 @@ TV app: (link follows)
 5. Look at the bar on Explore, on an anime's page and on the iPad.
 
 ---
+
+## Page translation, ready for everyone (0.62.146, build 301)
+
+Builds 294 to 300 on main, with Play on TV (builds 295 and 297), plus the changes below.
+
+Released as [v0.62.146](https://github.com/goon-123/AniNext/releases/tag/v0.62.146).
+
+IPA: https://github.com/goon-123/AniNext/actions/runs/53072943857/artifacts/18375860340
+
+CI (run 53072943857): everything passed, with the page translation and TV UI tests on iPhone and iPad.
+
+The user tried the downloaded model of build 299 on an iPhone 15 Pro Max: it works. Asked for the spacing to be fixed and for a release.
+
+- Translate pages and Downloaded models have the same gaps between all groups.
+- A service with a key but no model chosen (the key outlives the app, the choice doesn't) says "Choose a model" and opens its page, in place of an empty line.
+
+### Checklist
+1. Translate pages: even gaps, and "Choose a model" under ChatGPT.
+2. Play on TV and page translation both work in this build.
+
+## Page translation together with Play on TV (0.62.145, build 300)
+
+Build 299 with main (build 297, AniNext TV) merged in. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
+
+Replaced by build 301. Everything had passed but the Swift manga runtime tests, which were still running.
+
+- A translator's description that needs two lines stays on the left.
+- The two UI tests that failed in build 299 are corrected.
+
+Checklist: that of build 299, and Play on TV still works.
+
+## A downloaded model translates pages, without limits or refusals (0.62.144, build 299)
+
+Everything in build 298, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
+
+IPA: https://github.com/goon-123/AniNext/actions/runs/53060489244/artifacts/18369834587 (without Play on TV, which is on main since build 297)
+
+CI: everything passed except one page translation UI test on each device, both faults of the tests: a tap on a row at the very edge of the iPhone, and a choice
+on the iPad that the test Mac showed too late.
+
+The user doesn't want mature scenes refused.
+
+- **Downloaded models** in Translate pages: Hy-MT3 1.8B (recommended, 1.35 GB) and Qwen 3 4B (2.5 GB, needs 8 GB of memory). Downloaded once, checked, deletable;
+  nothing is sent anywhere. In the free order it comes after Google.
+- Run by llama.cpp, which adds about 15 MB to the app before compression. The app opens without it too.
+- Tried in the cloud session with the app's own engine code and the real files, 19 made-up lines in Korean, Japanese and Chinese into English, insults, violence and
+  mature ones included: Hy-MT3 refused none and got nearly all of them right. Qwen 3 1.7B changed or softened several, so it isn't offered. Korean into Spanish is weaker.
+- An answer in a language nobody asked for is no longer shown.
+
+Not tried yet: speed, warmth and memory on a real iPhone, and the download there.
+
+### Checklist
+1. Translate pages > Downloaded model: download Hy-MT3 on Wi-Fi, leave the app halfway and come back, then Use this model.
+2. Read a few pages, a mature scene included. How long does a page take, and does the reader stay smooth?
+3. Compare a page with Gemini.
+4. Delete the model: the storage is free again, and Google is chosen.
+
+## Free translators take turns, and Apple Intelligence (0.62.143, build 298)
+
+Everything in build 296, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
+
+IPA: https://github.com/goon-123/AniNext/actions/runs/53053693414/artifacts/18366159316
+
+The user's tries with build 294: Gemini translated a real Korean page, then "sent an answer AniNext couldn't read"; free Google worked again later.
+
+- **An answer with a gap no longer loses the page.** What can be made out is used, and only the balloon left out is asked for again. Gemini is
+  asked for JSON.
+- **The menu lists the free translators first, in order:** Gemini (free key), Google, Apple Intelligence, On this device. Then the paid ones.
+- **Switch by itself** (on): when one is busy, at its limit or declines a page, the next free one takes over, and the reader says so for a moment. Paid ones never
+  stand in. One that sends nothing is only replaced by one that sends nothing.
+- **Gemini's daily limit** is told apart from its limit per minute, and the menu says when it's tried again.
+- **Apple Intelligence** (iOS 26) is the first local model: nothing to download, no key. Not tried yet on a real device.
+
+### Checklist
+1. Translate pages: the order, and the model marked Recommended under Gemini's key.
+2. Read a chapter with Gemini: no more "couldn't read".
+3. Choose Apple Intelligence, if it's offered, and compare a page with Google.
+4. When a limit is reached, a short message says who goes on, and the page is still translated.
+
+## Page translation says why a service refuses (0.62.141, build 296)
+
+Everything in build 294, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
+
+No IPA: build 298 replaced it before it was done.
+
+The user's first try with build 294: free Google and ChatGPT both said "too many requests" on the first page.
+
+- **ChatGPT, Claude:** an account without credit now says so, with a link to add it. "Check and save" also translates one word, so it shows right away. The
+  model list alone works without credit.
+- **Google:** the same request is answered from elsewhere, so it is most likely the connection. The message says what to try, with the number of the answer.
+- **Use this device** in the message goes on with Apple's translator (iOS 18).
+- A service that wants a moment is asked again by itself: Google after 4 seconds, the others after 4 and 16.
+
+### Checklist
+1. Options, the key beside ChatGPT: remove the key and add it again. Without credit it says so there.
+2. When Google refuses, note the number in the message and send a picture.
+3. Tap "Use this device" in the message: the page should be translated by Apple.
+
+## Translate pages in the reader, first test build (0.62.139, build 294)
+
+Everything in build 293, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
+
+IPA: https://github.com/goon-123/AniNext/actions/runs/53042592166/artifacts/18360759909 (expires 2027-01-30)
+Tests, on iPhone and iPad: translating, failing and retrying, the options, auto-scroll and the saved reading place (53042592166); all of
+`WebtoonReaderUITests` (53034697221, before the last fix, which only touches translated pages). Pictures looked at.
+
+- A speech bubble button in the reader translates the page on screen and the next two. Off until it is tapped; a second tap shows the original pages.
+- The words are read on the device by Apple's Vision, sent as text to the chosen translator, and lettered into the balloons. The page keeps its size, so the
+  reading place doesn't move, and the original stays when something fails. The picture is never sent.
+- Translators: Google (free, no key), Apple on the device (iOS 18), or the person's own key for Claude, ChatGPT or Gemini. Keys stay in the Keychain.
+- Options under the button (touch and hold), in the reader's settings and in Settings. Saved translations can be cleared there. In Spanish too.
+- **Not checked yet:** the real services, Apple's translator (it doesn't run in the simulator) and how well real pages read. No copyrighted page was used.
+- Known weak spots: Japanese set in columns, and a balloon cut in two between two strip images.
+
+### Checklist
+1. Read a Korean, a Chinese and a Japanese chapter from sources in those languages. Tap the speech bubble, then Translate.
+2. Scroll on: the next pages should be ready or follow in a few seconds, and the page must not jump. Tap the bubble again: the original is back.
+3. Touch and hold the bubble, choose "On this device" (iOS 18): the first time iOS asks to download the languages.
+4. Only with a key of your own: add one for Claude, ChatGPT or Gemini, and read a page with it.
+5. Read a chapter without translating: nothing should be different from before.
 
 ## TV: every file type, chapters, and a remote on the iPhone (0.62.142, build 297; TV app 0.2.0)
 

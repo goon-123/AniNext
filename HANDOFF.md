@@ -1,4 +1,4 @@
-## English by itself, a full remote and the bar's place (0.62.146, build 301; TV app 0.3.0)
+## English by itself, a full remote and the bar's place (0.62.147, build 302; TV app 0.3.0)
 
 IPA and APK links, CI and phone checks: see BUILD_STATUS.md.
 
@@ -15,6 +15,72 @@ IPA and APK links, CI and phone checks: see BUILD_STATUS.md.
 - Secondary text in a bar with a material must be `Color.secondary`, or not be clipped: the vibrant one vanished inside `clipShape`.
 
 ---
+
+## Page translation on main (0.62.146, build 301)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md. The sections of builds 294 to 300 below say how it works. Next, when the user asks: Japanese in columns,
+lettering settings, and translating the next pages ahead.
+
+---
+
+## Page translation with main merged in (0.62.145, build 300)
+
+Main's build 297 (AniNext TV) is merged into the page translation branch. Nothing else to know; see build 299 below.
+
+---
+
+## Downloaded models for page translation (0.62.144, build 299)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `PageLocalModel` (core) lists the files with size and SHA-256, and writes each model's prompt exactly. Don't use `llama_chat_apply_template`: it takes Hy-MT3 for
+  an older model and puts the marks in the wrong place.
+- `PageLocalModelEngine` runs one model on its own queue, one balloon per request, and puts it away after 45 s, on a memory warning and when the app leaves the screen.
+- `PageLocalModelStore` downloads to Application Support/PageModels (not in backups; Reset App removes it). A file gets its name only after its sum is right.
+- `scripts/fetch-llama.sh` gets llama.cpp's own iPhone build, pinned. It has no simulator part, so `canImport(llama)` is false there and the page says so. It's linked
+  weakly, and the IPA job checks that.
+- Before a model or llama.cpp is changed, try real lines on Linux: llama.cpp's Linux release plus the engine file and the core files compiled together.
+
+---
+
+## Translators that stand in for each other (0.62.143, build 298)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `PageTranslationTurns` asks one after the other; `PageTranslationRests` remembers who is left alone until when (in memory only; cleared by Translate, Retry and a
+  new choice). A stand-in's answer is saved under its own name, so the chosen translator does that page when it's back.
+- `PageTranslationEngine.free` is the order in the menu and of the turns.
+- `AIPageTranslator.read` returns what it can make out, by place. Ids from nought, or two for one balloon, aren't used: they'd put words in the wrong balloon.
+- New fields of `PageTranslationSettings.Choice` must be optional, or everything saved before is lost.
+
+---
+
+## Refusals of page translators (0.62.141, build 296)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `PageTranslationError.noCredit` comes from OpenAI's 429 with `insufficient_quota` and Claude's 400 "credit balance". Gemini uses the same words for its
+  limit per minute, so it stays `.busy`. `.busy` carries the service's own words, or for Google the number of the answer.
+- `waits` says how often and when a page is asked for again.
+- Free Google limits by address. Don't get around that with other addresses or another app's name; the way out is another translator.
+
+---
+
+## Page translation (0.62.139, build 294)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md. On `claude/peaceful-johnson-qx2vkr` until the user is happy with it.
+
+- `PageTranslation` (App/PageTranslation) is owned by one open reader. `WebtoonCanvas` tells it which pages are wanted, only while it is on, and asks
+  `picture(_:instead:)` before it shows a page. A translated bitmap must be exactly as large as the original, or the original is shown.
+- One page at a time: `MangaImagePipeline.wholePage` (same size rules as the reader, outside its actor) -> `PageTextReader` (Vision) -> `PageTextLayout`
+  (balloons, AnimeCore) -> `PageTranslator` -> `PageLettering` -> `translatedPage`. After a failure nothing is sent until Retry.
+- `PageTextLayout`, `PageInk`, `PageLettering`, `PageTextReader` and Apple's hand-over are adapted from Yorin (Apache 2.0). Keep the file headers, and
+  `App/PageTranslationLicenses.txt` with the credit in About. Its fonts are Comic Neue (OFL).
+- The words and answers are saved by page bytes in Caches/PageTranslations. Change the `words-1` / `answer-1` prefix when reading or prompts change.
+- The choices are in UserDefaults and the keys in the Keychain (`com.animecompanion.page-translation`), neither in backups, sync or exports. Keep it so.
+- No model name for ChatGPT or Gemini is written in the code: the service's own list is read with the key and `PageTranslationModels.recommended` picks one.
+- Tests: `--ui-translate-preview` draws Korean balloons and answers without a network; `--ui-translate-fails` fails once.
+- Next, if the user likes it: lettering options, Japanese in columns, sending the picture as a choice, signing in with ChatGPT, downloaded models.
 
 ## Second player, chapters and remote for the TV (0.62.142, build 297; TV app 0.2.0)
 

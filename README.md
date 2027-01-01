@@ -69,10 +69,12 @@ Discover, track, watch and read, on iPhone and iPad.
 - **Keep your place.** Track anime with AniList, and manga and novels with MangaBaka. Series you keep only on the device live in Local.
 - **Know what's next.** A weekly schedule, countdowns, English dub progress and new chapters from your sources.
 - **Read in the app.** Compatible manga sources open in a built-in reader with saved progress, webtoon scrolling and automatic next chapters.
+- **Read it in your language.** Translate pages puts the translation into the speech balloons as you read. Use Google or Gemini for free, a model that runs on your device, or your own ChatGPT or Claude key. Experimental: [report](https://github.com/goon-123/AniNext/issues) pages that look wrong.
 - **One series, however many sources.** AniNext spots duplicates by title, author and cover, suggests the likely MangaBaka match, and links several sources to one series.
 - **Find where to read.** Look in all asks every installed source at once and shows each one as it answers, with its number of chapters.
 - **Keep your sources in order.** One page to install, check and update them, with what's wrong when one doesn't work.
 - **Press play sooner.** The stream closest to what you played last is on top, in the same language and quality. The rest wait below, sorted by quality.
+- **Play on your TV.** [AniNext TV](https://github.com/goon-123/AniNext/blob/main/AndroidTV/README.md) plays the stream you pick on Android TV and Google TV. A first test version.
 - **Search once.** Anime, manga, novels and your installed sources, each from its own part of the app or all together.
 - **Stay in the conversation.** AniList discussions open only once you've seen the episode, next to headlines about your own shows.
 - **Make it yours.** App icons, accents, backgrounds, three library layouts, tabs, and what Home and Explore show and in which order.
@@ -143,6 +145,8 @@ See [build status](BUILD_STATUS.md), [build performance notes](docs/ipa-build-pe
 <summary><strong>Credits & screenshot information</strong></summary>
 
 Anime metadata and tracking use [AniList](https://anilist.co); manga and novel discovery and tracking use [MangaBaka](https://mangabaka.org). Dub information uses AniSchedule and [MyDubList](https://mydublist.com) data, with attribution and licenses in the app and the [data-source notes](docs/README_ARCHIVE.md#data-sources-and-attribution). Artwork and series logos belong to their respective owners. News links open the original publishers.
+
+Page translation uses code adapted from [Yorin](https://github.com/yorinapp/yorin) (Apache 2.0), runs downloaded models with [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) and letters pages in [Comic Neue](http://comicneue.com) (OFL). The licenses are in the app.
 
 The screenshots show the actual app with real catalog entries and a demo account. See [screenshot provenance](docs/assets/screenshots/README.md).
 

@@ -74,6 +74,9 @@ final class TVPlaybackUITests: XCTestCase {
         capture(app, "TV-Bar-Page")
         XCTAssertGreaterThan(bar.frame.minX, comments.maxX); XCTAssertGreaterThanOrEqual(bar.frame.maxY, above - 8)
         bar.tap(); XCTAssertTrue(app.staticTexts["tv-remote-title"].waitForExistence(timeout: 10)); capture(app, "TV-Remote-Volume")
+        // The website shows this one.
+        app.buttons["tv-remote-speed"].tap(); XCTAssertTrue(app.buttons["tv-speed-125"].waitForExistence(timeout: 5))
+        app.buttons["tv-speed-125"].tap(); XCTAssertEqual(app.staticTexts["tv-speed-value"].label, "1.25×"); capture(app, "TV-Website-Speed")
     }
     @MainActor func testTheKeysOfTheTVsRemote() throws {
         let app = open(["--ui-tv-preview", "--ui-tv-remote-preview"])

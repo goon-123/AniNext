@@ -5,7 +5,7 @@ It plays the stream you pick in AniNext on your TV.
 **New in 0.3.0**
 - Starts in English when a file has several languages, with subtitles for signs and songs only. Another language can be chosen in AniNext.
 - Speed, audio and subtitles can be changed from the iPhone or iPad.
-- They need AniNext 0.62.146 or later. Older ones still play.
+- They need AniNext 0.62.147 or later. Older ones still play.
 
 **Install:** uninstall an older AniNext TV first. Then open this address on the TV in an app such as Downloader:
 
