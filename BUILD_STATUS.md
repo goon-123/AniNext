@@ -2,7 +2,11 @@
 
 Builds 294 to 300 on main, with Play on TV (builds 295 and 297), plus the changes below.
 
-IPA and CI: pending.
+Released as [v0.62.146](https://github.com/goon-123/AniNext/releases/tag/v0.62.146).
+
+IPA: https://github.com/goon-123/AniNext/actions/runs/53072943857/artifacts/18375860340
+
+CI (run 53072943857): everything passed, with the page translation and TV UI tests on iPhone and iPad.
 
 The user tried the downloaded model of build 299 on an iPhone 15 Pro Max: it works. Asked for the spacing to be fixed and for a release.
 

@@ -1,10 +1,10 @@
 {
-  "tag": "v0.62.138",
-  "version": "0.62.138",
-  "build": "293",
-  "title": "AniNext 0.62.138 (build 293) \u2014 Import from and export to Mihon, Tachimanga, Aidoku and Paperback (experimental)",
-  "run_id": 52926672479,
-  "source_sha": "6af20a208f0b21c7c47aa06cadb9ab9aefd636bf",
+  "tag": "v0.62.146",
+  "version": "0.62.146",
+  "build": "301",
+  "title": "AniNext 0.62.146 (build 301) \u2014 Translate manga pages (experimental)",
+  "run_id": 53072943857,
+  "source_sha": "fec7bf3021df17c6b6d5acf1e8181de880164d55",
   "artifact_name": "AniNext-unsigned-IPA",
-  "artifact_sha256": "12b788808b86ffe7f11ccf00f8265220c0c47e1fa49a7ed29441929606305fed"
+  "artifact_sha256": "0cb763574d5b2669ad75c3f16754a0479eb8d641072844bbdaa62b71fffd6ded"
 }
