@@ -1,11 +1,11 @@
 {
-"appBuild": 293,
-"appVersion": "0.62.138",
-"catalogRef": "9259001f7475b149b24eca8fd7e279ce3bc7f03c",
-"checkedAt": "2026-12-31T12:34:38Z",
+"appBuild": 302,
+"appVersion": "0.62.147",
+"catalogRef": "a31a20e01614c7fda56784e18ef7fee260755578",
+"checkedAt": "2027-01-01T13:05:34Z",
 "counts": {
-"broken": 2,
-"clean": 1838,
+"broken": 4,
+"clean": 1836,
 "total": 1842,
 "unchecked": 2
 },
@@ -215,7 +215,7 @@
 "package": "eu.kanade.tachiyomi.extension.es.templescanesp",
 "sources": 1,
 "status": "clean",
-"version": "1.6.84"
+"version": "1.6.85"
 },
 {
 "adult": false,
@@ -1142,7 +1142,7 @@
 "package": "eu.kanade.tachiyomi.extension.en.batcave",
 "sources": 1,
 "status": "clean",
-"version": "1.6.18"
+"version": "1.6.19"
 },
 {
 "adult": false,
@@ -1655,7 +1655,7 @@
 "package": "eu.kanade.tachiyomi.extension.es.catharsisworld",
 "sources": 1,
 "status": "clean",
-"version": "1.6.17"
+"version": "1.6.18"
 },
 {
 "adult": true,
@@ -2249,7 +2249,7 @@
 "package": "eu.kanade.tachiyomi.extension.en.comix",
 "sources": 1,
 "status": "clean",
-"version": "1.6.72"
+"version": "1.6.73"
 },
 {
 "adult": false,
@@ -5457,7 +5457,7 @@
 "package": "eu.kanade.tachiyomi.extension.es.ikigaimangas",
 "sources": 1,
 "status": "clean",
-"version": "1.6.48"
+"version": "1.6.49"
 },
 {
 "adult": false,
@@ -6519,7 +6519,7 @@
 "package": "eu.kanade.tachiyomi.extension.id.komikucom",
 "sources": 1,
 "status": "clean",
-"version": "1.6.38"
+"version": "1.6.39"
 },
 {
 "adult": false,
@@ -6726,7 +6726,7 @@
 "package": "eu.kanade.tachiyomi.extension.zh.favcomic",
 "sources": 2,
 "status": "clean",
-"version": "1.6.7"
+"version": "1.6.8"
 },
 {
 "adult": true,
@@ -6744,7 +6744,7 @@
 "package": "eu.kanade.tachiyomi.extension.en.lagoonscans",
 "sources": 1,
 "status": "clean",
-"version": "1.6.4"
+"version": "1.6.5"
 },
 {
 "adult": false,
@@ -7333,12 +7333,23 @@
 },
 {
 "adult": true,
-"missing": {},
+"missing": {
+"kotlin.collections.MapsKt.toMap": {
+"operations": [
+"latest",
+"popular"
+],
+"signatures": [
+"Lkotlin/collections/MapsKt; toMap (Ljava/lang/Iterable;Ljava/util/Map;)Ljava/util/Map;"
+]
+}
+},
 "name": "Luscious",
 "package": "eu.kanade.tachiyomi.extension.all.luscious",
+"since": "2027-01-01T13:05:34Z",
 "sources": 12,
-"status": "clean",
-"version": "1.6.10"
+"status": "broken",
+"version": "1.6.11"
 },
 {
 "adult": false,
@@ -7365,7 +7376,7 @@
 "package": "eu.kanade.tachiyomi.extension.id.Luvyaa",
 "sources": 1,
 "status": "clean",
-"version": "1.6.10"
+"version": "1.6.11"
 },
 {
 "adult": false,
@@ -7576,12 +7587,25 @@
 },
 {
 "adult": false,
-"missing": {},
+"missing": {
+"android.app.Application.getPackageManager": {
+"operations": [
+"image",
+"latest",
+"popular",
+"search"
+],
+"signatures": [
+"Landroid/app/Application; getPackageManager ()Landroid/content/pm/PackageManager;"
+]
+}
+},
 "name": "Manga Boomers",
 "package": "eu.kanade.tachiyomi.extension.cs.mangaboomers",
+"since": "2027-01-01T13:05:34Z",
 "sources": 1,
-"status": "clean",
-"version": "1.6.3"
+"status": "broken",
+"version": "1.6.4"
 },
 {
 "adult": false,
@@ -11339,15 +11363,6 @@
 {
 "adult": false,
 "missing": {},
-"name": "NoxManga",
-"package": "eu.kanade.tachiyomi.extension.pt.remangas",
-"sources": 1,
-"status": "clean",
-"version": "1.6.58"
-},
-{
-"adult": false,
-"missing": {},
 "name": "NoyAcg",
 "package": "eu.kanade.tachiyomi.extension.zh.noyacg",
 "sources": 1,
@@ -12297,7 +12312,7 @@
 "package": "eu.kanade.tachiyomi.extension.ar.procomic",
 "sources": 1,
 "status": "clean",
-"version": "1.6.15"
+"version": "1.6.16"
 },
 {
 "adult": false,
@@ -13939,7 +13954,7 @@
 "package": "eu.kanade.tachiyomi.extension.id.softkomik",
 "sources": 1,
 "status": "clean",
-"version": "1.6.10"
+"version": "1.6.11"
 },
 {
 "adult": false,
@@ -14461,7 +14476,7 @@
 "package": "eu.kanade.tachiyomi.extension.en.templescan",
 "sources": 1,
 "status": "clean",
-"version": "1.6.74"
+"version": "1.6.75"
 },
 {
 "adult": false,
@@ -15886,6 +15901,15 @@
 "version": "1.6.2"
 },
 {
+"adult": false,
+"missing": {},
+"name": "WiComix",
+"package": "eu.kanade.tachiyomi.extension.pt.remangas",
+"sources": 1,
+"status": "clean",
+"version": "1.6.59"
+},
+{
 "adult": true,
 "missing": {},
 "name": "Wildtoon",
@@ -16378,7 +16402,7 @@
 "package": "eu.kanade.tachiyomi.extension.pt.yuriverso",
 "sources": 1,
 "status": "clean",
-"version": "1.6.76"
+"version": "1.6.77"
 },
 {
 "adult": false,
@@ -16748,6 +16772,23 @@
 }
 ],
 "gaps": {
+"android.app.Application.getPackageManager": {
+"issue": 125,
+"operations": [
+"image",
+"latest",
+"popular",
+"search"
+],
+"packages": [
+"eu.kanade.tachiyomi.extension.cs.mangaboomers"
+],
+"signatures": [
+"Landroid/app/Application; getPackageManager ()Landroid/content/pm/PackageManager;"
+],
+"since": "2027-01-01T13:05:34Z",
+"sinceBuild": 302
+},
 "android.webkit.WebView.getResources": {
 "issue": 121,
 "operations": [
@@ -16765,6 +16806,21 @@
 ],
 "since": "2026-12-27T11:26:20Z",
 "sinceBuild": 262
+},
+"kotlin.collections.MapsKt.toMap": {
+"issue": 126,
+"operations": [
+"latest",
+"popular"
+],
+"packages": [
+"eu.kanade.tachiyomi.extension.all.luscious"
+],
+"signatures": [
+"Lkotlin/collections/MapsKt; toMap (Ljava/lang/Iterable;Ljava/util/Map;)Ljava/util/Map;"
+],
+"since": "2027-01-01T13:05:34Z",
+"sinceBuild": 302
 }
 },
 "history": [
@@ -16815,8 +16871,14 @@
 "broken": 2,
 "build": 293,
 "total": 1842
+},
+{
+"at": "2027-01-01T13:05:34Z",
+"broken": 4,
+"build": 302,
+"total": 1842
 }
 ],
-"runtimeRevision": "f3a0386ced1c91269893bd81a1fcde494048cb00",
+"runtimeRevision": "bea04ba13dcd3a98547e743b0fb75d3bd335e9df",
 "schemaVersion": 1
 }
