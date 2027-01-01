@@ -278,7 +278,7 @@ enum TVRemote {
                         // It handles them in turn; hanging up at once could drop the last one.
                         try await Task.sleep(for: .milliseconds(700))
                         return
-                    case .other: continue
+                    case .field, .volume, .other: continue
                     }
                 }
             }
