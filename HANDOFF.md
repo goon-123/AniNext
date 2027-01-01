@@ -1,3 +1,9 @@
+## Page translation with main merged in (0.62.145, build 300)
+
+Main's build 297 (AniNext TV) is merged into the page translation branch. Nothing else to know; see build 299 below.
+
+---
+
 ## Downloaded models for page translation (0.62.144, build 299)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

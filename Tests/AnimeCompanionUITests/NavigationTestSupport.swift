@@ -467,7 +467,9 @@ extension XCUIApplication {
     @MainActor func pickChoice(_ row: XCUIElement, _ choice: String) {
         openChoices(row, choice); tapMenuItem(choice)
         let picked = NSPredicate(format: "label CONTAINS %@", choice)
-        if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: picked, object: row)], timeout: 5) == .completed { return }
+        if XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: picked, object: row)], timeout: 15) == .completed { return }
+        // Only when the menu is still open: a Mac can also just be late to say what was picked.
+        if row.label.contains(choice) { return }
         tapMenuItem(choice)
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: picked, object: row)], timeout: 10), .completed,
                        "\(choice) wasn't picked\n" + debugDescription)

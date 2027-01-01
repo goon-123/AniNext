@@ -1,8 +1,22 @@
+## Page translation together with Play on TV (0.62.145, build 300)
+
+Build 299 with main (build 297, AniNext TV) merged in. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
+
+IPA and CI: pending.
+
+- A translator's description that needs two lines stays on the left.
+- The two UI tests that failed in build 299 are corrected.
+
+Checklist: that of build 299, and Play on TV still works.
+
 ## A downloaded model translates pages, without limits or refusals (0.62.144, build 299)
 
 Everything in build 298, plus the changes below. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
 
-IPA and CI: pending.
+IPA: https://github.com/goon-123/AniNext/actions/runs/53060489244/artifacts/18369834587 (without Play on TV, which is on main since build 297)
+
+CI: everything passed except one page translation UI test on each device, both faults of the tests: a tap on a row at the very edge of the iPhone, and a choice
+on the iPad that the test Mac showed too late.
 
 The user doesn't want mature scenes refused.
 
