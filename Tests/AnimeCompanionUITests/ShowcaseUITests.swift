@@ -127,33 +127,36 @@ final class ShowcaseUITests: XCTestCase {
         let app = try launch(["--ui-showcase-korean"])
         openComic(app); app.buttons["manga-read"].tap()
         let translate = app.buttons["webtoon-translate"], canvas = app.scrollViews["webtoon-canvas"]
-        func bar() { if !translate.exists { canvas.tap(); _ = translate.waitForExistence(timeout: 5) } }
-        XCTAssertTrue(app.images["webtoon-page-image-0"].waitForExistence(timeout: 30), app.debugDescription); wait(4)
-        bar(); capture("Korean-Start"); translate.tap()
-        XCTAssertTrue(app.navigationBars["Translate pages"].waitForExistence(timeout: 60), app.debugDescription)
-        let language = app.descendants(matching: .any).matching(identifier: "translate-from").firstMatch
-        XCTAssertTrue(language.waitForExistence(timeout: 10), app.debugDescription)
-        app.pickChoice(language, "Korean"); wait(2); capture("Translate-Options")
-        app.swipeUp(); wait(2); capture("Translate-Options-All"); app.swipeDown(velocity: .slow); wait(1)
-        app.buttons["translate-start"].tap()
-        let busy = app.staticTexts["webtoon-translating"]
-        // A test Mac reads a page slowly: wait until nothing has been busy for a while.
-        func settle() {
-            wait(6)
-            for _ in 0..<50 { if busy.exists { wait(5) } else { wait(4); if !busy.exists { return } } }
+        func bar(_ shown: Bool) {
+            for _ in 0..<3 where translate.exists != shown { canvas.tap(); wait(3) }
         }
         func next(_ part: Double) {
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.82)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.82 - part))
-            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: 400, thenHoldForDuration: 0.6)
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: 400, thenHoldForDuration: 0.6); wait(3)
         }
+        XCTAssertTrue(app.images["webtoon-page-image-0"].waitForExistence(timeout: 30), app.debugDescription); wait(4)
         // The comic opens on its last page; the next chapter starts from the first one.
-        settle(); next(0.6); settle(); next(0.45)
-        for place in 1...9 {
-            settle(); if translate.exists { canvas.tap(); wait(2) }
-            capture("Translated-\(place)"); bar(); wait(1); capture("Translated-\(place)-Bar")
-            translate.tap(); wait(3); capture("Korean-\(place)-Bar")
-            canvas.tap(); wait(2); capture("Korean-\(place)")
-            bar(); translate.tap(); wait(2); next(0.4)
+        next(0.6); next(0.45); wait(4); bar(true); translate.tap()
+        let sheet = app.navigationBars["Translate pages"]
+        if !sheet.waitForExistence(timeout: 30), translate.exists { translate.tap() }
+        XCTAssertTrue(sheet.waitForExistence(timeout: 30), app.debugDescription)
+        let language = app.descendants(matching: .any).matching(identifier: "translate-from").firstMatch
+        XCTAssertTrue(language.waitForExistence(timeout: 10), app.debugDescription)
+        app.pickChoice(language, "Korean"); wait(2)
+        app.buttons["translate-start"].tap()
+        let busy = app.staticTexts["webtoon-translating"], again = app.buttons["webtoon-translate-retry"]
+        // A test Mac reads a page slowly, and a service can ask it to come back later.
+        func settle(_ tries: Int) {
+            var refused = 0, calm = 0
+            for _ in 0..<80 where calm < 3 && refused < tries {
+                wait(5)
+                if again.exists { refused += 1; calm = 0; wait(60); if again.exists { again.tap() } } else { calm = busy.exists ? 0 : calm + 1 }
+            }
+        }
+        for place in 1...4 {
+            settle(3); bar(false); capture("Translated-\(place)"); bar(true); capture("Translated-\(place)-Bar")
+            translate.tap(); wait(3); capture("Korean-\(place)-Bar"); bar(false); capture("Korean-\(place)")
+            bar(true); translate.tap(); wait(2); next(0.4)
         }
     }
     /// The ways in from other apps, and the file for them.
