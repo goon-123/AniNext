@@ -2,9 +2,12 @@
 
 Test build, not on main and not released. Everything in build 295, plus the changes below. (Builds 294 and 296 are test builds of another change; it isn't in here.)
 
-IPA: IPA_LINK
-TV app: TV_LINK
-Tests: TEST_LINE
+IPA: https://github.com/goon-123/AniNext/actions/runs/53053386125/artifacts/18366924807 (expires 2027-01-30)
+TV app: https://github.com/goon-123/AniNext/actions/runs/53057067153/artifacts/18368315966 (expires 2027-01-30)
+Tests: the new remote, chapters and settings on iPhone and iPad with iOS 18.5, and the connection against a stand-in TV (53053386125). On an emulated Android TV 14
+(53057067153): HEVC, 10-bit H.264 with DTS, WMV three times in a row, chapters with the remote, subtitles from the iPhone in both players, and everything
+of build 295. Pictures looked at.
+**Not tried:** a real TV with this version, AniNext turning a TV on, 4K and HDR files, and how smoothly VLC plays heavy files on a real TV.
 
 - **Every file type:** the TV's own player still goes first: it uses the TV's hardware and is the best one for HEVC, 4K and HDR. What it can't
   play goes on by itself in a second one, VLC: 10-bit H.264, DTS and TrueHD sound, WMV and other old files. "Use VLC" in the controls changes it by hand.
@@ -15,7 +18,9 @@ Tests: TEST_LINE
 - **Turns the TV on:** AniNext could do that already, but the setup was hidden. It is now offered right after connecting, and once when a stream doesn't
   start because the TV is off or in another app. Settings, Video player, Play on TV has "Try it".
 - A TV that leaves the network in standby can't be turned on. Many have a setting for that ("Quick start", "Network standby").
-- VLC makes the TV app larger: TV_SIZE instead of 21 MB.
+- VLC makes the TV app larger: 52 MB instead of 21 MB.
+- The first time it opens, the TV app reads the TV's fonts in the background, for VLC's subtitles. It takes up to a minute on a slow TV, once.
+- VLC doesn't show subtitles picked in AniNext for a WMV file. Other types work.
 - Install both: an older TV app has no chapters, and doesn't tell the iPhone what is on.
 - All of it is in Spanish too.
 
