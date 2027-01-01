@@ -4,7 +4,7 @@ Everything in build 304, plus the changes below. Not on main until it's approved
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53200070027/artifacts/18428105902 (expires 2027-01-31)
 
-CI (run 53200070027): the build and Core tests passed; the News and setup tests on iPhone and iPad are still running.
+CI (run 53200070027): the build and Core tests passed; on iPhone and iPad six of eight News tests and two of three setup tests passed. The other two are corrected and run again: a tap between the two lines of a link, and the setup preview that reset the tabs.
 
 - **Headlines on Home** also show the publisher for adults while adult content is on, with "Same as in News" or when it is picked for Home. Stories tapped on Home open in the app's reader.
 - **Show only the publisher for adults:** a switch at the top of the News filter menu and in Customize News. It works while adult content is on; with adult content off, News is as usual.

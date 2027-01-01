@@ -292,10 +292,22 @@ final class NewsExperienceUITests: XCTestCase {
         app.sliders["news-text-size"].adjust(toNormalizedSliderPosition: 0.25)
         app.buttons["news-text-done"].tap()
         XCTAssertTrue(automatic.waitForNonExistence(timeout: 10))
+        app.buttons["news-reader-close"].tap()
+        select("Saved", app); waitForCount(1, app)
+    }
+    /// Stories lead to each other, and one that was left opens where it was.
+    @MainActor func testStoriesLinkToEachOtherKeepTheirPlaceAndGoOn() {
+        let app = launch(adult: true)
+        waitForCount(37, app)
+        let story = app.buttons["news-story-harbor-nights-review"]
+        reveal(story, in: app); story.tap()
+        XCTAssertTrue(app.staticTexts["news-reader-title"].waitForExistence(timeout: 10))
         // A link to another of its stories opens as a page with a way back.
         let link = app.links["Our first review"]
         for _ in 0..<4 where !(link.exists && link.isHittable) { app.scrollViews["news-reader"].swipeUp(velocity: .slow) }
-        link.tap()
+        // It can go over two lines, with nothing of it in the middle: the lower left is always a word of it.
+        capture("Story-Link", app)
+        link.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.8)).tap()
         XCTAssertTrue(app.textViews.matching(NSPredicate(format: "value CONTAINS %@", "The first evening at the harbor.")).firstMatch.waitForExistence(timeout: 10))
         capture("Story-Linked", app)
         app.navigationBars.buttons.firstMatch.tap()
@@ -323,7 +335,6 @@ final class NewsExperienceUITests: XCTestCase {
         let other = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "Part 1"), object: app.staticTexts["news-reader-title"])
         XCTAssertEqual(XCTWaiter.wait(for: [other], timeout: 10), .completed)
         app.buttons["news-reader-close"].tap()
-        select("Saved", app); waitForCount(1, app)
 
         // Older stories come by themselves at the end of the list.
         select("Latest", app)
