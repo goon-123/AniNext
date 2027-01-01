@@ -89,7 +89,7 @@ Experimental. Please [report](https://github.com/goon-123/AniNext/issues) pages 
 - **Discover something worth starting.** Trending titles, seasons, genres, community stacks and feeds you build yourself.
 - **Keep your place.** Track anime with AniList, and manga and novels with MangaBaka. Series you keep only on the device live in Local.
 - **Know what's next.** A weekly schedule, countdowns, English dub progress and new chapters from your sources.
-- **Read in the app.** Compatible manga sources open in a built-in reader with saved progress, webtoon scrolling and automatic next chapters.
+- **Read in the app.** Compatible manga sources open in a built-in reader with saved progress, webtoon scrolling up to 30× and automatic next chapters.
 - **Read it in your language.** Translate pages puts the translation into the speech balloons as you read. Use Google or Gemini for free, a model that runs on your device, or your own ChatGPT or Claude key. Experimental: [report](https://github.com/goon-123/AniNext/issues) pages that look wrong.
 - **One series, however many sources.** AniNext spots duplicates by title, author and cover, suggests the likely MangaBaka match, and links several sources to one series.
 - **Find where to read.** Look in all asks every installed source at once and shows each one as it answers, with its number of chapters.
@@ -98,6 +98,7 @@ Experimental. Please [report](https://github.com/goon-123/AniNext/issues) pages 
 - **Play on your TV.** [AniNext TV](https://goon-123.github.io/AniNext/#tv) plays the stream you pick on Android TV and Google TV, with your iPhone or iPad as the remote. A test version.
 - **Search once.** Anime, manga, novels and your installed sources, each from its own part of the app or all together.
 - **Stay in the conversation.** AniList discussions open only once you've seen the episode, next to headlines about your own shows.
+- **Read the news in the app.** Stories from Crunchyroll News and Anime Corner open in a reader with pictures, videos, text size and a sepia or dark page, and keep your place.
 - **Make it yours.** App icons, accents, backgrounds, three library layouts, tabs, and what Home and Explore show and in which order.
 - **iPhone and iPad.** A layout for each, daily backups, and sync between your own devices.
 - **Bring your library, and take it with you.** Import from and export to Mihon, Tachimanga, Aidoku, Paperback or a list. Experimental: make a backup first, and [report](https://github.com/goon-123/AniNext/issues) what doesn't work.
