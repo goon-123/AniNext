@@ -130,25 +130,35 @@ final class ShowcaseUITests: XCTestCase {
         func bar() { if !translate.exists { canvas.tap(); _ = translate.waitForExistence(timeout: 5) } }
         XCTAssertTrue(app.images["webtoon-page-image-0"].waitForExistence(timeout: 30), app.debugDescription); wait(4)
         bar(); capture("Korean-Start"); translate.tap()
-        XCTAssertTrue(app.navigationBars["Translate pages"].waitForExistence(timeout: 20), app.debugDescription)
+        XCTAssertTrue(app.navigationBars["Translate pages"].waitForExistence(timeout: 60), app.debugDescription)
         let language = app.descendants(matching: .any).matching(identifier: "translate-from").firstMatch
         XCTAssertTrue(language.waitForExistence(timeout: 10), app.debugDescription)
         app.pickChoice(language, "Korean"); wait(2); capture("Translate-Options")
         app.swipeUp(); wait(2); capture("Translate-Options-All"); app.swipeDown(velocity: .slow); wait(1)
-        app.buttons["translate-start"].tap(); wait(40)
+        app.buttons["translate-start"].tap()
+        let busy = app.staticTexts["webtoon-translating"]
+        // A test Mac reads a page slowly: wait until nothing has been busy for a while.
+        func settle() {
+            wait(6)
+            for _ in 0..<50 { if busy.exists { wait(5) } else { wait(4); if !busy.exists { return } } }
+        }
+        func next(_ part: Double) {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.82)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.82 - part))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: 400, thenHoldForDuration: 0.6)
+        }
+        // The comic opens on its last page; the next chapter starts from the first one.
+        settle(); next(0.6); settle(); next(0.45)
         for place in 1...9 {
-            // The bar is away while reading, and comes back with a tap.
+            settle(); if translate.exists { canvas.tap(); wait(2) }
             capture("Translated-\(place)"); bar(); wait(1); capture("Translated-\(place)-Bar")
             translate.tap(); wait(3); capture("Korean-\(place)-Bar")
             canvas.tap(); wait(2); capture("Korean-\(place)")
-            bar(); translate.tap(); wait(3); if translate.exists { canvas.tap(); wait(1) }
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.74)), to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.40))
-            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: 400, thenHoldForDuration: 0.6); wait(12)
+            bar(); translate.tap(); wait(2); next(0.4)
         }
     }
     /// The ways in from other apps, and the file for them.
     @MainActor func testImportAndExport() throws {
-        let app = try launch()
+        let app = try launch(["--ui-numbered-source"])
         openLocal(app)
         app.revealLibraryControl("saved-series-import-tool").tap()
         XCTAssertTrue(app.buttons["library-import-mihon"].waitForExistence(timeout: 20), app.debugDescription); wait(3); capture("Import")
