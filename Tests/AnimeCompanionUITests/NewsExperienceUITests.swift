@@ -255,6 +255,16 @@ final class NewsExperienceUITests: XCTestCase {
         let known = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: handOver)
         XCTAssertEqual(XCTWaiter.wait(for: [known], timeout: 30), .completed, "The page's video is found")
         capture("Story-Video", app)
+        // It stays on this device until someone asks for a TV.
+        let place = app.staticTexts["news-video-place"], tv = app.buttons["news-video-tv"]
+        XCTAssertTrue(place.waitForExistence(timeout: 5)); XCTAssertTrue(place.label.hasPrefix("Plays only on this"), place.label)
+        tv.tap()
+        let asked = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", "Pick your TV"), object: place)
+        XCTAssertEqual(XCTWaiter.wait(for: [asked], timeout: 5), .completed); XCTAssertEqual(tv.label, "Keep it here")
+        capture("Story-Video-TV", app)
+        tv.tap()
+        let here = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", "Plays only on this"), object: place)
+        XCTAssertEqual(XCTWaiter.wait(for: [here], timeout: 5), .completed)
         app.buttons["news-reader-video-close"].tap()
         XCTAssertTrue(video.waitForExistence(timeout: 5))
         for _ in 0..<4 where !app.staticTexts["news-reader-title"].isHittable { app.scrollViews["news-reader"].swipeDown(velocity: .slow) }
@@ -324,8 +334,8 @@ final class NewsExperienceUITests: XCTestCase {
         // It opens where it was left, and goes back to the start when asked.
         reveal(story, in: app); story.tap()
         XCTAssertTrue(app.buttons["news-reader-start-over"].waitForExistence(timeout: 10))
-        capture("Story-Continued", app)
         XCTAssertFalse(app.staticTexts["news-reader-title"].isHittable)
+        // It goes away by itself after a few seconds: nothing slow before this tap.
         app.buttons["news-reader-start-over"].tap()
         XCTAssertTrue(app.staticTexts["news-reader-title"].waitForExistence(timeout: 5))
         let next = app.buttons["news-reader-next"]
@@ -342,6 +352,31 @@ final class NewsExperienceUITests: XCTestCase {
         for _ in 0..<30 where !app.buttons["news-story-harbor-nights-part-34"].exists { list.swipeUp(velocity: .fast) }
         XCTAssertTrue(app.buttons["news-story-harbor-nights-part-34"].waitForExistence(timeout: 5))
         capture("Older-Stories", app)
+    }
+    /// Publishers with a feed of headlines open in the same page, with their whole text, pictures and videos.
+    @MainActor func testOtherPublishersStoriesOpenInTheReader() {
+        let app = launch()
+        waitForCount(7, app)
+        func words(_ text: String) -> XCUIElement { app.textViews.matching(NSPredicate(format: "value CONTAINS %@", text)).firstMatch }
+        let trailer = app.buttons["news-story-summer-trailer"]
+        reveal(trailer, in: app); trailer.tap()
+        XCTAssertTrue(words("Every word of the signal").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["news-reader-title"].exists)
+        capture("Crunchyroll-Story", app)
+        let video = app.buttons["news-reader-video"]
+        for _ in 0..<4 where !(video.exists && video.isHittable) { app.scrollViews["news-reader"].swipeUp(velocity: .slow) }
+        XCTAssertTrue(video.label.contains("YouTube"), video.label)
+        app.buttons["news-reader-close"].tap()
+        let manga = app.buttons["news-story-lantern-manga"]
+        reveal(manga, in: app); manga.tap()
+        XCTAssertTrue(words("The last lantern").waitForExistence(timeout: 10))
+        XCTAssertFalse(video.exists)
+        capture("AnimeCorner-Story", app)
+        app.buttons["news-reader-text"].tap()
+        XCTAssertTrue(app.buttons["news-paper-sepia"].waitForExistence(timeout: 10))
+        app.buttons["news-text-done"].tap()
+        app.buttons["news-reader-close"].tap()
+        XCTAssertTrue(manga.waitForExistence(timeout: 10))
     }
     /// With only the adult publisher on, Home shows its stories too, and News can show nothing else.
     @MainActor func testHomeAndNewsCanShowOnlyTheAdultPublisher() {

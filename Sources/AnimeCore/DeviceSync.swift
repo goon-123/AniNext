@@ -11,9 +11,9 @@ public enum DeviceSyncPreferences {
         "library.anime.defaultStatus", "library.reading.defaultStatus",
         "library.shared.grid.minimum.v1", "library.airingProgressSource", "library.mediaSection",
         "mangabaka.library.layout", "mangabaka.library.sort", "mangabaka.library.ascending",
-        "mangabaka.browseLayout", "mangabaka.contentFilter.v1", "manga.search.pinnedOnly.v1",
+        "mangabaka.browseLayout", "manga.search.pinnedOnly.v1",
         "discovery.layout", "discovery.dub.preferences.v1", "app.mediaSection",
-        "content.includeAdult", AdultContentSwitch.storageKey, "tracking.automaticallyComplete", "episodes.defaultFilter.v1",
+        "tracking.automaticallyComplete", "episodes.defaultFilter.v1",
         "series.appearance.style.v1", "series.more-info.layout.v1", "series.layout.anime.v1",
         "series.layout.manga.v1", "series.layout.reader.v1", "series.artwork.anilist-logo-fallback.v1",
         "series.artwork.anilist-banner-fallback.v1", "series.artwork.anilist-poster-fallback.v1",
@@ -42,6 +42,8 @@ public enum DeviceSyncPreferences {
     /// iPhone and an iPad would undo each other. A backup keeps them, and gives
     /// them back only to the same kind of device.
     public static let deviceKeys: Set<String> = Set([
+        // Hidden on one device says nothing about the other.
+        "content.includeAdult", MangaBakaContentFilter.storageKey, AdultContentSwitch.storageKey,
         DeviceView.storageKey, LibraryLook.storageKey, ReadingPageLook.storageKey, SourcePageLook.storageKey,
         SeasonTilesLook.storageKey, SeasonTilesLook.shownKey, HomePictureLook.storageKey, LibraryMarksLook.storageKey,
         "navigation.sidebarFolded.v1", "phone.animeBrowse.layout.v1", RememberedStreams.storageKey, EpisodeLayoutPreferences.styleKey
@@ -455,6 +457,12 @@ public struct DeviceSyncBackup: Codable, Sendable {
             throw data.count > DeviceSyncCoding.maximumBytes ? DeviceSyncError.tooLarge : DeviceSyncBackupError.notABackup(DeviceSyncBackupError.isArchive(data))
         }
         guard result.version == 1 else { throw DeviceSyncError.newerVersion }
+        // Backups made before a choice became the device's own have it among the shared ones.
+        for key in DeviceSyncPreferences.deviceKeys {
+            guard let data = result.values.removeValue(forKey: "preference." + key), result.deviceValues?[key] == nil,
+                  let value = try? DeviceSyncCoding.decode(DeviceSyncPreference.self, data) else { continue }
+            result.deviceValues = (result.deviceValues ?? [:]).merging([key: value]) { own, _ in own }
+        }
         let usable = result.values.filter { DeviceSyncPayload.usable(key: $0.key, value: $0.value) }
         guard !usable.isEmpty || result.values.isEmpty else { throw DeviceSyncError.newerVersion }
         // A setting that no longer exists isn't worth a mention.

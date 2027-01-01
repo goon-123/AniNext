@@ -299,7 +299,9 @@ public enum NewsSource: String, CaseIterable, Codable, Sendable {
     public static let standard = allCases.filter { !$0.isAdult }
     public var isAdult: Bool { self == .fapservice }
     /// Its stories open as a page of the app, with their text and pictures.
-    public var hasFullStories: Bool { self == .fapservice }
+    public var hasFullStories: Bool { self == .fapservice || self == .animeCorner || self == .crunchyroll }
+    /// Its list goes back to its first story. The others have a feed with the newest ones.
+    public var listsPosts: Bool { self == .fapservice }
     public var label: String {
         switch self {
         case .animeNewsNetwork: return "Anime News Network"
@@ -321,8 +323,16 @@ public enum NewsSource: String, CaseIterable, Codable, Sendable {
     }
     /// An address that can be one of its own stories, and not a list or a file.
     public func isStory(_ url: URL) -> Bool {
+        guard hasFullStories, accepts(url) else { return false }
+        if self == .crunchyroll { return Self.crunchyrollStory(url) != nil }
         let parts = url.path.split(separator: "/")
-        return hasFullStories && accepts(url) && parts.count == 1 && url.query == nil && !parts[0].contains(".") && !["feed", "about", "contact", "shop"].contains(parts[0].lowercased())
+        return parts.count == 1 && url.query == nil && !parts[0].contains(".") && !["feed", "about", "contact", "shop"].contains(parts[0].lowercased())
+    }
+    /// "latest/2027/1/1/harbor-nights" in the address of an English Crunchyroll News story.
+    static func crunchyrollStory(_ url: URL) -> String? {
+        let path = url.path
+        guard path.range(of: #"^/news/[a-z-]+/\d{4}/\d{1,2}/\d{1,2}/[A-Za-z0-9_-]+/?$"#, options: .regularExpression) != nil else { return nil }
+        return path.split(separator: "/").dropFirst().joined(separator: "/")
     }
     public func accepts(_ url: URL) -> Bool {
         guard url.scheme == "https", url.user == nil, url.password == nil,
@@ -368,6 +378,8 @@ public struct NewsArticle: Identifiable, Hashable, Codable, Sendable {
         self.summary = summary
         self.categories = categories.isEmpty ? nil : categories
     }
+    /// True when the app shows it on a page of its own: the whole story, or the video it is about.
+    public var opensInApp: Bool { source.listsPosts || source.isStory(url) || NewsTrailer.video(at: url) != nil }
     public func withImage(_ image: URL?) -> Self {
         Self(title: title, url: url, publishedAt: publishedAt, imageURL: image ?? imageURL, source: source, headlineID: headlineID,
              summary: summary, categories: categories ?? [])

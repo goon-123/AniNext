@@ -10,7 +10,8 @@ struct NewsArticlePage: View {
     /// Called for each story that is opened from this page.
     var opened: (NewsArticle) -> Void = { _ in }
     var body: some View {
-        if article.source.hasFullStories { NewsStoryReader(article: article, stories: stories, opened: opened).modifier(WidePage()) } else { ArticleBrowser(url: article.url).ignoresSafeArea() }
+        if article.opensInApp { NewsStoryReader(article: article, stories: stories, opened: opened).modifier(WidePage()) }
+        else { ArticleBrowser(url: article.url, reading: article.source == .animeNewsNetwork).ignoresSafeArea() }
     }
 }
 
@@ -31,7 +32,7 @@ private struct NewsStoryReader: View {
     private let opened: (NewsArticle) -> Void
     init(article: NewsArticle, stories: [NewsArticle], opened: @escaping (NewsArticle) -> Void) {
         _article = State(initialValue: article)
-        _stories = State(initialValue: stories.filter(\.source.hasFullStories))
+        _stories = State(initialValue: stories.filter(\.opensInApp))
         self.opened = opened
     }
     private var next: NewsArticle? {
@@ -87,8 +88,8 @@ private struct NewsStoryScreen: View {
     }
     private func open(_ url: URL) -> OpenURLAction.Result {
         guard url.scheme == "https" || url.scheme == "http" else { return .discarded }
-        let source = article.source
-        if source.isStory(url), let navigator {
+        // Publishers also link to each other's stories.
+        if let source = ([article.source] + NewsSource.standard).first(where: { $0.isStory(url) }), let navigator {
             guard url.path != article.url.path else { return .discarded }
             let opened = opened
             navigator.open { NewsLinkedStory(url: url, source: source, opened: opened) }
@@ -303,7 +304,7 @@ private struct NewsStoryPage: View {
         }.padding(.horizontal, 18).frame(minHeight: 46).background(.regularMaterial, in: Capsule()).padding(.bottom, 14)
             .transition(.opacity)
             .task {
-                try? await Task.sleep(for: .seconds(6))
+                try? await Task.sleep(for: .seconds(10))
                 if !Task.isCancelled { withAnimation { resumed = false } }
             }
     }
@@ -378,6 +379,7 @@ private struct NewsStoryPage: View {
             guard !Task.isCancelled else { return }
             previews = found.pictures.map(preview)
             let rows = Self.rows(of: found)
+            guard !rows.isEmpty else { problem = L("This page can only be opened on the website."); return }
             self.rows = rows
             if let row = Self.places.row(in: article), row < rows.count {
                 // The rows have to be there before one of them can be gone to.

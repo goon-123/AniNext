@@ -92,7 +92,7 @@ private struct NewsScreen: View {
     }
     /// The publishers to ask for posts right now.
     private var postSources: [NewsSource] {
-        anime == nil && store.includeAdult ? shownPreferences.shownSources.filter(\.hasFullStories) : []
+        anime == nil && store.includeAdult ? shownPreferences.shownSources.filter(\.listsPosts) : []
     }
     private var unreadFilter: Binding<Bool> {
         anime == nil ? $unreadOnly : $seriesUnreadOnly
@@ -272,11 +272,11 @@ private struct NewsScreen: View {
     /// The newest unread ones, so they open at once.
     private var soonRead: [NewsArticle] {
         guard !postSources.isEmpty, query.collection == .latest, let page else { return [] }
-        return Array(page.stories.lazy.map(\.lead).filter { $0.source.hasFullStories && !reader.isRead($0) }.prefix(4))
+        return Array(page.stories.lazy.map(\.lead).filter { $0.source.listsPosts && !reader.isRead($0) }.prefix(4))
     }
     /// Only these publishers let the app look further back than their newest stories.
     private var offersOlder: Bool {
-        hasOlder && !postSources.isEmpty && query.collection == .latest && query.sort == .newest && query.timeRange == .all && query.source?.hasFullStories != false
+        hasOlder && !postSources.isEmpty && query.collection == .latest && query.sort == .newest && query.timeRange == .all && query.source?.listsPosts != false
     }
     @ViewBuilder private var olderStories: some View {
         // With a topic or words to look for, a page can bring nothing: then it waits for a tap.
@@ -560,7 +560,7 @@ private struct NewsScreen: View {
             return L("No matching stories are available from the recent feeds or publisher title search. Check your publisher preferences or open the publisher archive.")
         }
         switch query.collection {
-        case .saved: return L("Tap a bookmark on any story. Saved headlines and excerpts stay here even after leaving the feeds. Full articles open on the publisher’s website.")
+        case .saved: return L("Tap a bookmark on any story. Saved headlines and excerpts stay here even after leaving the feeds. Full articles need an internet connection.")
         case .history: return L("Stories you open appear here, so you can find them again.")
         case .forYou: return L("Follow a few topics or add series to your libraries. Matches appear when those titles are mentioned in the current headlines.")
         case .latest: return preferences.enabledSources.isEmpty ? L("Enable a publisher in Customize news to fill your feed.") : L("Pull down to refresh or try again a little later.")
@@ -667,6 +667,11 @@ private struct NewsScreen: View {
 
 struct ArticleBrowser: UIViewControllerRepresentable {
     let url: URL
-    func makeUIViewController(context: Context) -> SFSafariViewController { SFSafariViewController(url: url) }
+    /// Opens in Safari's own reading view, where the page allows it.
+    var reading = false
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        let settings = SFSafariViewController.Configuration(); settings.entersReaderIfAvailable = reading
+        return SFSafariViewController(url: url, configuration: settings)
+    }
     func updateUIViewController(_ uiViewController: SFSafariViewController, context: Context) {}
 }

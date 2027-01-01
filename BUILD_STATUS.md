@@ -1,10 +1,37 @@
+## The story reader for more publishers, and adult content for each device (0.62.151, build 306)
+
+Everything in build 305, plus the changes below. Not on main until it's approved.
+
+IPA: building
+
+CI: running
+
+- **Adult content is for each device:** showing or hiding it, MangaBaka's choices for it and the hidden switch no longer sync. Until build 305 they did. Backups keep them, and give them back only to the same kind of device.
+- **Videos in stories stay on the device:** a line under the video says where it plays. Nothing goes to a TV until "Use a TV" is tapped, and "Keep it here" takes it back. If the sound is on a TV, the line says so and offers the way back. Screen Mirroring of the whole iPhone or iPad is iOS's own and still shows everything.
+- **Crunchyroll and Anime Corner** stories open in the app's reader: whole text, pictures, videos, text options, keeping your place, next story and links between stories.
+- **LiveChart.me** headlines that are YouTube videos play in the app. Headlines that are posts on X open in the browser sheet.
+- **Anime News Network** opens in the browser sheet, in Safari's reading view where the page allows it: its website does not let apps read its stories.
+- Stories opened from Home's saved stories and from an anime's page use the same reader.
+- **Keeping your place** is closer to the line where you stopped, and "Start over" stays for 10 seconds. A story left half read starts at its beginning once.
+
+**Not tried:** sending a video to a real TV, and the websites themselves from an iPhone. Saved copies of eleven real stories were read correctly.
+
+### Checklist
+1. With build 306 on both devices and sync on: turn adult content off on one. The other stays as it was.
+2. Play a video in a story: it says "Plays only on this iPhone". Tap "Use a TV", pick the TV, then "Keep it here".
+3. Open a Crunchyroll and an Anime Corner story: whole text, pictures, Aa, selecting words.
+4. Open a LiveChart headline that is a YouTube video, and an Anime News Network story.
+5. Leave a long story in the middle and open it again.
+
+---
+
 ## News for adults on Home, videos in stories, and a clearer setup (0.62.150, build 305)
 
 Everything in build 304, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53200070027/artifacts/18428105902 (expires 2027-01-31)
 
-CI (run 53200070027): the build and Core tests passed; on iPhone and iPad six of eight News tests and two of three setup tests passed. The other two are corrected and run again: a tap between the two lines of a link, and the setup preview that reset the tabs.
+CI (run 53200070027): the build and Core tests passed; on iPhone and iPad six of eight News tests and two of three setup tests passed. The other two are corrected and passed on both in runs 53209731598 and 53213140752, apart from the last steps on iPad (see build 306).
 
 - **Headlines on Home** also show the publisher for adults while adult content is on, with "Same as in News" or when it is picked for Home. Stories tapped on Home open in the app's reader.
 - **Show only the publisher for adults:** a switch at the top of the News filter menu and in Customize News. It works while adult content is on; with adult content off, News is as usual.

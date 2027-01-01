@@ -10,7 +10,9 @@ struct ContentPreferencesView: View {
             Section {
                 Toggle("Show adult anime (18+)", isOn: $preferences.includeAdult).settingsAnchor(.adultAnime)
                     .accessibilityIdentifier("settings-adult-content")
-            } header: { Text("Anime & video sources") }
+            } header: { Text("Anime & video sources") } footer: {
+                Text("What you show or hide on this page is for this device only. Sync leaves your other devices as they are.")
+            }
             MangaBakaRatingSection(filter: $preferences.mangaBakaContent)
             Section {
                 Toggle("Show unrated titles", isOn: $preferences.mangaBakaContent.includeUnrated).settingsAnchor(.unrated)

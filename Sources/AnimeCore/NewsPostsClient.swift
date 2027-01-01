@@ -3,9 +3,9 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Publishers that offer whole posts, which the app shows as its own page. The
-/// list and each post come from the public address every WordPress site has.
-/// Nothing is asked of an adult publisher while adult anime is off.
+/// Publishers that offer whole stories, which the app shows as its own page.
+/// One has a public list of all its posts; the others' headlines come from their
+/// feeds, and a story is asked for when someone opens it or the one before it. Nothing is asked of an adult publisher while adult anime is off.
 public actor NewsPostsClient {
     private struct Text: Decodable { let rendered: String }
     private struct Post: Decodable {
@@ -42,7 +42,7 @@ public actor NewsPostsClient {
     public func cached(_ source: NewsSource) -> [NewsArticle] { restore(); return lists[source]?.articles ?? [] }
 
     public func articles(from source: NewsSource, refresh: Bool = false) async throws -> [NewsArticle] {
-        guard source.hasFullStories else { return [] }
+        guard source.listsPosts else { return [] }
         restore()
         if !refresh, let kept = lists[source], (0..<900).contains(Date().timeIntervalSince(kept.updatedAt)) { return kept.articles }
         return try await listRequests.value(for: source) { try await self.fetchList(source) }
@@ -86,7 +86,7 @@ public actor NewsPostsClient {
     public func prepare(_ stories: [NewsArticle], pause: Duration = .seconds(15)) async {
         restore()
         var asked = false
-        for story in stories where story.source.hasFullStories && !bodies.contains(where: { $0.story == story.id }) {
+        for story in stories where story.opensInApp && story.source.hasFullStories && !bodies.contains(where: { $0.story == story.id }) {
             if asked { try? await Task.sleep(for: pause) }
             guard !Task.isCancelled else { return }
             asked = true
@@ -96,14 +96,24 @@ public actor NewsPostsClient {
 
     /// The whole story, kept for the next time it is opened.
     public func story(_ article: NewsArticle) async throws -> NewsStoryBody {
+        // A story that is a video: its player is the page.
+        if let id = NewsTrailer.video(at: article.url)?.id, let player = URL(string: "https://www.youtube-nocookie.com/embed/" + id) { return NewsStoryBody(blocks: [.video(player)]) }
         guard article.source.hasFullStories, article.source.accepts(article.url), let address = Self.address(of: article) else { throw ServiceError.invalidResponse }
         restore()
         let story = article.id
         if let kept = bodies.first(where: { $0.story == story }) { return NewsStoryBody(html: kept.html, base: article.url) }
-        return try await bodyRequests.value(for: story) { try await self.fetchStory(story, at: address, base: article.url) }
+        return try await bodyRequests.value(for: story) { try await self.fetchStory(story, from: article.source, at: address, base: article.url) }
     }
-    private func fetchStory(_ story: String, at address: URL, base: URL) async throws -> NewsStoryBody {
-        guard let html = try await posts(at: address).first?.content?.rendered else {
+    private func fetchStory(_ story: String, from source: NewsSource, at address: URL, base: URL) async throws -> NewsStoryBody {
+        var found: String?
+        do {
+            switch source {
+            case .crunchyroll: found = CrunchyrollStory.text(in: try await data(at: address))
+            case .animeCorner: found = AnimeCornerStory.text(in: String(decoding: try await data(at: address), as: UTF8.self))
+            default: found = try await posts(at: address).first?.content?.rendered
+            }
+        } catch ServiceError.http(404) {}
+        guard let html = found else {
             throw ServiceError.message(L("This story is no longer on the publisher\u{2019}s website."))
         }
         let body = NewsStoryBody(html: html, base: base)
@@ -117,6 +127,15 @@ public actor NewsPostsClient {
         restore()
         let wanted = NewsArticle(title: "", url: url, publishedAt: nil, imageURL: nil, source: source)
         if let known = lists[source]?.articles.first(where: { $0.id == wanted.id }) { return known }
+        if !source.listsPosts {
+            guard let address = Self.address(of: wanted) else { return nil }
+            let found: Data
+            do { found = try await data(at: address) } catch ServiceError.http(404) { return nil }
+            let page = String(decoding: found, as: UTF8.self)
+            let article = source == .crunchyroll ? CrunchyrollStory.article(in: found, url: url) : AnimeCornerStory.article(in: page, url: url)
+            if let article, let html = source == .crunchyroll ? CrunchyrollStory.text(in: found) : AnimeCornerStory.text(in: page) { keepBody(html, of: article.id); return article }
+            return nil
+        }
         guard let address = Self.address(of: wanted, fields: "link,date_gmt,title,excerpt,content,jetpack_featured_media_url"),
               let post = try await posts(at: address).first, let article = Self.article(post, source: source) else { return nil }
         // Its text came along, so it opens without asking again.
@@ -130,19 +149,30 @@ public actor NewsPostsClient {
         write(bodies, to: Self.bodyFile)
     }
     static func address(of article: NewsArticle, fields: String = "link,content") -> URL? {
+        switch article.source {
+        case .animeCorner: return article.url
+        case .crunchyroll:
+            guard let story = NewsSource.crunchyrollStory(article.url) else { return nil }
+            return URL(string: "https://cr-news-api-service.prd.crunchyrollsvc.com/v1/en-US/stories")?.appending(queryItems: [URLQueryItem(name: "slug", value: story)])
+        default: break
+        }
         guard var parts = URLComponents(url: article.source.feedURL, resolvingAgainstBaseURL: false),
               article.url.lastPathComponent.count > 1 else { return nil }
         parts.queryItems = [URLQueryItem(name: "slug", value: article.url.lastPathComponent), URLQueryItem(name: "_fields", value: fields)]
         return parts.url
     }
     private func posts(at url: URL) async throws -> [Post] {
+        let found = try await data(at: url)
+        do { return try JSONDecoder().decode([Post].self, from: found) } catch { throw ServiceError.message(L("The news feed could not be read.")) }
+    }
+    private func data(at url: URL) async throws -> Data {
         // These websites can take ten seconds to answer.
         var request = URLRequest(url: url); request.timeoutInterval = 40
         request.setValue("AnimeCompanion/1.1 RSS reader", forHTTPHeaderField: "User-Agent")
         let (data, response) = try await transport.data(for: request)
         try HTTPValidation.check(response)
         guard data.count <= 3_000_000 else { throw ServiceError.message(L("The news feed is too large.")) }
-        do { return try JSONDecoder().decode([Post].self, from: data) } catch { throw ServiceError.message(L("The news feed could not be read.")) }
+        return data
     }
     private static func article(_ post: Post, source: NewsSource) -> NewsArticle? {
         let title = TextSanitizer.plain(post.title?.rendered ?? "")
@@ -159,7 +189,7 @@ public actor NewsPostsClient {
         guard !restored else { return }
         restored = true
         for (name, kept) in read([String: Kept].self, from: Self.listFile) ?? [:] {
-            guard let source = NewsSource(rawValue: name), source.hasFullStories, (0..<(7 * 86400)).contains(Date().timeIntervalSince(kept.updatedAt)) else { continue }
+            guard let source = NewsSource(rawValue: name), source.listsPosts, (0..<(7 * 86400)).contains(Date().timeIntervalSince(kept.updatedAt)) else { continue }
             var list = kept
             list.articles = kept.articles.filter { $0.source == source && source.accepts($0.url) }
             lists[source] = list

@@ -43,7 +43,7 @@ struct NewsPreferencesView: View {
                 } header: { Text("Mute keywords") } footer: { Text("Hide matching words or phrases from Latest and For You. Saved and History stay searchable. This cannot guarantee spoiler-free headlines.") }
                 Section("Appearance") { Toggle("Compact story layout", isOn: $compact).accessibilityIdentifier("news-compact-layout") }
                 Section {
-                    Text("Bookmarks save the headline, excerpt and link on this device. Full articles open on the original website and need an internet connection. Reading history and interests stay on this device.")
+                    Text("Bookmarks save the headline, excerpt and link on this device. Full articles need an internet connection. Reading history and interests stay on this device.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }.navigationTitle("Customize News").navigationBarTitleDisplayMode(.inline)

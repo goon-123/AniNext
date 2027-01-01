@@ -33,7 +33,7 @@ struct HomeSavedStoriesWidget: View {
                     }
                 } else { HomeRows(items: articles) { button($0, reader) } }
             }
-        }.sheet(item: $selected) { ArticleBrowser(url: $0.url).ignoresSafeArea() }
+        }.sheet(item: $selected) { NewsArticlePage(article: $0, stories: articles) }
     }
     private func button(_ article: NewsArticle, _ reader: NewsReaderState) -> some View {
         Button { open(article) } label: {

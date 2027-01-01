@@ -1,3 +1,17 @@
+## The story reader for more publishers, and adult content for each device (0.62.151, build 306)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- The adult settings moved from `DeviceSyncPreferences.keys` to `deviceKeys`. Older sync documents and journals may still hold them: `dropUnusable()` leaves them out, and that is no deletion. Earlier backups give them back as device values.
+- `NewsSource.hasFullStories` means its stories open in the reader, `listsPosts` that it has a list back to its first story (older stories, prepared stories, `NewsPostsClient.articles`). Ask `NewsArticle.opensInApp` before opening a story.
+- `NewsPageStory.swift`: `CrunchyrollStory` turns the JSON of `cr-news-api-service…/v1/en-US/stories?slug=` into HTML, `AnimeCornerStory` takes `entry-content` out of the public page (its posts list answers 401: leave it). Both then go through `NewsStoryBody`. Unknown parts of a Crunchyroll story (ads, lists of other stories, quizzes) are left out.
+- Anime News Network answers programs with a security check. Don't read its pages; `ArticleBrowser(reading:)` asks Safari for its reading view.
+- To check real stories, save them in a folder outside the project and run `testSavedPagesFromThePublishers` with `NEWS_PAGE_FOLDER`.
+- `VideoPlace` is the line under each video. `onTV` starts false for each video and sets `allowsExternalPlayback` / `allowsAirPlayForMediaPlayback`; the player is made again when it changes, because a web view only reads that when it is made.
+- `NewsReadingPlaces` is v3: rows of text end after about 400 characters, so a kept place is close.
+
+---
+
 ## News for adults on Home, videos in stories, and a clearer setup (0.62.150, build 305)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

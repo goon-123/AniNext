@@ -59,7 +59,7 @@ struct AnimeSeriesNewsWidget: View {
             .task(id: "\(anime.id)-\(store.includeAdult)-\(refreshID)") {
                 await load(refresh: refreshID != appliedRefreshID)
             }
-            .sheet(item: $selected) { ArticleBrowser(url: $0.url).ignoresSafeArea() }
+            .sheet(item: $selected) { NewsArticlePage(article: $0, stories: values) }
             .onChange(of: store.includeAdult) { _, _ in if !store.isVisible(anime) { selected = nil } }
     }
     private var heading: some View {

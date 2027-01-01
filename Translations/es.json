@@ -2502,7 +2502,7 @@
  "Mute keywords": "Silenciar palabras",
  "Hide matching words or phrases from Latest and For You. Saved and History stay searchable. This cannot guarantee spoiler-free headlines.": "Oculta de Recientes y Para ti lo que tenga estas palabras o frases. Guardadas e Historial se pueden seguir buscando. No garantiza titulares sin spoilers.",
  "Compact story layout": "Diseño compacto de noticias",
- "Bookmarks save the headline, excerpt and link on this device. Full articles open on the original website and need an internet connection. Reading history and interests stay on this device.": "Al guardar, se quedan en este dispositivo el titular, el extracto y el enlace. Los artículos completos se abren en el sitio original y necesitan internet. El historial y los intereses se quedan en este dispositivo.",
+ "Bookmarks save the headline, excerpt and link on this device. Full articles need an internet connection. Reading history and interests stay on this device.": "Al guardar, se quedan en este dispositivo el titular, el extracto y el enlace. Los artículos completos necesitan conexión a internet. El historial y los intereses se quedan en este dispositivo.",
  "Customize News": "Personalizar Noticias",
  "Allow notifications for AniNext in Settings to get these alerts.": "Permite las notificaciones de AniNext en Ajustes para recibir estos avisos.",
  "IN FOCUS": "DESTACADO",
@@ -2557,7 +2557,7 @@
  "No headlines yet": "Aún no hay titulares",
  "Try another topic, publisher or date range, or clear your filters.": "Prueba con otro tema, medio o rango de fechas, o borra tus filtros.",
  "No matching stories are available from the recent feeds or publisher title search. Check your publisher preferences or open the publisher archive.": "No hay noticias que coincidan en los medios recientes ni en la búsqueda por título. Revisa tus medios preferidos o abre el archivo del medio.",
- "Tap a bookmark on any story. Saved headlines and excerpts stay here even after leaving the feeds. Full articles open on the publisher’s website.": "Toca el marcador de cualquier noticia. Los titulares y extractos guardados se quedan aquí aunque salgan de los medios. Los artículos completos se abren en el sitio del medio.",
+ "Tap a bookmark on any story. Saved headlines and excerpts stay here even after leaving the feeds. Full articles need an internet connection.": "Toca el marcador de cualquier noticia. Los titulares y extractos guardados se quedan aquí aunque salgan de los medios. Los artículos completos necesitan conexión a internet.",
  "Stories you open appear here, so you can find them again.": "Las noticias que abres aparecen aquí para encontrarlas otra vez.",
  "Follow a few topics or add series to your libraries. Matches appear when those titles are mentioned in the current headlines.": "Sigue algunos temas o agrega series a tus bibliotecas. Las coincidencias aparecen cuando esos títulos se mencionan en los titulares actuales.",
  "Enable a publisher in Customize news to fill your feed.": "Activa un medio en Personalizar noticias para llenar tu lista.",
@@ -4996,5 +4996,13 @@
  "Open in %@": "Abrir en %@",
  "Start the video first, then it can open in %@ if the website allows it.": "Primero inicia el video; después puede abrirse en %@ si el sitio web lo permite.",
  "Downloads tab": "Pestaña Descargas",
- "Keep episodes on this %@ to watch offline. The tab is hidden unless you turn it on.": "Guarda episodios en este %@ para verlos sin conexión. La pestaña está oculta a menos que la actives."
+ "Keep episodes on this %@ to watch offline. The tab is hidden unless you turn it on.": "Guarda episodios en este %@ para verlos sin conexión. La pestaña está oculta a menos que la actives.",
+ "Keep it here": "Dejarlo aquí",
+ "Use a TV": "Usar una TV",
+ "What you show or hide on this page is for this device only. Sync leaves your other devices as they are.": "Lo que muestras u ocultas en esta página es solo para este dispositivo. La sincronización no cambia tus otros dispositivos.",
+ "Connected to %@.": "Conectado a %@.",
+ "The picture stays here, but the sound goes to %@.": "La imagen se queda aquí, pero el sonido va a %@.",
+ "Pick your TV with the AirPlay button in the video.": "Elige tu TV con el botón de AirPlay del video.",
+ "Plays only on this %@.": "Se reproduce solo en este %@.",
+ "Choose where it plays": "Elegir dónde se reproduce"
 }

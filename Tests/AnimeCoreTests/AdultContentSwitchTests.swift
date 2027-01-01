@@ -21,7 +21,26 @@ final class AdultContentSwitchTests: XCTestCase {
         XCTAssertNil(AdultContentSwitch.flipped(anime: false, reading: .init(), saved: nil))
         XCTAssertNil(AdultContentSwitch.flipped(anime: false, reading: .init(ratings: [.safe], includeUnrated: true), saved: "nonsense"))
     }
-    func testTheChoiceReachesTheOtherDevice() { XCTAssertTrue(DeviceSyncPreferences.keys.contains(AdultContentSwitch.storageKey)) }
+    func testEachDeviceKeepsItsOwnChoice() throws {
+        let keys = ["content.includeAdult", MangaBakaContentFilter.storageKey, AdultContentSwitch.storageKey]
+        for key in keys {
+            XCTAssertFalse(DeviceSyncPreferences.keys.contains(key), key); XCTAssertTrue(DeviceSyncPreferences.deviceKeys.contains(key), key)
+        }
+        // What a device on an earlier version still sends is left out, and is no deletion either.
+        let shown = try DeviceSyncCoding.encode(DeviceSyncPreference.bool(true)), dub = try DeviceSyncCoding.encode(DeviceSyncPreference.string("list"))
+        var document = DeviceSyncDocument()
+        document.entries["preference.content.includeAdult"] = DeviceSyncEntry(clock: 5, author: UUID().uuidString, value: shown)
+        document.entries["preference.library.layout"] = DeviceSyncEntry(clock: 5, author: UUID().uuidString, value: dub)
+        let read = try DeviceSyncDocument.read(DeviceSyncCoding.encode(document))
+        XCTAssertEqual(Set(read.entries.keys), ["preference.library.layout"])
+    }
+    func testAnEarlierBackupGivesTheChoiceBackOnlyToTheSameKindOfDevice() throws {
+        let values = ["preference.content.includeAdult": try DeviceSyncCoding.encode(DeviceSyncPreference.bool(true)),
+                      "preference.library.layout": try DeviceSyncCoding.encode(DeviceSyncPreference.string("list"))]
+        let backup = try DeviceSyncBackup.read(DeviceSyncCoding.encode(DeviceSyncBackup(values: values, device: "iPhone")))
+        XCTAssertEqual(Set(backup.values.keys), ["preference.library.layout"]); XCTAssertEqual(backup.skipped, 0)
+        XCTAssertEqual(backup.deviceValues, ["content.includeAdult": .bool(true)])
+    }
     func testFourQuickTapsCountAndSlowOnesDoNot() {
         var taps = QuickTaps(4)
         XCTAssertEqual([0, 0.2, 0.4, 0.6, 0.8].map { taps.tap(at: $0) }, [false, false, false, true, false])

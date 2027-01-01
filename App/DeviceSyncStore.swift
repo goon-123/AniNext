@@ -456,6 +456,7 @@ final class DeviceSyncStore: ObservableObject {
             try await apply(expected: baseline, desired: desired, session: session, extensionLimit: .max)
             if parts.contains(.settings), backup.device == Self.device, let own = backup.deviceValues {
                 for (key, value) in own where DeviceSyncPreferences.deviceKeys.contains(key) { Self.set(value, for: key) }
+                session.app.reloadAdultContent()
             }
             try lifetime.check()
             try await accept(try await snapshot(session), baseline: baseline, desired: desired)
@@ -542,8 +543,6 @@ final class DeviceSyncStore: ObservableObject {
             Self.set(try DeviceSyncCoding.decode(DeviceSyncPreference.self, data), for: key)
         }
         if changedPreferences {
-            session.app.includeAdult = defaults.bool(forKey: "content.includeAdult")
-            session.app.mangaBakaContent = MangaBakaContentFilter(saved: defaults.string(forKey: MangaBakaContentFilter.storageKey), legacyIncludeAdult: session.app.includeAdult)
             session.app.automaticallyComplete = defaults.object(forKey: "tracking.automaticallyComplete") as? Bool ?? true
             session.app.airingProgressSource = AiringProgressSource(rawValue: defaults.string(forKey: "library.airingProgressSource") ?? "") ?? .broadcast
             session.filters.reloadSyncedPreferences(); session.playback.reloadSyncedPreferences()

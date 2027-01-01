@@ -231,7 +231,7 @@ final class NewsPostsTests: XCTestCase {
         for other in ["https://fapservice.com/", "https://fapservice.com/category/harbor/", "https://fapservice.com/feed/", "https://fapservice.com/a.jpg", "https://fapservice.com/?p=4", "https://example.com/harbor/"] {
             XCTAssertFalse(NewsSource.fapservice.isStory(URL(string: other)!), other)
         }
-        XCTAssertFalse(NewsSource.animeCorner.isStory(URL(string: "https://animecorner.me/harbor/")!))
+        XCTAssertFalse(NewsSource.animeNewsNetwork.isStory(URL(string: "https://www.animenewsnetwork.com/harbor/")!))
         let found = try await client.article(at: link, source: .fapservice), story = try XCTUnwrap(found)
         let asked = await transport.asked.count
         _ = try await client.story(story)
@@ -239,6 +239,87 @@ final class NewsPostsTests: XCTestCase {
         let gone = PostsTransport(); await gone.empty()
         let none = try await NewsPostsClient(transport: gone, directory: nil).article(at: link, source: .fapservice)
         XCTAssertNil(none)
+    }
+    private static let cornerPage = #"""
+    <html><head><meta property="og:title" content="Harbor Nights &amp; More - Anime Corner" /><meta property="og:image" content="https://static.animecorner.me/2027/01/top-1024x576.png" />
+    <meta property="article:published_time" content="2027-01-01T16:34:25+00:00" /></head><body><div class="menu"><p>Menu</p></div>
+    <div class="inner-post-entry entry-content ac-single-entry" id="x"> <p class="a">First <em>words</em>.</p><!-- <div> --><div id="ad"> <div></div> </div>
+    <figure><div style="a"><a href="https://static.animecorner.me/one.png"><div><img width="800" height="400" src="data:image/svg+xml,x" data-src="https://static.animecorner.me/one.png"></div></a></div><figcaption>A caption</figcaption></figure>
+    <iframe src="https://animecorner.me/acwp-direct/youtube-iframe-handler.html?yt_embed=szXRPuwvSpA"></iframe><p>Last.</p>
+    <div class="penci-single-link-pages ac-single-link-pages"> </div><div class="ac-single-tags"><a href="https://animecorner.me/tag/a/">A tag</a></div></div><p>Comments</p></body></html>
+    """#
+    private static let crunchyrollStory = #"""
+    {"story":{"slug":"latest/2027/1/1/harbor","content":{"headline":"Harbor Nights <Returns>","lead":"A new evening.","created_at":"2027-01-01T14:00:00.000Z","hide_thumbnail_image":false,
+     "thumbnail":{"filename":"https://a.storyblok.com/f/1/800x400/aa/top.jpg"},"footnote":{"type":"doc","content":[{"type":"paragraph"}]},"body":[
+      {"component":"richtext","headline":"","content":{"type":"doc","content":[{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Cast & staff"}]},
+        {"type":"paragraph","content":[{"type":"text","text":"Bold","marks":[{"type":"bold"}]},{"type":"text","text":" and a "},{"type":"text","text":"link","marks":[{"type":"link","attrs":{"href":"https://example.com/?a=1&b=2"}}]}]},
+        {"type":"bullet_list","content":[{"type":"list_item","content":[{"type":"paragraph","content":[{"type":"text","text":"One"}]}]}]}]}},
+      {"component":"cardpanel","header":"Other stories"},
+      {"component":"columnswidget","items":[{"component":"image","image":{"filename":"https://a.storyblok.com/f/1/1000x500/bb/two.png"},"caption":{"type":"doc","content":[{"type":"paragraph"}]}}]},
+      {"component":"youtubeembed","youtube":"<iframe src=\"https://www.youtube-nocookie.com/embed/szXRPuwvSpA?rel=0\"></iframe>"}]}}}
+    """#
+    func testAnimeCornerStoryIsReadFromItsPage() throws {
+        let link = URL(string: "https://animecorner.me/harbor-nights/")!, video = URL(string: "https://www.youtube-nocookie.com/embed/szXRPuwvSpA")!
+        XCTAssertTrue(NewsSource.animeCorner.isStory(link)); XCTAssertFalse(NewsSource.animeCorner.isStory(URL(string: "https://animecorner.me/category/news/")!))
+        let html = try XCTUnwrap(AnimeCornerStory.text(in: Self.cornerPage)), blocks = NewsStoryBody(html: html, base: link).blocks
+        func picture(_ url: String, _ ratio: Double? = nil) -> NewsStoryBody.Picture { .init(url: URL(string: url)!, full: URL(string: url)!, ratio: ratio) }
+        XCTAssertEqual(blocks, [
+            .pictures([picture("https://static.animecorner.me/2027/01/top-1024x576.png")]),
+            .paragraph([.init("First "), .init("words", italic: true), .init(".")]),
+            .pictures([picture("https://static.animecorner.me/one.png", 2)]),
+            .paragraph([.init("A caption")]), .video(video), .paragraph([.init("Last.")])
+        ])
+        let story = try XCTUnwrap(AnimeCornerStory.article(in: Self.cornerPage, url: link))
+        XCTAssertEqual(story.title, "Harbor Nights & More"); XCTAssertNotNil(story.publishedAt); XCTAssertEqual(story.source, .animeCorner)
+        XCTAssertNil(AnimeCornerStory.text(in: "<p>Just a moment</p>")); XCTAssertNil(AnimeCornerStory.text(in: "<div class='entry-content'><p>Cut off"))
+    }
+    func testCrunchyrollStoryBecomesTextPicturesAndVideos() throws {
+        let link = URL(string: "https://www.crunchyroll.com/news/latest/2027/1/1/harbor")!, data = Data(Self.crunchyrollStory.utf8)
+        XCTAssertTrue(NewsSource.crunchyroll.isStory(link)); XCTAssertTrue(NewsSource.crunchyroll.isStory(URL(string: "https://crunchyroll.com/news/features/2026/12/31/best-of")!))
+        for other in ["https://www.crunchyroll.com/news", "https://www.crunchyroll.com/watch/ABC/harbor", "https://www.crunchyroll.com/es/news/latest/2027/1/1/harbor"] { XCTAssertFalse(NewsSource.crunchyroll.isStory(URL(string: other)!), other) }
+        let blocks = NewsStoryBody(html: try XCTUnwrap(CrunchyrollStory.text(in: data)), base: link).blocks
+        func picture(_ url: String) -> NewsStoryBody.Picture { .init(url: URL(string: url + "/m/1000x0")!, full: URL(string: url)!, ratio: 2) }
+        XCTAssertEqual(blocks, [
+            .pictures([picture("https://a.storyblok.com/f/1/800x400/aa/top.jpg")]), .paragraph([.init("A new evening.", italic: true)]),
+            .heading([.init("Cast & staff")]), .paragraph([.init("Bold", bold: true), .init(" and a "), .init("link", link: URL(string: "https://example.com/?a=1&b=2"))]),
+            .item([.init("One")]), .pictures([picture("https://a.storyblok.com/f/1/1000x500/bb/two.png")]),
+            .video(URL(string: "https://www.youtube-nocookie.com/embed/szXRPuwvSpA")!)
+        ])
+        let story = try XCTUnwrap(CrunchyrollStory.article(in: data, url: link))
+        XCTAssertEqual(story.title, "Harbor Nights <Returns>"); XCTAssertEqual(story.summary, "A new evening."); XCTAssertNotNil(story.publishedAt)
+        XCTAssertNil(CrunchyrollStory.text(in: Data("{}".utf8)))
+    }
+    func testEachPublisherIsAskedForItsOwnStory() async throws {
+        let transport = PagesTransport(corner: Self.cornerPage, crunchyroll: Self.crunchyrollStory), client = NewsPostsClient(transport: transport, directory: nil)
+        func article(_ address: String, _ source: NewsSource) -> NewsArticle { NewsArticle(title: "Harbor", url: URL(string: address)!, publishedAt: nil, imageURL: nil, source: source) }
+        let corner = article("https://animecorner.me/harbor-nights/", .animeCorner), crunchy = article("https://www.crunchyroll.com/news/latest/2027/1/1/harbor", .crunchyroll)
+        for story in [corner, crunchy, corner] { let body = try await client.story(story); XCTAssertFalse(body.blocks.isEmpty) }
+        let asked = await transport.asked.map(\.absoluteString)
+        XCTAssertEqual(asked.count, 2, "A story that was opened is kept"); XCTAssertEqual(asked.first, "https://animecorner.me/harbor-nights/")
+        XCTAssertTrue(asked.last?.hasPrefix("https://cr-news-api-service.prd.crunchyrollsvc.com/v1/en-US/stories?slug=latest") == true, asked.last ?? "")
+        // A headline that is a video needs nothing from its publisher; one on another website stays in the browser.
+        let video = article("https://www.youtube.com/watch?v=szXRPuwvSpA", .liveChart), post = article("https://x.com/harbor/status/1", .liveChart)
+        XCTAssertTrue(video.opensInApp); XCTAssertFalse(post.opensInApp); XCTAssertFalse(article("https://www.animenewsnetwork.com/news/harbor", .animeNewsNetwork).opensInApp)
+        let player = try await client.story(video)
+        XCTAssertEqual(player.blocks, [.video(URL(string: "https://www.youtube-nocookie.com/embed/szXRPuwvSpA")!)])
+        let after = await transport.asked.count; XCTAssertEqual(after, 2)
+        let linked = try await client.article(at: URL(string: "https://animecorner.me/another-evening/")!, source: .animeCorner)
+        XCTAssertEqual(linked?.title, "Harbor Nights & More")
+        let gone = try await client.article(at: URL(string: "https://animecorner.me/gone/")!, source: .animeCorner); XCTAssertNil(gone)
+    }
+    /// Real stories saved on this computer, when a folder is named. They never go into the project.
+    func testSavedPagesFromThePublishers() throws {
+        guard let path = ProcessInfo.processInfo.environment["NEWS_PAGE_FOLDER"] else { throw XCTSkip("Only with saved pages") }
+        let folder = URL(fileURLWithPath: path)
+        for file in try FileManager.default.contentsOfDirectory(atPath: path).sorted() where file.hasPrefix("cr_") && file.hasSuffix(".json") || file.hasPrefix("p_ac") {
+            let data = try Data(contentsOf: folder.appendingPathComponent(file)), started = Date()
+            let html = try XCTUnwrap(file.hasPrefix("cr_") ? CrunchyrollStory.text(in: data) : AnimeCornerStory.text(in: String(decoding: data, as: UTF8.self)), file)
+            let body = NewsStoryBody(html: html, base: URL(string: "https://animecorner.me/")!)
+            var kinds: [String: Int] = [:]
+            for block in body.blocks { kinds[String(String(describing: block).prefix { $0 != "(" }), default: 0] += 1 }
+            print("PAGE", file, kinds, "pictures", body.pictures.count, body.pictures.prefix(2).map(\.url.absoluteString), body.blocks.compactMap { if case .video(let url) = $0 { return url.absoluteString } else { return nil } }.prefix(2), Date().timeIntervalSince(started))
+            XCTAssertGreaterThan(body.blocks.count, 2)
+        }
     }
     func testReadingPlaceIsKeptOnlyInTheMiddle() throws {
         var places = NewsReadingPlaces(); let one = article(), two = article(slug: "two")
@@ -272,6 +353,17 @@ private actor PostsTransport: HTTPTransport {
         """#
         let body = gone ? "[]" : url.query?.contains("slug=") == true ? #"[{"link":"https://fapservice.com/harbor-nights-review/","title":{"rendered":"Harbor Nights"},"content":{"rendered":"<p>Whole text.</p>"}}]"# : list
         return (Data(body.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+}
+
+/// Two publishers, each with its own kind of story.
+private actor PagesTransport: HTTPTransport {
+    private let corner: String, crunchyroll: String
+    private(set) var asked: [URL] = []
+    init(corner: String, crunchyroll: String) { self.corner = corner; self.crunchyroll = crunchyroll }
+    func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let url = request.url!; asked.append(url)
+        return (Data((url.host == "animecorner.me" ? corner : crunchyroll).utf8), HTTPURLResponse(url: url, statusCode: url.path.hasPrefix("/gone") ? 404 : 200, httpVersion: nil, headerFields: nil)!)
     }
 }
 

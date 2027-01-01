@@ -7,25 +7,31 @@ struct NewsTrailerPlayer: View {
     @Environment(\.openURL) private var openURL
     let trailer: Trailer
     let close: () -> Void
+    @State private var onTV = false
     var body: some View {
         VStack(spacing: 0) {
-            NewsVideoFrame(id: trailer.id ?? "").aspectRatio(16 / 9, contentMode: .fit).background(.black)
+            NewsVideoFrame(id: trailer.id ?? "", onTV: onTV).id(onTV).aspectRatio(16 / 9, contentMode: .fit).background(.black)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)).accessibilityLabel("Trailer").accessibilityIdentifier("news-trailer")
             HStack {
                 if let url = trailer.url { Button("Open in YouTube") { openURL(url) } }
                 Spacer()
                 Button("Close", action: close).accessibilityIdentifier("news-trailer-close")
             }.font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).buttonStyle(.plain).frame(minHeight: 44)
+            VideoPlace(onTV: $onTV, accent: Theme.accent)
         }.onAppear { NewsListening.shared.stop() }
     }
 }
 
-private struct NewsVideoFrame: UIViewRepresentable {
+/// YouTube's player alone. It only goes to a TV when asked to.
+struct NewsVideoFrame: UIViewRepresentable {
     let id: String
+    var onTV = false
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeUIView(context: Context) -> WKWebView {
         let settings = WKWebViewConfiguration()
         settings.allowsInlineMediaPlayback = true
+        settings.allowsAirPlayForMediaPlayback = onTV
+        settings.preferences.isElementFullscreenEnabled = true
         settings.mediaTypesRequiringUserActionForPlayback = []
         settings.websiteDataStore = .nonPersistent()
         let view = WKWebView(frame: .zero, configuration: settings)

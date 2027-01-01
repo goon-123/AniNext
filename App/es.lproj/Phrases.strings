@@ -783,7 +783,7 @@
 "Bookmark" = "Poner marcador";
 "Bookmark a headline in News to see it here." = "Guarda un titular en Noticias para verlo aquí.";
 "Bookmarked" = "Con marcador";
-"Bookmarks save the headline, excerpt and link on this device. Full articles open on the original website and need an internet connection. Reading history and interests stay on this device." = "Al guardar, se quedan en este dispositivo el titular, el extracto y el enlace. Los artículos completos se abren en el sitio original y necesitan internet. El historial y los intereses se quedan en este dispositivo.";
+"Bookmarks save the headline, excerpt and link on this device. Full articles need an internet connection. Reading history and interests stay on this device." = "Al guardar, se quedan en este dispositivo el titular, el extracto y el enlace. Los artículos completos necesitan conexión a internet. El historial y los intereses se quedan en este dispositivo.";
 "Books" = "Libros";
 "Bookshelf" = "Estantería";
 "Both become sources of one series. %@ keeps the MangaBaka link and its progress." = "Las dos pasan a ser fuentes de una misma serie. %@ conserva el vínculo con MangaBaka y su progreso.";
@@ -1009,6 +1009,7 @@
 "Choose the correct episode’s file in a batch. Adding or downloading a release requires your action and may use TorBox account limits. Status checks never add it again." = "Elige el archivo del episodio correcto en un paquete. Agregar o descargar un lanzamiento requiere que lo pidas y puede contar para los límites de TorBox. Las comprobaciones de estado nunca lo agregan otra vez.";
 "Choose the exported file" = "Elegir el archivo exportado";
 "Choose the language of these pages first." = "Elige primero el idioma de estas páginas.";
+"Choose where it plays" = "Elegir dónde se reproduce";
 "Choose where to read it" = "Elige dónde leerla";
 "Choose where videos come from" = "Elige de dónde vienen los videos";
 "Choose which of the %@ series to bring over" = "Elige cuáles de las %@ series traer";
@@ -1135,6 +1136,7 @@
 "Connect your watching list." = "Conecta tu lista de viendo.";
 "Connected" = "Conectado";
 "Connected as %@" = "Conectado como %@";
+"Connected to %@." = "Conectado a %@.";
 "Connected to AniList" = "Conectado a AniList";
 "Connected to MangaBaka" = "Conectado a MangaBaka";
 "Connected · Cloud files & account" = "Conectado · Archivos en la nube y cuenta";
@@ -1925,6 +1927,7 @@
 "Keep going in %@" = "Seguir en %@";
 "Keep iPhone and iPad the same" = "Tener el iPhone y el iPad iguales";
 "Keep it" = "Conservarla";
+"Keep it here" = "Dejarlo aquí";
 "Keep it hidden" = "Mantenerlo oculto";
 "Keep reading without stopping" = "Sigue leyendo sin parar";
 "Keep screen awake" = "Mantener la pantalla encendida";
@@ -2876,6 +2879,7 @@
 "Pick one or both. You only see the steps you need." = "Elige uno o los dos. Solo verás los pasos que necesitas.";
 "Pick something for me" = "Elige algo por mí";
 "Pick up where you left off, in any source." = "Sigue donde lo dejaste, en cualquier fuente.";
+"Pick your TV with the AirPlay button in the video." = "Elige tu TV con el botón de AirPlay del video.";
 "Picks for you" = "Elegidos para ti";
 "Picks for you and %@ feeds" = "Elegidos para ti y %@ feeds";
 "Picks for you and 1 feed" = "Elegidos para ti y 1 feed";
@@ -2932,6 +2936,7 @@
 "Playing on %@." = "Reproduciendo en %@.";
 "Plays from the beginning" = "Se reproduce desde el principio";
 "Plays on %@" = "Se reproduce en %@";
+"Plays only on this %@." = "Se reproduce solo en este %@.";
 "Please try loading this image again." = "Intenta cargar esta imagen de nuevo.";
 "Plot" = "Trama";
 "Plot preview hidden · Tap to read" = "Trama oculta · Toca para leer";
@@ -3884,7 +3889,7 @@
 "Talk with other people who use AniNext" = "Habla con otras personas que usan AniNext";
 "Tap Open in VidHub when the prompt appears. You can also open Safari’s page menu, choose Extensions, then AniNext – VidHub." = "Toca Open in VidHub cuando aparezca el aviso. También puedes abrir el menú de página de Safari, elegir Extensiones y luego AniNext – VidHub.";
 "Tap Select to update, turn off or remove several at once." = "Toca Seleccionar para actualizar, desactivar o quitar varias a la vez.";
-"Tap a bookmark on any story. Saved headlines and excerpts stay here even after leaving the feeds. Full articles open on the publisher’s website." = "Toca el marcador de cualquier noticia. Los titulares y extractos guardados se quedan aquí aunque salgan de los medios. Los artículos completos se abren en el sitio del medio.";
+"Tap a bookmark on any story. Saved headlines and excerpts stay here even after leaving the feeds. Full articles need an internet connection." = "Toca el marcador de cualquier noticia. Los titulares y extractos guardados se quedan aquí aunque salgan de los medios. Los artículos completos necesitan conexión a internet.";
 "Tap a category to rename it. Drag to reorder." = "Toca una categoría para cambiarle el nombre. Arrastra para reordenar.";
 "Tap a name to switch immediately. Your other MangaBaka accounts stay saved." = "Toca un nombre para cambiar al instante. Tus otras cuentas de MangaBaka siguen guardadas.";
 "Tap a result to compare it with this series, then link it as another source, move the series there, or just open it." = "Toca un resultado para compararlo con esta serie y luego vincularlo como otra fuente, mover la serie allí o solo abrirlo.";
@@ -4009,6 +4014,7 @@
 "The page could not load. Retry or open it in Safari, then paste its install link here." = "La página no se pudo cargar. Reintenta o ábrela en Safari y pega aquí su enlace de instalación.";
 "The picture on top · %@ titles" = "La imagen de arriba · %@ títulos";
 "The picture on top · 1 title" = "La imagen de arriba · 1 título";
+"The picture stays here, but the sound goes to %@." = "La imagen se queda aquí, pero el sonido va a %@.";
 "The player videos open in" = "El reproductor en el que se abren los videos";
 "The provider exceeded its execution limit. Its worker was stopped." = "El proveedor superó su límite de ejecución y se detuvo.";
 "The provider of these embedded video sources is disabled, removed, or hidden by your content setting." = "El proveedor de estas fuentes de video está desactivado, eliminado u oculto por tu ajuste de contenido.";
@@ -4481,6 +4487,7 @@
 "Updating…" = "Actualizando…";
 "Upload date" = "Fecha de subida";
 "Use Not on this site to disable detection for that website. Re-enable it from the extension’s menu, or reset website preferences there." = "Usa Not on this site para desactivar la detección en ese sitio. Actívala de nuevo en el menú de la extensión, o restablece allí las preferencias.";
+"Use a TV" = "Usar una TV";
 "Use an official publisher or reading service for the book. MangaBaka provides metadata and progress tracking." = "Usa una editorial oficial o un servicio de lectura para el libro. MangaBaka da los datos y el seguimiento del progreso.";
 "Use as default for new series" = "Usar como predeterminado en series nuevas";
 "Use either device's pages on this one" = "Usa en este dispositivo las páginas del otro";
@@ -4628,6 +4635,7 @@
 "What you are watching, front and center" = "Lo que estás viendo, en primer plano";
 "What you finished, by your own scores" = "Lo que terminaste, según tus puntuaciones";
 "What you read comes along." = "Se conserva lo que leíste.";
+"What you show or hide on this page is for this device only. Sync leaves your other devices as they are." = "Lo que muestras u ocultas en esta página es solo para este dispositivo. La sincronización no cambia tus otros dispositivos.";
 "What you watch and read opens here." = "Lo que ves y lees se abre aquí.";
 "What's included" = "Qué se incluye";
 "What's new" = "Novedades";

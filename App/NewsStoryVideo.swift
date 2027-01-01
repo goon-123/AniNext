@@ -20,20 +20,24 @@ struct NewsStoryVideo: View {
     @State private var checking = false
     @State private var problem: String?
     @State private var handedOver = false
+    /// A video stays on this device until someone says it may go to a TV.
+    @State private var onTV = false
 
     private static let plain: Set<String> = ["mp4", "m4v", "mov", "m3u8"]
+    /// YouTube has its own player and its own app.
+    private var youTube: Trailer? { NewsTrailer.video(at: url) }
     private var isFile: Bool { Self.plain.contains(url.pathExtension.lowercased()) }
 
     var body: some View {
         if playing == url { player } else { card }
     }
     private var card: some View {
-        Button { NewsListening.shared.stop(); problem = nil; handedOver = false; file = isFile ? url : nil; playing = url } label: {
+        Button { NewsListening.shared.stop(); problem = nil; handedOver = false; onTV = false; file = isFile ? url : nil; playing = url } label: {
             HStack(spacing: 12) {
                 Image(systemName: "play.circle.fill").font(.title).foregroundStyle(paper.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Play video").font(.callout.weight(.semibold))
-                    Text(verbatim: url.host ?? "").font(.footnote).foregroundStyle(.secondary)
+                    Text(verbatim: youTube != nil ? "YouTube" : url.host ?? "").font(.footnote).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
             }.padding(14).background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 16, style: .continuous)).contentShape(Rectangle())
@@ -42,20 +46,25 @@ struct NewsStoryVideo: View {
     private var player: some View {
         VStack(alignment: .leading, spacing: 4) {
             Group {
-                if isFile { NewsFilePlayer(url: url) } else { NewsEmbeddedPlayer(url: url, page: page, found: { file = $0 }) }
-            }.aspectRatio(16 / 9, contentMode: .fit).background(.black)
+                if let id = youTube?.id { NewsVideoFrame(id: id, onTV: onTV) } else if isFile { NewsFilePlayer(url: url, onTV: onTV) } else { NewsEmbeddedPlayer(url: url, page: page, onTV: onTV, found: { file = $0 }) }
+            }.id(onTV).aspectRatio(16 / 9, contentMode: .fit).background(.black)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous)).accessibilityIdentifier("news-reader-video-player")
             HStack(spacing: 18) {
-                Button { Task { await handOver() } } label: {
-                    HStack(spacing: 6) { if checking { ProgressView().controlSize(.small) }; Text("Open in \(playback.player.label)") }
-                }.disabled(file == nil || checking).opacity(file == nil ? 0.5 : 1).accessibilityIdentifier("news-reader-video-open")
-                Button("Website") { playing = nil; openWebsite(url) }.accessibilityIdentifier("news-reader-video-website")
+                if let address = youTube?.url {
+                    Button("Open in YouTube") { UIApplication.shared.open(address) }.accessibilityIdentifier("news-reader-video-youtube")
+                } else {
+                    Button { Task { await handOver() } } label: {
+                        HStack(spacing: 6) { if checking { ProgressView().controlSize(.small) }; Text("Open in \(playback.player.label)") }
+                    }.disabled(file == nil || checking).opacity(file == nil ? 0.5 : 1).accessibilityIdentifier("news-reader-video-open")
+                    Button("Website") { playing = nil; openWebsite(url) }.accessibilityIdentifier("news-reader-video-website")
+                }
                 Spacer(minLength: 0)
                 Button("Close") { playing = nil }.accessibilityIdentifier("news-reader-video-close")
             }.font(.subheadline.weight(.semibold)).foregroundStyle(paper.accent).buttonStyle(.plain).frame(minHeight: 44)
+            VideoPlace(onTV: $onTV, accent: paper.accent)
             if let problem = problem ?? (handedOver ? playback.playerMessage : nil) {
                 Text(problem).font(.footnote).foregroundStyle(.secondary)
-            } else if file == nil {
+            } else if file == nil, youTube == nil {
                 Text("Start the video first, then it can open in \(playback.player.label) if the website allows it.").font(.footnote).foregroundStyle(.secondary)
             }
         }
@@ -83,15 +92,60 @@ struct NewsStoryVideo: View {
     }
 }
 
+/// Says where a video plays, with the way to the other place.
+struct VideoPlace: View {
+    @Binding var onTV: Bool
+    let accent: Color
+    @StateObject private var sound = SoundRoute()
+    private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: onTV ? "airplayvideo" : pad ? "ipad" : "iphone").accessibilityHidden(true)
+            Group {
+                if let name = sound.tv { onTV ? Text("Connected to \(name).") : Text("The picture stays here, but the sound goes to \(name).") }
+                else if onTV { Text("Pick your TV with the AirPlay button in the video.") }
+                else { Text("Plays only on this \(pad ? "iPad" : "iPhone").") }
+            }.fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("news-video-place")
+            Spacer(minLength: 0)
+            // Where the sound can be brought back.
+            if sound.tv != nil { SoundRouteButton().frame(width: 44, height: 44).accessibilityLabel("Choose where it plays") }
+            Button(onTV ? L("Keep it here") : L("Use a TV")) { onTV.toggle() }
+                .fontWeight(.semibold).foregroundStyle(accent).frame(minHeight: 44).accessibilityIdentifier("news-video-tv")
+        }.font(.footnote).foregroundStyle(.secondary).buttonStyle(.plain)
+    }
+}
+
+/// The TV or speaker the sound goes to, when it isn't this device.
+@MainActor private final class SoundRoute: ObservableObject {
+    @Published private(set) var tv: String?
+    private var watching: Task<Void, Never>?
+    init() {
+        look()
+        watching = Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: AVAudioSession.routeChangeNotification).map({ _ in () }) { self?.look() }
+        }
+    }
+    deinit { watching?.cancel() }
+    private func look() {
+        let name = AVAudioSession.sharedInstance().currentRoute.outputs.first { $0.portType == .airPlay }?.portName
+        if tv != name { tv = name }
+    }
+}
+private struct SoundRouteButton: UIViewRepresentable {
+    func makeUIView(context: Context) -> AVRoutePickerView { let view = AVRoutePickerView(); view.prioritizesVideoDevices = true; return view }
+    func updateUIView(_ view: AVRoutePickerView, context: Context) {}
+}
+
 private struct NewsFilePlayer: View {
     let url: URL
+    let onTV: Bool
     @State private var player: AVPlayer?
     var body: some View {
         ZStack { Color.black; if let player { VideoPlayer(player: player) } }
             .onAppear {
                 guard player == nil else { return }
                 try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .moviePlayback)
-                let next = AVPlayer(url: url); player = next; next.play()
+                let next = AVPlayer(url: url); next.allowsExternalPlayback = onTV; player = next; next.play()
             }
             .onDisappear { player?.pause() }
     }
@@ -101,11 +155,13 @@ private struct NewsFilePlayer: View {
 private struct NewsEmbeddedPlayer: UIViewRepresentable {
     let url: URL
     let page: URL
+    let onTV: Bool
     let found: (URL) -> Void
     func makeCoordinator() -> Coordinator { Coordinator(host: url.host ?? "") }
     func makeUIView(context: Context) -> WKWebView {
         let settings = WKWebViewConfiguration()
         settings.allowsInlineMediaPlayback = true
+        settings.allowsAirPlayForMediaPlayback = onTV
         settings.mediaTypesRequiringUserActionForPlayback = []
         settings.preferences.isElementFullscreenEnabled = true
         settings.websiteDataStore = .nonPersistent()

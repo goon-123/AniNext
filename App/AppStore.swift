@@ -170,6 +170,14 @@ final class AppStore: ObservableObject {
         UserDefaults.standard.set(mangaBakaContent.saved, forKey: MangaBakaContentFilter.storageKey)
     }
 
+    /// After a backup of this device brought its own choices back.
+    func reloadAdultContent() {
+        let defaults = UserDefaults.standard
+        let adult = defaults.bool(forKey: "content.includeAdult")
+        let reading = MangaBakaContentFilter(saved: defaults.string(forKey: MangaBakaContentFilter.storageKey), legacyIncludeAdult: adult)
+        if includeAdult != adult { includeAdult = adult }
+        if mangaBakaContent != reading { mangaBakaContent = reading }
+    }
     func setAdultContentEnabled(_ enabled: Bool) {
         includeAdult = enabled
         mangaBakaContent.setAdultContentEnabled(enabled)

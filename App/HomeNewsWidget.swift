@@ -110,8 +110,8 @@ struct HomeNewsSection: View {
                 await load(refresh: refreshID != appliedRefreshID)
                 if !Task.isCancelled { appliedRefreshID = refreshID }
             }
-            .task(id: PostsKey(sources: page.preferences.shownSources.filter(\.hasFullStories), active: scenePhase == .active, refresh: refreshID)) {
-                await loadPosts(page.preferences.shownSources.filter(\.hasFullStories))
+            .task(id: PostsKey(sources: page.preferences.shownSources.filter(\.listsPosts), active: scenePhase == .active, refresh: refreshID)) {
+                await loadPosts(page.preferences.shownSources.filter(\.listsPosts))
             }
             .onChange(of: store.includeAdult) { _, adult in if !adult, selected?.source.isAdult == true { selected = nil } }
             .sheet(item: $selected) { NewsArticlePage(article: $0, stories: stories, opened: record) }

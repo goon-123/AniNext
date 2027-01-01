@@ -48,8 +48,9 @@ enum NewsPreview {
             (.liveChart, "night-panel", "Night Festival announces convention panel", "Creators join a conversation about the next chapter of the series.", "Events")
         ]
         return values.enumerated().map { index, value in
+            let day = value.0 == .crunchyroll ? "latest/2026/9/1/" : ""
             let domain = value.0 == .animeNewsNetwork ? "www.animenewsnetwork.com" : value.0 == .crunchyroll ? "www.crunchyroll.com" : value.0 == .animeCorner ? "animecorner.me" : "official.example.com"
-            let url = value.1 == "duplicate" ? "https://www.animenewsnetwork.com/news/harbor-dub" : "https://\(domain)/news/\(value.1)"
+            let url = value.1 == "duplicate" ? "https://www.animenewsnetwork.com/news/harbor-dub" : value.0 == .animeCorner ? "https://\(domain)/\(value.1)/" : "https://\(domain)/news/\(day)\(value.1)"
             return NewsArticle(title: value.2, url: URL(string: url)!, publishedAt: Date().addingTimeInterval(-Double(index + 1) * 900),
                 imageURL: URL(string: "https://catalog-preview.invalid/banner/news-\(index).png"), source: value.0,
                 headlineID: value.0 == .liveChart ? 990000 + index : nil, summary: value.3, categories: [value.4])
@@ -57,6 +58,21 @@ enum NewsPreview {
     }
 }
 struct NewsPreviewTransport: HTTPTransport {
+    /// A story as Crunchyroll's own website gets it.
+    private static var crunchyrollStory: String {
+        func text(_ words: String) -> String { "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"\(words)\"}]}]}" }
+        return """
+        {"story":{"content":{"headline":"Summer Signal","lead":"A first look at the seaside story.","hide_thumbnail_image":false,"thumbnail":{"filename":"https://catalog-preview.invalid/banner/news-2.png"},"body":[
+        {"component":"richtext","headline":"","content":\(text("Every word of the signal stands in the app."))},
+        {"component":"youtubeembed","youtube":"<iframe src='https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ'></iframe>"},
+        {"component":"richtext","headline":"The team","content":\(text("The studio returns to the coast for a second summer."))},
+        {"component":"image","image":{"filename":"https://catalog-preview.invalid/banner/news-3.png"}}]}}}
+        """
+    }
+    private static let cornerPage = """
+    <html><head><meta property="og:title" content="Paper Lantern"></head><body><div class="inner-post-entry entry-content"><p>The last lantern is lit this winter.</p>
+    <div id="ad"></div><figure><div><img width="900" height="506" data-src="https://catalog-preview.invalid/banner/news-4.png"></div></figure><p>The publisher thanks its readers.</p></div></body></html>
+    """
     func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         if let url = request.url, url.host == "animecorner.me", let term = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "s" })?.value {
             let active = ProcessInfo.processInfo.arguments.contains("--ui-news-series-preview")
@@ -74,6 +90,10 @@ struct NewsPreviewTransport: HTTPTransport {
             let failed = ProcessInfo.processInfo.arguments.contains("--ui-news-series-failed")
             try await Task.sleep(for: .milliseconds(150))
             return (Data(body.utf8), HTTPURLResponse(url: url, statusCode: failed ? 503 : 200, httpVersion: nil, headerFields: nil)!)
+        }
+        if let url = request.url, url != NewsSource.animeCorner.feedURL, url.host == "animecorner.me" || url.path.hasSuffix("/en-US/stories") {
+            try await Task.sleep(for: .milliseconds(150))
+            return (Data((url.host == "animecorner.me" ? Self.cornerPage : Self.crunchyrollStory).utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         if let url = request.url, url.host == "fapservice.com" {
             try await Task.sleep(for: .milliseconds(150))

@@ -460,7 +460,7 @@
 "Black" = "Negro";
 "Bookmark" = "Poner marcador";
 "Bookmarked" = "Con marcador";
-"Bookmarks save the headline, excerpt and link on this device. Full articles open on the original website and need an internet connection. Reading history and interests stay on this device." = "Al guardar, se quedan en este dispositivo el titular, el extracto y el enlace. Los artículos completos se abren en el sitio original y necesitan internet. El historial y los intereses se quedan en este dispositivo.";
+"Bookmarks save the headline, excerpt and link on this device. Full articles need an internet connection. Reading history and interests stay on this device." = "Al guardar, se quedan en este dispositivo el titular, el extracto y el enlace. Los artículos completos necesitan conexión a internet. El historial y los intereses se quedan en este dispositivo.";
 "Both become sources of one series. %@ keeps the MangaBaka link and its progress." = "Las dos pasan a ser fuentes de una misma serie. %@ conserva el vínculo con MangaBaka y su progreso.";
 "Both become sources of one series. %lld keeps the MangaBaka link and its progress." = "Las dos pasan a ser fuentes de una misma serie. %lld conserva el vínculo con MangaBaka y su progreso.";
 "Both devices need the same Apple Account for iCloud. Your library goes to your own iCloud Drive, never to anyone else. Choose the same way on both devices." = "Para iCloud, los dos dispositivos necesitan la misma cuenta de Apple. Tu biblioteca va a tu propio iCloud Drive, nunca a nadie más. Elige la misma forma en los dos.";
@@ -633,6 +633,7 @@
 "Choose subtitles" = "Elegir subtítulos";
 "Choose the correct episode’s file in a batch. Adding or downloading a release requires your action and may use TorBox account limits. Status checks never add it again." = "Elige el archivo del episodio correcto en un paquete. Agregar o descargar un lanzamiento requiere que lo pidas y puede contar para los límites de TorBox. Las comprobaciones de estado nunca lo agregan otra vez.";
 "Choose the exported file" = "Elegir el archivo exportado";
+"Choose where it plays" = "Elegir dónde se reproduce";
 "Choose where to read it" = "Elige dónde leerla";
 "Choose which of the %@ series to bring over" = "Elige cuáles de las %@ series traer";
 "Choose which of the %lld series to bring over" = "Elige cuáles de las %lld series traer";
@@ -719,6 +720,8 @@
 "Connect your TV" = "Conecta tu TV";
 "Connect your account in Settings to see your recommendations." = "Conecta tu cuenta en Ajustes para ver tus recomendaciones.";
 "Connect your library" = "Conecta tu biblioteca";
+"Connected to %@." = "Conectado a %@.";
+"Connected to %lld." = "Conectado a %lld.";
 "Connected to MangaBaka" = "Conectado a MangaBaka";
 "Connecting means no video bytes have arrived yet. While connected, AniNext checks stalled transfers while open and attempts recovery up to three times. Use Restart to discard a stuck partial transfer, or choose a fresh source if its link expired. Downloads use Wi-Fi only unless you turn on Allow cellular downloads; a download keeps the rule it started with until you restart it." = "Conectando significa que aún no llegó ningún dato del video. Una vez conectado, AniNext revisa las transferencias detenidas mientras está abierto e intenta recuperarlas hasta tres veces. Usa Empezar desde el principio para descartar una descarga atascada, o elige otra fuente si su enlace caducó. Las descargas solo usan Wi-Fi a menos que actives los datos móviles; cada una mantiene la regla con la que empezó hasta que la reinicies.";
 "Connecting securely…" = "Conectando de forma segura…";
@@ -1815,6 +1818,7 @@
 "Pick a stream to start one." = "Elige un stream para empezar.";
 "Pick an episode" = "Elige un episodio";
 "Pick genres, tags and a sort in Manga Discovery, then tap Save as feed. The feed keeps finding new series for you." = "Elige géneros, etiquetas y un orden en Descubrir manga y toca Guardar como feed. El feed seguirá encontrando series nuevas para ti.";
+"Pick your TV with the AirPlay button in the video." = "Elige tu TV con el botón de AirPlay del video.";
 "Picture" = "Imagen";
 "Picture on top" = "Imagen de arriba";
 "Pictures" = "Imágenes";
@@ -1864,6 +1868,8 @@
 "Plays from the beginning" = "Se reproduce desde el principio";
 "Plays on %@" = "Se reproduce en %@";
 "Plays on %lld" = "Se reproduce en %lld";
+"Plays only on this %@." = "Se reproduce solo en este %@.";
+"Plays only on this %lld." = "Se reproduce solo en este %lld.";
 "Please try loading this image again." = "Intenta cargar esta imagen de nuevo.";
 "Plot preview hidden · Tap to read" = "Trama oculta · Toca para leer";
 "Popular" = "Populares";
@@ -2518,6 +2524,8 @@
 "The next check will look for this release in TorBox before offering to add it." = "La próxima comprobación buscará este lanzamiento en TorBox antes de ofrecer agregarlo.";
 "The one on top is the closest to what you played last: the same language first, then the nearest quality, then the same add-on. The rest is sorted by quality." = "El de arriba es el más parecido a lo último que viste: primero el mismo idioma, luego la calidad más cercana y luego el mismo complemento. El resto se ordena por calidad.";
 "The other app can't link sources, so each goes in once, under the source it opens with. What you read on its other sources is counted in." = "La otra app no puede vincular fuentes, así que cada una va una sola vez, con la fuente con la que se abre. También cuenta lo que leíste en sus otras fuentes.";
+"The picture stays here, but the sound goes to %@." = "La imagen se queda aquí, pero el sonido va a %@.";
+"The picture stays here, but the sound goes to %lld." = "La imagen se queda aquí, pero el sonido va a %lld.";
 "The saved value is no longer supported. Choose a new value or restore defaults." = "El valor guardado ya no es compatible. Elige otro o restaura los originales.";
 "The story" = "La historia";
 "The stream you pick then plays on the TV. This device can sleep meanwhile: the TV loads the video itself and tells AniNext where you stopped." = "El stream que elijas se reproduce entonces en la TV. Mientras tanto este dispositivo puede estar bloqueado: la TV carga el video por su cuenta y le dice a AniNext dónde te quedaste.";
@@ -2832,6 +2840,7 @@
 "What this does" = "Qué hace esto";
 "What to bring over" = "Qué traer";
 "What will you watch?" = "¿Qué vas a ver?";
+"What you show or hide on this page is for this device only. Sync leaves your other devices as they are." = "Lo que muestras u ocultas en esta página es solo para este dispositivo. La sincronización no cambia tus otros dispositivos.";
 "What's included" = "Qué se incluye";
 "What's new in %@" = "Novedades de la %@";
 "What's new in %lld" = "Novedades de la %lld";
