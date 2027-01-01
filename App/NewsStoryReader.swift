@@ -347,7 +347,8 @@ private struct NewsStoryPage: View {
         for block in story.blocks {
             switch block {
             case .paragraph(let runs), .item(let runs):
-                if length > 1200 { close() }
+                // About half an iPhone screen: a story opens at the top of the text it was left in.
+                if length > 400 { close() }
                 open.append(block); length += runs.reduce(0) { $0 + $1.text.count }
             case .pictures(let all) where all.count > 2:
                 close()

@@ -329,7 +329,7 @@ final class NewsExperienceUITests: XCTestCase {
         app.buttons["news-reader-start-over"].tap()
         XCTAssertTrue(app.staticTexts["news-reader-title"].waitForExistence(timeout: 5))
         let next = app.buttons["news-reader-next"]
-        for _ in 0..<12 where !(next.exists && next.isHittable) { reading.swipeUp() }
+        for _ in 0..<20 where !(next.exists && next.isHittable) { reading.swipeUp() }
         capture("Story-End", app)
         next.tap()
         let other = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "Part 1"), object: app.staticTexts["news-reader-title"])
