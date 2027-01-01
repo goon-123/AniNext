@@ -1635,8 +1635,6 @@
 "Offline playback" = "Ver sin conexión";
 "Oldest first" = "Más antiguos primero";
 "On" = "En";
-"On %@" = "En %@";
-"On %lld" = "En %lld";
 "On Explore the feed is a button in For you." = "En Explorar, el feed es un botón en Para ti.";
 "On Home" = "En Inicio";
 "On for linked series. A finished chapter moves your MangaBaka progress forward, never back. A series you planned to read becomes Reading, and one missing from your list is added as a private entry. Extras and half chapters are skipped." = "Activado en series vinculadas. Un capítulo terminado avanza tu progreso en MangaBaka, nunca lo retrocede. Una serie que planeabas leer pasa a Leyendo, y una que falta en tu lista se agrega como entrada privada. Los extras y medios capítulos se omiten.";

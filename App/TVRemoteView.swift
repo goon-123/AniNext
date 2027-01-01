@@ -19,8 +19,8 @@ struct TVPlayingBar: View {
                         HStack(spacing: 11) {
                             Image(systemName: "tv").font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(width: 26).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(verbatim: playing.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                                Text("On \(tv.tv?.name ?? L("the TV"))").font(.caption).foregroundStyle(Color.secondary).lineLimit(1)
+                                Text(verbatim: playing.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                Text(verbatim: [playing.detail, tv.tv?.name].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(Color.secondary).lineLimit(1)
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }.padding(.vertical, 8).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityHint("Opens the remote").accessibilityIdentifier("tv-bar")
@@ -58,10 +58,6 @@ private struct TVProgressLine: View {
         }
     }
 }
-extension TVPlaying {
-    var name: String { [title, detail].compactMap { $0 }.joined(separator: " · ") }
-}
-
 /// Next to where streams play: while something is on, and whenever this device can be the TV's remote.
 struct TVRemoteButton: View {
     let tv: TVStore
