@@ -621,6 +621,11 @@ struct WebtoonSettingsSections: View {
     @Binding var preferences: WebtoonPreferences
     var autoScroll: Binding<Bool>? = nil
     @AppStorage(MangaAnimation.enabledKey) private var animatedImages = true
+    private var fastestHold: Binding<Double> {
+        Binding(get: { preferences.holdSpeedLimit }, set: { limit in
+            var value = preferences; value.holdSpeedLimit = limit; value.normalize(); preferences = value
+        })
+    }
     var body: some View {
         Section {
             Picker("Background", selection: $preferences.background) {
@@ -646,7 +651,10 @@ struct WebtoonSettingsSections: View {
         Section {
             Toggle("Hold to scroll", isOn: $preferences.holdToScroll).settingsAnchor(.readerHold).accessibilityIdentifier("webtoon-hold-to-scroll")
             if preferences.holdToScroll {
-                WebtoonSpeedRow(name: L("Hold speed"), speed: $preferences.holdScrollSpeed, identifier: "webtoon-hold-speed")
+                WebtoonSpeedRow(name: L("Hold speed"), speed: $preferences.holdScrollSpeed, identifier: "webtoon-hold-speed", levels: WebtoonScrollSpeed.holdLevels(upTo: preferences.holdSpeedLimit))
+                Picker("Fastest speed", selection: fastestHold) {
+                    ForEach(WebtoonScrollSpeed.holdLimits, id: \.self) { Text(verbatim: WebtoonScrollSpeed.label($0)).tag($0) }
+                }.accessibilityIdentifier("webtoon-hold-limit")
                 Picker("Speed up by sliding", selection: $preferences.holdInverted) {
                     Text("Down").tag(false)
                     Text("Up").tag(true)
@@ -674,14 +682,15 @@ private struct WebtoonSpeedRow: View {
     let name: String
     @Binding var speed: Double
     let identifier: String
+    var levels = WebtoonScrollSpeed.levels
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             LabeledContent(name) { Text(WebtoonScrollSpeed.label(speed)).monospacedDigit().accessibilityIdentifier(identifier) }
-            Slider(value: Binding(get: { Double(WebtoonScrollSpeed.nearestIndex(to: speed)) }, set: { value in
+            Slider(value: Binding(get: { Double(WebtoonScrollSpeed.nearestIndex(to: speed, in: levels)) }, set: { value in
                 let level = Int(value.rounded())
                 // Opening settings doesn't move a speed set between two levels.
-                if level != WebtoonScrollSpeed.nearestIndex(to: speed) { speed = WebtoonScrollSpeed.levels[level] }
-            }), in: 0...Double(WebtoonScrollSpeed.levels.count - 1), step: 1)
+                if levels.indices.contains(level), level != WebtoonScrollSpeed.nearestIndex(to: speed, in: levels) { speed = levels[level] }
+            }), in: 0...Double(levels.count - 1), step: 1)
                 .accessibilityLabel(name).accessibilityValue(WebtoonScrollSpeed.label(speed))
                 .accessibilityIdentifier(identifier + "-slider")
         }

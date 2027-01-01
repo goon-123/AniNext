@@ -134,6 +134,14 @@ final class WebtoonReaderUITests: XCTestCase {
             from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: tooHigh ? 90 : -90)), withVelocity: .slow, thenHoldForDuration: 0.2)
         }
         XCTAssertTrue(holdSwitch.isHittable, app.debugDescription)
+        // How fast a hold may get is a choice of its own.
+        let limit = app.descendants(matching: .any).matching(identifier: "webtoon-hold-limit").firstMatch
+        XCTAssertTrue(limit.waitForExistence(timeout: 5)); limit.tap()
+        let faster = app.buttons["20×"]
+        XCTAssertTrue(faster.waitForExistence(timeout: 5)); capture("Hold-Fastest", app); faster.tap()
+        XCTAssertTrue(faster.waitForNonExistence(timeout: 5) || limit.exists)
+        app.sliders["webtoon-hold-speed-slider"].adjust(toNormalizedSliderPosition: 1)
+        XCTAssertEqual(app.sliders["webtoon-hold-speed-slider"].value as? String, "20×")
         holdSwitch.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '0'"), object: holdSwitch)
         XCTAssertEqual(XCTWaiter.wait(for: [off], timeout: 5), .completed, "The switch must turn off\n" + app.debugDescription)

@@ -130,7 +130,7 @@ public enum SettingsIndex {
         .init(L("Play animated images"), L("Animated pages and covers"), both("gif webp apng motion reader"), .reader, .readerAnimation),
         .init(L("Load next chapter automatically"), L("Keep reading without stopping"), both("continuous infinite chapters endless reader"), .reader, .readerNextChapter),
         .init(L("Translate pages"), L("Read pages in another language, with Google, Apple, Claude, ChatGPT or Gemini"), both("translation translator language english ai openai anthropic key ocr reader raw japanese korean chinese"), .reader, .readerTranslation),
-        .init(L("Hold to scroll"), L("Hold a finger on the page to scroll, slide to change speed"), both("gesture press slide speed haptic vibration reader direction"), .reader, .readerHold),
+        .init(L("Hold to scroll"), L("Hold a finger on the page to scroll, slide to change speed"), both("gesture press slide speed fastest maximum limit haptic vibration reader direction"), .reader, .readerHold),
         .init(L("Auto-scroll speed"), L("How fast pages scroll by themselves"), both("automatic hands free reader autoscroll"), .reader, .readerAutoScroll),
         .init(L("Keep screen awake"), L("Stops the screen from locking while reading"), both("sleep dim lock display always on reader"), .reader, .readerAwake),
         // My Library and tracking

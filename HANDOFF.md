@@ -8,6 +8,7 @@ IPA link, CI and phone checks: see BUILD_STATUS.md.
 - Anime News Network answers programs with a security check. Don't read its pages; `ArticleBrowser(reading:)` asks Safari for its reading view.
 - To check real stories, save them in a folder outside the project and run `testSavedPagesFromThePublishers` with `NEWS_PAGE_FOLDER`.
 - `VideoPlace` is the line under each video. `onTV` starts false for each video and sets `allowsExternalPlayback` / `allowsAirPlayForMediaPlayback`; the player is made again when it changes, because a web view only reads that when it is made.
+- `WebtoonPreferences.holdSpeedLimit` is the fastest a hold gets (`WebtoonScrollSpeed.holdLimits`); auto-scroll keeps `scrollSpeedRange`. `normalize()` lowers the saved hold speed with it.
 - `NewsReadingPlaces` is v3: rows of text end after about 400 characters, so a kept place is close.
 
 ---

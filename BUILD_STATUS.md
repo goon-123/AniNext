@@ -12,6 +12,7 @@ CI: running
 - **LiveChart.me** headlines that are YouTube videos play in the app. Headlines that are posts on X open in the browser sheet.
 - **Anime News Network** opens in the browser sheet, in Safari's reading view where the page allows it: its website does not let apps read its stories.
 - Stories opened from Home's saved stories and from an anime's page use the same reader.
+- **Manga reader, hold to scroll:** "Fastest speed" in the reader's settings sets how fast a hold can get: 4×, 6×, 10× (as before), 15×, 20× or 30×.
 - **Keeping your place** is closer to the line where you stopped, and "Start over" stays for 10 seconds. A story left half read starts at its beginning once.
 
 **Not tried:** sending a video to a real TV, and the websites themselves from an iPhone. Saved copies of eleven real stories were read correctly.
@@ -22,6 +23,7 @@ CI: running
 3. Open a Crunchyroll and an Anime Corner story: whole text, pictures, Aa, selecting words.
 4. Open a LiveChart headline that is a YouTube video, and an Anime News Network story.
 5. Leave a long story in the middle and open it again.
+6. Manga reader, settings, "Hold to scroll": set "Fastest speed" to 20×, then hold the page and slide down. See whether pages load in time.
 
 ---
 

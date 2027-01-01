@@ -35,6 +35,23 @@ final class WebtoonScrollSpeedTests: XCTestCase {
         _ = hold.move(to: 5000 - WebtoonHoldSpeed.doubling); XCTAssertEqual(hold.speed, 600, accuracy: 0.01)
         _ = hold.move(to: -5000); XCTAssertEqual(hold.speed, 30)
     }
+    func testTheFastestHoldIsPicked() throws {
+        func fastest(_ limit: Double) -> Double { var hold = WebtoonHoldSpeed(speed: 120, at: 0, fastest: limit); _ = hold.move(to: 5000); return hold.speed }
+        XCTAssertEqual(WebtoonScrollSpeed.holdLimits.map(WebtoonScrollSpeed.label), ["4×", "6×", "10×", "15×", "20×", "30×"])
+        for limit in WebtoonScrollSpeed.holdLimits { XCTAssertEqual(fastest(limit), limit); XCTAssertEqual(WebtoonScrollSpeed.holdLevels(upTo: limit).last, limit) }
+        XCTAssertEqual(WebtoonScrollSpeed.holdLevels(upTo: 1200), WebtoonScrollSpeed.levels)
+        var hold = WebtoonHoldSpeed(speed: 1200, at: 0, fastest: 2400), ticks = 0
+        for y in 1...200 where hold.move(to: Double(y)) { ticks += 1 }
+        XCTAssertEqual(ticks, 2, "15× and 20×")
+        // Settings of an earlier build keep 10×; a lower limit lowers the speed with it, and auto-scroll has its own.
+        var saved = try JSONDecoder().decode(WebtoonPreferences.self, from: Data(#"{"autoScrollSpeed":1200,"holdScrollSpeed":1200}"#.utf8))
+        XCTAssertEqual(saved.holdSpeedLimit, 1200)
+        saved.holdSpeedLimit = 2400; saved.holdScrollSpeed = 2400
+        XCTAssertEqual(try JSONDecoder().decode(WebtoonPreferences.self, from: JSONEncoder().encode(saved)), saved)
+        saved.holdSpeedLimit = 480; saved.normalize()
+        XCTAssertEqual(saved.holdScrollSpeed, 480); XCTAssertEqual(saved.autoScrollSpeed, 1200)
+        saved.holdSpeedLimit = 99_999; saved.normalize(); XCTAssertEqual(saved.holdSpeedLimit, 1200)
+    }
     /// Slowing down once used to lower the ceiling to 3× for good.
     func testEveryHoldReachesEverySpeedAgain() {
         var speed = 1200.0

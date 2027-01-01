@@ -1004,6 +1004,7 @@
 "Failures are grouped by who can fix them: AniNext, the website, or the extension itself. Results stay on this device. Save to Files keeps a copy in the Files app under AniNext › Check results. Sharing sends a text list of source names, versions and errors, nothing from your library." = "Los fallos se agrupan por quién puede arreglarlos: AniNext, el sitio web o la propia extensión. Los resultados se quedan en este dispositivo. Guardar en Archivos deja una copia en AniNext › Check results. Al compartir se envía un texto con nombres de fuentes, versiones y errores; nada de tu biblioteca.";
 "Fallback · AniSchedule by Bas1874" = "Alternativa · AniSchedule de Bas1874";
 "Fapservice is for adults (18+). It is here while adult anime is on, and never in notifications. Show only Fapservice leaves the others out while adult anime is on; with it off, News is as usual." = "Fapservice es para adultos (18+). Está aquí mientras el anime para adultos está activado, y nunca en las notificaciones. Mostrar solo Fapservice deja fuera a los demás mientras el anime para adultos está activado; cuando no lo está, Noticias funciona como siempre.";
+"Fastest speed" = "Velocidad máxima";
 "Favorite" = "Favorito";
 "Favorites" = "Favoritos";
 "Featured titles" = "Títulos destacados";

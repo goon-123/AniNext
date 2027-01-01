@@ -835,7 +835,7 @@ struct WebtoonCanvas: UIViewRepresentable {
                 // The finger sets the speed from here on, so it can't drag the page.
                 scroll.panGestureRecognizer.isEnabled = false
                 holdSpeed = WebtoonHoldSpeed(speed: parent.preferences.holdScrollSpeed, at: Double(recognizer.location(in: scroll.window).y),
-                                            inverted: parent.preferences.holdInverted)
+                                            inverted: parent.preferences.holdInverted, fastest: parent.preferences.holdSpeedLimit)
                 if parent.preferences.speedHaptics { haptics.prepare() }
                 parent.onHoldSpeed(parent.preferences.holdScrollSpeed, false)
                 windowDirty = true; window()

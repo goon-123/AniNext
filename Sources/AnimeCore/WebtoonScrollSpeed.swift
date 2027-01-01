@@ -7,6 +7,12 @@ public enum WebtoonScrollSpeed {
     public static let baseline = 120.0
     public static let multipliers = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4, 6, 10]
     public static let levels = multipliers.map { $0 * baseline }
+    /// How fast a hold may get, as the reader picks it. 10× is what it always was.
+    public static let holdLimits = [4.0, 6, 10, 15, 20, 30].map { $0 * baseline }
+    /// The levels of a hold that goes no faster than this.
+    public static func holdLevels(upTo limit: Double) -> [Double] {
+        Array(Set(levels + holdLimits)).sorted().filter { $0 <= limit + 0.5 }
+    }
 
     public static func label(_ speed: Double) -> String {
         let hundredths = Int((speed / baseline * 100).rounded())
@@ -18,7 +24,7 @@ public enum WebtoonScrollSpeed {
     public static func faster(than speed: Double) -> Double { levels.first { $0 > speed + 0.5 } ?? speed }
     public static func slower(than speed: Double) -> Double { levels.last { $0 < speed - 0.5 } ?? speed }
     /// The closest level, by ratio: 2.5× is as far from 2× as it feels.
-    public static func nearestIndex(to speed: Double) -> Int {
+    public static func nearestIndex(to speed: Double, in levels: [Double] = levels) -> Int {
         let value = log(max(1, speed))
         return levels.indices.min { abs(log(levels[$0]) - value) < abs(log(levels[$1]) - value) } ?? 0
     }
@@ -36,17 +42,19 @@ public struct WebtoonHoldSpeed {
     public static let slack = 14.0
     public private(set) var speed: Double
     private let range: ClosedRange<Double>
+    private let levels: [Double]
     /// 1 when down is faster, -1 when up is.
     private let direction: Double
     private var position: Double
     private var moving = false
     private var lastLevel: Double?
 
-    public init(speed: Double, at position: Double, inverted: Bool = false) {
+    public init(speed: Double, at position: Double, inverted: Bool = false, fastest: Double = WebtoonPreferences.scrollSpeedRange.upperBound) {
         self.speed = speed; self.position = position
         direction = inverted ? -1 : 1
-        range = min(speed, WebtoonScrollSpeed.levels[0])...max(speed, WebtoonPreferences.scrollSpeedRange.upperBound)
-        lastLevel = WebtoonScrollSpeed.levels.first { abs($0 - speed) < 0.5 }
+        levels = WebtoonScrollSpeed.holdLevels(upTo: fastest)
+        range = min(speed, WebtoonScrollSpeed.levels[0])...max(speed, fastest)
+        lastLevel = levels.first { abs($0 - speed) < 0.5 }
     }
 
     /// Whether the finger has set a speed, rather than only held still.
@@ -66,7 +74,7 @@ public struct WebtoonHoldSpeed {
         speed = min(range.upperBound, max(range.lowerBound, previous * pow(2, direction * distance / Self.doubling)))
         if let last = lastLevel, abs(speed / last - 1) > 0.08 { lastLevel = nil }
         let passed = min(previous, speed) - 0.01...max(previous, speed) + 0.01
-        guard speed != previous, let level = WebtoonScrollSpeed.levels.last(where: { passed.contains($0) && $0 != lastLevel }),
+        guard speed != previous, let level = levels.last(where: { passed.contains($0) && $0 != lastLevel }),
               abs(previous - level) > 0.01 else { return false }
         lastLevel = level
         return true

@@ -1568,6 +1568,7 @@
 "Fapservice is for adults (18+). It is here while adult anime is on, and shows in News only, never on Home or in notifications." = "Fapservice es para adultos (18+). Está aquí mientras el anime para adultos está activado y solo se muestra en Noticias, nunca en Inicio ni en las notificaciones.";
 "Fast forward" = "Avance rápido";
 "Faster" = "Más rápido";
+"Fastest speed" = "Velocidad máxima";
 "Favorite" = "Favorito";
 "Favorites" = "Favoritos";
 "Favourites" = "Favoritos";
@@ -4822,7 +4823,7 @@
 "episode" = "episodio";
 "episodes" = "episodios";
 "extension" = "extensión";
-"gesture press slide speed haptic vibration reader direction" = "gesto presionar deslizar velocidad háptico vibración lector dirección";
+"gesture press slide speed fastest maximum limit haptic vibration reader direction" = "gesto presionar deslizar velocidad háptico vibración lector dirección máxima límite";
 "gif webp apng motion reader" = "gif webp apng movimiento animación lector";
 "home explore header artwork background gradient colour dynamic banner tint page" = "inicio explorar encabezado ilustración fondo degradado color dinámico banner tono página";
 "iCloud Drive folder" = "Carpeta de iCloud Drive";

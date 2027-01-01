@@ -4262,7 +4262,7 @@
  "Keep reading without stopping": "Sigue leyendo sin parar",
  "continuous infinite chapters endless reader": "continuo infinito capítulos sin fin lector automático",
  "Hold a finger on the page to scroll, slide to change speed": "Mantén un dedo en la página para desplazarte y deslízalo para cambiar la velocidad",
- "gesture press slide speed haptic vibration reader direction": "gesto presionar deslizar velocidad háptico vibración lector dirección",
+ "gesture press slide speed fastest maximum limit haptic vibration reader direction": "gesto presionar deslizar velocidad háptico vibración lector dirección máxima límite",
  "How fast pages scroll by themselves": "Qué tan rápido se mueven solas las páginas",
  "automatic hands free reader autoscroll": "automático manos libres lector desplazamiento",
  "Stops the screen from locking while reading": "Evita que la pantalla se bloquee mientras lees",
@@ -5004,5 +5004,6 @@
  "The picture stays here, but the sound goes to %@.": "La imagen se queda aquí, pero el sonido va a %@.",
  "Pick your TV with the AirPlay button in the video.": "Elige tu TV con el botón de AirPlay del video.",
  "Plays only on this %@.": "Se reproduce solo en este %@.",
- "Choose where it plays": "Elegir dónde se reproduce"
+ "Choose where it plays": "Elegir dónde se reproduce",
+ "Fastest speed": "Velocidad máxima"
 }
