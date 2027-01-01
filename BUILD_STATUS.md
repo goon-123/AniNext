@@ -35,7 +35,9 @@ Tests: the remote, speed, keys, bar and settings on iPhone and iPad with iOS 18,
 
 Everything in build 302, plus the changes below. Not on main until it's approved.
 
-IPA: building.
+IPA: https://github.com/goon-123/AniNext/actions/runs/53168699045/artifacts/18414900380 (expires 2027-01-31)
+
+CI (run 53168699045): all jobs passed but the UI tests. The five older News tests passed on iPhone and iPad; the new one stopped at a mistake of its own, before the new pages, and runs again by itself.
 
 - **New publisher, Fapservice (18+).** Off at first, and offered in Customize news only while adult anime is on. Its stories appear in News, never on Home or in notifications.
 - **Stories open as a page of the app**, with their text and pictures: no browser. A picture opens in the full-screen viewer, and links and videos open over the page.

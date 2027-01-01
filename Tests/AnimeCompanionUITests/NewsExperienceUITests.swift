@@ -169,8 +169,10 @@ final class NewsExperienceUITests: XCTestCase {
         var app = launch()
         waitForCount(7, app)
         openPreferences(app)
-        XCTAssertTrue(app.switches["news-enable-liveChart"].waitForExistence(timeout: 5) || app.switches["news-enable-animeNewsNetwork"].exists)
-        reveal(app.textFields["news-muted-keywords"].exists ? app.textFields["news-muted-keywords"] : app.textViews["news-muted-keywords"], in: app)
+        // The form only makes the rows near the screen: look right after the last publisher, and once more further down.
+        reveal(app.switches["news-enable-liveChart"], in: app)
+        XCTAssertFalse(app.switches["news-enable-fapservice"].exists)
+        reveal(app.descendants(matching: .any)["news-muted-keywords"].firstMatch, in: app)
         XCTAssertFalse(app.switches["news-enable-fapservice"].exists)
         app.terminate()
 
