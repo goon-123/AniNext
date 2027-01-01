@@ -1,6 +1,6 @@
 ## TV: every file type, chapters, and a remote on the iPhone (0.62.142, build 297; TV app 0.2.0)
 
-Test build, not on main and not released. Everything in build 295, plus the changes below. (Builds 294 and 296 are test builds of another change; it isn't in here.)
+On main since 2027-01-01. No public release of the iPhone app yet. Everything in build 295, plus the changes below. (Builds 294 and 296 are test builds of another change; it isn't in here.)
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53053386125/artifacts/18366924807 (expires 2027-01-30)
 TV app: https://github.com/goon-123/AniNext/actions/runs/53057067153/artifacts/18368315966 (expires 2027-01-30)
@@ -35,7 +35,7 @@ of build 295. Pictures looked at.
 
 ## Play on your TV: AniNext TV for Android TV and Google TV (0.62.140, build 295)
 
-Test build, not on main and not released. Everything in build 293, plus the changes below. (Build 294 is the test build that translates manga pages; it isn't in here.)
+On main since 2027-01-01, with build 297. Everything in build 293, plus the changes below. (Build 294 is the test build that translates manga pages; it isn't in here.)
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53033492868/artifacts/18359981322 (expires 2027-01-30)
 TV app: https://github.com/goon-123/AniNext/actions/runs/53038682349/artifacts/18360745313 (expires 2027-01-30)

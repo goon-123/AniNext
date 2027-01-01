@@ -13,4 +13,6 @@ It plays the stream you pick in AniNext on your TV.
 
 **Connect:** open AniNext TV, point the iPhone's Camera at the code on the TV and tap "Open in AniNext". Both have to be on the same Wi-Fi.
 
-Needs Android 7 or later. Includes [libVLC](https://code.videolan.org/videolan/libvlcjni) by VideoLAN. The app's source is in the folder `AndroidTV`.
+Needs Android 7 or later. Includes [libVLC](https://code.videolan.org/videolan/libvlcjni) by VideoLAN.
+
+AniNext TV is free software under the GNU General Public License, version 3 or later. Its source is in the folder [`AndroidTV`](https://github.com/goon-123/AniNext/tree/tv2/AndroidTV) at the tag `tv2`.

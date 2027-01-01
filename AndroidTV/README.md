@@ -42,6 +42,10 @@ An APK only updates one that was signed with the same key. Give the workflow the
 
 ## Licenses
 
-The second player is [libVLC](https://code.videolan.org/videolan/libvlcjni) by VideoLAN, from the package `org.videolan.android:libvlc-all`, unchanged. VideoLAN publishes it under
-the LGPL 2.1, but it is built with parts under the GPL (version 2 or later), such as x264 and libdvdread. The other parts are Media3, OkHttp and ZXing (Apache 2.0),
-ass-media with libass, and the app itself in this folder.
+AniNext TV, everything in this folder, is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It comes without any warranty. The text is in
+[LICENSE](LICENSE). This is for the TV app only: AniNext for iPhone and iPad is a separate program, and its code isn't in this folder.
+
+The second player is [libVLC](https://code.videolan.org/videolan/libvlcjni) by VideoLAN, from the package `org.videolan.android:libvlc-all`, unchanged; its source is
+there. VideoLAN publishes it under the LGPL 2.1, but it is built with parts under the GPL (version 2 or later), such as x264 and libdvdread. The other parts are Media3,
+OkHttp and ZXing (Apache 2.0), and ass-media with libass.

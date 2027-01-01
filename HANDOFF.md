@@ -1,6 +1,6 @@
 ## Second player, chapters and remote for the TV (0.62.142, build 297; TV app 0.2.0)
 
-IPA and APK links, CI and phone checks: see BUILD_STATUS.md. On `claude/pensive-sagan-gw1m9r`, not on main.
+IPA and APK links, CI and phone checks: see BUILD_STATUS.md.
 
 - `PlayerActivity` starts every video with ExoPlayer. An error in reading or decoding, or a video or audio track it can't play, calls `notHere()`, which
   goes on with `VlcPlayer` at the same place, once. An error of the link (2000 to 2999) doesn't: VLC wouldn't get it either.
@@ -15,7 +15,7 @@ IPA and APK links, CI and phone checks: see BUILD_STATUS.md. On `claude/pensive-
 - `link/Chapters.kt` reads Matroska chapters and MP4 `chpl` with a few range requests, after playback started. Media3 has no support for either.
   `make-chapter-files.sh` makes the test files.
 - **Licence:** `libvlc-all` says LGPL-2.1, but its binary has x264 and libdvdread in it, which are GPL. An APK with it may only be given out with the TV app's
-  source under the GPL. The iPhone app is a program of its own and isn't affected. See "Licenses" in `AndroidTV/README.md`.
+  source under the GPL, so `AndroidTV/` is GPL 3 or later (`AndroidTV/LICENSE`), as the user decided on 2027-01-01. The iPhone app is a program of its own and isn't affected. See "Licenses" in `AndroidTV/README.md`.
 - Release APKs have only the two ARM kinds; debug ones also Intel, for the emulator. `jniLibs.useLegacyPackaging` compresses them.
 - Protocol: the TV's new message `now` (also in `hello`) says what is on, with chapters; AniNext now sends `control`. Older halves ignore both.
 - iPhone: `TVPlaying` (Core) follows the video between messages. `TVNow` is a store of its own, because it changes every few seconds.
@@ -25,7 +25,7 @@ IPA and APK links, CI and phone checks: see BUILD_STATUS.md. On `claude/pensive-
 
 ## Play on TV (0.62.140, build 295)
 
-IPA and APK links, CI and phone checks: see BUILD_STATUS.md. On `claude/pensive-sagan-gw1m9r`, not on main.
+IPA and APK links, CI and phone checks: see BUILD_STATUS.md.
 
 - `AndroidTV/` is a Gradle project of its own: Kotlin, Media3 1.8.0, `ass-media` 0.5.1 for styled subtitles (built against that Media3; move both together).
   `AndroidTV/PROTOCOL.md` describes the connection. Change `TVLink.swift` and `SecureChannel.kt` together: both have tests with the same vectors.
