@@ -20,7 +20,7 @@ struct TVPlayingBar: View {
                             Image(systemName: "tv").font(.body.weight(.semibold)).foregroundStyle(Theme.accent).frame(width: 26).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(verbatim: playing.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                                Text("On \(tv.tv?.name ?? L("the TV"))").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                Text("On \(tv.tv?.name ?? L("the TV"))").font(.caption).foregroundStyle(Color.secondary).lineLimit(1)
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }.padding(.vertical, 8).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityHint("Opens the remote").accessibilityIdentifier("tv-bar")
@@ -28,8 +28,8 @@ struct TVPlayingBar: View {
                     key(playing.isPlaying ? "pause.fill" : "play.fill", playing.isPlaying ? L("Pause") : L("Play"), "tv-bar-pause") { tv.control(playing.isPlaying ? .pause : .resume) }
                     if wide { key("goforward.10", L("Forward 10 seconds"), "tv-bar-forward") { skip(10) } }
                 }.padding(.leading, 14).padding(.trailing, 6).frame(minHeight: 56)
-                    .overlay(alignment: .bottomLeading) { TVProgressLine(playing: playing) }
-                    .clipShape(Self.shape).background(.regularMaterial, in: Self.shape).overlay { Self.shape.strokeBorder(Spotlight.line) }
+                    .overlay { Color.clear.overlay(alignment: .bottomLeading) { TVProgressLine(playing: playing) }.clipShape(Self.shape).allowsHitTesting(false) }
+                    .background(.regularMaterial, in: Self.shape).overlay { Self.shape.strokeBorder(Spotlight.line) }
                     .shadow(color: .black.opacity(0.22), radius: 10, y: 4).padding(.horizontal, 12)
                     .contextMenu {
                         Button("Open the remote", systemImage: "av.remote") { TVPages.showRemote(tv) }
@@ -458,16 +458,16 @@ private struct TVVolumeKeys: View {
         HStack(spacing: 0) {
             key("minus", L("Volume down"), "tv-volume-down", .volumeDown).buttonRepeatBehavior(.enabled)
             Button { press(.mute) } label: {
-                HStack(spacing: 5) {
+                HStack(spacing: 4) {
                     Image(systemName: muted ? "speaker.slash.fill" : "speaker.wave.2.fill").foregroundStyle(muted ? Theme.accent : Color.primary)
-                    if let volume = keys.volume, volume.most > 0, !muted { Text(verbatim: "\(volume.level)").monospacedDigit() }
+                    if let volume = keys.volume, volume.most > 0, !muted { Text(verbatim: "\(volume.level)").monospacedDigit().lineLimit(1).fixedSize() }
                 }.font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 56).contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityLabel(muted ? "Sound on" : "Mute").accessibilityIdentifier("tv-volume-mute")
             key("plus", L("Volume up"), "tv-volume-up", .volumeUp).buttonRepeatBehavior(.enabled)
         }.background(Theme.secondarySurface, in: Capsule()).frame(maxWidth: 280).sensoryFeedback(.impact(weight: .light), trigger: presses)
     }
     private func key(_ symbol: String, _ label: String, _ id: String, _ code: AndroidTVRemote.Key) -> some View {
-        Button { press(code) } label: { Image(systemName: symbol).font(.body.weight(.bold)).frame(width: 52, height: 56).contentShape(Rectangle()) }
+        Button { press(code) } label: { Image(systemName: symbol).font(.body.weight(.bold)).frame(width: 44, height: 56).contentShape(Rectangle()) }
             .buttonStyle(.plain).accessibilityLabel(label).accessibilityIdentifier(id)
     }
     private func press(_ key: AndroidTVRemote.Key) { presses += 1; tv.press(key) }
@@ -491,12 +491,15 @@ enum TVPages {
         }, close: { shown?.dismiss(animated: true) }))
         shown = page
         page.overrideUserInterfaceStyle = top.traitCollection.userInterfaceStyle
-        // On an iPad: the video and the keys beside each other, as far as the window has room.
         page.modalPresentationStyle = .formSheet
-        page.preferredContentSize = CGSize(width: 800, height: 660)
-        page.sheetPresentationController?.detents = [.medium(), .large()]
-        page.sheetPresentationController?.prefersGrabberVisible = true
-        if tv.now.playing == nil { page.sheetPresentationController?.selectedDetentIdentifier = .large }
+        if PhoneDesign.onTablet, let window = top.viewIfLoaded?.window, window.bounds.width >= 740 {
+            // A card with the video and the keys beside each other.
+            page.preferredContentSize = CGSize(width: 720, height: 680)
+        } else {
+            page.sheetPresentationController?.detents = [.medium(), .large()]
+            page.sheetPresentationController?.prefersGrabberVisible = true
+            if tv.now.playing == nil { page.sheetPresentationController?.selectedDetentIdentifier = .large }
+        }
         top.present(page, animated: true)
     }
     static func alert(_ title: String, _ message: String, action: String? = nil, dismiss: String? = nil, run: (() -> Void)? = nil) {

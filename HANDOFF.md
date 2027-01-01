@@ -11,7 +11,8 @@ IPA and APK links, CI and phone checks: see BUILD_STATUS.md.
   Feature bits: also 4 (typing) and 64 (volume). Keys pressed before it stands wait. Some TVs drop keys sent right after `remote_start`, so it waits 0.4 s.
 - `BottomPlace` (`App/CompanionDock.swift`): pages without tabs say so through `companionDockHidden`, the series page's button through `bottomCorner()`.
   `FloatingWebsiteCheck` puts the bars by it. Before, they were 74 points above the bottom everywhere.
-- The remote is a UIKit form sheet of 800 × 660; `TVRemoteView` shows two columns from 640 points.
+- On an iPad the remote is a UIKit form sheet of 720 × 680; `TVRemoteView` shows two columns from 640 points. Detents would stretch it over the whole width.
+- Secondary text in a bar with a material must be `Color.secondary`, or not be clipped: the vibrant one vanished inside `clipShape`.
 
 ---
 

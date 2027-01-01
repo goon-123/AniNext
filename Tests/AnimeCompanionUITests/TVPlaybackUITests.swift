@@ -36,14 +36,16 @@ final class TVPlaybackUITests: XCTestCase {
         let pause = app.buttons["tv-remote-pause"]
         XCTAssertEqual(pause.label, "Play"); pause.tap(); XCTAssertEqual(pause.label, "Pause")
         XCTAssertEqual(app.buttons["tv-remote-audio"].value as? String, "English")
+        let title = app.navigationBars["Living Room"].frame
         app.buttons["tv-remote-speed"].tap()
         let usual = app.buttons["tv-speed-250"], shown = app.staticTexts["tv-speed-value"]
         XCTAssertTrue(usual.waitForExistence(timeout: 5)); usual.tap(); XCTAssertEqual(shown.label, "2.5×")
         app.buttons["tv-speed-faster"].tap(); XCTAssertEqual(shown.label, "2.55×")
         app.sliders["tv-speed-slider"].adjust(toNormalizedSliderPosition: 1); XCTAssertEqual(shown.label, "5×"); XCTAssertFalse(app.buttons["tv-speed-faster"].isEnabled)
-        app.buttons["tv-speed-150"].tap(); capture(app, "TV-Remote-Speed")
-        let outside = app.otherElements["PopoverDismissRegion"]
-        if outside.exists { outside.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap() }
+        app.buttons["tv-speed-150"].tap(); XCTAssertEqual(shown.label, "1.5×")
+        XCTAssertTrue(app.buttons["tv-speed-150"].isSelected); capture(app, "TV-Remote-Speed")
+        // Beside the popover, on the remote's title bar.
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: title.minX + 4, dy: title.midY)).tap()
         XCTAssertTrue(shown.waitForNonExistence(timeout: 5))
         XCTAssertEqual(app.buttons["tv-remote-speed"].value as? String, "1.5×")
         app.swipeUp()
