@@ -738,6 +738,7 @@
 "Continue reading" = "Seguir leyendo";
 "Continue: check %@ left" = "Continuar: quedan %@ por revisar";
 "Continue: check %lld left" = "Continuar: quedan %lld por revisar";
+"Continued where you stopped" = "Sigues donde lo dejaste";
 "Continues reading" = "Continúa la lectura";
 "Continuous" = "Continuo";
 "Conversation" = "Conversación";
@@ -1281,6 +1282,7 @@
 "LiveChart.me" = "LiveChart.me";
 "LiveChart.me headlines" = "Titulares de LiveChart.me";
 "Load more seasonal shows" = "Cargar más series de temporada";
+"Load older stories" = "Cargar noticias anteriores";
 "Loaded on this device" = "Cargada en este dispositivo";
 "Loading" = "Cargando";
 "Loading AniList progress…" = "Cargando progreso de AniList…";
@@ -1529,6 +1531,7 @@
 "Next refresh: %lld" = "Próxima actualización: %lld";
 "Next season" = "Próxima temporada";
 "Next source…" = "Siguiente fuente…";
+"Next story" = "Siguiente noticia";
 "Next week" = "Semana siguiente";
 "Next, pick the same iCloud Drive folder your other device uses." = "Ahora elige la misma carpeta de iCloud Drive que usa tu otro dispositivo.";
 "Next: Episode %@" = "Próximo: episodio %@";
@@ -1662,6 +1665,7 @@
 "Off" = "Desactivado";
 "Off unless you turn it on." = "Desactivado a menos que lo actives.";
 "Offline playback" = "Ver sin conexión";
+"Older stories could not be loaded." = "No se pudieron cargar las noticias anteriores.";
 "Oldest first" = "Más antiguos primero";
 "On" = "En";
 "On Explore the feed is a button in For you." = "En Explorar, el feed es un botón en Para ti.";
@@ -2409,6 +2413,7 @@
 "Start a conversation" = "Iniciar una conversación";
 "Start at page 1" = "Empezar en la página 1";
 "Start from the beginning" = "Empezar desde el principio";
+"Start over" = "Empezar de nuevo";
 "Status" = "Estado";
 "Still looking in your sources" = "Buscando todavía en tus fuentes";
 "Still on %@" = "Sigue en %@";

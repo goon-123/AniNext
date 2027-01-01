@@ -105,7 +105,10 @@ private struct NewsBodyReader {
         return result
     }
     private func address(_ value: String) -> URL? {
-        guard let url = URL(string: value.trimmingCharacters(in: .whitespacesAndNewlines), relativeTo: base)?.absoluteURL,
+        // Posts from years ago still name their own website without the s of https.
+        var value = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let host = base.host, value.hasPrefix("http://" + host + "/") { value = "https" + value.dropFirst(4) }
+        guard let url = URL(string: value, relativeTo: base)?.absoluteURL,
               url.scheme == "https", url.host?.isEmpty == false, url.user == nil, url.password == nil else { return nil }
         return url
     }

@@ -16,7 +16,7 @@ final class NewsPostsTests: XCTestCase {
         <p>First &amp; <strong>bold <em>both</em></strong>&nbsp; words<!--more--></p>
         <h2>Episode 1</h2>
         <p><a href="https://fapservice.com/a.png"><img src="https://fapservice.com/a-1024x576.png" width="900" height="506" alt=""/></a><br />
-        <img src='/b.webp'> <img src="http://fapservice.com/plain.png"><img src="https://stats.example.com/x.gif" width="1" height="1"></p>
+        <img src='/b.webp'> <img src="http://fapservice.com/plain.png"><img src="http://elsewhere.example.com/plain.png"><img src="https://stats.example.com/x.gif" width="1" height="1"></p>
         <p><img class="alignnone" src="https://fapservice.com/c.jpg"></p>
         <p>Smile <img class="wp-smiley" alt="🙂" src="https://s.w.org/smile.svg"> <a href="https://example.com/x">there</a><a href="javascript:alert(1)"> not a link</a></p>
         <script>var a = "<p>never</p>"</script>
@@ -29,7 +29,7 @@ final class NewsPostsTests: XCTestCase {
         XCTAssertEqual(NewsStoryBody(html: html, base: base).blocks, [
             .paragraph([.init("First & "), .init("bold ", bold: true), .init("both", bold: true, italic: true), .init(" words")]),
             .heading([.init("Episode 1")]),
-            .pictures([picture("https://fapservice.com/a-1024x576.png", "https://fapservice.com/a.png", 900.0 / 506), picture("https://fapservice.com/b.webp"), picture("https://fapservice.com/c.jpg")]),
+            .pictures([picture("https://fapservice.com/a-1024x576.png", "https://fapservice.com/a.png", 900.0 / 506), picture("https://fapservice.com/b.webp"), picture("https://fapservice.com/plain.png"), picture("https://fapservice.com/c.jpg")]),
             .paragraph([.init("Smile 🙂 "), .init("there", link: URL(string: "https://example.com/x")), .init(" not a link")]),
             .quote([.init("Quoted")]), .item([.init("One")]), .item([.init("Two", struck: true)]),
             .video(URL(string: "https://video.example.com/1")!),
@@ -123,6 +123,52 @@ final class NewsPostsTests: XCTestCase {
         do { _ = try await client.story(article(slug: "gone")); XCTFail("A story that is gone has nothing to show") } catch {}
         do { _ = try await client.story(article(.animeNewsNetwork)); XCTFail("Other publishers keep their text on their websites") } catch {}
     }
+    func testOlderStoriesStayUnderNewOnesUntilTheEnd() async throws {
+        let transport = ArchiveTransport(count: 70)
+        let client = NewsPostsClient(transport: transport, directory: nil)
+        let start = await client.hasOlder(.fapservice); XCTAssertFalse(start, "Nothing is known yet")
+        let first = try await client.articles(from: .fapservice); XCTAssertEqual(first.map(\.title).last, "Story 41")
+        let second = try await client.older(from: .fapservice); XCTAssertEqual(second.count, 60); XCTAssertEqual(second.last?.title, "Story 11")
+        // Two new stories move the pages along: nothing is lost or listed twice.
+        await transport.publish(2)
+        let refreshed = try await client.articles(from: .fapservice, refresh: true)
+        XCTAssertEqual(refreshed.count, 62); XCTAssertEqual(refreshed.first?.title, "Story 72")
+        let third = try await client.older(from: .fapservice)
+        XCTAssertEqual(third.map(\.title), (1...72).reversed().map { "Story \($0)" })
+        let more = await client.hasOlder(.fapservice); XCTAssertFalse(more)
+        let asked = await transport.asked
+        _ = try await client.older(from: .fapservice)
+        let after = await transport.asked; XCTAssertEqual(after, asked)
+        // So much is new that a part would be missing: the list starts afresh.
+        await transport.publish(40)
+        let afresh = try await client.articles(from: .fapservice, refresh: true); XCTAssertEqual(afresh.count, 30)
+        let again = await client.hasOlder(.fapservice); XCTAssertTrue(again)
+    }
+    func testAnArchiveThatEndsWithAFullPageStops() async throws {
+        let client = NewsPostsClient(transport: ArchiveTransport(count: 30), directory: nil)
+        _ = try await client.articles(from: .fapservice)
+        let all = try await client.older(from: .fapservice); XCTAssertEqual(all.count, 30)
+        let more = await client.hasOlder(.fapservice); XCTAssertFalse(more)
+    }
+    func testPreparedStoriesOpenWithoutAsking() async throws {
+        let transport = PostsTransport(), client = NewsPostsClient(transport: PostsTransport(), directory: nil), story = article()
+        let prepared = NewsPostsClient(transport: transport, directory: nil)
+        await prepared.prepare([story, story, article(.animeNewsNetwork)], pause: .zero)
+        var asked = await transport.asked.count; XCTAssertEqual(asked, 1)
+        let body = try await prepared.story(story), plain = try await client.story(story)
+        XCTAssertEqual(body, plain)
+        asked = await transport.asked.count; XCTAssertEqual(asked, 1)
+    }
+    func testReadingPlaceIsKeptOnlyInTheMiddle() throws {
+        var places = NewsReadingPlaces(); let one = article(), two = article(slug: "two")
+        places.keep(0, in: one, finished: false); XCTAssertNil(places.row(in: one))
+        places.keep(7, in: one, finished: false); places.keep(4, in: two, finished: false)
+        let saved = try JSONDecoder().decode(NewsReadingPlaces.self, from: JSONEncoder().encode(places))
+        XCTAssertEqual(saved.row(in: one), 7); XCTAssertEqual(saved.row(in: two), 4)
+        places.keep(9, in: one, finished: true); XCTAssertNil(places.row(in: one)); XCTAssertEqual(places.row(in: two), 4)
+        for number in 0..<120 { places.keep(5, in: article(slug: "n\(number)"), finished: false) }
+        XCTAssertNil(places.row(in: two)); XCTAssertEqual(places.row(in: article(slug: "n119")), 5)
+    }
     func testOrdinaryNewsNeverAsksAnAdultPublisher() async throws {
         let transport = PostsTransport()
         _ = try? await NewsClient(transport: transport, directory: nil).snapshot(refresh: true)
@@ -145,5 +191,20 @@ private actor PostsTransport: HTTPTransport {
         """#
         let body = gone ? "[]" : url.query?.contains("slug=") == true ? #"[{"link":"https://fapservice.com/harbor-nights-review/","content":{"rendered":"<p>Whole text.</p>"}}]"# : list
         return (Data(body.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+}
+
+/// A website with this many stories, newest first, in pages of 30.
+private actor ArchiveTransport: HTTPTransport {
+    private var count: Int
+    private(set) var asked = 0
+    init(count: Int) { self.count = count }
+    func publish(_ more: Int) { count += more }
+    func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        asked += 1
+        let page = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "page" }?.value.flatMap(Int.init) ?? 1
+        let numbers = Array(Array((1...count).reversed()).dropFirst((page - 1) * 30).prefix(30))
+        let posts = numbers.map { ["link": "https://fapservice.com/story-\($0)/", "title": ["rendered": "Story \($0)"]] as [String: Any] }
+        return (try JSONSerialization.data(withJSONObject: posts), HTTPURLResponse(url: request.url!, statusCode: numbers.isEmpty ? 400 : 200, httpVersion: nil, headerFields: nil)!)
     }
 }

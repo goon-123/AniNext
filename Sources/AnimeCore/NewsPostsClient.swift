@@ -14,7 +14,14 @@ public actor NewsPostsClient {
         let date_gmt: String?
         let jetpack_featured_media_url: String?
     }
-    private struct Kept: Codable { var updatedAt: Date; var articles: [NewsArticle] }
+    private struct Kept: Codable {
+        var updatedAt: Date
+        var articles: [NewsArticle]
+        /// How far back the list goes, in pages of the website's own.
+        var pages: Int? = nil
+        var ended: Bool? = nil
+    }
+    private static let pageSize = 30, keptBodies = 40
     private struct KeptBody: Codable { let story: String; let html: String }
     private static let listFile = "posts-v1.json", bodyFile = "post-bodies-v1.json"
     private let persistence = AppDataSession()
@@ -24,6 +31,7 @@ public actor NewsPostsClient {
     private var bodies: [KeptBody] = []
     private var restored = false
     private let listRequests = RequestCoalescer<NewsSource, [NewsArticle]>()
+    private let olderRequests = RequestCoalescer<NewsSource, [NewsArticle]>()
     private let bodyRequests = RequestCoalescer<String, NewsStoryBody>()
 
     public init(transport: any HTTPTransport = URLSessionTransport(), directory: URL? = NewsClient.defaultDirectory) {
@@ -40,12 +48,50 @@ public actor NewsPostsClient {
         return try await listRequests.value(for: source) { try await self.fetchList(source) }
     }
     private func fetchList(_ source: NewsSource) async throws -> [NewsArticle] {
-        let posts = try await posts(at: source.feedURL)
-        var seen = Set<String>()
-        let articles = posts.compactMap { Self.article($0, source: source) }.filter { seen.insert($0.id).inserted }
-        lists[source] = Kept(updatedAt: Date(), articles: articles)
+        let fresh = try await posts(at: source.feedURL).compactMap { Self.article($0, source: source) }
+        var list = Kept(updatedAt: Date(), articles: fresh)
+        // The older ones stay under the new ones, unless so much is new that some would be missing in between.
+        let names = Set(fresh.map(\.id))
+        if let before = lists[source], before.articles.contains(where: { names.contains($0.id) }) {
+            list.articles += before.articles; list.pages = before.pages; list.ended = before.ended
+        }
+        return keep(list, for: source)
+    }
+    private func keep(_ list: Kept, for source: NewsSource) -> [NewsArticle] {
+        var list = list, seen = Set<String>()
+        list.articles = list.articles.filter { seen.insert($0.id).inserted }
+        lists[source] = list
         write(Dictionary(uniqueKeysWithValues: lists.map { ($0.key.rawValue, $0.value) }), to: Self.listFile)
-        return articles
+        return list.articles
+    }
+    public func hasOlder(_ source: NewsSource) -> Bool { restore(); return lists[source].map { $0.ended != true && !$0.articles.isEmpty } ?? false }
+    /// The list with one more page of older stories under it.
+    public func older(from source: NewsSource) async throws -> [NewsArticle] {
+        guard hasOlder(source) else { return cached(source) }
+        return try await olderRequests.value(for: source) { try await self.fetchOlder(source) }
+    }
+    private func fetchOlder(_ source: NewsSource) async throws -> [NewsArticle] {
+        let page = (lists[source]?.pages ?? 1) + 1
+        var found: [Post] = []
+        do { found = try await posts(at: source.feedURL.appending(queryItems: [URLQueryItem(name: "page", value: String(page))])) }
+        // What the website says to a page after the last one.
+        catch ServiceError.http(400) {}
+        guard var list = lists[source] else { return [] }
+        list.articles += found.compactMap { Self.article($0, source: source) }
+        list.pages = page; list.ended = found.count < Self.pageSize
+        return keep(list, for: source)
+    }
+    /// Gets these stories before someone opens them, one at a time and with the
+    /// pause the website asks programs to make.
+    public func prepare(_ stories: [NewsArticle], pause: Duration = .seconds(15)) async {
+        restore()
+        var asked = false
+        for story in stories where story.source.hasFullStories && !bodies.contains(where: { $0.story == story.id }) {
+            if asked { try? await Task.sleep(for: pause) }
+            guard !Task.isCancelled else { return }
+            asked = true
+            _ = try? await self.story(story)
+        }
     }
 
     /// The whole story, kept for the next time it is opened.
@@ -64,7 +110,7 @@ public actor NewsPostsClient {
         guard !body.blocks.isEmpty else { throw ServiceError.message(L("This story has no text to show here.")) }
         bodies.removeAll { $0.story == story }
         bodies.insert(KeptBody(story: story, html: html), at: 0)
-        if bodies.count > 20 { bodies.removeLast(bodies.count - 20) }
+        if bodies.count > Self.keptBodies { bodies.removeLast(bodies.count - Self.keptBodies) }
         write(bodies, to: Self.bodyFile)
         return body
     }
@@ -99,7 +145,9 @@ public actor NewsPostsClient {
         restored = true
         for (name, kept) in read([String: Kept].self, from: Self.listFile) ?? [:] {
             guard let source = NewsSource(rawValue: name), source.hasFullStories, (0..<(7 * 86400)).contains(Date().timeIntervalSince(kept.updatedAt)) else { continue }
-            lists[source] = Kept(updatedAt: kept.updatedAt, articles: kept.articles.filter { $0.source == source && source.accepts($0.url) })
+            var list = kept
+            list.articles = kept.articles.filter { $0.source == source && source.accepts($0.url) }
+            lists[source] = list
         }
         bodies = read([KeptBody].self, from: Self.bodyFile) ?? []
     }

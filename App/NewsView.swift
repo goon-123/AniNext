@@ -36,6 +36,10 @@ private struct NewsScreen: View {
     /// Stories of adult publishers, which are only asked while adult anime is on.
     @State private var posts: [NewsArticle] = []
     @State private var postsProblem = false
+    @State private var hasOlder = false
+    @State private var olderProblem = false
+    @State private var olderRound = 0
+    @State private var loadingOlder = false
     @State private var query = NewsFeedQuery()
     @State private var loading = false
     @State private var appSettings = false
@@ -134,6 +138,7 @@ private struct NewsScreen: View {
             page = made
         }
         .task(id: postSources) { await loadPosts() }
+        .task(id: soonRead) { await store.news.posts.prepare(soonRead) }
         .onChange(of: store.includeAdult) { _, adult in
             guard !adult else { return }
             if query.source?.isAdult == true { query.source = nil }
@@ -152,7 +157,7 @@ private struct NewsScreen: View {
             async let posts: Void = loadPosts(refresh: true)
             await load(refresh: true); await posts
         }
-        .sheet(item: $selected) { NewsArticlePage(article: $0) }
+        .sheet(item: $selected) { NewsArticlePage(article: $0, stories: page?.stories.map(\.lead) ?? [], opened: recordRead) }
         .sheet(isPresented: $feedSettings) {
             NewsPreferencesView(preferences: Binding(get: { preferences }, set: { preferences = $0; preferencesJSON = encode($0) }), compact: $compact, showsAdult: store.includeAdult)
         }
@@ -258,7 +263,32 @@ private struct NewsScreen: View {
                 ForEach(stories) { row($0) }
             }
             if page != nil, count == 0, !loading || query.collection == .saved || query.collection == .history { empty }
+            if offersOlder, count > 0 { olderStories }
             feedStatus
+        }
+    }
+    /// The newest unread ones, so they open at once.
+    private var soonRead: [NewsArticle] {
+        guard !postSources.isEmpty, query.collection == .latest, let page else { return [] }
+        return Array(page.stories.lazy.map(\.lead).filter { $0.source.hasFullStories && !reader.isRead($0) }.prefix(4))
+    }
+    /// Only these publishers let the app look further back than their newest stories.
+    private var offersOlder: Bool {
+        hasOlder && !postSources.isEmpty && query.collection == .latest && query.sort == .newest && query.timeRange == .all && query.source?.hasFullStories != false
+    }
+    @ViewBuilder private var olderStories: some View {
+        // With a topic or words to look for, a page can bring nothing: then it waits for a tap.
+        let waits = query.topic != .all || !query.text.isEmpty || unreadFilter.wrappedValue || olderProblem
+        if waits {
+            VStack(spacing: 8) {
+                if olderProblem { Text("Older stories could not be loaded.").font(.subheadline).foregroundStyle(.secondary) }
+                Button { Task { await loadOlder() } } label: {
+                    if loadingOlder { ProgressView() } else { Text("Load older stories") }
+                }.buttonStyle(.bordered).disabled(loadingOlder).accessibilityIdentifier("news-load-older")
+            }.frame(maxWidth: .infinity).padding(.vertical, 12)
+        } else {
+            // Made when it comes near the screen, and asked again for every page while it stays there.
+            LazyVStack { ProgressView().padding(20).frame(maxWidth: .infinity).task(id: olderRound) { await loadOlder() } }
         }
     }
     private func countText(_ count: Int) -> String {
@@ -577,7 +607,24 @@ private struct NewsScreen: View {
             catch { found += await client.cached(source); failed = true }
         }
         guard !Task.isCancelled, sources == postSources else { return }
-        posts = found; postsProblem = failed
+        var more = false
+        for source in sources where await client.hasOlder(source) { more = true }
+        posts = found; postsProblem = failed; hasOlder = more
+    }
+    @MainActor private func loadOlder() async {
+        guard !loadingOlder, offersOlder else { return }
+        loadingOlder = true; olderProblem = false
+        defer { loadingOlder = false }
+        let sources = postSources, client = store.news.posts
+        do {
+            var found: [NewsArticle] = [], more = false
+            for source in sources {
+                found += try await client.older(from: source)
+                if await client.hasOlder(source) { more = true }
+            }
+            guard !Task.isCancelled, sources == postSources else { return }
+            posts = found; hasOlder = more; olderRound += 1
+        } catch { if !Task.isCancelled, !(error is CancellationError) { olderProblem = true } }
     }
     private func saveReader(_ value: NewsReaderState) { reader = value; readerJSON = encode(value) }
     private func decode<T: Decodable>(_ value: String) -> T? { try? JSONDecoder().decode(T.self, from: Data(value.utf8)) }

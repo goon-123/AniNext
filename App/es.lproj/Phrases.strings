@@ -1158,6 +1158,7 @@
 "Continue watching, see all" = "Seguir viendo, ver todo";
 "Continue with episode %@" = "Continúa con el episodio %@";
 "Continue: check %@ left" = "Continuar: quedan %@ por revisar";
+"Continued where you stopped" = "Sigues donde lo dejaste";
 "Continues %@" = "Continúa %@";
 "Continues reading" = "Continúa la lectura";
 "Continuous" = "Continuo";
@@ -2063,6 +2064,7 @@
 "LiveChart.me headlines" = "Titulares de LiveChart.me";
 "Load more seasonal shows" = "Cargar más series de temporada";
 "Load next chapter automatically" = "Cargar el siguiente capítulo automáticamente";
+"Load older stories" = "Cargar noticias anteriores";
 "Loaded on this device" = "Cargada en este dispositivo";
 "Loading" = "Cargando";
 "Loading %@" = "Cargando %@";
@@ -2411,6 +2413,7 @@
 "Next season’s popular premieres and their dates." = "Los estrenos populares de la próxima temporada y sus fechas.";
 "Next season’s sequels to shows in your library." = "Las secuelas de la próxima temporada de series de tu biblioteca.";
 "Next source…" = "Siguiente fuente…";
+"Next story" = "Siguiente noticia";
 "Next week" = "Semana siguiente";
 "Next, pick the same iCloud Drive folder your other device uses." = "Ahora elige la misma carpeta de iCloud Drive que usa tu otro dispositivo.";
 "Next: %@" = "Próximo: %@";
@@ -2650,6 +2653,7 @@
 "Offline" = "Sin conexión";
 "Offline playback" = "Ver sin conexión";
 "Offline videos, mobile data and the Downloads tab" = "Videos sin conexión, datos móviles y la pestaña Descargas";
+"Older stories could not be loaded." = "No se pudieron cargar las noticias anteriores.";
 "Oldest first" = "Más antiguos primero";
 "Oldest uploads first" = "Primero lo más antiguo";
 "On" = "En";
@@ -3775,6 +3779,7 @@
 "Start at page 1" = "Empezar en la página 1";
 "Start exploring" = "Empezar a explorar";
 "Start from the beginning" = "Empezar desde el principio";
+"Start over" = "Empezar de nuevo";
 "Start reading" = "Empezar a leer";
 "Started while cellular downloads were off · it continues on Wi-Fi, or tap Restart to use mobile data" = "Empezó con las descargas por datos móviles desactivadas · continúa con Wi-Fi, o toca Empezar desde el principio para usar datos móviles";
 "Starting TorBox download…" = "Iniciando la descarga en TorBox…";

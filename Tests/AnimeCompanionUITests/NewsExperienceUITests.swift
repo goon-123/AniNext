@@ -177,7 +177,7 @@ final class NewsExperienceUITests: XCTestCase {
         app.terminate()
 
         app = launch(adult: true)
-        waitForCount(8, app)
+        waitForCount(37, app)
         openPreferences(app)
         let publisher = app.switches["news-enable-fapservice"]
         reveal(publisher, in: app)
@@ -186,10 +186,11 @@ final class NewsExperienceUITests: XCTestCase {
         app.buttons["news-preferences-done"].tap()
         waitForCount(7, app)
         openPreferences(app)
+        reveal(publisher, in: app)
         toggle(publisher, to: "1", app)
         capture("Adult-Publisher", app)
         app.buttons["news-preferences-done"].tap()
-        waitForCount(8, app)
+        waitForCount(37, app)
         let story = app.buttons["news-story-harbor-nights-review"]
         reveal(story, in: app); story.tap()
         XCTAssertTrue(app.staticTexts["news-reader-title"].waitForExistence(timeout: 10))
@@ -204,10 +205,31 @@ final class NewsExperienceUITests: XCTestCase {
         XCTAssertTrue(viewer.waitForExistence(timeout: 10))
         viewer.swipeDown(velocity: .fast)
         XCTAssertTrue(viewer.waitForNonExistence(timeout: 10))
-        app.scrollViews["news-reader"].swipeUp()
-        capture("Story-Pictures", app)
+        let reading = app.scrollViews["news-reader"]
+        reading.swipeUp(); capture("Story-Pictures", app); reading.swipeUp(velocity: .slow)
+        app.buttons["news-reader-close"].tap()
+        // It opens where it was left, and goes back to the start when asked.
+        reveal(story, in: app); story.tap()
+        XCTAssertTrue(app.buttons["news-reader-start-over"].waitForExistence(timeout: 10))
+        capture("Story-Continued", app)
+        XCTAssertFalse(app.staticTexts["news-reader-title"].isHittable)
+        app.buttons["news-reader-start-over"].tap()
+        XCTAssertTrue(app.staticTexts["news-reader-title"].waitForExistence(timeout: 5))
+        let next = app.buttons["news-reader-next"]
+        for _ in 0..<12 where !(next.exists && next.isHittable) { reading.swipeUp() }
+        capture("Story-End", app)
+        next.tap()
+        let other = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "Part 1"), object: app.staticTexts["news-reader-title"])
+        XCTAssertEqual(XCTWaiter.wait(for: [other], timeout: 10), .completed)
         app.buttons["news-reader-close"].tap()
         select("Saved", app); waitForCount(1, app)
+
+        // Older stories come by themselves at the end of the list.
+        select("Latest", app)
+        let list = app.scrollViews["news-list"]
+        for _ in 0..<30 where !app.buttons["news-story-harbor-nights-part-34"].exists { list.swipeUp(velocity: .fast) }
+        XCTAssertTrue(app.buttons["news-story-harbor-nights-part-34"].waitForExistence(timeout: 5))
+        capture("Older-Stories", app)
     }
     @MainActor private func reveal(_ item: XCUIElement, in app: XCUIApplication, upward: Bool = true) {
         // These journeys only use the News feed and its own preferences form.
