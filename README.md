@@ -74,7 +74,7 @@ Discover, track, watch and read, on iPhone and iPad.
 - **Find where to read.** Look in all asks every installed source at once and shows each one as it answers, with its number of chapters.
 - **Keep your sources in order.** One page to install, check and update them, with what's wrong when one doesn't work.
 - **Press play sooner.** The stream closest to what you played last is on top, in the same language and quality. The rest wait below, sorted by quality.
-- **Play on your TV.** [AniNext TV](https://github.com/goon-123/AniNext/blob/main/AndroidTV/README.md) plays the stream you pick on Android TV and Google TV. A first test version.
+- **Play on your TV.** [AniNext TV](https://goon-123.github.io/AniNext/#tv) plays the stream you pick on Android TV and Google TV, with your iPhone or iPad as the remote. A test version.
 - **Search once.** Anime, manga, novels and your installed sources, each from its own part of the app or all together.
 - **Stay in the conversation.** AniList discussions open only once you've seen the episode, next to headlines about your own shows.
 - **Make it yours.** App icons, accents, backgrounds, three library layouts, tabs, and what Home and Explore show and in which order.

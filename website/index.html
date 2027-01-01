@@ -92,6 +92,11 @@ details p{padding-bottom:22px}
 .film .phone{justify-self:end;width:100%;box-shadow:0 0 0 clamp(5px,.6vw,9px) var(--red)}
 .film .phone{border-radius:34px;overflow:hidden}
 .film video{display:block;width:100%;height:auto;aspect-ratio:9/16;background:#17101c}
+.type{display:block;margin:10px 0 0;padding:14px 16px;border-radius:14px;background:#f1eadf1a;font-size:17px;line-height:1.4}.type>span{white-space:nowrap}
+.tv .pair .phone{box-shadow:0 0 0 clamp(4px,.55vw,8px) #f1eadf}
+.tv .get{margin-top:30px}
+.tv .steps{margin-top:clamp(56px,7vw,96px)}
+.tv .wide{max-width:760px;margin:clamp(56px,7vw,96px) auto 0}
 .end{text-align:center;padding-block:clamp(72px,9vw,130px)}
 .end .icon{width:112px;border-radius:25px;margin:0 auto 26px}
 .end .get{margin-top:28px}
@@ -130,6 +135,7 @@ footer p{max-width:90ch;opacity:.8}
 <a class="name" href="#top" id="top"><img src="icon.svg" width="40" height="40" alt="">AniNext</a>
 <a class="hide" href="#video">Video</a>
 <a class="hide" href="#features">Features</a>
+<a class="hide" href="#tv">TV</a>
 <a class="hide" href="#install">Install</a>
 <a href="https://discord.gg/v3ST7Q6A5R">Discord</a>
 <a href="https://github.com/goon-123/AniNext">GitHub</a>
@@ -213,6 +219,34 @@ footer p{max-width:90ch;opacity:.8}
 </ul>
 </div></section>
 
+<section class="band dark tv" id="tv"><div class="in">
+<div class="split">
+<div>
+<h2>Play it on your TV</h2>
+<p>Pick a stream on your iPhone or iPad, and it plays on your TV with AniNext TV, a free companion app for Android TV and Google TV.</p>
+<ul class="facts">
+<li><h3>Turns the TV on</h3>After a short setup, picking a stream wakes the TV and opens the app. Your TV has to stay on the network in standby.</li>
+<li><h3>The remote is in your hand</h3>Time, chapters, audio and subtitles, and any speed from 0.25× to 5×.</li>
+<li><h3>Works in the TV's other apps too</h3>Arrows, OK, Home, volume and typing with your phone's keyboard.</li>
+<li><h3>Your language by itself</h3>A file with several languages starts in the one you chose, English at first.</li>
+</ul>
+<a class="get" data-tv href="https://github.com/goon-123/AniNext/releases/download/tv2/tv.apk">Download AniNext TV</a>
+<small class="fine"><span data-tv-version></span>A test version, for Android 7 or later. This file is for the TV, not for your iPhone. Speed, audio and the TV's keys need AniNext 0.62.147 and AniNext TV 0.3.0 or later.</small>
+</div>
+<div class="pair">
+<div class="phone"><img loading="lazy" src="screens/tv-speed-0.62.jpg" width="720" height="1564" alt="The remote with its speed panel open: a slider, plus and minus, and speeds from 0.5 to 5 times"></div>
+<div class="phone"><img loading="lazy" src="screens/tv-keys-0.62.jpg" width="720" height="1564" alt="The TV's keys on the iPhone: power, typing, arrows around OK, Back, Home and volume"></div>
+</div>
+</div>
+<img class="wide" loading="lazy" src="screens/ipad-tv-0.62.jpg" width="1000" height="1000" alt="The remote on iPad, with the video and its chapters beside the TV's keys">
+<ol class="steps">
+<li><h3>Get a downloader</h3><div>On the TV, install an app that opens web addresses, such as Downloader, and allow it to install unknown apps.</div></li>
+<li><h3>Type this address</h3><div><span class="type"><span>github.com/</span><wbr><span>goon-123/AniNext/</span><wbr><span>releases/</span><wbr><span>download/</span><wbr><span><span data-tv-tag>tv2</span>/tv.apk</span></span></div></li>
+<li><h3>Scan the code</h3><div>Open AniNext TV and point your iPhone's Camera at the TV. Both have to be on the same Wi-Fi.</div></li>
+<li><h3>Pick a stream</h3><div>Choose your TV above the streams of an episode. That's it.</div></li>
+</ol>
+</div></section>
+
 <section class="band peach"><div class="in">
 <div class="head"><h2>Made for iPad too</h2><p>A layout of its own, with a wall of covers and pages beside each other. Backups run daily, and iCloud Drive or GitHub keeps your devices the same.</p></div>
 <div class="pads">
@@ -231,7 +265,7 @@ footer p{max-width:90ch;opacity:.8}
 <div class="uses">
 <div><h3>Tracking</h3><a href="https://anilist.co">AniList</a> for anime, <a href="https://mangabaka.org">MangaBaka</a> for manga and novels.</div>
 <div><h3>Streams</h3><a href="https://github.com/Viren070/AIOStreams">AIOStreams</a> and other Stremio add-ons, or some <a href="https://github.com/5rahim/seanime">Seanime</a> extensions with TorBox.</div>
-<div><h3>Players</h3>VidHub, Infuse or Outplayer. Get one of them separately. Or your TV, with the first test version of <a href="https://github.com/goon-123/AniNext/blob/main/AndroidTV/README.md">AniNext TV</a> for Android TV.</div>
+<div><h3>Players</h3>VidHub, Infuse or Outplayer. Get one of them separately. Or your TV, with <a href="#tv">AniNext TV</a>.</div>
 <div><h3>Manga sources</h3><a href="https://keiyoushi.github.io/">Keiyoushi</a> extensions. A <a href="extensions/">daily check</a> shows which ones have a problem in AniNext.</div>
 <div><h3>Sync</h3>Your own iCloud Drive, or your own GitHub account.</div>
 <div><h3>News</h3>Headlines about your own shows, which the app can read aloud.</div>
@@ -281,6 +315,17 @@ fetch('https://api.github.com/repos/goon-123/AniNext/releases/latest').then(r =>
   if (!ipa || !/^v[\d.]+$/.test(r.tag_name)) return;
   document.querySelectorAll('[data-get]').forEach(a => { a.href = ipa.browser_download_url; });
   document.querySelector('[data-version]').textContent = `Version ${r.tag_name.slice(1)}, ${Math.round(ipa.size / 1e6)} MB. `;
+}).catch(() => {});
+// The TV app has releases of its own: tv2, tv3 and so on. The newest one with its file is offered.
+fetch('https://api.github.com/repos/goon-123/AniNext/releases?per_page=50').then(r => r.ok ? r.json() : Promise.reject()).then(all => {
+  const number = r => Number(r.tag_name.slice(2));
+  const file = r => (r.assets || []).find(a => a.name === 'tv.apk' && a.browser_download_url.startsWith('https://github.com/goon-123/'));
+  const newest = all.filter(r => /^tv\d+$/.test(r.tag_name) && file(r)).sort((a, b) => number(b) - number(a))[0];
+  if (!newest) return;
+  const apk = file(newest), version = (/\d+(\.\d+)+/.exec(newest.name || '') || [])[0];
+  document.querySelector('[data-tv]').href = apk.browser_download_url;
+  document.querySelector('[data-tv-tag]').textContent = newest.tag_name;
+  if (version) document.querySelector('[data-tv-version]').textContent = `Version ${version}, ${Math.round(apk.size / 1e6)} MB. `;
 }).catch(() => {});
 }
 </script>
