@@ -7,7 +7,7 @@ enum NewsPreview {
     static var active: Bool { ProcessInfo.processInfo.arguments.contains("--ui-news-preview") }
     static func resetIfNeeded() {
         guard active, !ProcessInfo.processInfo.arguments.contains("--ui-news-keep-state") else { return }
-        for key in ["news.reader.v1", "news.preferences.v1", "news.readingHistory", "news.compact", "news.unreadOnly", NewsReadingPlaces.storageKey] {
+        for key in ["news.reader.v1", "news.preferences.v1", "news.readingHistory", "news.compact", "news.unreadOnly", NewsReadingPlaces.storageKey] + NewsTextLook.keys {
             UserDefaults.standard.removeObject(forKey: key)
         }
         var history = NewsReadingHistory()
@@ -17,8 +17,12 @@ enum NewsPreview {
         }
     }
     /// A post as the publishers with whole stories send it, with made-up words and drawn pictures.
-    static func posts(whole: Bool, page: Int) -> String {
+    static func posts(whole: Bool, page: Int, slug: String? = nil) -> String {
         if !whole, page > 2 { return "[]" }
+        if slug == "harbor-nights-part-one" {
+            let post: [String: Any] = ["link": "https://fapservice.com/harbor-nights-part-one/", "date_gmt": "2026-06-01T10:00:00", "title": ["rendered": "Harbor Nights &#8211; How it began"], "content": ["rendered": "<p>The first evening at the harbor.</p>"]]
+            return (try? JSONSerialization.data(withJSONObject: [post])).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
+        }
         let link = "https://fapservice.com/harbor-nights-review/"
         func image(_ number: Int) -> String { "<a href='https://catalog-preview.invalid/banner/post-\(number).png'><img src='https://catalog-preview.invalid/banner/post-\(number).png' width='900' height='506' /></a>" }
         let body = "<p>Our look at the <strong>last two episodes</strong> of <em>Harbor Nights</em>.</p><h2>Episode 11</h2><p>\(image(1))</p><p>The crew returns to the lighthouse, and nobody is ready for what waits there. <a href='https://fapservice.com/harbor-nights-part-one/'>Our first review</a> has the start.</p><p>\(image(2))\(image(3))\(image(4))\(image(5))</p><h2>Episode 12</h2><blockquote><p>See you at the next tide.</p></blockquote><ul><li>Music: warm and quiet.</li><li>Drawings: steady to the end.</li></ul>" + (1...12).map { "<p>Note \($0): the tide turns, the lamps are lit, and the crew counts the boats once more before the night is over.</p>" }.joined() + "<p><iframe src='https://video.example.com/embed/1'></iframe></p>"
@@ -26,7 +30,7 @@ enum NewsPreview {
             ["link": "https://fapservice.com/harbor-nights-part-\(number)/", "date_gmt": String(Date().addingTimeInterval(-86_400 * Double(number)).ISO8601Format().dropLast()),
              "title": ["rendered": "Harbor Nights &#8211; Part \(number)"], "excerpt": ["rendered": "<p>An older look at the harbor.</p>"]]
         }
-        let first: [String: Any] = ["link": link, "date_gmt": String(Date().addingTimeInterval(-300).ISO8601Format().dropLast()), "title": ["rendered": "Harbor Nights &#8211; Review of episodes 11 and 12"],
+        let first: [String: Any] = ["link": link, "date_gmt": String(Date().addingTimeInterval(-300).ISO8601Format().dropLast()), "title": ["rendered": "Harbor Nights &#8211; TV Anime Review Episode 11-12 [END]"],
                                     "excerpt": ["rendered": "<p>Our look at the last two episodes.</p>"], "jetpack_featured_media_url": "https://catalog-preview.invalid/banner/post-1.png"]
         // A full first page, so there is a second one to scroll to.
         let posts: [[String: Any]] = whole ? [["link": link, "content": ["rendered": body]]] : page == 1 ? [first] + (1...29).map(item) : (30...34).map(item)
@@ -73,7 +77,9 @@ struct NewsPreviewTransport: HTTPTransport {
         }
         if let url = request.url, url.host == "fapservice.com" {
             try await Task.sleep(for: .milliseconds(150))
-            return (Data(NewsPreview.posts(whole: url.query?.contains("slug=") == true, page: Int(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "page" }?.value ?? "1") ?? 1).utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            let asked = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            func value(_ name: String) -> String? { asked.first { $0.name == name }?.value }
+            return (Data(NewsPreview.posts(whole: value("slug") != nil, page: value("page").flatMap(Int.init) ?? 1, slug: value("slug")).utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         guard let url = request.url, let source = NewsSource.allCases.first(where: { $0.feedURL == url }) else { throw ServiceError.invalidResponse }
         try await Task.sleep(for: .milliseconds(150))

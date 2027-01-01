@@ -2580,6 +2580,7 @@
 "Not found in 1 source" = "No está en 1 fuente";
 "Not in MangaBaka list" = "No está en la lista de MangaBaka";
 "Not in my library" = "Fuera de mi biblioteca";
+"Not in your library" = "No está en tu biblioteca";
 "Not linked" = "Sin vincular";
 "Not linked to AniList. Playback here does not update watched progress or local resume." = "No está vinculado a AniList. Lo que veas aquí no actualiza tu progreso ni el punto donde lo dejaste.";
 "Not linked to MangaBaka" = "Sin vincular a MangaBaka";
@@ -3760,6 +3761,7 @@
 "Sources…" = "Fuentes…";
 "Space" = "Espacio";
 "Space at the sides of pages" = "Espacio a los lados de las páginas";
+"Space between lines" = "Espacio entre líneas";
 "Special" = "Especial";
 "Specials" = "Especiales";
 "Speed" = "Velocidad";
@@ -3902,7 +3904,9 @@
 "Tested earlier version" = "Probada una versión anterior";
 "Tested means AniNext read a chapter with that version. Websites can still change." = "Probada significa que AniNext leyó un capítulo con esa versión. Los sitios web pueden cambiar.";
 "Text list" = "Lista de texto";
+"Text options" = "Opciones de texto";
 "Text or JSON list" = "Lista de texto o JSON";
+"Text size" = "Tamaño del texto";
 "That didn’t work" = "No funcionó";
 "That doesn't look like a GitHub token. Copy the whole line that starts with ghp_." = "Eso no parece un token de GitHub. Copia toda la línea que empieza con ghp_.";
 "That isn’t the code on the TV. Check it, or show a new one." = "Ese no es el código de la TV. Revísalo o muestra uno nuevo.";
@@ -4149,6 +4153,7 @@
 "This model couldn't be opened. Delete it and download it again." = "No se pudo abrir este modelo. Elimínalo y descárgalo de nuevo.";
 "This month" = "Este mes";
 "This option needs a runtime update." = "Esta opción necesita un motor más nuevo.";
+"This page can only be opened on the website." = "Esta página solo se puede abrir en el sitio web.";
 "This page could not load." = "Esta página no se pudo cargar.";
 "This page repeated the same comments. Try again." = "Esta página repitió los mismos comentarios. Inténtalo de nuevo.";
 "This page repeated the same discussions. Try again." = "Esta página repitió las mismas charlas. Inténtalo de nuevo.";
@@ -4216,6 +4221,7 @@
 "This widget appears when no library is connected." = "Este widget aparece cuando no hay ninguna biblioteca conectada.";
 "Thrown at" = "Error en";
 "Tidy, or the earlier page" = "Ordenada, o la página anterior";
+"Tight" = "Junto";
 "Tiles" = "Tarjetas";
 "Tiles starts with the formats and your sources. Spotlight starts with a large picture. Also in Explore options." = "Tarjetas empieza con los formatos y tus fuentes. Destacado empieza con una imagen grande. También en las opciones de Explorar.";
 "Tiles, or a large picture on top" = "Tarjetas, o una imagen grande arriba";
@@ -4626,6 +4632,7 @@
 "Which tags to show" = "Qué etiquetas mostrar";
 "Wi-Fi and cellular downloads" = "Descargas por Wi-Fi y datos móviles";
 "Wi-Fi connected" = "Wi-Fi conectado";
+"Wide" = "Amplio";
 "Wide pictures of the shows you’re watching." = "Imágenes anchas de las series que estás viendo.";
 "Widgets side by side on wide screens, or one column" = "Widgets lado a lado en pantallas anchas, o una columna";
 "Width" = "Ancho";

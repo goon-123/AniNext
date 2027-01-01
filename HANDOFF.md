@@ -1,3 +1,17 @@
+## A better story reader, and older stories (0.62.149, build 304)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- Adult publishers are on with the app's adult setting: only the ones turned off are saved (`NewsPreferences.hiddenAdultSources`). Ask `isOn`, not `enabledSources`.
+- `NewsSeries` (Core) takes the name out of a review's headline and only accepts a show with that very name, in the season nearest before the story. No match, no card.
+- `NewsPostsClient.older` goes one page of 30 back; a refresh keeps the older ones under the new ones unless a gap would open. `prepare` loads bodies ahead,
+  15 seconds apart, as the website's robots.txt asks. `article(at:)` finds the story behind a link. The last 40 bodies are kept.
+- `NewsReadingPlaces` keeps the row, not the offset, per device. Rows depend on the screen: three pictures side by side on an iPad, two on an iPhone.
+- `NewsTextLook` holds the text options. Inside a story use `look.font`, `look.paper.accent` and `.secondary`, not `Theme` colors, or it is hard to read on another page color.
+- `NewsStoryReader` is the window, `NewsStoryScreen` one story with its buttons, also when pushed by `NewsLinkedStory`.
+
+---
+
 ## English by itself, a full remote and the bar's place (0.62.147, build 302; TV app 0.3.0)
 
 IPA and APK links, CI and phone checks: see BUILD_STATUS.md.
@@ -21,7 +35,7 @@ IPA and APK links, CI and phone checks: see BUILD_STATUS.md.
 IPA link, CI and phone checks: see BUILD_STATUS.md.
 
 - `NewsSource.hasFullStories` marks a publisher whose posts `NewsPostsClient` gets from WordPress's public `/wp-json/wp/v2/posts`: a light list, and one post when it is
-  opened (the last 20 are kept). This one's robots.txt asks programs to leave `/feed/` alone, so don't switch it to the feed. Nothing is asked of it before it is turned on.
+  opened (the last 20 are kept). This one's robots.txt asks programs to leave `/feed/` alone, so don't switch it to the feed. Nothing is asked of it while adult anime is off.
 - `NewsStoryBody` turns a post's HTML into headings, paragraphs, pictures and videos; `App/NewsStoryReader.swift` shows them. `NewsArticlePage` picks it or the browser sheet.
 - `NewsSource.standard` is everyone's list; `allCases` also has adult publishers. `NewsPreferences.showsAdult` is never saved and is off unless a page sets it from
   `store.includeAdult`. Only News does, so Home, series pages and alerts leave adult publishers out by themselves.

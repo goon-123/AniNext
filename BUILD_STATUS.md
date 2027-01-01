@@ -1,3 +1,31 @@
+## A better story reader, and older stories (0.62.149, build 304)
+
+Everything in build 303, plus the changes below. Not on main until it's approved.
+
+IPA: pending
+
+CI: pending
+
+- **No extra switch:** the publisher for adults stands in the ordinary Publishers list, comes on with "Show adult anime (18+)", and can be turned off like the others.
+- **The series a review is about:** a small card under the title with its cover. A tap opens its page, the plus puts it in Planning. Without a show of that very name on AniList there is no card, and none for manga.
+- **Text options:** the Aa button changes the text size, the space between lines and the page (Auto, Light, Sepia, Dark) for every story.
+- **Links to other stories** of the same publisher open as a page in the app, with a way back. Other links still open in the browser sheet.
+- **Opens faster:** the four newest unread stories load while the News page is open, and the next one while a story is read.
+- **Keeps the place** in a story left half read, with "Start over". "Next story" stands at the end.
+- **Older stories** load at the end of the list, for publishers that offer them.
+- **iPad:** a story opens in a larger window.
+
+### Checklist
+1. News with adult anime on: the publisher is there without turning it on. Turn it off and on in Customize News.
+2. Open a review: the card shows the right anime. Tap the plus, then the card, and go back.
+3. Aa: change the size, the lines and the page. Close the story and open another: it looks the same.
+4. Scroll halfway, close, open again: it goes on there. Scroll to the end and tap Next story.
+5. In a later review, tap the link to an earlier one, then Back.
+6. Scroll News to the end a few times: older stories keep coming.
+7. Wait a minute on News, then open one of the newest stories: it should open at once.
+
+---
+
 ## TV: English by itself, a full remote, and a better bar (0.62.147, build 302; TV app 0.3.0)
 
 Everything in build 301 (page translation), plus the changes below. On main since 2027-01-01.

@@ -108,16 +108,31 @@ public actor NewsPostsClient {
         }
         let body = NewsStoryBody(html: html, base: base)
         guard !body.blocks.isEmpty else { throw ServiceError.message(L("This story has no text to show here.")) }
+        keepBody(html, of: story)
+        return body
+    }
+    /// The story at an address another story links to, or nothing when the website has no such post.
+    public func article(at url: URL, source: NewsSource) async throws -> NewsArticle? {
+        guard source.isStory(url) else { return nil }
+        restore()
+        let wanted = NewsArticle(title: "", url: url, publishedAt: nil, imageURL: nil, source: source)
+        if let known = lists[source]?.articles.first(where: { $0.id == wanted.id }) { return known }
+        guard let address = Self.address(of: wanted, fields: "link,date_gmt,title,excerpt,content,jetpack_featured_media_url"),
+              let post = try await posts(at: address).first, let article = Self.article(post, source: source) else { return nil }
+        // Its text came along, so it opens without asking again.
+        if let html = post.content?.rendered, !html.isEmpty { keepBody(html, of: article.id) }
+        return article
+    }
+    private func keepBody(_ html: String, of story: String) {
         bodies.removeAll { $0.story == story }
         bodies.insert(KeptBody(story: story, html: html), at: 0)
         if bodies.count > Self.keptBodies { bodies.removeLast(bodies.count - Self.keptBodies) }
         write(bodies, to: Self.bodyFile)
-        return body
     }
-    static func address(of article: NewsArticle) -> URL? {
+    static func address(of article: NewsArticle, fields: String = "link,content") -> URL? {
         guard var parts = URLComponents(url: article.source.feedURL, resolvingAgainstBaseURL: false),
               article.url.lastPathComponent.count > 1 else { return nil }
-        parts.queryItems = [URLQueryItem(name: "slug", value: article.url.lastPathComponent), URLQueryItem(name: "_fields", value: "link,content")]
+        parts.queryItems = [URLQueryItem(name: "slug", value: article.url.lastPathComponent), URLQueryItem(name: "_fields", value: fields)]
         return parts.url
     }
     private func posts(at url: URL) async throws -> [Post] {

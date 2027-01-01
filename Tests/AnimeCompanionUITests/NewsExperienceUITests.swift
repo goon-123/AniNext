@@ -200,6 +200,44 @@ final class NewsExperienceUITests: XCTestCase {
         save.tap()
         let saved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Remove saved story"), object: save)
         XCTAssertEqual(XCTWaiter.wait(for: [saved], timeout: 5), .completed)
+        // The series it is about: into Planning with the plus, its page with a tap.
+        let series = app.buttons["news-reader-series"], add = app.buttons["news-reader-series-add"]
+        XCTAssertTrue(series.waitForExistence(timeout: 10)); XCTAssertTrue(series.label.contains("Harbor Nights"))
+        add.tap()
+        XCTAssertTrue(add.waitForNonExistence(timeout: 10)); XCTAssertTrue(series.label.contains("Planning"))
+        capture("Story-Series-Added", app)
+        series.tap()
+        XCTAssertTrue(app.staticTexts["news-reader-title"].waitForNonExistence(timeout: 10))
+        capture("Story-Series-Page", app)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["news-reader-title"].waitForExistence(timeout: 10))
+        // Text options change the page behind them, and stay.
+        let options = app.buttons["news-reader-text"]
+        options.tap()
+        let sepia = app.buttons["news-paper-sepia"]
+        XCTAssertTrue(sepia.waitForExistence(timeout: 10)); sepia.tap(); XCTAssertTrue(sepia.isSelected)
+        let before = app.staticTexts["Episode 11"].frame.height
+        app.sliders["news-text-size"].adjust(toNormalizedSliderPosition: 0.9)
+        capture("Story-Text-Options", app)
+        app.buttons["news-text-done"].tap()
+        XCTAssertTrue(sepia.waitForNonExistence(timeout: 10))
+        XCTAssertGreaterThan(app.staticTexts["Episode 11"].frame.height, before)
+        capture("Story-Sepia", app)
+        options.tap()
+        let automatic = app.buttons["news-paper-app"]
+        XCTAssertTrue(automatic.waitForExistence(timeout: 10)); automatic.tap()
+        app.sliders["news-text-size"].adjust(toNormalizedSliderPosition: 0.25)
+        app.buttons["news-text-done"].tap()
+        XCTAssertTrue(automatic.waitForNonExistence(timeout: 10))
+        // A link to another of its stories opens as a page with a way back.
+        let link = app.links["Our first review"]
+        for _ in 0..<4 where !(link.exists && link.isHittable) { app.scrollViews["news-reader"].swipeUp(velocity: .slow) }
+        link.tap()
+        XCTAssertTrue(app.staticTexts["The first evening at the harbor."].waitForExistence(timeout: 10))
+        capture("Story-Linked", app)
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(link.waitForExistence(timeout: 10))
+        for _ in 0..<4 where !app.buttons["news-reader-picture"].firstMatch.isHittable { app.scrollViews["news-reader"].swipeDown(velocity: .slow) }
         app.buttons["news-reader-picture"].firstMatch.tap()
         let viewer = app.descendants(matching: .any)["expanded-anime-image"]
         XCTAssertTrue(viewer.waitForExistence(timeout: 10))

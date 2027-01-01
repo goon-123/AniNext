@@ -159,6 +159,48 @@ final class NewsPostsTests: XCTestCase {
         XCTAssertEqual(body, plain)
         asked = await transport.asked.count; XCTAssertEqual(asked, 1)
     }
+    func testSeriesNameComesFromReviewHeadlines() {
+        let names = ["Harbor Nights TV Fanservice Review Episode 11-12 [END]": "Harbor Nights", "Harbor Nights – Review of episodes 11 and 12": "Harbor Nights",
+                     "[Updated] Paper Lantern no Yoru Anime Fanservice Review": "Paper Lantern no Yoru", "Is the Tide High? Review Episode 12 [END]": "Is the Tide High?",
+                     "Moon-san TV Anime Fanservice Compilation": "Moon-san", "Harbor Nights Season 2 review episode 4": "Harbor Nights Season 2"]
+        for (headline, name) in names { XCTAssertEqual(NewsSeries.name(in: headline), name, headline) }
+        for headline in ["Winter 2027 Sneak Peek", "Harbor Nights Manga Fanservice Compilation", "Review of the year", "A closer look at a page", "Anime review", ""] {
+            XCTAssertNil(NewsSeries.name(in: headline), headline)
+        }
+    }
+    func testOnlyAShowWithThatVeryNameMatches() throws {
+        func show(_ id: Int, _ title: String, year: Int? = nil, romaji: String? = nil, synonyms: [String] = [], status: String = "FINISHED") throws -> Anime {
+            var value: [String: Any] = ["id": id, "title": ["english": title, "romaji": romaji ?? title], "synonyms": synonyms, "status": status]
+            if let year { value["seasonYear"] = year }
+            return try JSONDecoder().decode(Anime.self, from: JSONSerialization.data(withJSONObject: value))
+        }
+        let first = try show(1, "Harbor Nights", year: 2019), second = try show(2, "Harbor Nights Season 2", year: 2026), later = try show(3, "Harbor Nights", year: 2029)
+        XCTAssertEqual(NewsSeries.match("Harbor Nights", in: [later, second, first], year: 2026)?.id, 1)
+        XCTAssertEqual(NewsSeries.match("Harbor Nights Season 2", in: [first, second], year: 2026)?.id, 2)
+        XCTAssertEqual(NewsSeries.match("Harbor Nights", in: [second], year: 2026)?.id, 2)
+        XCTAssertNil(NewsSeries.match("Harbor", in: [first, second, later]))
+        XCTAssertNil(NewsSeries.match("Harbor Nights Forever", in: [first, second]))
+        XCTAssertNil(NewsSeries.match("?!", in: [try show(7, "…")]))
+        let spelled = try show(4, "The Actress", romaji: "Joyū no Yoru"), short = try show(5, "The Long One", synonyms: ["Nagai Yoru"])
+        XCTAssertEqual(NewsSeries.match("Joyuu no Yoru", in: [short, spelled])?.id, 4)
+        XCTAssertEqual(NewsSeries.match("Nagai Yoru", in: [spelled, short])?.id, 5)
+    }
+    func testLinkedStoryIsFoundWithItsTextOrNotAtAll() async throws {
+        let transport = PostsTransport(), client = NewsPostsClient(transport: transport, directory: nil)
+        let link = URL(string: "https://fapservice.com/harbor-nights/")!
+        XCTAssertTrue(NewsSource.fapservice.isStory(link))
+        for other in ["https://fapservice.com/", "https://fapservice.com/category/harbor/", "https://fapservice.com/feed/", "https://fapservice.com/a.jpg", "https://fapservice.com/?p=4", "https://example.com/harbor/"] {
+            XCTAssertFalse(NewsSource.fapservice.isStory(URL(string: other)!), other)
+        }
+        XCTAssertFalse(NewsSource.animeCorner.isStory(URL(string: "https://animecorner.me/harbor/")!))
+        let found = try await client.article(at: link, source: .fapservice), story = try XCTUnwrap(found)
+        let asked = await transport.asked.count
+        _ = try await client.story(story)
+        let after = await transport.asked.count; XCTAssertEqual(after, asked)
+        let gone = PostsTransport(); await gone.empty()
+        let none = try await NewsPostsClient(transport: gone, directory: nil).article(at: link, source: .fapservice)
+        XCTAssertNil(none)
+    }
     func testReadingPlaceIsKeptOnlyInTheMiddle() throws {
         var places = NewsReadingPlaces(); let one = article(), two = article(slug: "two")
         places.keep(0, in: one, finished: false); XCTAssertNil(places.row(in: one))
@@ -189,7 +231,7 @@ private actor PostsTransport: HTTPTransport {
           "excerpt":{"rendered":"<p>A look at the end.</p>\n<p class=\"continue-reading-button\"> <a href=\"#\">Continue reading</a></p>"}},
          {"link":"https://elsewhere.example.com/other/","date_gmt":"2026-12-29T00:00:00","title":{"rendered":"Elsewhere"},"jetpack_featured_media_url":""}]
         """#
-        let body = gone ? "[]" : url.query?.contains("slug=") == true ? #"[{"link":"https://fapservice.com/harbor-nights-review/","content":{"rendered":"<p>Whole text.</p>"}}]"# : list
+        let body = gone ? "[]" : url.query?.contains("slug=") == true ? #"[{"link":"https://fapservice.com/harbor-nights-review/","title":{"rendered":"Harbor Nights"},"content":{"rendered":"<p>Whole text.</p>"}}]"# : list
         return (Data(body.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
 }

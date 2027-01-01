@@ -73,7 +73,11 @@ struct PhaseTwoPreviewTransport: HTTPTransport {
         let ids = variables["ids"] as? [Int] ?? Array(((page - 1) * 24 + 1)...(page * 24))
         let result: [String: Any] = ["media": ids.map(Self.media), "pageInfo": ["hasNextPage": page < 2]]
         let payload: [String: Any]
-        if query.contains("query Details") {
+        if NewsPreview.active, query.contains("query Search"), variables["search"] as? String == "Harbor Nights" {
+            var show = Self.media(95); show["title"] = ["english": "Harbor Nights"]
+            payload = ["Page": ["media": [Self.media(96), show], "pageInfo": ["hasNextPage": false]]]
+        }
+        else if query.contains("query Details") {
             if ProcessInfo.processInfo.arguments.contains("--ui-detail-title-delay") {
                 try await Task.sleep(for: .seconds(2))
             }

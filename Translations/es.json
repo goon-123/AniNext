@@ -4970,5 +4970,14 @@
  "Continued where you stopped": "Sigues donde lo dejaste",
  "Start over": "Empezar de nuevo",
  "Load older stories": "Cargar noticias anteriores",
- "Older stories could not be loaded.": "No se pudieron cargar las noticias anteriores."
+ "Older stories could not be loaded.": "No se pudieron cargar las noticias anteriores.",
+ "This page can only be opened on the website.": "Esta página solo se puede abrir en el sitio web.",
+ "Not in your library": "No está en tu biblioteca",
+ "Tight": "Junto",
+ "Normal": "Normal",
+ "Wide": "Amplio",
+ "Sepia": "Sepia",
+ "Text options": "Opciones de texto",
+ "Text size": "Tamaño del texto",
+ "Space between lines": "Espacio entre líneas"
 }

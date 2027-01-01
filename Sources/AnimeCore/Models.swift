@@ -319,6 +319,11 @@ public enum NewsSource: String, CaseIterable, Codable, Sendable {
         case .fapservice: return URL(string: "https://fapservice.com/wp-json/wp/v2/posts?per_page=30&_fields=link,date_gmt,title,excerpt,jetpack_featured_media_url")!
         }
     }
+    /// An address that can be one of its own stories, and not a list or a file.
+    public func isStory(_ url: URL) -> Bool {
+        let parts = url.path.split(separator: "/")
+        return hasFullStories && accepts(url) && parts.count == 1 && url.query == nil && !parts[0].contains(".") && !["feed", "about", "contact", "shop"].contains(parts[0].lowercased())
+    }
     public func accepts(_ url: URL) -> Bool {
         guard url.scheme == "https", url.user == nil, url.password == nil,
               url.port == nil || url.port == 443, let host = url.host?.lowercased() else { return false }

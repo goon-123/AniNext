@@ -21,17 +21,13 @@ private struct WidePage: ViewModifier {
     }
 }
 
-/// Shows one story after the other. Links and videos open over the page instead
-/// of leaving the app.
+/// The window a story opens in, one story after the other. Nothing in it leaves
+/// the app.
 private struct NewsStoryReader: View {
-    @EnvironmentObject private var store: AppStore
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("news.reader.v1") private var readerJSON = ""
     @State private var article: NewsArticle
     /// As the list was when the page opened: reading a story can take it off the list.
     @State private var stories: [NewsArticle]
-    @State private var isSaved = false
-    @State private var website: NewsWebsite?
     private let opened: (NewsArticle) -> Void
     init(article: NewsArticle, stories: [NewsArticle], opened: @escaping (NewsArticle) -> Void) {
         _article = State(initialValue: article)
@@ -42,41 +38,172 @@ private struct NewsStoryReader: View {
         guard let index = stories.firstIndex(where: { $0.id == article.id }), index + 1 < stories.count else { return nil }
         return stories[index + 1]
     }
-
     var body: some View {
         AppNavigationStack {
-            Group {
-                if article.source.isAdult && !store.includeAdult { ContentUnavailableView("Adult content is hidden", systemImage: "eye.slash") }
-                else {
-                    NewsStoryPage(article: article, next: next, website: $website) { story in
-                        article = story; opened(story)
-                    }.id(article.id)
-                }
-            }
-            .background(Theme.background)
-            .navigationTitle(article.source.label).navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.accessibilityIdentifier("news-reader-close") }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { toggleSaved() } label: { Image(systemName: isSaved ? "bookmark.fill" : "bookmark") }
-                        .accessibilityLabel(isSaved ? "Remove saved story" : "Save story").accessibilityIdentifier("news-reader-save")
-                    ShareLink(item: article.url) { Image(systemName: "square.and.arrow.up") }.accessibilityLabel("Share story")
-                }
+            NewsStoryScreen(article: article, next: next, opened: opened, read: { article = $0; opened($0) }, close: { dismiss() })
+        }
+    }
+}
+
+/// One story with its buttons: the first of the window, or one that another story links to.
+private struct NewsStoryScreen: View {
+    @EnvironmentObject private var store: AppStore
+    @Environment(\.stackNavigator) private var navigator
+    @AppStorage("news.reader.v1") private var readerJSON = ""
+    private var look = NewsTextLook()
+    let article: NewsArticle
+    var next: NewsArticle?
+    let opened: (NewsArticle) -> Void
+    var read: (NewsArticle) -> Void = { _ in }
+    /// Nil for a page that has a Back button.
+    var close: (() -> Void)?
+    @State private var isSaved = false
+    @State private var showsText = false
+    @State private var website: NewsWebsite?
+
+    var body: some View {
+        Group {
+            if article.source.isAdult && !store.includeAdult { ContentUnavailableView("Adult content is hidden", systemImage: "eye.slash") }
+            else { NewsStoryPage(article: article, next: next, website: $website, read: read).id(article.id) }
+        }
+        .newsPaper(look.paper)
+        .navigationTitle(article.source.label).navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let close { ToolbarItem(placement: .cancellationAction) { Button("Close", action: close).accessibilityIdentifier("news-reader-close") } }
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button { showsText = true } label: { Image(systemName: "textformat.size") }
+                    .accessibilityLabel("Text options").accessibilityIdentifier("news-reader-text")
+                    // Beside the button on an iPad, low on the screen on an iPhone.
+                    .popover(isPresented: $showsText) { NewsTextOptionsView().frame(minWidth: 340, minHeight: 320) }
+                Button { toggleSaved() } label: { Image(systemName: isSaved ? "bookmark.fill" : "bookmark") }
+                    .accessibilityLabel(isSaved ? "Remove saved story" : "Save story").accessibilityIdentifier("news-reader-save")
+                ShareLink(item: article.url) { Image(systemName: "square.and.arrow.up") }.accessibilityLabel("Share story")
             }
         }
-        .environment(\.openURL, OpenURLAction { url in
-            guard url.scheme == "https" || url.scheme == "http" else { return .discarded }
-            website = NewsWebsite(url: url)
-            return .handled
-        })
+        .environment(\.openURL, OpenURLAction { url in open(url) })
         .sheet(item: $website) { ArticleBrowser(url: $0.url).ignoresSafeArea() }
         .onChange(of: readerJSON, initial: true) { _, _ in isSaved = reader.isSaved(article) }
         .onChange(of: article) { _, story in isSaved = reader.isSaved(story) }
+    }
+    private func open(_ url: URL) -> OpenURLAction.Result {
+        guard url.scheme == "https" || url.scheme == "http" else { return .discarded }
+        let source = article.source
+        if source.isStory(url), let navigator {
+            guard url.path != article.url.path else { return .discarded }
+            let opened = opened
+            navigator.open { NewsLinkedStory(url: url, source: source, opened: opened) }
+        } else { website = NewsWebsite(url: url) }
+        return .handled
     }
     private var reader: NewsReaderState { (try? JSONDecoder().decode(NewsReaderState.self, from: Data(readerJSON.utf8))) ?? NewsReaderState() }
     private func toggleSaved() {
         var value = reader; value.toggleSaved(article)
         if let data = try? JSONEncoder().encode(value) { readerJSON = String(decoding: data, as: UTF8.self) }
+    }
+}
+
+/// A story another story links to. Only its address is known at first.
+private struct NewsLinkedStory: View {
+    @EnvironmentObject private var store: AppStore
+    private var look = NewsTextLook()
+    let url: URL
+    let source: NewsSource
+    let opened: (NewsArticle) -> Void
+    @State private var article: NewsArticle?
+    @State private var problem: String?
+    @State private var attempt = 0
+    @State private var website: NewsWebsite?
+    var body: some View {
+        if let article { NewsStoryScreen(article: article, opened: opened) }
+        else {
+            VStack(spacing: 16) {
+                if let problem {
+                    NoticeView(message: problem) { attempt += 1 }
+                    Button("Open on \(source.label)") { website = NewsWebsite(url: url) }.buttonStyle(.bordered)
+                } else { ProgressView("Loading the story…") }
+            }.padding(18).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .newsPaper(look.paper)
+                .navigationTitle(source.label).navigationBarTitleDisplayMode(.inline)
+                .sheet(item: $website) { ArticleBrowser(url: $0.url).ignoresSafeArea() }
+                .task(id: attempt) { await load() }
+        }
+    }
+    private func load() async {
+        problem = nil
+        do {
+            guard let found = try await store.news.posts.article(at: url, source: source) else {
+                problem = L("This page can only be opened on the website."); return
+            }
+            guard !Task.isCancelled else { return }
+            opened(found); article = found
+        } catch is CancellationError {} catch { if !Task.isCancelled { problem = error.localizedDescription } }
+    }
+}
+
+/// The anime a review is about: its page with a tap, and into Planning with the plus.
+private struct NewsSeriesCard: View {
+    @EnvironmentObject private var store: AppStore
+    let article: NewsArticle
+    let name: String
+    let paper: NewsPaper
+    @State private var anime: Anime?
+    @State private var searching = true
+    @State private var saving = false
+    @State private var problem: String?
+    var body: some View {
+        Group {
+            if let anime { card(anime) }
+            // Keeps the text below from moving when the card comes.
+            else if searching { RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Spotlight.panel).frame(height: 104).overlay { ProgressView() } }
+        }.task { await find() }
+    }
+    private func card(_ anime: Anime) -> some View {
+        let entry = store.entry(for: anime.id)
+        return NavigationLink(value: AnimeRoute(id: anime.id, preview: anime)) {
+            HStack(spacing: 14) {
+                ArtworkImage(url: anime.coverURL, pointSize: 90) { $0.resizable().scaledToFill() } placeholder: { Rectangle().fill(Spotlight.panel) }
+                    .frame(width: 54, height: 80).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(anime.displayTitle).font(.headline).lineLimit(2).multilineTextAlignment(.leading)
+                    Text(detail(anime)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    Text(problem ?? state(entry)).font(.subheadline).foregroundStyle(paper.accent).lineLimit(2).multilineTextAlignment(.leading)
+                }.frame(maxWidth: .infinity, alignment: .leading)
+                if entry == nil { Color.clear.frame(width: 44, height: 44) }
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
+            }.padding(12).background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("news-reader-series")
+            .overlay(alignment: .trailing) {
+                if entry == nil {
+                    Button { Task { await add(anime) } } label: {
+                        Group { if saving { ProgressView().tint(paper.onAccent) } else { Image(systemName: "plus").font(.headline).foregroundStyle(paper.onAccent) } }
+                            .frame(width: 44, height: 44).background(paper.accent, in: Circle())
+                    }.buttonStyle(.plain).disabled(saving).padding(.trailing, 36)
+                        .accessibilityLabel("Add to Planning").accessibilityIdentifier("news-reader-series-add")
+                }
+            }
+    }
+    private func state(_ entry: LibraryEntry?) -> String {
+        guard let entry else { return L("Not in your library") }
+        return [L("In your library"), entry.status?.label].compactMap { $0 }.joined(separator: " · ")
+    }
+    private func detail(_ anime: Anime) -> String {
+        let format = anime.format.map { ["TV", "OVA", "ONA"].contains($0) ? $0 : tr($0.replacingOccurrences(of: "_", with: " ").capitalized) }
+        let episodes = anime.episodes.flatMap { $0 > 0 ? L($0, "1 episode", "\($0.formatted()) episodes") : nil }
+        return [format, episodes, anime.seasonYear.map(String.init)].compactMap { $0 }.joined(separator: " · ")
+    }
+    private func find() async {
+        guard anime == nil, searching else { return }
+        let found = (try? await store.aniList.search(name, includeAdult: store.includeAdult).media ?? []) ?? []
+        guard !Task.isCancelled else { return }
+        let year = article.publishedAt.map { Calendar.current.component(.year, from: $0) }
+        anime = NewsSeries.match(name, in: found.filter { store.isVisible($0) }, year: year)
+        searching = false
+    }
+    private func add(_ anime: Anime) async {
+        guard !saving else { return }
+        saving = true; problem = nil
+        defer { saving = false }
+        do { try await store.save(anime: anime, progress: 0, status: .planning) } catch { problem = error.localizedDescription }
     }
 }
 
@@ -88,6 +215,7 @@ private struct NewsStoryPage: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var look = NewsTextLook()
     let article: NewsArticle
     let next: NewsArticle?
     @Binding var website: NewsWebsite?
@@ -109,8 +237,9 @@ private struct NewsStoryPage: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 16) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(article.title).font(.title2.bold()).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader).accessibilityIdentifier("news-reader-title")
+                    Text(article.title).font(look.font(.title2, .bold)).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader).accessibilityIdentifier("news-reader-title")
                     Text([article.source.label, article.homeAge].compactMap { $0 }.joined(separator: " · ")).font(.subheadline).foregroundStyle(.secondary)
+                    if let name = NewsSeries.name(in: article.title) { NewsSeriesCard(article: article, name: name, paper: look.paper).padding(.top, 8) }
                 }.padding(.bottom, 4).id(Self.top)
                 if let rows {
                     ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
@@ -121,7 +250,7 @@ private struct NewsStoryPage: View {
                     }
                     end
                 } else {
-                    if let summary = article.summary { Text(summary).font(.body).foregroundStyle(.secondary) }
+                    if let summary = article.summary { Text(summary).font(look.font(.body)).foregroundStyle(.secondary) }
                     if let problem {
                         NoticeView(message: problem) { attempt += 1 }
                         Button("Open on \(article.source.label)") { website = NewsWebsite(url: article.url) }.buttonStyle(.bordered)
@@ -152,7 +281,7 @@ private struct NewsStoryPage: View {
                     HStack(spacing: 14) {
                         NewsPicture(article: next, size: 110).frame(width: 110, height: 74).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Next story").font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
+                            Text("Next story").font(.footnote.weight(.semibold)).foregroundStyle(look.paper.accent)
                             Text(next.title).font(.callout.weight(.semibold)).lineLimit(3).multilineTextAlignment(.leading)
                         }
                         Spacer(minLength: 0)
@@ -168,7 +297,7 @@ private struct NewsStoryPage: View {
             Button("Start over") {
                 resumed = false
                 withAnimation(AppMotion.content(reduceMotion)) { place = Self.top }
-            }.font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).accessibilityIdentifier("news-reader-start-over")
+            }.font(.subheadline.weight(.semibold)).foregroundStyle(look.paper.accent).accessibilityIdentifier("news-reader-start-over")
         }.padding(.horizontal, 18).frame(minHeight: 46).background(.regularMaterial, in: Capsule()).padding(.bottom, 14)
             .transition(.opacity)
             .task {
@@ -179,16 +308,16 @@ private struct NewsStoryPage: View {
 
     @ViewBuilder private func view(_ block: NewsStoryBody.Block) -> some View {
         switch block {
-        case .heading(let runs): Text(text(runs)).font(.title3.bold()).fixedSize(horizontal: false, vertical: true).padding(.top, 10).accessibilityAddTraits(.isHeader)
-        case .paragraph(let runs): Text(text(runs)).font(.body).lineSpacing(4).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+        case .heading(let runs): Text(text(runs)).font(look.font(.title3, .bold)).fixedSize(horizontal: false, vertical: true).padding(.top, 10).accessibilityAddTraits(.isHeader)
+        case .paragraph(let runs): Text(text(runs)).font(look.font(.body)).lineSpacing(look.spacing.points).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
         case .item(let runs):
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(verbatim: "•").foregroundStyle(Theme.accent).accessibilityHidden(true)
-                Text(text(runs)).font(.body).lineSpacing(4).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                Text(verbatim: "•").foregroundStyle(look.paper.accent).accessibilityHidden(true)
+                Text(text(runs)).font(look.font(.body)).lineSpacing(look.spacing.points).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
             }
         case .quote(let runs):
-            Text(text(runs)).font(.body).lineSpacing(4).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-                .padding(.leading, 14).overlay(alignment: .leading) { Capsule().fill(Theme.accent).frame(width: 3) }
+            Text(text(runs)).font(look.font(.body)).lineSpacing(look.spacing.points).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                .padding(.leading, 14).overlay(alignment: .leading) { Capsule().fill(look.paper.accent).frame(width: 3) }
         case .pictures(let pictures):
             VStack(spacing: 8) {
                 ForEach(Array(pictures.enumerated()), id: \.offset) { _, item in tile(item, ratio: item.ratio ?? 16 / 9, size: 720) }
@@ -196,7 +325,7 @@ private struct NewsStoryPage: View {
         case .video(let url):
             Button { website = NewsWebsite(url: url) } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "play.circle.fill").font(.title).foregroundStyle(Theme.accent)
+                    Image(systemName: "play.circle.fill").font(.title).foregroundStyle(look.paper.accent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Play video").font(.callout.weight(.semibold))
                         Text(verbatim: url.host ?? "").font(.footnote).foregroundStyle(.secondary)
@@ -239,7 +368,7 @@ private struct NewsStoryPage: View {
             if run.italic { intent.insert(.emphasized) }
             if run.struck { intent.insert(.strikethrough) }
             if !intent.isEmpty { part.inlinePresentationIntent = intent }
-            if let link = run.link { part.link = link; part.foregroundColor = Theme.accent }
+            if let link = run.link { part.link = link; part.foregroundColor = look.paper.accent }
             whole += part
         }
     }
