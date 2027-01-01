@@ -4,7 +4,7 @@ import CryptoKit
 #endif
 
 /// Android TV's own remote control service, version 2: what the Google TV app uses.
-/// AniNext only needs it to open AniNext TV. The messages follow the protocol as the
+/// AniNext opens AniNext TV with it, and has a remote control of its own. The messages follow the protocol as the
 /// Apache-licensed `androidtvremote2` documents it.
 public enum AndroidTVRemote {
     public static let service = "_androidtvremote2._tcp"
@@ -48,10 +48,20 @@ public enum AndroidTVRemote {
 
     // MARK: Remote
 
-    public enum RemoteStep: Equatable, Sendable { case configure(features: Int), setActive, ping(Int), started, other }
+    public enum RemoteStep: Equatable, Sendable { case configure(features: Int), setActive, ping(Int), started, field(Field), volume(level: Int, of: Int, muted: Bool), other }
+    /// The text field open on the TV: an edit has to name it. Zero where a message doesn't say.
+    public struct Field: Equatable, Sendable { public var app = 0, field = 0; public init(app: Int = 0, field: Int = 0) { self.app = app; self.field = field } }
+    /// Android's key codes.
+    public enum Key: Int, Sendable {
+        case home = 3, back = 4, up = 19, down = 20, left = 21, right = 22, ok = 23, volumeUp = 24, volumeDown = 25, power = 26
+        case enter = 66, delete = 67, playPause = 85, rewind = 89, forward = 90, mute = 164, wake = 224
+    }
+    public enum Press: Int, Sendable { case down = 1, up = 2, short = 3 }
 
-    private static let ping = 1, key = 2, power = 32, appLink = 512
+    private static let ping = 1, key = 2, text = 4, power = 32, volume = 64, appLink = 512
     public static let wanted = ping | key | power | appLink
+    /// For the remote control, which also types and hears the volume.
+    public static let wantedByRemote = wanted | text | volume
 
     public static func remoteStep(_ message: Data) -> RemoteStep {
         guard let field = ProtoReader.fields(message)?.first else { return .other }
@@ -61,21 +71,34 @@ public enum AndroidTVRemote {
         case 2: return .setActive
         case 8: return .ping(number(1))
         case 40: return .started
+        case 20, 21, 22:
+            func inner(_ index: Int) -> Int { field.bytes.flatMap(ProtoReader.fields)?.first { $0.number == index }?.bytes.flatMap(ProtoReader.fields)?.first { $0.number == 1 }?.integer ?? 0 }
+            return .field(field.number == 20 ? Field(app: inner(1), field: inner(2)) : field.number == 21 ? Field(app: number(1), field: number(2)) : Field(field: inner(2)))
+        case 50: return .volume(level: number(7), of: number(6), muted: number(8) == 1)
         default: return .other
         }
     }
     /// Whether this TV can open an app for a phone at all.
     public static func opensLinks(_ features: Int) -> Bool { features & appLink != 0 }
-    public static func configuration(features: Int) -> Data {
+    public static func configuration(features: Int, wanted: Int = wanted) -> Data {
         remote(1) {
             $0.number(1, features & wanted)
             $0.message(2) { $0.number(3, 1); $0.text(4, "1"); $0.text(5, "atvremote"); $0.text(6, "1.0.0") }
         }
     }
-    public static func active(features: Int) -> Data { remote(2) { $0.number(1, features & wanted) } }
+    public static func active(features: Int, wanted: Int = wanted) -> Data { remote(2) { $0.number(1, features & wanted) } }
     public static func pong(_ value: Int) -> Data { remote(9) { $0.number(1, value) } }
     /// KEYCODE_WAKEUP, a short press: turns the screen on and does nothing when it is.
-    public static var wake: Data { remote(10) { $0.number(1, 224); $0.number(2, 3) } }
+    public static var wake: Data { press(.wake) }
+    public static func press(_ key: Key, _ press: Press = .short) -> Data { remote(10) { $0.number(1, key.rawValue); $0.number(2, press.rawValue) } }
+    /// Puts text into the field open on the TV, at its cursor.
+    public static func type(_ text: String, into field: Field) -> Data {
+        let end = text.utf16.count
+        return remote(21) {
+            $0.number(1, field.app); $0.number(2, field.field)
+            $0.message(3) { $0.number(1, 1); $0.message(2) { $0.number(1, end); $0.number(2, end); $0.text(3, text) } }
+        }
+    }
     public static func open(link: String) -> Data { remote(90) { $0.text(1, link) } }
     private static func remote(_ field: Int, _ body: (inout ProtoWriter) -> Void) -> Data {
         var writer = ProtoWriter(); writer.message(field, body); return writer.data

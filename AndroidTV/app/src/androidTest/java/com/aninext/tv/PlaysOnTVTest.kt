@@ -62,7 +62,7 @@ class PlaysOnTVTest {
             while (System.currentTimeMillis() < end) read().let { if (fits(it)) return it else seen.add(it.toString()) }
             throw AssertionError("No $what in $seen")
         }
-        fun play(id: String, url: String, headers: JSONObject = JSONObject(), subtitles: JSONArray = JSONArray()) = send(JSONObject().put("type", "play").put("id", id).put("url", url).put("title", "Made up")
+        fun play(id: String, url: String, headers: JSONObject = JSONObject(), subtitles: JSONArray = JSONArray(), audio: String? = null, title: String = "Made up") = send(JSONObject().put("type", "play").put("id", id).put("url", url).put("title", title).put("audio", audio ?: JSONObject.NULL)
             .put("detail", "Episode 9").put("position", 3).put("headers", headers).put("subtitles", subtitles))
         fun close() = socket.close()
     }
@@ -265,6 +265,60 @@ class PlaysOnTVTest {
         instrumentation.runOnMainSync { app.link.player?.finish() }
         val result = phone.until("result") { it.text("state") == "stopped" }
         assertTrue("$result", result.getDouble("position") > 39)
+    }
+
+    private fun order(action: String, name: String? = null, value: Any? = null) = JSONObject().put("type", "control").put("action", action).apply { name?.let { put(it, value ?: JSONObject.NULL) } }
+    private fun JSONObject.chosen(kind: String): String? {
+        val list = optJSONArray(kind) ?: return null
+        return (0 until list.length()).map { list.getJSONObject(it) }.firstOrNull { it.getBoolean("selected") }?.let { "${it.text("language")?.take(2)} ${it.text("name").orEmpty()}" } ?: "none"
+    }
+    private fun JSONObject.track(kind: String, name: String): String {
+        val list = getJSONArray(kind)
+        return (0 until list.length()).map { list.getJSONObject(it) }.first { name in it.text("name").orEmpty() || it.text("language").orEmpty().startsWith(name) }.getString("id")
+    }
+
+    /** English by itself and its signs, in both players, and what the phone's remote changes. */
+    @Test fun startsInEnglishAndTakesOrdersFromThePhone() {
+        app.getSharedPreferences("taste", 0).edit().clear().commit()
+        val phone = Phone()
+        phone.play("h", website.url("dual.mkv"), asked, audio = "en", title = "Two languages")
+        fun hears(what: String, audio: String, text: String, vlc: Boolean = false) = phone.until(what) {
+            it.text("type") == "now" && it.text("player") == (if (vlc) "vlc" else "own") && it.chosen("audio").orEmpty().startsWith(audio) && text in it.chosen("text").orEmpty()
+        }
+        val english = hears("English and signs", "en", "Signs")
+        phone.until("moving on") { it.text("state") == "playing" && it.getDouble("position") > 4 }
+        // Another language is chosen: the dialogue comes along.
+        phone.send(order("audio", "track", english.track("audio", "j")))
+        val japanese = hears("Japanese and dialogue", "j", "Dialogue")
+        phone.send(order("text", "track"))
+        hears("no subtitles", "j", "none")
+        phone.send(order("text", "track", japanese.track("text", "Dialogue")))
+        hears("dialogue again", "j", "Dialogue")
+        phone.send(order("speed", "speed", 2))
+        assertEquals(2.0, phone.until("speed") { it.text("type") == "now" && it.getDouble("speed") > 1 }.getDouble("speed"), 0.01)
+        val start = phone.until("place") { it.text("state") == "playing" && it.text("type") == "state" }.getDouble("position")
+        val began = System.currentTimeMillis()
+        val end = phone.until("moving faster") { it.text("state") == "playing" && it.text("type") == "state" && it.getDouble("position") > start + 7 }.getDouble("position")
+        val rate = (end - start) / ((System.currentTimeMillis() - began) / 1000.0)
+        assertTrue("$rate times as fast", rate > 1.5)
+        phone.send(order("speed", "speed", 1))
+
+        // The next episode keeps what was chosen for this show. Another show is in English again.
+        phone.play("i", website.url("dual.mkv"), asked, audio = "en", title = "Two languages")
+        phone.until("the next one") { it.text("type") == "now" && it.text("id") == "i" && it.chosen("audio").orEmpty().startsWith("j") && "Dialogue" in it.chosen("text").orEmpty() }
+        phone.play("j", website.url("dual.mkv"), asked, audio = "en", title = "Another show")
+        phone.until("the other show") { it.text("type") == "now" && it.text("id") == "j" && it.chosen("audio").orEmpty().startsWith("en") && "Signs" in it.chosen("text").orEmpty() }
+        phone.send(order("player", "player", "vlc"))
+        val second = hears("English in VLC", "en", "Signs", vlc = true)
+        phone.until("moving on in VLC") { it.text("state") == "playing" && it.getDouble("position") > 6 }
+        assertTrue(playedByVlc())
+        picture("13-dub-vlc")
+        phone.send(order("audio", "track", second.track("audio", "j")))
+        hears("Japanese in VLC", "j", "Dialogue", vlc = true)
+        phone.send(order("speed", "speed", 1.5))
+        phone.until("speed in VLC") { it.text("type") == "now" && it.getDouble("speed") == 1.5 }
+        instrumentation.runOnMainSync { app.link.player?.finish() }
+        app.getSharedPreferences("taste", 0).edit().clear().commit()
     }
 
     /** The file has subtitles of its own; the picked ones win. */

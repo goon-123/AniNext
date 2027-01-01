@@ -16,6 +16,9 @@ data class PlayRequest(
     val position: Double,
     val headers: Map<String, String>,
     val subtitles: List<SubtitleTrack>,
+    /** The language to hear when a video has it, and one the person understands without subtitles. */
+    val audio: String? = null,
+    val understands: String? = null,
 ) {
     companion object {
         /** Null when it isn't something this app can open. */
@@ -36,6 +39,7 @@ data class PlayRequest(
                     val track = tracks.optJSONObject(index) ?: return@mapNotNull null
                     SubtitleTrack(track.text("url")?.takeIf(::isWeb) ?: return@mapNotNull null, track.text("language"), track.optBoolean("selected"))
                 },
+                audio = json.text("audio")?.take(16), understands = (json.text("understands") ?: json.text("audio"))?.take(16),
             )
         }
 
@@ -45,11 +49,37 @@ data class PlayRequest(
 
 fun JSONObject.text(name: String): String? = if (isNull(name)) null else optString(name).takeIf { it.isNotBlank() }
 
-/** What is on, for a remote on the phone: its name, its chapters and how far it is. No link. */
-data class NowPlaying(val id: String, val title: String, val detail: String?, val chapters: List<Chapter>, val state: String = "loading", val position: Double = 0.0, val duration: Double? = null) {
+/** One sound or subtitle track of a video. */
+data class TrackInfo(
+    val id: String,
+    val language: String?,
+    /** What the file calls it. */
+    val name: String?,
+    val selected: Boolean = false,
+    val playable: Boolean = true,
+    val forced: Boolean = false,
+    /** A commentary, or a description of the picture. */
+    val aside: Boolean = false,
+    val channels: Int? = null,
+) {
+    fun toMessage(): JSONObject = JSONObject().put("id", id).put("language", language ?: JSONObject.NULL).put("name", name ?: JSONObject.NULL)
+        .put("selected", selected).put("channels", channels ?: JSONObject.NULL)
+}
+
+/** What is on, for a remote on the phone: its name, its chapters, its tracks and how far it is. No link. */
+data class NowPlaying(
+    val id: String, val title: String, val detail: String?, val chapters: List<Chapter>, val state: String = "loading", val position: Double = 0.0, val duration: Double? = null,
+    val speed: Double = 1.0, val audio: List<TrackInfo> = emptyList(), val text: List<TrackInfo> = emptyList(),
+    /** VLC plays it, not the TV's own player. */
+    val vlc: Boolean = false,
+) {
     fun toMessage(): JSONObject = JSONObject().put("type", "now").put("id", id).put("title", title).put("detail", detail ?: JSONObject.NULL)
         .put("chapters", JSONArray(chapters.map { JSONObject().put("title", it.title ?: JSONObject.NULL).put("start", it.start) }))
         .put("state", state).put("position", position).put("duration", duration ?: JSONObject.NULL)
+        .put("speed", speed).put("audio", JSONArray(audio.take(MOST).map { it.toMessage() })).put("text", JSONArray(text.take(MOST).map { it.toMessage() }))
+        .put("player", if (vlc) "vlc" else "own")
+
+    private companion object { const val MOST = 60 }
 }
 
 /** Where a video stopped, kept until the phone that asked for it has collected it. No link and no title. */

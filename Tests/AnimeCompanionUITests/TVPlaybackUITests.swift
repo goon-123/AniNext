@@ -35,6 +35,11 @@ final class TVPlaybackUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["tv-remote-title"].waitForExistence(timeout: 10)); capture(app, "TV-Remote")
         let pause = app.buttons["tv-remote-pause"]
         XCTAssertEqual(pause.label, "Play"); pause.tap(); XCTAssertEqual(pause.label, "Pause")
+        XCTAssertEqual(app.buttons["tv-remote-audio"].value as? String, "English")
+        app.buttons["tv-remote-speed"].tap()
+        let faster = app.buttons["1.5×"]
+        XCTAssertTrue(faster.waitForExistence(timeout: 5)); capture(app, "TV-Remote-Speed"); faster.tap()
+        XCTAssertTrue(NSPredicate(format: "value == '1.5×'").evaluate(with: app.buttons["tv-remote-speed"]))
         app.swipeUp()
         let ending = app.buttons["tv-remote-chapter-3"]
         XCTAssertTrue(ending.waitForExistence(timeout: 5)); XCTAssertFalse(ending.isSelected); ending.tap()
@@ -44,6 +49,37 @@ final class TVPlaybackUITests: XCTestCase {
         XCTAssertTrue(again.waitForExistence(timeout: 5)); XCTAssertTrue(app.buttons["tv-bar"].exists)
         let message = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Preview TV · ' AND label ENDSWITH 'Episode 9'")).firstMatch
         XCTAssertTrue(message.waitForExistence(timeout: 10)); capture(app, "TV-Playing")
+    }
+    /// The bar above the tabs, and lower where a page has none.
+    @MainActor func testTheBarSitsRightAboveTheTabs() throws {
+        let app = open(["--ui-tv-preview", "--ui-tv-remote-preview", "--ui-tv-playing-preview"])
+        let bar = app.buttons["tv-bar"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 20)); capture(app, "TV-Bar-Tabs")
+        let above = bar.frame.maxY
+        app.appTab("My Library").tap()
+        let entry = app.buttons["library-entry-1"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 45)); app.revealInContent(entry); entry.tap()
+        XCTAssertTrue(app.buttons["detail-floating-comments"].waitForExistence(timeout: 20))
+        let comments = app.buttons["detail-floating-comments"].frame
+        let lower = NSPredicate { _, _ in abs(bar.frame.midY - comments.midY) < 8 }
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation(for: lower, evaluatedWith: nil)], timeout: 5), .completed, "\(bar.frame) beside \(comments)")
+        capture(app, "TV-Bar-Page")
+        XCTAssertGreaterThan(bar.frame.minX, comments.maxX); XCTAssertGreaterThanOrEqual(bar.frame.maxY, above - 8)
+        bar.tap(); XCTAssertTrue(app.staticTexts["tv-remote-title"].waitForExistence(timeout: 10)); capture(app, "TV-Remote-Volume")
+    }
+    @MainActor func testTheKeysOfTheTVsRemote() throws {
+        let app = open(["--ui-tv-preview", "--ui-tv-remote-preview"])
+        openSettingsPage(app)
+        let remote = app.buttons["tv-open-remote"]
+        app.revealInContent(remote); remote.tap()
+        XCTAssertTrue(app.buttons["tv-key-ok"].waitForExistence(timeout: 10)); capture(app, "TV-Keys")
+        for key in ["power", "up", "left", "ok", "right", "down", "back", "home", "play", "rewind", "forward"] { XCTAssertTrue(app.buttons["tv-key-" + key].isHittable, key) }
+        app.buttons["tv-key-up"].tap(); app.buttons["tv-key-ok"].tap()
+        app.buttons["tv-key-typing"].tap()
+        let field = app.textFields["tv-type"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5)); field.tap(); field.typeText("Frieren"); capture(app, "TV-Keys-Typing")
+        app.buttons["tv-type-send"].tap(); XCTAssertNotEqual(field.value as? String, "Frieren")
+        app.buttons["tv-remote-done"].tap()
     }
     @MainActor func testSettingsPageConnectsAndDisconnects() throws {
         let app = open(["--ui-tv-preview"])

@@ -11,7 +11,7 @@ It isn't in the Play Store, so it is installed from its APK file:
 
 1. On the TV, install an app that can fetch a file from an address, for example Downloader.
 2. Allow that app to install unknown apps: Settings → Apps → Security & restrictions → Unknown sources. Some TVs name it differently.
-3. Type `github.com/goon-123/AniNext/releases/download/tv2/tv.apk` there, install it and open **AniNext TV**.
+3. Type `github.com/goon-123/AniNext/releases/download/tv3/tv.apk` there, install it and open **AniNext TV**.
 
 ## Connect
 
@@ -24,7 +24,9 @@ Settings → Video player → Play on TV. The TV must stay on the network in sta
 
 ## Good to know
 
-- Left and right skip 10 seconds, OK pauses. Audio and subtitles are in the player's controls, chapters at their top. AniNext has a remote too.
+- Left and right skip 10 seconds, OK pauses. Audio and subtitles are in the player's controls, chapters at their top. AniNext has a remote too, with
+  speed, audio, subtitles and the keys of the TV's own remote.
+- A file with several languages starts in the one chosen in AniNext (Settings → Video player → Play on TV), English at first.
 - The TV's own player goes first. What it can't play goes on in VLC, for example 10-bit H.264 and DTS sound. "Use VLC" changes it by hand. VLC uses the
   TV's processor for these files: a 4K one may stutter on a slow TV. It doesn't show subtitles picked in AniNext for a WMV file.
 - Only people with the code can play something on the TV. "Disconnect every device" makes a new code.

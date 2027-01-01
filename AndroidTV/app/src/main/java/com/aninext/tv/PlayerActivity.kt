@@ -21,6 +21,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.TrackSelectionParameters
@@ -33,9 +34,12 @@ import com.aninext.tv.link.Chapter
 import com.aninext.tv.link.NowPlaying
 import com.aninext.tv.link.PlayRequest
 import com.aninext.tv.link.Relay
+import com.aninext.tv.link.TrackInfo
+import com.aninext.tv.link.text
 import io.github.peerless2012.ass.media.kt.buildWithAssSupport
 import io.github.peerless2012.ass.media.type.AssRenderType
 import io.github.peerless2012.ass.media.widget.AssSubtitleView
+import org.json.JSONObject
 import org.videolan.libvlc.util.VLCVideoLayout
 import kotlin.concurrent.thread
 
@@ -59,6 +63,12 @@ class PlayerActivity : Activity(), Player.Listener {
     private val watched = WatchClock()
     private var failure: String? = null
     private var picked = false
+    private var speed = 1f
+    // What settle() decided last, and for which tracks. Anything else was chosen by the person.
+    private var knownAudio: List<String>? = null
+    private var ownAudio: String? = null
+    private var knownText: List<String>? = null
+    private var ownText: String? = null
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -100,6 +110,8 @@ class PlayerActivity : Activity(), Player.Listener {
         val next = coming ?: return finish()
         coming = null
         end()
+        // The next episode goes on as fast.
+        if (link.last?.title != next.title) speed = 1f
         link.last = next
         request = next
         failure = null
@@ -114,7 +126,7 @@ class PlayerActivity : Activity(), Player.Listener {
             text = next.detail.orEmpty()
             visibility = if (next.detail == null) View.GONE else View.VISIBLE
         }
-        link.show(NowPlaying(next.id, next.title, next.detail, emptyList(), position = next.position))
+        link.show(NowPlaying(next.id, next.title, next.detail, emptyList(), position = next.position, speed = speed.toDouble()))
         watched.reset()
         play(next, (next.position * 1000).toLong(), Taste(this).apply(TrackSelectionParameters.DEFAULT, next), false)
     }
@@ -122,11 +134,14 @@ class PlayerActivity : Activity(), Player.Listener {
     private fun play(next: PlayRequest, start: Long, parameters: TrackSelectionParameters, second: Boolean) {
         this.second = second
         if (second) triedSecond = true
+        knownAudio = null
+        knownText = null
         findViewById<Button>(R.id.other_player).setText(if (second) R.string.first_player else R.string.second_player)
         val built = if (second) vlc(next, start, parameters) else exo(next, start, parameters)
         built.addListener(this)
         player = built
         view.player = built
+        if (speed != 1f) built.setPlaybackSpeed(speed)
         built.prepare()
         built.play()
         tell("loading")
@@ -187,7 +202,7 @@ class PlayerActivity : Activity(), Player.Listener {
         val ending = player ?: return
         val at = if (ending.currentPosition > 0) ending.currentPosition else (current.position * 1000).toLong()
         val taste = Taste(this)
-        taste.remember(ending.currentTracks, ending.trackSelectionParameters)
+        taste.remember(current, tracks(C.TRACK_TYPE_AUDIO), tracks(C.TRACK_TYPE_TEXT), ending.trackSelectionParameters)
         letGo()
         picked = false
         play(current, at, taste.apply(TrackSelectionParameters.DEFAULT, current), toSecond)
@@ -219,7 +234,7 @@ class PlayerActivity : Activity(), Player.Listener {
         val ending = player ?: return
         list?.dismiss()
         watched.playing(false, now())
-        Taste(this).remember(ending.currentTracks, ending.trackSelectionParameters)
+        request?.let { Taste(this).remember(it, tracks(C.TRACK_TYPE_AUDIO), tracks(C.TRACK_TYPE_TEXT), ending.trackSelectionParameters) }
         save()
         tell(if (failure != null) "error" else if (ending.playbackState == Player.STATE_ENDED) "ended" else "stopped")
         link.show(null)
@@ -284,11 +299,98 @@ class PlayerActivity : Activity(), Player.Listener {
     override fun onTracksChanged(tracks: Tracks) {
         if (tracks.isEmpty) return
         showPicked(tracks)
+        if (!settle()) return
+        announce()
         if (tracks.containsType(C.TRACK_TYPE_VIDEO) && !tracks.isTypeSupported(C.TRACK_TYPE_VIDEO, true)) {
             notHere()
         } else if (tracks.containsType(C.TRACK_TYPE_AUDIO) && !tracks.isTypeSupported(C.TRACK_TYPE_AUDIO, true)) {
             if (triedSecond) Toast.makeText(this, R.string.problem_audio, Toast.LENGTH_LONG).show() else notHere()
         }
+    }
+
+    override fun onPlaybackParametersChanged(parameters: PlaybackParameters) {
+        speed = parameters.speed
+        announce()
+    }
+
+    // Sound and subtitles
+
+    private fun tracks(type: Int): List<TrackInfo> = player?.currentTracks?.groups.orEmpty().filter { it.type == type }.flatMap { group ->
+        // The same sound in several qualities is one choice.
+        val one = type == C.TRACK_TYPE_AUDIO && group.length > 1 && group.isAdaptiveSupported
+        (if (one) 0..0 else 0 until group.length).map { index ->
+            val format = group.getTrackFormat(index)
+            TrackInfo("${group.mediaTrackGroup.id}/${if (one) ALL else index.toString()}", format.language, format.label,
+                if (one) group.isSelected else group.isTrackSelected(index), group.isTrackSupported(index),
+                format.selectionFlags and C.SELECTION_FLAG_FORCED != 0, format.roleFlags and (C.ROLE_FLAG_COMMENTARY or C.ROLE_FLAG_DESCRIBES_VIDEO) != 0,
+                format.channelCount.takeIf { it > 0 })
+        }
+    }
+
+    /** Null turns this kind off. */
+    private fun choose(type: Int, id: String?) {
+        val current = player ?: return
+        val choice = current.trackSelectionParameters.buildUpon()
+        if (id == null) {
+            choice.clearOverridesOfType(type).setTrackTypeDisabled(type, true)
+        } else {
+            val group = current.currentTracks.groups.firstOrNull { it.type == type && it.mediaTrackGroup.id == id.substringBeforeLast('/') } ?: return
+            val index = id.substringAfterLast('/')
+            val indices = if (index == ALL) (0 until group.length).toList() else listOf(index.toIntOrNull()?.takeIf { it in 0 until group.length } ?: return)
+            choice.setTrackTypeDisabled(type, false).setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, indices))
+        }
+        current.trackSelectionParameters = choice.build()
+    }
+
+    /**
+     * The language wished for in AniNext, and subtitles that go with it: all of them for a language the person
+     * doesn't understand, signs only for one they do. What they choose themselves stays. False when the other player goes on.
+     */
+    private fun settle(): Boolean {
+        val asked = request ?: return true
+        if (asked.audio == null) return true
+        val taste = Taste(this)
+        val audio = tracks(C.TRACK_TYPE_AUDIO)
+        var heard = audio.firstOrNull { it.selected }
+        val ids = audio.map { it.id }
+        if (ids != knownAudio && audio.isNotEmpty() && (knownAudio == null || heard?.id == ownAudio)) {
+            val best = Picks.audio(audio, taste.audio(asked))
+            if (best != null && !best.playable && !triedSecond) {
+                // This TV has no decoder for it. VLC has.
+                notHere()
+                return false
+            }
+            knownAudio = ids
+            if (best != null && best.playable) {
+                if (best.id != heard?.id) choose(C.TRACK_TYPE_AUDIO, best.id)
+                heard = best
+            }
+            ownAudio = heard?.id
+        }
+        val text = tracks(C.TRACK_TYPE_TEXT)
+        val state = listOf(heard?.id.orEmpty()) + text.map { it.id }
+        if (heard == null || text.isEmpty() || state == knownText || asked.subtitles.any { it.selected }) return true
+        val read = text.firstOrNull { it.selected }?.id
+        if (knownText != null && read != ownText) return true
+        val understood = Picks.speaks(heard, asked.understands)
+        val best = when {
+            !understood -> taste.reading(asked)?.let { Picks.dialogue(text, it) }
+            taste.readsAlong -> Picks.dialogue(text, asked.understands)
+            else -> Picks.signs(text, asked.understands)
+        }
+        // A video without the wished subtitles keeps the ones it shows by itself.
+        val keeps = best == null && !understood && taste.reading(asked) != null && knownText == null
+        knownText = state
+        ownText = if (keeps) read else best?.id
+        if (!keeps && best?.id != read) choose(C.TRACK_TYPE_TEXT, best?.id)
+        return true
+    }
+
+    /** Tells the phones when something about it changed. */
+    private fun announce() {
+        val current = link.now?.takeIf { it.id == request?.id } ?: return
+        val next = current.copy(speed = speed.toDouble(), audio = tracks(C.TRACK_TYPE_AUDIO), text = tracks(C.TRACK_TYPE_TEXT), vlc = second)
+        if (next != current) link.show(next.copy(position = position(), duration = duration()))
     }
 
     /** This player can't play it. Posted: a player doesn't like to be let go while it tells something. */
@@ -373,13 +475,18 @@ class PlayerActivity : Activity(), Player.Listener {
 
     // Remote controls: the TV's and AniNext's
 
-    fun control(action: String?, position: Double) {
+    fun control(order: JSONObject) {
         val current = player ?: return
-        when (action) {
+        val position = order.optDouble("position")
+        when (order.text("action")) {
             "pause" -> current.pause()
             "resume" -> current.play()
             "seek" -> if (position.isFinite() && position >= 0) current.seekTo((position * 1000).toLong())
             "stop" -> finish()
+            "speed" -> order.optDouble("speed").takeIf { it in 0.25..4.0 }?.let { current.setPlaybackSpeed(it.toFloat()) }
+            "audio" -> order.text("track")?.let { choose(C.TRACK_TYPE_AUDIO, it) }
+            "text" -> choose(C.TRACK_TYPE_TEXT, order.text("track"))
+            "player" -> (order.text("player") == "vlc").let { if (it != second && failure == null) change(it) }
         }
     }
 
@@ -416,6 +523,8 @@ class PlayerActivity : Activity(), Player.Listener {
     }
 
     companion object {
+        private const val ALL = "all"
+
         /** Handed over in memory: an intent's extras can be read by other parts of the system. */
         private var coming: PlayRequest? = null
 

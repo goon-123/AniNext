@@ -114,6 +114,34 @@ final class TVLinkTests: XCTestCase {
         XCTAssertEqual(TVControl.seek(-4), .seek(0)); XCTAssertEqual(TVControl.seek(.nan), .seek(0))
     }
 
+    func testSpeedSoundAndSubtitles() throws {
+        let said = #"{"type":"now","id":"a","title":"Show","state":"playing","position":10,"duration":100,"speed":1,"player":"vlc","audio":[{"id":"1","language":"jpn","channels":2,"selected":true},{"id":"2","language":"eng","name":"Dub","channels":6}],"text":[{"id":"3","language":"eng","name":"English"},{"id":"4","language":null,"name":null,"selected":true}]}"#
+        let start = Date(timeIntervalSince1970: 0), message = try JSONDecoder().decode(TVMessage.self, from: Data(said.utf8))
+        var on = try XCTUnwrap(message.on.flatMap { TVPlaying($0, now: start) })
+        XCTAssertTrue(on.usesVLC); XCTAssertEqual(on.speed, 1); XCTAssertEqual(on.audio.map(\.selected), [true, false])
+        let english = Locale(identifier: "en")
+        XCTAssertEqual(on.audio.enumerated().map { $1.title(number: $0 + 1, in: english) }, ["Japanese", "English · Dub · 5.1"])
+        XCTAssertEqual(on.subtitles.enumerated().map { $1.title(number: $0 + 1, in: english) }, ["English", "Track 2"])
+        on.take(.speed(2), now: start.addingTimeInterval(5)); XCTAssertEqual(on.position(at: start.addingTimeInterval(10)), 25, accuracy: 0.01)
+        on.take(.audio("2")); XCTAssertEqual(on.audio.map(\.selected), [false, true])
+        on.take(.subtitles(nil)); XCTAssertEqual(on.subtitles.map(\.selected), [false, false])
+        func sent(_ order: TVControl) throws -> [String: String] {
+            (try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(order)) as? [String: Any])).mapValues { "\($0)" }
+        }
+        XCTAssertEqual(try sent(.speed(1.5)), ["type": "control", "action": "speed", "speed": "1.5"]); XCTAssertEqual(try sent(.subtitles(nil)), ["type": "control", "action": "text"])
+        XCTAssertEqual(try sent(.audio("2")), ["type": "control", "action": "audio", "track": "2"]); XCTAssertEqual(try sent(.player(vlc: true)), ["type": "control", "action": "player", "player": "vlc"])
+
+        let older = #"{"type":"now","id":"a","title":"Show","state":"playing"}"#
+        XCTAssertNil(try JSONDecoder().decode(TVMessage.self, from: Data(older.utf8)).on.flatMap { TVPlaying($0) }?.speed)
+    }
+    func testSaysWhichLanguageToPlay() throws {
+        var request = try TVPlayRequest(id: UUID(), stream: try stream(["url": "https://video.example/a.mkv"]), title: "Show")
+        XCTAssertNil(request.audio)
+        request.prefer(audio: "en", device: "es"); XCTAssertEqual([request.audio, request.understands], ["en", "en"])
+        request.prefer(audio: "ja", device: "es"); XCTAssertEqual([request.audio, request.understands], ["ja", "es"], "Somebody who wants Japanese still reads along")
+        request.prefer(audio: "", device: "es"); XCTAssertEqual([request.audio, request.understands], [nil, nil])
+    }
+
     // MARK: Android TV's remote service
 
     func testRemoteMessagesMatchTheProtocol() {
@@ -124,6 +152,18 @@ final class TVLinkTests: XCTestCase {
         XCTAssertEqual(AndroidTVRemote.configuration(features: 639), hex("0a1c08a304121718012201312a0961747672656d6f74653205312e302e30"))
         XCTAssertEqual(AndroidTVRemote.active(features: 639), hex("120308a304")); XCTAssertEqual(AndroidTVRemote.pong(300), hex("4a0308ac02"))
         XCTAssertEqual(AndroidTVRemote.wake, hex("520508e0011003")); XCTAssertEqual(AndroidTVRemote.open(link: AndroidTVRemote.openLink), hex("d205120a10616e696e65787474763a2f2f6f70656e"))
+    }
+    /// As in the Apache-licensed `androidtvremote2`, whose text edit has this shape.
+    func testRemotePressesKeysAndTypes() {
+        XCTAssertEqual(AndroidTVRemote.press(.ok), hex("520408171003")); XCTAssertEqual(AndroidTVRemote.press(.ok, .down), hex("520408171001"))
+        XCTAssertEqual(AndroidTVRemote.press(.mute), hex("520508a4011003"))
+        XCTAssertEqual(AndroidTVRemote.configuration(features: 615, wanted: AndroidTVRemote.wantedByRemote), hex("0a1c08e704121718012201312a0961747672656d6f74653205312e302e30"))
+        XCTAssertEqual(AndroidTVRemote.active(features: 3, wanted: AndroidTVRemote.wantedByRemote), hex("12020803"))
+        XCTAssertEqual(AndroidTVRemote.type("hé", into: .init(app: 5, field: 2)), hex("aa0113080510021a0d08011209080210021a0368c3a9"))
+        XCTAssertEqual(AndroidTVRemote.remoteStep(hex("a201080a02080512020802")), .field(.init(app: 5, field: 2)))
+        XCTAssertEqual(AndroidTVRemote.remoteStep(hex("aa010408051002")), .field(.init(app: 5, field: 2)))
+        XCTAssertEqual(AndroidTVRemote.remoteStep(hex("b2010412020807")), .field(.init(field: 7)))
+        XCTAssertEqual(AndroidTVRemote.remoteStep(hex("9203063064380c4001")), .volume(level: 12, of: 100, muted: true))
     }
     func testReadsWhatTheRemoteServiceAnswers() {
         XCTAssertEqual(AndroidTVRemote.pairingStep(hex("080210c8015a040a025456")), .requestAccepted)

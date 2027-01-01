@@ -109,6 +109,15 @@ private struct TVSettingsForm: View {
             Toggle("Play streams on the TV", isOn: $tv.isOn).accessibilityIdentifier("tv-on")
         } footer: { Text("You can also switch above the streams of an episode. Downloads always play on this device.") }
         Section {
+            Picker("Audio", selection: $tv.audio) {
+                Text("Same as last time").tag("")
+                ForEach(TVStore.audioLanguages, id: \.self) { code in Text(verbatim: Locale.current.localizedString(forLanguageCode: code)?.capitalized(with: .current) ?? code).tag(code) }
+            }.accessibilityIdentifier("tv-audio")
+        } footer: { Text("When a video has several languages, the TV starts with this one. In a language you understand, only subtitles for signs and songs are shown. You can change both in the remote; another language you pick for a show stays for its next episodes.") }
+        Section {
+            Button { TVPages.showRemote(tv) } label: { Label("Open the remote", systemImage: "av.remote") }.accessibilityIdentifier("tv-open-remote")
+        } footer: { Text("Volume, arrows, typing and the video that is on.") }
+        Section {
             if tv.opensItself {
                 Label("AniNext turns the TV on and opens the app", systemImage: "checkmark.circle.fill").foregroundStyle(Spotlight.finished)
                 Button { wake() } label: { working(L("Try it")) }.disabled(tv.connecting).accessibilityIdentifier("tv-wake")

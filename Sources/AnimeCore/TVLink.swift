@@ -68,6 +68,16 @@ public struct TVPlayRequest: Encodable, Sendable {
     public let position: Double
     public let headers: [String: String]
     public let subtitles: [Subtitle]
+    /// The language to hear when the video has it, and one the person needs no subtitles for.
+    public private(set) var audio: String?
+    public private(set) var understands: String?
+
+    /// `audio` is a language code, or empty for whatever was heard last on the TV. Somebody who wants Japanese
+    /// still reads subtitles, in the language their device speaks.
+    public mutating func prefer(audio: String, device: String?) {
+        self.audio = audio.isEmpty ? nil : audio
+        understands = audio.isEmpty ? nil : audio == "ja" ? device ?? "en" : audio
+    }
 
     public init(id: UUID, stream: StremioStream, title: String, detail: String? = nil, position: Double = 0, subtitle: URL? = nil) throws {
         guard stream.unavailableReason(onTV: true) == nil, let video = stream.videoURL else { throw PlaybackError.invalidVideo }
@@ -125,10 +135,58 @@ public struct TVResult: Codable, Equatable, Sendable {
 public struct TVControl: Encodable, Equatable, Sendable {
     let type = "control"
     public let action: String
-    public let position: Double?
+    public private(set) var position: Double?
+    public private(set) var speed: Double?
+    /// A track's ID. Subtitles without one are turned off.
+    public private(set) var track: String?
+    public private(set) var player: String?
     private init(_ action: String, _ position: Double? = nil) { self.action = action; self.position = position }
     public static let pause = TVControl("pause"), resume = TVControl("resume"), stop = TVControl("stop")
     public static func seek(_ position: Double) -> TVControl { TVControl("seek", position.isFinite ? max(0, position) : 0) }
+    public static let speeds = [0.5, 0.75, 1, 1.1, 1.25, 1.5, 1.75, 2]
+    public static func speed(_ speed: Double) -> TVControl { var order = TVControl("speed"); order.speed = speed; return order }
+    public static func audio(_ track: String) -> TVControl { var order = TVControl("audio"); order.track = track; return order }
+    public static func subtitles(_ track: String?) -> TVControl { var order = TVControl("text"); order.track = track; return order }
+    /// Goes on in VLC, or in the TV's own player.
+    public static func player(vlc: Bool) -> TVControl { var order = TVControl("player"); order.player = vlc ? "vlc" : "own"; return order }
+}
+/// A sound or subtitle track of the video on the TV.
+public struct TVTrack: Decodable, Equatable, Identifiable, Sendable {
+    public let id: String
+    public let language: String?
+    public let name: String?
+    public let channels: Int?
+    public internal(set) var selected: Bool
+    public init(id: String, language: String?, name: String?, channels: Int? = nil, selected: Bool = false) {
+        self.id = id; self.language = language; self.name = name; self.channels = channels; self.selected = selected
+    }
+    private enum CodingKeys: String, CodingKey { case id, language, name, channels, selected }
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(String.self, forKey: .id); language = try values.decodeIfPresent(String.self, forKey: .language)
+        name = try values.decodeIfPresent(String.self, forKey: .name); channels = try values.decodeIfPresent(Int.self, forKey: .channels)
+        selected = try values.decodeIfPresent(Bool.self, forKey: .selected) ?? false
+    }
+    /// Its language in the reader's own. Nil when the file doesn't say.
+    public func spoken(in locale: Locale = .current) -> String? {
+        guard let code = language?.trimmingCharacters(in: .whitespaces), !code.isEmpty, !["und", "mul", "zxx"].contains(code.lowercased()) else { return nil }
+        if let name = locale.localizedString(forLanguageCode: code) { return name.prefix(1).uppercased() + name.dropFirst() }
+        return code.count > 3 ? code : nil
+    }
+    /// "English", and what else tells it from the others: the file's own name for it, and its channels.
+    public func title(number: Int, in locale: Locale = .current) -> String {
+        let spoken = spoken(in: locale)
+        var own = PlaybackSourceText.clean(name, maximumLines: 1, maximumCharacters: 60)
+        if let text = own, text.caseInsensitiveCompare(spoken ?? "") == .orderedSame || text.caseInsensitiveCompare(language ?? "") == .orderedSame { own = nil }
+        var parts = [spoken, own].compactMap { $0 }
+        if parts.isEmpty { parts = [L("Track \(number)")] }
+        if let layout = channels == 6 ? "5.1" : channels == 8 ? "7.1" : nil, own?.contains(layout) != true { parts.append(layout) }
+        return parts.joined(separator: " · ")
+    }
+    /// Only the language, where there is little room.
+    public func short(number: Int, in locale: Locale = .current) -> String {
+        spoken(in: locale) ?? PlaybackSourceText.clean(name, maximumLines: 1, maximumCharacters: 24) ?? L("Track \(number)")
+    }
 }
 /// A part of a video, such as "Opening".
 public struct TVChapter: Decodable, Equatable, Sendable {
@@ -144,6 +202,11 @@ public struct TVPlaying: Equatable, Sendable {
     public private(set) var chapters: [TVChapter] = []
     public private(set) var state = "loading"
     public private(set) var duration: Double?
+    /// Nil with an AniNext TV that can't change it yet, before 0.3.0. It doesn't tell its tracks either.
+    public private(set) var speed: Double?
+    public private(set) var audio: [TVTrack] = []
+    public private(set) var subtitles: [TVTrack] = []
+    public private(set) var usesVLC = false
     private var position = 0.0
     private var since: Date
 
@@ -155,7 +218,19 @@ public struct TVPlaying: Equatable, Sendable {
         guard let id = on.id, let title = on.title else { return nil }
         self.init(id: id, title: title, detail: on.detail, now: now)
         chapters = Array((on.chapters ?? []).filter { $0.start.isFinite && $0.start >= 0 }.sorted { $0.start < $1.start }.prefix(100))
+        speed = on.speed.flatMap { (0.1...10).contains($0) ? $0 : nil }
+        audio = on.audio ?? []; subtitles = on.text ?? []; usesVLC = on.player == "vlc"
         take(state: on.state, position: on.position, duration: on.duration, now: now)
+    }
+    /// What an order changes, before the TV confirms it.
+    public mutating func take(_ order: TVControl, now: Date = Date()) {
+        take(state: ["pause": "paused", "resume": "playing"][order.action], position: order.position, duration: nil, now: now)
+        switch order.action {
+        case "speed": if speed != nil { speed = order.speed }
+        case "audio": for index in audio.indices { audio[index].selected = audio[index].id == order.track }
+        case "text": for index in subtitles.indices { subtitles[index].selected = subtitles[index].id == order.track }
+        default: break
+        }
     }
     public mutating func take(state: String?, position: Double?, duration: Double?, now: Date = Date()) {
         // What it said last goes on until then.
@@ -167,7 +242,7 @@ public struct TVPlaying: Equatable, Sendable {
     public var isPlaying: Bool { state == "playing" }
     /// The TV tells its place every few seconds. In between the video goes on.
     public func position(at date: Date) -> Double {
-        let place = isPlaying ? position + max(0, date.timeIntervalSince(since)) : position
+        let place = isPlaying ? position + max(0, date.timeIntervalSince(since)) * (speed ?? 1) : position
         return min(duration ?? .greatestFiniteMagnitude, place)
     }
     /// The chapter that plays at this place.
@@ -187,6 +262,10 @@ public struct TVMessage: Decodable, Sendable {
         public let state: String?
         public let position: Double?
         public let duration: Double?
+        public let speed: Double?
+        public let audio: [TVTrack]?
+        public let text: [TVTrack]?
+        public let player: String?
     }
     public let type: String
     public let id: String?

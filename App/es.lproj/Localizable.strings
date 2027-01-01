@@ -602,6 +602,7 @@
 "Choose a release" = "Elegir un lanzamiento";
 "Choose a show" = "Elige una serie";
 "Choose a stream and open it in your video player" = "Elige un stream y ábrelo en tu reproductor de video";
+"Choose a text field on the TV first." = "Primero elige un campo de texto en la TV.";
 "Choose after import" = "Se elige después";
 "Choose an anime" = "Elige un anime";
 "Choose discussion episode" = "Elegir episodio de la charla";
@@ -696,6 +697,7 @@
 "Connect TorBox" = "Conectar TorBox";
 "Connect TorBox to open torrent releases." = "Conecta TorBox para abrir torrents.";
 "Connect a library to bring your watchlist and reading progress here. You can explore without an account." = "Conecta una biblioteca para traer aquí tu lista y tu progreso de lectura. Puedes explorar sin una cuenta.";
+"Connect again" = "Volver a conectar";
 "Connect the MangaBaka account linked to this series." = "Conecta la cuenta de MangaBaka vinculada a esta serie.";
 "Connect your MangaBaka account to see which linked series are in your reading list." = "Conecta tu cuenta de MangaBaka para ver qué series vinculadas están en tu lista de lectura.";
 "Connect your TV" = "Conecta tu TV";
@@ -704,6 +706,7 @@
 "Connected to MangaBaka" = "Conectado a MangaBaka";
 "Connecting means no video bytes have arrived yet. While connected, AniNext checks stalled transfers while open and attempts recovery up to three times. Use Restart to discard a stuck partial transfer, or choose a fresh source if its link expired. Downloads use Wi-Fi only unless you turn on Allow cellular downloads; a download keeps the rule it started with until you restart it." = "Conectando significa que aún no llegó ningún dato del video. Una vez conectado, AniNext revisa las transferencias detenidas mientras está abierto e intenta recuperarlas hasta tres veces. Usa Empezar desde el principio para descartar una descarga atascada, o elige otra fuente si su enlace caducó. Las descargas solo usan Wi-Fi a menos que actives los datos móviles; cada una mantiene la regla con la que empezó hasta que la reinicies.";
 "Connecting securely…" = "Conectando de forma segura…";
+"Connecting to the TV…" = "Conectando con la TV…";
 "Connecting to the source…" = "Conectando con la fuente…";
 "Connecting…" = "Conectando…";
 "Connection" = "Conexión";
@@ -894,6 +897,7 @@
 "English dub data" = "Datos de doblaje al inglés";
 "English · Dub" = "Inglés · Doblaje";
 "Enlarge series cover" = "Ampliar la portada de la serie";
+"Enter" = "Intro";
 "Enter a page from 1 to %@." = "Escribe una página del 1 al %@.";
 "Enter a page from 1 to %lld." = "Escribe una página del 1 al %lld.";
 "Enter the client ID only. Your AniList password stays on AniList." = "Escribe solo el ID de cliente. Tu contraseña de AniList se queda en AniList.";
@@ -1172,6 +1176,7 @@
 "Keep iPhone and iPad the same" = "Tener el iPhone y el iPad iguales";
 "Keep screen awake" = "Mantener la pantalla encendida";
 "Keep scrolling for more anime" = "Sigue deslizando para ver más anime";
+"Keep the TV on for the setup: it shows six characters, which you type here once. AniNext can then also turn the TV on when you pick a stream." = "Deja la TV encendida durante la configuración: muestra seis caracteres que escribes aquí una sola vez. Después AniNext también puede encender la TV cuando eliges un stream.";
 "Keiyoushi" = "Keiyoushi";
 "Keiyoushi repository" = "Repositorio de Keiyoushi";
 "Keiyoushi website" = "Sitio web de Keiyoushi";
@@ -1435,6 +1440,7 @@
 "Moving %lld of %lld…" = "Moviendo %lld de %lld…";
 "Moving…" = "Moviendo…";
 "Multilingual sources are always kept. You can change languages later from the extension’s details." = "Las fuentes multilingües siempre se conservan. Puedes cambiar los idiomas después en los detalles de la extensión.";
+"Mute" = "Silenciar";
 "Mute keywords" = "Silenciar palabras";
 "My Library" = "Mi biblioteca";
 "My list" = "Mi lista";
@@ -1704,6 +1710,7 @@
 "Open the English dub schedule" = "Abre el calendario del doblaje al inglés";
 "Open the export page" = "Abrir la página de exportación";
 "Open the extension in Safari and tap Scan again to restore detection on the current page, including embedded players." = "Abre la extensión en Safari y toca Scan again para recuperar la detección en la página actual, incluidos los reproductores integrados.";
+"Open the remote" = "Abrir el control";
 "Open the weekly schedule" = "Abrir el calendario semanal";
 "Open this add-on’s configuration page" = "Abrir la página de configuración de este complemento";
 "Open this page in Safari" = "Abrir esta página en Safari";
@@ -1801,6 +1808,8 @@
 "Play trailer" = "Reproducir tráiler";
 "Play with %@ subtitles" = "Reproducir con subtítulos en %@";
 "Play with %lld subtitles" = "Reproducir con subtítulos en %lld";
+"Play with VLC" = "Reproducir con VLC";
+"Play with the TV’s own player" = "Reproducir con el reproductor de la TV";
 "Play without external subtitles" = "Reproducir sin subtítulos externos";
 "Playable streaming sources only" = "Solo fuentes que se pueden reproducir";
 "Playback" = "Reproducción";
@@ -1938,6 +1947,7 @@
 "Reminder for %@, episode %lld" = "Recordatorio de %@, episodio %lld";
 "Reminder for %lld, episode %@" = "Recordatorio de %lld, episodio %@";
 "Reminder for %lld, episode %lld" = "Recordatorio de %lld, episodio %lld";
+"Remote" = "Control";
 "Remove" = "Quitar";
 "Remove %@" = "Quitar %@";
 "Remove %@ and its %@ sources from this device? Your reading history stays." = "¿Quitar %@ y sus %@ fuentes de este dispositivo? Tu historial de lectura se queda.";
@@ -2070,6 +2080,7 @@
 "Runtime licenses" = "Licencias del motor";
 "Safari videos do not change your anime watch progress. Detected links stay on this device during the browsing session until you choose to open or copy them." = "Los videos de Safari no cambian tu progreso de anime. Los enlaces detectados se quedan en este dispositivo durante la sesión de navegación hasta que decidas abrirlos o copiarlos.";
 "Safari → VidHub" = "Safari → VidHub";
+"Same as last time" = "Igual que la última vez";
 "Same as the view" = "Igual que la vista";
 "Save" = "Guardar";
 "Save TorBox key" = "Guardar la clave de TorBox";
@@ -2197,6 +2208,7 @@
 "Select unread" = "Seleccionar no leídos";
 "Selected" = "Seleccionado";
 "Selected by MangaBaka from your library. Refreshes weekly, or whenever you tap Refresh." = "Elegidas por MangaBaka según tu biblioteca. Se actualizan cada semana o cuando toques Actualizar.";
+"Send" = "Enviar";
 "Send chapter %@ again" = "Enviar otra vez el capítulo %@";
 "Send chapter %lld again" = "Enviar otra vez el capítulo %lld";
 "Send reply" = "Enviar respuesta";
@@ -2217,6 +2229,7 @@
 "Series title placement" = "Posición de los títulos";
 "Series view" = "Vista de la serie";
 "Series you have from another source" = "Series que tienes desde otra fuente";
+"Set up" = "Configurar";
 "Set up add-on & video player" = "Configurar complemento y reproductor";
 "Settings" = "Ajustes";
 "Settings and languages" = "Ajustes e idiomas";
@@ -2327,6 +2340,7 @@
 "Sort torrents by" = "Ordenar torrents por";
 "Sorted by added date, or modified date when available. Undated items appear last." = "Ordenados por fecha en que se agregaron, o de modificación si la hay. Los que no tienen fecha van al final.";
 "Sorting and read, bookmark and download filters change for every series. Each series keeps its own scanlation group choices." = "El orden y los filtros de leídos, marcadores y descargas cambian para todas las series. Cada serie conserva sus propios grupos de scanlation.";
+"Sound on" = "Activar sonido";
 "Source" = "Fuente";
 "Source collection hidden" = "Colección oculta";
 "Source descriptions are supplied by your add-on. You can review its original text here." = "Las descripciones de las fuentes vienen de tu complemento. Aquí puedes ver el texto original.";
@@ -2344,6 +2358,7 @@
 "Sources and options" = "Fuentes y opciones";
 "Sources in this language" = "Fuentes en este idioma";
 "Sources…" = "Fuentes…";
+"Speed" = "Velocidad";
 "Speed up by sliding" = "Acelerar al deslizar";
 "Spoiler" = "Spoiler";
 "Spoilers" = "Spoilers";
@@ -2601,6 +2616,7 @@
 "Turns the order around" = "Invierte el orden";
 "Two half-width widgets next to each other in your order share a line. Automatic lets smaller widgets do that by themselves." = "Dos widgets de medio ancho seguidos comparten una línea. Automático deja que los más pequeños lo hagan solos.";
 "Type" = "Tipo";
+"Type on the TV" = "Escribir en la TV";
 "Type, e.g. series or movie" = "Tipo, p. ej. series o movie";
 "Unavailable" = "No disponible";
 "Unavailable sources have no extension AniNext can install, so their series stay in your backup." = "Las fuentes no disponibles no tienen una extensión que AniNext pueda instalar, así que sus series se quedan en tu copia.";
@@ -2628,6 +2644,7 @@
 "Upcoming: Episode %@" = "Próximamente: episodio %@";
 "Upcoming: Episode %lld" = "Próximamente: episodio %lld";
 "Update" = "Actualizar";
+"Update AniNext TV to change the speed, the audio and the subtitles here." = "Actualiza AniNext TV para cambiar aquí la velocidad, el audio y los subtítulos.";
 "Update MangaBaka" = "Actualizar MangaBaka";
 "Update TorBox key" = "Actualizar la clave de TorBox";
 "Update after finishing a chapter" = "Actualizar al terminar un capítulo";
@@ -2650,6 +2667,7 @@
 "Use my own AniList app" = "Usar mi propia app de AniList";
 "Use session" = "Usar sesión";
 "Use these settings for every series?" = "¿Usar estos ajustes para todas las series?";
+"Use this device as the TV’s remote" = "Usa este dispositivo como control de la TV";
 "Use this icon" = "Usar este ícono";
 "Use this numbering" = "Usar esta numeración";
 "Use this reading source" = "Usar esta fuente de lectura";
@@ -2675,6 +2693,7 @@
 "Verifying…" = "Verificando…";
 "Version" = "Versión";
 "VidHub playback help" = "Ayuda de reproducción de VidHub";
+"Video" = "Video";
 "Video ID, e.g. tt1234567:2:3" = "ID de video, p. ej. tt1234567:2:3";
 "Video file" = "Archivo de video";
 "Video player" = "Reproductor de video";
@@ -2688,6 +2707,7 @@
 "View recommendations on MangaBaka" = "Ver recomendaciones en MangaBaka";
 "Visuals" = "Imágenes";
 "Volume" = "Volumen";
+"Volume, arrows, typing and the video that is on." = "Volumen, flechas, escritura y el video que se está reproduciendo.";
 "Waiting for the website · %@ s" = "Esperando al sitio web · %@ s";
 "Waiting for the website · %lld s" = "Esperando al sitio web · %lld s";
 "Waiting to check again" = "Esperando otra revisión";
@@ -2748,6 +2768,7 @@
 "What's new in %@" = "Novedades de la %@";
 "What's new in %lld" = "Novedades de la %lld";
 "When a playable video is detected, tap Open in VidHub to continue there. Compatible opening starts at the beginning; choose Resume playback in the Safari extension to include your current position." = "Cuando se detecte un video que se pueda reproducir, toca Open in VidHub para seguir allí. La apertura compatible empieza desde el principio; elige Resume playback en la extensión de Safari para incluir tu posición actual.";
+"When a video has several languages, the TV starts with this one. In a language you understand, only subtitles for signs and songs are shown. You can change both in the remote; another language you pick for a show stays for its next episodes." = "Cuando un video tiene varios idiomas, la TV empieza con este. En un idioma que entiendes solo se muestran subtítulos de carteles y canciones. Puedes cambiar ambos en el control; si eliges otro idioma para una serie, se mantiene en sus próximos episodios.";
 "When chapter numbers line up, reading a chapter on one source marks it read on the others. Sources numbered differently keep their own progress." = "Cuando los números coinciden, leer un capítulo en una fuente lo marca como leído en las demás. Las fuentes con otra numeración guardan su propio progreso.";
 "When moving" = "Al mover";
 "Where do you want to read?" = "¿Dónde quieres leer?";

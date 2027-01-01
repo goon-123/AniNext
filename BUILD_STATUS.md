@@ -1,3 +1,32 @@
+## TV: English by itself, a full remote, and a better bar (0.62.146, build 301; TV app 0.3.0)
+
+On the branch `claude/pensive-sagan-gw1m9r`, not on main yet. Everything in build 297, plus the changes below. (Builds 298 to 300 are test builds that
+translate manga pages; that isn't in here.)
+
+IPA: (link follows)
+TV app: (link follows)
+
+- **English by itself:** when a file has several languages, the TV starts with English. With English sound, only subtitles for signs and songs are shown;
+  a file that is only in Japanese shows its English dialogue as before. Settings, Video player, Play on TV, Audio changes the language.
+- Another language picked during an episode stays for the next episodes of that show. Other shows start in English again.
+- When the TV has no decoder for the English sound (TrueHD, for example), the episode goes on in VLC.
+- **Remote, page "Video":** speed (0.5× to 2×), audio, subtitles, volume, chapters, stop. "…" changes between the TV's own player and VLC.
+- **Remote, page "Remote":** arrows and OK (hold for a long press), Back, Home, power, volume with its level, mute, play, rewind, fast forward, typing,
+  and a key that opens AniNext TV. It works in every app on the TV, and needs the setup with six characters.
+- **The bar** sits right above the tabs, with the time along its bottom. On a page without tabs it goes to the bottom, beside the comments button.
+  Press and hold it to stop the video.
+- **iPad:** the video and the keys are side by side. The bar is at the bottom right, with keys to skip.
+- Install both: an older TV app plays as before, but has no speed, audio or subtitle choice on the iPhone.
+
+### Checklist
+1. Uninstall AniNext TV on the TV, install the new one, install the IPA, and scan the code again. Tap "Set up" and type the six characters.
+2. An episode with Japanese and English sound: it starts in English. Switch to Japanese in the remote: the subtitles come along.
+3. Change the speed in the remote.
+4. The page "Remote": arrows, OK, Home, volume. Type something into the search of another app.
+5. Look at the bar on Explore, on an anime's page and on the iPad.
+
+---
+
 ## TV: every file type, chapters, and a remote on the iPhone (0.62.142, build 297; TV app 0.2.0)
 
 On main since 2027-01-01. No public release of the iPhone app yet. Everything in build 295, plus the changes below. (Builds 294 and 296 are test builds of another change; it isn't in here.)

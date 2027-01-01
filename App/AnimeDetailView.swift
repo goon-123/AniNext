@@ -144,7 +144,7 @@ struct AnimeDetailView: View {
     @ViewBuilder private var commentsButton: some View {
                 if let anime, store.isVisible(anime) {
                     PageLink { SeriesCommunityView(anime: anime) } label: {
-                        Image(systemName: "text.bubble").font(.title2).frame(width: 56, height: 56).silverGlass(in: RoundedRectangle(cornerRadius: 18))
+                        Image(systemName: "text.bubble").font(.title2).frame(width: 56, height: 56).silverGlass(in: RoundedRectangle(cornerRadius: 18)).bottomCorner()
                     }.buttonStyle(.plain).padding(.leading, 20).padding(.bottom, 16)
                         .accessibilityLabel("Series reviews and episode comments").accessibilityIdentifier("detail-floating-comments")
                 }

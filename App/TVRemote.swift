@@ -75,6 +75,8 @@ private final class TVRemoteLine: @unchecked Sendable {
     var certificate: SecCertificate? { shown.certificate }
     func ready() async throws { try await connection.ready(on: DispatchQueue(label: "com.animecompanion.tv.remote")) }
     func send(_ message: Data) async throws { try await connection.write(ProtoReader.framed(message)) }
+    /// In the order it is called, and without waiting: keys are pressed faster than a network answers.
+    func post(_ message: Data) { connection.send(content: ProtoReader.framed(message), completion: .contentProcessed { _ in }) }
     func next() async throws -> Data {
         while true {
             if let message = try ProtoReader.next(from: &buffer) { return message }
@@ -133,6 +135,121 @@ final class TVRemotePairing {
         } catch { line.connection.cancel(); throw error as? TVError ?? TVError.remoteCode }
     }
     func cancel() { line.connection.cancel() }
+}
+
+/// The TV's own remote control on this device: a connection that stays while the remote is open.
+@MainActor
+final class TVKeys: ObservableObject {
+    enum State: Equatable { case closed, connecting, ready, failed(String) }
+    struct Volume: Equatable { let level: Int; let most: Int; let muted: Bool }
+    @Published private(set) var state = State.closed
+    @Published private(set) var volume: Volume?
+    private struct TV: Equatable { let host: String; let pin: Data; let name: String }
+    private var tv: TV?
+    private var line: TVRemoteLine?
+    private var work: Task<Void, Never>?
+    private var field = AndroidTVRemote.Field()
+    private var features = 0
+    /// Pressed before the connection stood.
+    private var waiting: [Data] = []
+    private var previews = false
+
+    /// iOS ends connections of an app that isn't open, without a word.
+    var sleeps = false {
+        didSet {
+            guard sleeps != oldValue, let tv else { return }
+            if sleeps { stop() } else { start(tv) }
+        }
+    }
+    func open(host: String, pin: Data, name: String) {
+        let tv = TV(host: host, pin: pin, name: name)
+        if self.tv == tv, state == .connecting || state == .ready { return }
+        self.tv = tv
+        start(tv)
+    }
+    func close() { tv = nil; stop() }
+    func send(_ message: Data) {
+        if state == .ready, let line { line.post(message) } else if state == .connecting, waiting.count < 12 { waiting.append(message) }
+    }
+    func type(_ text: String) { if state == .ready, !text.isEmpty { send(AndroidTVRemote.type(text, into: field)) } }
+
+    private func stop() {
+        guard !previews else { return }
+        work?.cancel(); work = nil
+        line?.connection.cancel(); line = nil
+        waiting = []; volume = nil; state = .closed
+    }
+    private func start(_ tv: TV) {
+        guard !previews else { return }
+        let pressed = state == .connecting ? waiting : []
+        stop()
+        waiting = pressed; state = .connecting
+        work = Task { [weak self] in
+            // A TV ends the connection now and then, for example when it goes to sleep.
+            for _ in 0..<5 {
+                guard let problem = await self?.stay(tv), !Task.isCancelled, let self else { return }
+                if self.state != .ready { self.waiting = []; self.state = .failed(problem.localizedDescription); return }
+                self.line = nil; self.state = .connecting
+                try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled { return }
+            }
+            self?.state = .closed
+        }
+    }
+    /// Until the connection ends. At the TV's last address, or wherever one with the same certificate is now.
+    private func stay(_ tv: TV) async -> TVError {
+        let first = await connect(.hostPort(host: .init(tv.host), port: .init(integerLiteral: AndroidTVRemote.remotePort)), tv)
+        if state == .ready || Task.isCancelled { return first }
+        for service in await TVService.find(AndroidTVRemote.service, within: 2, where: { _ in true }) where !Task.isCancelled {
+            let next = await connect(service.endpoint, tv)
+            if state == .ready { return next }
+        }
+        return first
+    }
+    private func connect(_ endpoint: NWEndpoint, _ tv: TV) async -> TVError {
+        var connected = false
+        do {
+            let identity = try TVRemoteIdentity.load(create: false)
+            let line = try TVRemoteLine(endpoint, identity: identity.identity, pin: tv.pin)
+            self.line = line
+            defer { line.connection.cancel() }
+            return try await withTaskCancellationHandler {
+                try await line.connection.within(8) {
+                    try await line.ready()
+                    connected = true
+                    while true {
+                        let step = AndroidTVRemote.remoteStep(try await line.next())
+                        if step == .started { break }
+                        answer(step, on: line)
+                    }
+                }
+                // Keys that come at once are dropped by some TVs.
+                try await Task.sleep(for: .milliseconds(400))
+                state = .ready
+                waiting.forEach(line.post); waiting = []
+                while true { answer(AndroidTVRemote.remoteStep(try await line.next()), on: line) }
+            } onCancel: { line.connection.cancel() }
+        } catch {
+            if case NWError.tls? = error as? NWError { connected = true }
+            return error as? TVError ?? (connected ? .remoteForgotten(tv.name) : .remoteUnreachable(tv.name))
+        }
+    }
+    private func answer(_ step: AndroidTVRemote.RemoteStep, on line: TVRemoteLine) {
+        let wanted = AndroidTVRemote.wantedByRemote
+        switch step {
+        case .configure(let offered): features = offered; line.post(AndroidTVRemote.configuration(features: offered, wanted: wanted))
+        case .setActive: line.post(AndroidTVRemote.active(features: features, wanted: wanted))
+        case .ping(let value): line.post(AndroidTVRemote.pong(value))
+        case .field(let open):
+            if open.app != 0 { field.app = open.app }
+            if open.field != 0 { field.field = open.field }
+        case .volume(let level, let most, let muted): volume = Volume(level: level, most: most, muted: muted)
+        case .started, .other: break
+        }
+    }
+    #if DEBUG
+    func preview() { previews = true; state = .ready; volume = Volume(level: 12, most: 100, muted: false) }
+    #endif
 }
 
 enum TVRemote {

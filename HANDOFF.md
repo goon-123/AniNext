@@ -1,3 +1,20 @@
+## English by itself, a full remote and the bar's place (0.62.146, build 301; TV app 0.3.0)
+
+IPA and APK links, CI and phone checks: see BUILD_STATUS.md.
+
+- `play` has `audio` (wished language) and `understands`. `Picks.kt` chooses tracks from their language, or from their name when they have none; it has no
+  Android in it, so `PicksTest` covers it. `PlayerActivity.settle()` applies it when the track list or the sound changes, in both players, and leaves alone what the
+  person chose: it compares the track that is on with the one it chose last.
+- `Taste` keeps a different language per title only for the last one (`SHOW`), and whether full subtitles were on over understood sound (`ALONG`).
+- `now` tells `speed`, `audio`, `text` and `player`. `TVPlaying.speed` is nil with a TV app before 0.3.0: AniNext then hides those choices.
+- `TVKeys` (`App/TVRemote.swift`) keeps a connection to Android TV's remote service while the remote is open, with the same identity and pin as the wake-up.
+  Feature bits: also 4 (typing) and 64 (volume). Keys pressed before it stands wait. Some TVs drop keys sent right after `remote_start`, so it waits 0.4 s.
+- `BottomPlace` (`App/CompanionDock.swift`): pages without tabs say so through `companionDockHidden`, the series page's button through `bottomCorner()`.
+  `FloatingWebsiteCheck` puts the bars by it. Before, they were 74 points above the bottom everywhere.
+- The remote is a UIKit form sheet of 800 × 660; `TVRemoteView` shows two columns from 640 points.
+
+---
+
 ## Second player, chapters and remote for the TV (0.62.142, build 297; TV app 0.2.0)
 
 IPA and APK links, CI and phone checks: see BUILD_STATUS.md.

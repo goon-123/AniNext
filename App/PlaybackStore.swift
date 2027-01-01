@@ -92,6 +92,7 @@ final class PlaybackStore: ObservableObject {
                 progress["1:1"] = PlaybackProgress(position: 120, duration: 1440, finished: false)
             }
             watchTV()
+            if ProcessInfo.processInfo.arguments.contains("--ui-tv-playing-preview") { tv.now.preview(PlaybackPreviewTransport.onTV("Frieren: Beyond Journey’s End", "Episode 9")) }
             return
         }
         #else
@@ -336,11 +337,12 @@ final class PlaybackStore: ObservableObject {
     }
     private func play(on tv: TVPairing, _ pending: PendingPlayback?, _ request: () throws -> TVPlayRequest) async {
         do {
-            let request = try request()
+            var request = try request()
+            request.prefer(audio: self.tv.audio, device: Locale.current.language.languageCode?.identifier)
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("--ui-tv-preview") { 
                 playerMessage = "Preview TV · \(request.title) · \(request.detail ?? "no episode")"
-                self.tv.now.preview(PlaybackPreviewTransport.onTV(request)); self.tv.started?(); return
+                self.tv.now.preview(PlaybackPreviewTransport.onTV(request.title, request.detail)); self.tv.started?(); return
             }
             #endif
             playerMessage = L("Opening on \(tv.name)…")
@@ -363,6 +365,7 @@ final class PlaybackStore: ObservableObject {
     private var offeredSetup = false
     /// Asks the TV where the last videos stopped, while there may be something to ask about.
     func setActive(_ active: Bool) {
+        tv.keys.sleeps = !active
         guard active else { tv.hangUp(); return }
         guard let last = tvSessions.last, last.sentAt.timeIntervalSinceNow > -86400 else { return }
         Task { await tv.refresh() }
