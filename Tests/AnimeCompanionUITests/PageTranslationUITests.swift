@@ -82,6 +82,10 @@ final class PageTranslationUITests: XCTestCase {
         // At the very edge it counts as hittable, but the tap is the system's.
         for _ in 0..<8 where !claude.exists || claude.frame.maxY > app.frame.maxY - 60 { app.swipeUp(velocity: .slow) }
         XCTAssertFalse(app.buttons["translate-start"].exists)
+        capture("Paid", app)
+        app.swipeUp(); capture("End", app); app.swipeDown(velocity: .slow)
+        for _ in 0..<8 where !claude.exists || claude.frame.maxY > app.frame.maxY - 60 { app.swipeUp(velocity: .slow) }
+        for _ in 0..<4 where !claude.isHittable { app.swipeDown(velocity: .slow) }
         claude.tap()
         let field = app.secureTextFields["translate-key-field"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), app.debugDescription)

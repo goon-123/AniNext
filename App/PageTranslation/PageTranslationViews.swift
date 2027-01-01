@@ -140,13 +140,13 @@ struct PageTranslationForm: View {
                 Text("When a translator is busy or reaches its limit, the next free one takes over, in the order above. A paid one is only used if you choose it. If you choose one that sends nothing, nothing is ever sent.")
             }
             Section {
-                Label("New: please report pages that look wrong", systemImage: "flask")
+                Label("New: report pages that look wrong", systemImage: "flask").alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
                 LabeledContent("Saved translations", value: ByteCountFormatter.string(fromByteCount: Int64(saved), countStyle: .file))
                 Button("Clear saved translations", role: .destructive) {
                     Task { await PageTranslationSettings.archive.clear(); saved = await PageTranslationSettings.archive.size() }
                 }.disabled(saved == 0).accessibilityIdentifier("translate-clear")
             } footer: { Text("A page you read again isn't sent again.") }
-        }.navigationTitle("Translate pages").navigationBarTitleDisplayMode(.inline)
+        }.pageTranslationSpacing().navigationTitle("Translate pages").navigationBarTitleDisplayMode(.inline)
             .navigationDestination(item: $opened) { if $0 == .local { PageLocalModelPage() } else { PageTranslationKeyPage(engine: $0) } }
             .task { saved = await PageTranslationSettings.archive.size() }
             .onAppear(perform: checkKeys).onChange(of: opened) { _, _ in checkKeys() }
@@ -161,8 +161,15 @@ struct PageTranslationForm: View {
         case .intelligence: return IntelligencePageTranslator.obstacle ?? L("Works offline, nothing to download")
         case .gemini where !keys.contains(engine): return L("Reads most naturally. Needs a free key from Google")
         case .device: return DevicePageTranslator.isAvailable ? L("Works offline once a language is downloaded") : L("Needs iOS 18 or later")
-        case .claude, .chatGPT, .gemini: return keys.contains(engine) ? settings.choice.model(engine) : L("With your own key")
+        case .claude, .chatGPT, .gemini: 
+            if !keys.contains(engine) { return L("With your own key") }
+            return settings.choice.model(engine).isEmpty ? L("Choose a model") : settings.choice.model(engine)
         }
+    }
+    /// Whether its own page comes first. A key outlives the app in the Keychain, the chosen model doesn't.
+    private func needsPage(_ engine: PageTranslationEngine) -> Bool {
+        if engine.needsKey { return !keys.contains(engine) || settings.choice.model(engine).isEmpty }
+        return engine == .local && (settings.localModel == nil || LocalPageTranslator.obstacle != nil)
     }
     private func usable(_ engine: PageTranslationEngine) -> Bool {
         switch engine {
@@ -174,7 +181,7 @@ struct PageTranslationForm: View {
     private func row(_ engine: PageTranslationEngine, place: Int? = nil) -> some View {
         HStack(spacing: 12) {
             Button {
-                if engine.needsKey && !keys.contains(engine) || engine == .local && (settings.localModel == nil || LocalPageTranslator.obstacle != nil) { opened = engine } else { settings.choice.engine = engine }
+                if needsPage(engine) { opened = engine } else { settings.choice.engine = engine }
             } label: {
                 HStack(spacing: 12) {
                     if let place { Text(place, format: .number).font(.callout.monospacedDigit()).foregroundStyle(Color.secondary).accessibilityHidden(true) }
@@ -199,6 +206,11 @@ struct PageTranslationForm: View {
             }
         }.buttonStyle(.borderless).disabled(!usable(engine))
     }
+}
+
+extension View {
+    /// The same gaps between all groups, also where one has no title or text under it.
+    func pageTranslationSpacing() -> some View { listSectionSpacing(22).contentMargins(.top, 12, for: .scrollContent) }
 }
 
 /// Adds, checks and removes one service's key, and picks its model.

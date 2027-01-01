@@ -1,3 +1,10 @@
+## Page translation on main (0.62.146, build 301)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md. The sections of builds 294 to 300 below say how it works. Next, when the user asks: Japanese in columns,
+lettering settings, and translating the next pages ahead.
+
+---
+
 ## Page translation with main merged in (0.62.145, build 300)
 
 Main's build 297 (AniNext TV) is merged into the page translation branch. Nothing else to know; see build 299 below.

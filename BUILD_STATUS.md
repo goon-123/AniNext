@@ -1,8 +1,23 @@
+## Page translation, ready for everyone (0.62.146, build 301)
+
+Builds 294 to 300 on main, with Play on TV (builds 295 and 297), plus the changes below.
+
+IPA and CI: pending.
+
+The user tried the downloaded model of build 299 on an iPhone 15 Pro Max: it works. Asked for the spacing to be fixed and for a release.
+
+- Translate pages and Downloaded models have the same gaps between all groups.
+- A service with a key but no model chosen (the key outlives the app, the choice doesn't) says "Choose a model" and opens its page, in place of an empty line.
+
+### Checklist
+1. Translate pages: even gaps, and "Choose a model" under ChatGPT.
+2. Play on TV and page translation both work in this build.
+
 ## Page translation together with Play on TV (0.62.145, build 300)
 
 Build 299 with main (build 297, AniNext TV) merged in. **Test build on `claude/peaceful-johnson-qx2vkr` only: not on main, not released.**
 
-IPA and CI: pending.
+Replaced by build 301. Everything had passed but the Swift manga runtime tests, which were still running.
 
 - A translator's description that needs two lines stays on the left.
 - The two UI tests that failed in build 299 are corrected.

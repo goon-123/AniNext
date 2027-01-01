@@ -5,6 +5,7 @@ Hey everyone! I made **AniNext** with AI assistance. It's an app for anime, mang
 - New design for Home, Explore, My Library and series pages, for iPhone and iPad
 - One search for anime, manga, novels and your own sources
 - Built-in manga reader with experimental **Keiyoushi** extension support
+- Translates manga pages right in the speech balloons, free or with a model on your device (experimental)
 - Weekly schedule with dubs, news about your shows, and AniList discussions that wait until you've seen the episode
 - Daily backups, and sync between your own devices
 - Import from and export to Mihon, Tachimanga, Aidoku and Paperback (experimental)

@@ -156,10 +156,11 @@ struct PageLocalModelPage: View {
                     }
                     if model.runs(on: memory) { controls(model) }
                     else { Text("Needs a device with more memory").font(.caption).foregroundStyle(Color.secondary) }
+                } footer: {
+                    if model == PageLocalModel.all.last { Text("Downloads use Wi-Fi, unless mobile data is on under Downloads. Keep AniNext open meanwhile; if it stops, it goes on when you come back. A page takes longer than with a service, and the device gets warm.") }
                 }
             }
-            Section {} footer: { Text("Downloads use Wi-Fi, unless mobile data is on under Downloads. Keep AniNext open meanwhile; if it stops, it goes on when you come back. A page takes longer than with a service, and the device gets warm.") }
-        }.navigationTitle("Downloaded models").navigationBarTitleDisplayMode(.inline).onAppear { store.refresh() }
+        }.pageTranslationSpacing().navigationTitle("Downloaded models").navigationBarTitleDisplayMode(.inline).onAppear { store.refresh() }
     }
     @ViewBuilder private func controls(_ model: PageLocalModel) -> some View {
         switch store.state(model) {

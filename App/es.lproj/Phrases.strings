@@ -976,6 +976,7 @@
 "Choose a file" = "Elegir un archivo";
 "Choose a file instead" = "Mejor elegir un archivo";
 "Choose a folder in Files, rather than a file. The app will create its sync folder inside it." = "Elige una carpeta en Archivos, no un archivo. La app creará dentro su carpeta de sincronización.";
+"Choose a model" = "Elige un modelo";
 "Choose a release" = "Elegir un lanzamiento";
 "Choose a show" = "Elige una serie";
 "Choose a stream and open it in your video player" = "Elige un stream y ábrelo en tu reproductor de video";
@@ -2376,7 +2377,7 @@
 "New series" = "Series nuevas";
 "New series are saved to the default categories right away." = "Las series nuevas se guardan enseguida en las categorías predeterminadas.";
 "New to AniNext" = "Nuevas en AniNext";
-"New: please report pages that look wrong" = "Nuevo: avísanos de las páginas que se vean mal";
+"New: report pages that look wrong" = "Nuevo: avisa si una página se ve mal";
 "Newest" = "Más recientes";
 "Newest first" = "Más recientes primero";
 "Newest uploads first" = "Primero lo más reciente";

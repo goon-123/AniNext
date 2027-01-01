@@ -4860,7 +4860,7 @@
  "Translate into": "Traducir al",
  "Pages are in": "Las páginas están en",
  "Automatic goes by the source's language, or by the letters on the page.": "Automático usa el idioma de la fuente o las letras de la página.",
- "New: please report pages that look wrong": "Nuevo: avísanos de las páginas que se vean mal",
+ "New: report pages that look wrong": "Nuevo: avisa si una página se ve mal",
  "Saved translations": "Traducciones guardadas",
  "Clear saved translations": "Borrar traducciones guardadas",
  "A page you read again isn't sent again.": "Una página que vuelves a leer no se envía otra vez.",
@@ -4926,5 +4926,6 @@
  "Downloaded models": "Modelos descargados",
  "In use": "En uso",
  "Use this model": "Usar este modelo",
- "The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. A downloaded model, Apple Intelligence and On this device send nothing.": "Las palabras de la página se leen en este dispositivo. Solo se envían las palabras al traductor que elijas, nunca la imagen. Un modelo descargado, Apple Intelligence y En este dispositivo no envían nada."
+ "The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. A downloaded model, Apple Intelligence and On this device send nothing.": "Las palabras de la página se leen en este dispositivo. Solo se envían las palabras al traductor que elijas, nunca la imagen. Un modelo descargado, Apple Intelligence y En este dispositivo no envían nada.",
+ "Choose a model": "Elige un modelo"
 }
