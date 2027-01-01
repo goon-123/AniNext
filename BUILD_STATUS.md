@@ -2,9 +2,9 @@
 
 Everything in build 303, plus the changes below. Not on main until it's approved.
 
-IPA: pending
+IPA: https://github.com/goon-123/AniNext/actions/runs/53193732632/artifacts/18422494831 (expires 2027-01-31)
 
-CI: pending
+CI (run 53193732632): the build and Core tests passed; the News tests on iPhone and iPad are still running.
 
 - **No extra switch:** the publisher for adults stands in the ordinary Publishers list, comes on with "Show adult anime (18+)", and can be turned off like the others.
 - **The series a review is about:** a small card under the title with its cover. A tap opens its page, the plus puts it in Planning. Without a show of that very name on AniList there is no card, and none for manga.
