@@ -424,9 +424,12 @@ private struct NewsScreen: View {
                     ForEach(NewsSource.standard + postSources.filter(\.isAdult), id: \.self) { Text($0.label).tag(Optional($0)) }
                 }
             }
-            Picker("Published", selection: $query.timeRange) { ForEach(NewsTimeRange.allCases, id: \.self) { Text($0.label).tag($0) } }
+            Button("Customize news", systemImage: "slider.horizontal.3") { feedSettings = true }.accessibilityIdentifier(anime == nil ? "news-customize" : "news-customize-menu")
+            Divider()
+            // Menus of their own: with every choice listed the last rows were off an iPhone's screen.
+            Picker("Published", selection: $query.timeRange) { ForEach(NewsTimeRange.allCases, id: \.self) { Text($0.label).tag($0) } }.pickerStyle(.menu)
             if query.collection != .history {
-                Picker("Sort", selection: $query.sort) { ForEach(NewsSort.allCases, id: \.self) { Text($0.label).tag($0) } }
+                Picker("Sort", selection: $query.sort) { ForEach(NewsSort.allCases, id: \.self) { Text($0.label).tag($0) } }.pickerStyle(.menu)
                 Toggle("Unread only", isOn: unreadFilter).accessibilityIdentifier("news-unread-only")
             }
             Toggle("Compact layout", isOn: $compact)
@@ -438,7 +441,6 @@ private struct NewsScreen: View {
                 Button("Read headlines aloud", systemImage: "speaker.wave.2") { NewsListening.shared.start(page?.stories.map(\.lead) ?? []) }.disabled(count == 0)
                 Button("Refresh", systemImage: "arrow.clockwise") { Task { await load(refresh: true) } }.disabled(loading).accessibilityIdentifier("news-refresh")
             }
-            Button("Customize news", systemImage: "slider.horizontal.3") { feedSettings = true }.accessibilityIdentifier(anime == nil ? "news-customize" : "news-customize-menu")
             if anime == nil { Button("Account and settings", systemImage: "gearshape") { appSettings = true } }
         } label: { label() }
             .accessibilityLabel("Filter and sort news").accessibilityIdentifier("news-sources")

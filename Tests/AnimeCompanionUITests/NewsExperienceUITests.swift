@@ -86,7 +86,7 @@ final class NewsExperienceUITests: XCTestCase {
         app = launch(keep: true)
         waitForCount(5, app)
 
-        app.appTab("Home").tap()
+        app.navigationBars["Anime News"].buttons.firstMatch.tap()
         XCTAssertTrue(app.buttons["home-customize"].waitForExistence(timeout: 20))
         app.buttons["home-customize"].tap()
         let settings = app.buttons["home-settings-news"]
@@ -242,12 +242,13 @@ final class NewsExperienceUITests: XCTestCase {
         save.tap()
         let saved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Remove saved story"), object: save)
         XCTAssertEqual(XCTWaiter.wait(for: [saved], timeout: 5), .completed)
-        // The series it is about: into Planning with the plus, its page with a tap.
+        // The series it is about. The plus needs an AniList account, and says so on the card without one.
         let series = app.buttons["news-reader-series"], add = app.buttons["news-reader-series-add"]
         XCTAssertTrue(series.waitForExistence(timeout: 10)); XCTAssertTrue(series.label.contains("Harbor Nights"))
         add.tap()
-        XCTAssertTrue(add.waitForNonExistence(timeout: 10)); XCTAssertTrue(series.label.contains("Planning"))
-        capture("Story-Series-Added", app)
+        let told = XCTNSPredicateExpectation(predicate: NSPredicate(format: "NOT label CONTAINS %@", "Not in your library"), object: series)
+        XCTAssertEqual(XCTWaiter.wait(for: [told], timeout: 10), .completed); XCTAssertTrue(add.exists)
+        capture("Story-Series-Needs-Account", app)
         series.tap()
         XCTAssertTrue(app.staticTexts["news-reader-title"].waitForNonExistence(timeout: 10))
         capture("Story-Series-Page", app)
