@@ -71,6 +71,7 @@ struct HomeWidgetOptions: View {
             Section {
                 Picker("Discussions", selection: $community) { ForEach(CommunityFilter.feedCases) { Text($0.title).tag($0.rawValue) } }
             } footer: { Text("Titles that could spoil an episode you haven't watched stay hidden.") }
+        case .news: HomeNewsPublisherOptions()
         case .weekly:
             Section { Text("Day by day lists what airs on the day you tap. Classic shows a cover for each of the seven days.").foregroundStyle(.secondary) }
         default: EmptyView()

@@ -74,6 +74,7 @@ final class NewsPostsTests: XCTestCase {
         // News settings from before there were adult publishers.
         let old = try JSONDecoder().decode(NewsPreferences.self, from: Data(#"{"enabledSources":["crunchyroll"],"followedTopics":["dubs"],"mutedKeywords":[]}"#.utf8))
         XCTAssertTrue(old.isOn(.fapservice)); XCTAssertFalse(old.isOn(.animeCorner))
+        XCTAssertNil(old.homeSources); XCTAssertEqual(old.forHome.enabledSources, [.crunchyroll])
     }
     func testSavedNewsSurvivesAPublisherThisVersionDoesNotKnow() throws {
         var preferences = NewsPreferences(); preferences.mutedKeywords = ["harbor"]; preferences.showsAdult = true
@@ -158,6 +159,18 @@ final class NewsPostsTests: XCTestCase {
         let body = try await prepared.story(story), plain = try await client.story(story)
         XCTAssertEqual(body, plain)
         asked = await transport.asked.count; XCTAssertEqual(asked, 1)
+    }
+    func testHomeCanHaveItsOwnPublishers() throws {
+        var preferences = NewsPreferences(); preferences.turn(.liveChart, on: false); preferences.mutedKeywords = ["spoiler"]
+        XCTAssertFalse(preferences.forHome.isOn(.liveChart), "The same as in News at first")
+        preferences.homeSources = [.liveChart]
+        let saved = try JSONDecoder().decode(NewsPreferences.self, from: JSONEncoder().encode(preferences))
+        XCTAssertEqual(saved, preferences)
+        XCTAssertEqual(saved.forHome.enabledSources, [.liveChart]); XCTAssertEqual(saved.forHome.mutedKeywords, ["spoiler"])
+        XCTAssertFalse(saved.isOn(.liveChart)); XCTAssertTrue(saved.isOn(.crunchyroll))
+        preferences.homeSources = []
+        let none = try JSONDecoder().decode(NewsPreferences.self, from: JSONEncoder().encode(preferences))
+        XCTAssertEqual(none.forHome.enabledSources, [], "None at all is a choice too")
     }
     func testSeriesNameComesFromReviewHeadlines() {
         let names = ["Harbor Nights TV Fanservice Review Episode 11-12 [END]": "Harbor Nights", "Harbor Nights – Review of episodes 11 and 12": "Harbor Nights",

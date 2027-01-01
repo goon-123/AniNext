@@ -627,7 +627,7 @@
 "Choose languages…" = "Elegir idiomas…";
 "Choose one by one" = "Elegir una por una";
 "Choose one or more. You can change them at any time." = "Elige una o más. Puedes cambiarlas cuando quieras.";
-"Choose publishers and interests in News." = "Elige medios e intereses en Noticias.";
+"Choose publishers under Edit Home, Headlines." = "Elige los medios en Editar Inicio, Titulares.";
 "Choose schedule date" = "Elegir fecha del calendario";
 "Choose sources" = "Elegir fuentes";
 "Choose subtitles" = "Elegir subtítulos";
@@ -1892,6 +1892,7 @@
 "Publisher" = "Editorial";
 "Publisher title search is temporarily unavailable. Recent feed matches are still shown." = "La búsqueda por título en medios no está disponible por ahora. Se siguen mostrando las coincidencias recientes.";
 "Publishers" = "Editoriales";
+"Publishers on Home" = "Medios en Inicio";
 "Question %@ of %@" = "Pregunta %@ de %@";
 "Question %@ of %lld" = "Pregunta %@ de %lld";
 "Question %lld of %@" = "Pregunta %lld de %@";
@@ -2121,6 +2122,7 @@
 "Runtime licenses" = "Licencias del motor";
 "Safari videos do not change your anime watch progress. Detected links stay on this device during the browsing session until you choose to open or copy them." = "Los videos de Safari no cambian tu progreso de anime. Los enlaces detectados se quedan en este dispositivo durante la sesión de navegación hasta que decidas abrirlos o copiarlos.";
 "Safari → VidHub" = "Safari → VidHub";
+"Same as in News" = "Los mismos que en Noticias";
 "Same as last time" = "Igual que la última vez";
 "Same as the view" = "Igual que la vista";
 "Save" = "Guardar";
@@ -2671,6 +2673,7 @@
 "Turn on %lld" = "Activar %lld";
 "Turn on by itself" = "Encender por sí sola";
 "Turn prompts off in the Safari extension’s menu to use its stream list manually. Detection stays available." = "Desactiva los avisos en el menú de la extensión de Safari para usar su lista de streams a mano. La detección sigue disponible.";
+"Turn this off to choose other publishers for the headlines on Home." = "Desactívalo para elegir otros medios para los titulares de Inicio.";
 "Turns the order around" = "Invierte el orden";
 "Two half-width widgets next to each other in your order share a line. Automatic lets smaller widgets do that by themselves." = "Dos widgets de medio ancho seguidos comparten una línea. Automático deja que los más pequeños lo hagan solos.";
 "Type" = "Tipo";

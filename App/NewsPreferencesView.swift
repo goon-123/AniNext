@@ -34,6 +34,7 @@ struct NewsPreferencesView: View {
                         if showsAdult { Text("Fapservice is for adults (18+). It is here while adult anime is on, and shows in News only, never on Home or in notifications.") }
                     }
                 }
+                HomeNewsPublishers(preferences: $preferences)
                 Section {
                     TextField("Words or phrases, separated by commas", text: $mutedText, axis: .vertical)
                         .lineLimit(3...5).textInputAutocapitalization(.never).autocorrectionDisabled()

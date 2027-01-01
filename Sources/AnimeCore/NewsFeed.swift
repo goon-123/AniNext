@@ -73,12 +73,14 @@ public struct NewsPreferences: Codable, Equatable, Sendable {
     public var mutedKeywords: [String] = []
     /// Adult publishers come with the app's adult setting, so only the ones turned off are kept.
     public var hiddenAdultSources: Set<NewsSource> = []
+    /// The publishers of the headlines on Home. Nil is the same ones as in News.
+    public var homeSources: Set<NewsSource>?
     /// Whether stories of adult publishers may be shown at all, saved and read ones too.
     /// Never saved here: it follows the app's own adult setting, and is off where nobody asks.
     public var showsAdult = false
     public init() {}
 
-    private enum CodingKeys: String, CodingKey { case enabledSources, followedTopics, mutedKeywords, hiddenAdultSources }
+    private enum CodingKeys: String, CodingKey { case enabledSources, followedTopics, mutedKeywords, hiddenAdultSources, homeSources }
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         // Another device may know publishers and topics this version doesn't.
@@ -87,6 +89,13 @@ public struct NewsPreferences: Codable, Equatable, Sendable {
         mutedKeywords = try values.decode([String].self, forKey: .mutedKeywords)
         // Not there before build 304.
         hiddenAdultSources = Set((try values.decodeIfPresent([String].self, forKey: .hiddenAdultSources) ?? []).compactMap(NewsSource.init(rawValue:)))
+        homeSources = try values.decodeIfPresent([String].self, forKey: .homeSources).map { Set($0.compactMap(NewsSource.init(rawValue:))) }
+    }
+    /// What Home goes by: its own publishers, everything else as in News.
+    public var forHome: NewsPreferences {
+        var value = self
+        if let homeSources { value.enabledSources = homeSources }
+        return value
     }
     public func isOn(_ source: NewsSource) -> Bool { source.isAdult ? !hiddenAdultSources.contains(source) : enabledSources.contains(source) }
     public mutating func turn(_ source: NewsSource, on: Bool) {

@@ -41,7 +41,7 @@ struct HomeNewsSection: View {
     private var page: Page {
         worked.value(for: Key(reader: readerJSON, history: historyJSON, preferences: preferencesJSON, news: snapshot?.updatedAt, limit: limit)) {
             let reader: NewsReaderState = decode(readerJSON) ?? NewsReaderState(), history: NewsReadingHistory = decode(historyJSON) ?? NewsReadingHistory()
-            let preferences: NewsPreferences = decode(preferencesJSON) ?? NewsPreferences()
+            let preferences = (decode(preferencesJSON) ?? NewsPreferences()).forHome
             var kept = NewsFeedQuery(); kept.collection = .saved
             let stories = NewsFeed.articles(snapshot?.articles ?? [], query: NewsFeedQuery(), preferences: preferences, reader: reader, history: history, library: [])
             return Page(reader: reader, preferences: preferences, stories: Array(stories.prefix(limit)),
@@ -88,7 +88,7 @@ struct HomeNewsSection: View {
                         Image(systemName: "newspaper").font(.title3).foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(error == nil ? "Your anime briefing" : "Headlines are taking a break").font(.callout.weight(.semibold))
-                            Text(page.preferences.enabledSources.isEmpty ? "Choose publishers and interests in News." : "Open News for stories, saved articles and your interests.")
+                            Text(page.preferences.enabledSources.isEmpty ? "Choose publishers under Edit Home, Headlines." : "Open News for stories, saved articles and your interests.")
                                 .font(.subheadline).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)
@@ -155,6 +155,35 @@ struct HomeNewsSection: View {
     }
     private func decode<T: Decodable>(_ value: String) -> T? { try? JSONDecoder().decode(T.self, from: Data(value.utf8)) }
     private func encode<T: Encodable>(_ value: T) -> String { (try? JSONEncoder().encode(value)).flatMap { String(data: $0, encoding: .utf8) } ?? "" }
+}
+
+/// Which publishers the headlines on Home come from: those of News, or its own.
+/// In the widget's own options and in Customize News.
+struct HomeNewsPublishers: View {
+    @Binding var preferences: NewsPreferences
+    var body: some View {
+        Section {
+            Toggle("Same as in News", isOn: Binding(get: { preferences.homeSources == nil }, set: { same in
+                preferences.homeSources = same ? nil : preferences.enabledSources
+            })).accessibilityIdentifier("home-news-same")
+            if let chosen = preferences.homeSources {
+                ForEach(NewsSource.standard, id: \.self) { source in
+                    Toggle(source.label, isOn: Binding(get: { chosen.contains(source) }, set: { on in
+                        if on { preferences.homeSources?.insert(source) } else { preferences.homeSources?.remove(source) }
+                    })).accessibilityIdentifier("home-news-from-" + source.rawValue)
+                }
+            }
+        } header: { Text("Publishers on Home") } footer: { Text("Turn this off to choose other publishers for the headlines on Home.") }
+    }
+}
+/// The same, for pages that don't hold the news preferences themselves.
+struct HomeNewsPublisherOptions: View {
+    @AppStorage("news.preferences.v1") private var json = ""
+    var body: some View {
+        HomeNewsPublishers(preferences: Binding(get: { (try? JSONDecoder().decode(NewsPreferences.self, from: Data(json.utf8))) ?? NewsPreferences() }, set: { value in
+            if let data = try? JSONEncoder().encode(value) { json = String(decoding: data, as: UTF8.self) }
+        }))
+    }
 }
 
 extension NewsArticle {

@@ -398,11 +398,31 @@ private struct NewsScreen: View {
             }
         }
     }
+    /// The publishers News shows, the same ones as in Customize News. They stay chosen.
+    private var publisherChoice: some View {
+        let offered = store.includeAdult ? NewsSource.allCases : NewsSource.standard
+        return Section("Publishers") {
+            Toggle("All sources", isOn: Binding(get: { offered.allSatisfy(preferences.isOn) }, set: { _ in choose(offered, on: true) })).accessibilityIdentifier("news-publisher-all")
+            ForEach(offered, id: \.self) { source in
+                Toggle(source.label, isOn: Binding(get: { preferences.isOn(source) }, set: { choose([source], on: $0) })).accessibilityIdentifier("news-publisher-" + source.rawValue)
+            }
+        }.menuActionDismissBehavior(.disabled)
+    }
+    private func choose(_ sources: [NewsSource], on: Bool) {
+        // A look at one publisher would hide what is chosen here.
+        query.source = nil
+        for source in sources { preferences.turn(source, on: on) }
+        preferencesJSON = encode(preferences)
+    }
     private func filtersMenu(count: Int, @ViewBuilder label: () -> some View) -> some View {
         Menu {
-            Picker("Publisher", selection: $query.source) {
-                Text("All sources").tag(NewsSource?.none)
-                ForEach(NewsSource.standard + postSources.filter(\.isAdult), id: \.self) { Text($0.label).tag(Optional($0)) }
+            if anime == nil, query.collection == .latest || query.collection == .forYou { publisherChoice }
+            else {
+                // Saved and read stories come from every publisher: this only looks through them.
+                Picker("Publisher", selection: $query.source) {
+                    Text("All sources").tag(NewsSource?.none)
+                    ForEach(NewsSource.standard + postSources.filter(\.isAdult), id: \.self) { Text($0.label).tag(Optional($0)) }
+                }
             }
             Picker("Published", selection: $query.timeRange) { ForEach(NewsTimeRange.allCases, id: \.self) { Text($0.label).tag($0) } }
             if query.collection != .history {

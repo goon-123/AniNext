@@ -50,7 +50,7 @@ private struct NewsStoryScreen: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.stackNavigator) private var navigator
     @AppStorage("news.reader.v1") private var readerJSON = ""
-    private var look = NewsTextLook()
+    var look = NewsTextLook()
     let article: NewsArticle
     var next: NewsArticle?
     let opened: (NewsArticle) -> Void
@@ -105,7 +105,7 @@ private struct NewsStoryScreen: View {
 /// A story another story links to. Only its address is known at first.
 private struct NewsLinkedStory: View {
     @EnvironmentObject private var store: AppStore
-    private var look = NewsTextLook()
+    var look = NewsTextLook()
     let url: URL
     let source: NewsSource
     let opened: (NewsArticle) -> Void
@@ -215,7 +215,7 @@ private struct NewsStoryPage: View {
     @EnvironmentObject private var store: AppStore
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private var look = NewsTextLook()
+    var look = NewsTextLook()
     let article: NewsArticle
     let next: NewsArticle?
     @Binding var website: NewsWebsite?

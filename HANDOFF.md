@@ -8,6 +8,9 @@ IPA link, CI and phone checks: see BUILD_STATUS.md.
   15 seconds apart, as the website's robots.txt asks. `article(at:)` finds the story behind a link. The last 40 bodies are kept.
 - `NewsReadingPlaces` keeps the row, not the offset, per device. Rows depend on the screen: three pictures side by side on an iPad, two on an iPhone.
 - `NewsTextLook` holds the text options. Inside a story use `look.font`, `look.paper.accent` and `.secondary`, not `Theme` colors, or it is hard to read on another page color.
+- `NewsPreferences.homeSources` is nil while Home follows News; the Headlines widget reads `forHome`. The filter menu changes `NewsPreferences` itself; `query.source` is only
+  a passing look at one publisher (a story's menu, Saved, History, a series).
+- A struct with a private non-State property has a private memberwise initializer: keep `look` internal.
 - `NewsStoryReader` is the window, `NewsStoryScreen` one story with its buttons, also when pushed by `NewsLinkedStory`.
 
 ---

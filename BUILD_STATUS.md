@@ -14,6 +14,8 @@ CI: pending
 - **Keeps the place** in a story left half read, with "Start over". "Next story" stands at the end.
 - **Older stories** load at the end of the list, for publishers that offer them.
 - **iPad:** a story opens in a larger window.
+- **Publishers in the filter menu:** several can be picked at once, and they stay picked. They are the same ones as in Customize News.
+- **Headlines on Home** can have their own publishers: Edit Home, Headlines, or Customize News. The adult publisher never shows on Home.
 
 ### Checklist
 1. News with adult anime on: the publisher is there without turning it on. Turn it off and on in Customize News.
@@ -23,6 +25,8 @@ CI: pending
 5. In a later review, tap the link to an earlier one, then Back.
 6. Scroll News to the end a few times: older stories keep coming.
 7. Wait a minute on News, then open one of the newest stories: it should open at once.
+8. In News, turn off a publisher in the filter menu, close the app fully and open it again: it is still off.
+9. Edit Home, Headlines: turn off "Same as in News" and pick one publisher. Home shows only that one, News doesn't change.
 
 ---
 

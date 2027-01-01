@@ -1115,7 +1115,6 @@
  "Showing saved headlines. Pull down to refresh.": "Se muestran los titulares guardados. Desliza hacia abajo para actualizar.",
  "Your anime briefing": "Tu resumen de anime",
  "Headlines are taking a break": "Los titulares se tomaron un descanso",
- "Choose publishers and interests in News.": "Elige medios e intereses en Noticias.",
  "Open News for stories, saved articles and your interests.": "Abre Noticias para ver historias, artículos guardados y tus intereses.",
  "1 saved story": "1 noticia guardada",
  "%@ saved stories": "%@ noticias guardadas",
@@ -4979,5 +4978,9 @@
  "Sepia": "Sepia",
  "Text options": "Opciones de texto",
  "Text size": "Tamaño del texto",
- "Space between lines": "Espacio entre líneas"
+ "Space between lines": "Espacio entre líneas",
+ "Same as in News": "Los mismos que en Noticias",
+ "Publishers on Home": "Medios en Inicio",
+ "Turn this off to choose other publishers for the headlines on Home.": "Desactívalo para elegir otros medios para los titulares de Inicio.",
+ "Choose publishers under Edit Home, Headlines.": "Elige los medios en Editar Inicio, Titulares."
 }

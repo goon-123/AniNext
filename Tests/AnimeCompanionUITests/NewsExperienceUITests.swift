@@ -71,6 +71,48 @@ final class NewsExperienceUITests: XCTestCase {
         waitForCount(0, app)
         XCTAssertTrue(app.staticTexts["Keep a story for later"].exists)
     }
+    /// The publishers picked in News stay picked, and Home can have its own.
+    @MainActor func testChosenPublishersStayAndHomeHasItsOwn() {
+        var app = launch()
+        waitForCount(7, app)
+        app.buttons["news-sources"].tap()
+        let crunchyroll = app.buttons["news-publisher-crunchyroll"]
+        XCTAssertTrue(crunchyroll.waitForExistence(timeout: 10)); crunchyroll.tap()
+        XCTAssertTrue(app.buttons["news-publisher-animeCorner"].waitForExistence(timeout: 5), "The menu stays open for more than one")
+        capture("Publisher-Menu", app)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap()
+        waitForCount(5, app)
+        app.terminate()
+        app = launch(keep: true)
+        waitForCount(5, app)
+
+        app.appTab("Home").tap()
+        XCTAssertTrue(app.buttons["home-customize"].waitForExistence(timeout: 20))
+        app.buttons["home-customize"].tap()
+        let settings = app.buttons["home-settings-news"]
+        app.revealInContent(settings); settings.tap()
+        let same = app.switches["home-news-same"]
+        app.revealInContent(same)
+        XCTAssertEqual(same.value as? String, "1")
+        XCTAssertFalse(app.switches["home-news-from-crunchyroll"].exists)
+        (same.descendants(matching: .switch).allElementsBoundByIndex.last ?? same).tap()
+        let onHome = app.switches["home-news-from-crunchyroll"]
+        XCTAssertTrue(onHome.waitForExistence(timeout: 5)); app.revealInContent(onHome)
+        XCTAssertEqual(onHome.value as? String, "0", "It starts with the publishers of News")
+        for id in ["home-news-from-crunchyroll", "home-news-from-animeNewsNetwork", "home-news-from-animeCorner", "home-news-from-liveChart"] {
+            let row = app.switches[id]
+            app.revealInContent(row); (row.descendants(matching: .switch).allElementsBoundByIndex.last ?? row).tap()
+        }
+        capture("Home-Publishers", app)
+        app.navigationBars["Headlines"].buttons.firstMatch.tap()
+        app.buttons["home-finish-editing"].tap()
+        let story = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'home-news-story-'")).firstMatch
+        app.revealInContent(story)
+        XCTAssertTrue(story.label.contains("Summer Signal") || story.label.contains("Glass Harbor"), story.label)
+        capture("Home-Headlines", app)
+        app.appTab("News").tap()
+        waitForCount(5, app)
+    }
     @MainActor func testTopicsSearchPersonalizationAndTabletRotation() {
         let app = launch()
         waitForCount(7, app)
