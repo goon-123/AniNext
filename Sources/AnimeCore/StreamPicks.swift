@@ -48,13 +48,13 @@ public struct StreamPick: Identifiable, Equatable, Sendable {
     public let spoken: String
     private let searchText: String
 
-    public init(source: AddonStreamSource, index: Int) {
-        let stream = source.stream, metadata = StreamSourceMetadata(stream: stream)
+    public init(source: AddonStreamSource, index: Int, onTV: Bool = false) {
+        let stream = source.stream, unavailable = stream.unavailableReason(onTV: onTV), metadata = StreamSourceMetadata(stream: stream)
         id = "\(source.id.addonID)-\(source.id.index)"; kind = .direct; self.index = index
         name = stream.displayName; provider = source.addonName
         quality = StreamQuality(metadata.quality); audio = metadata.audio; codec = metadata.codec; size = metadata.size
-        seeders = nil; isBatch = false; problem = stream.unavailableReason
-        spoken = [stream.displayName, metadata.audio.label, metadata.technicalSummary, stream.details, L("From \(source.addonName)"), stream.unavailableReason ?? ""]
+        seeders = nil; isBatch = false; problem = unavailable
+        spoken = [stream.displayName, metadata.audio.label, metadata.technicalSummary, stream.details, L("From \(source.addonName)"), unavailable ?? ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
         searchText = [stream.displayName, stream.details, stream.behaviorHints?.filename ?? "", metadata.audio.searchableText,
                       metadata.technicalSummary, quality.label, source.addonName].joined(separator: " ")

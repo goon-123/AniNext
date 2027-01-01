@@ -99,6 +99,7 @@ final class AppResetCoordinator: ObservableObject {
 
 enum AppResetKeychain {
     static func clear(servicePrefix: String = "com.animecompanion.") throws {
+        if servicePrefix == "com.animecompanion." { TVRemoteIdentity.remove() }
         let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
             kSecReturnAttributes as String: true, kSecMatchLimit as String: kSecMatchLimitAll,
             kSecAttrSynchronizable as String: kSecAttrSynchronizableAny]

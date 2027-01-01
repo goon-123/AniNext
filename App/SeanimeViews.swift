@@ -250,7 +250,7 @@ struct SeanimeSearchView: View {
     var body: some View {
         let picks = book.torrents(search)
         let filters = StreamPickList.Filters(audio: StreamAudioFilter(rawValue: audio) ?? .all, sort: TorrentSort(rawValue: sort) ?? .seeders, search: query)
-        let list = book.list(.init(direct: 0, torrents: search.revision, filters: filters, remembered: nil, offersBest: false), picks)
+        let list = book.list(.init(direct: 0, onTV: false, torrents: search.revision, filters: filters, remembered: nil, offersBest: false), picks)
         let places = StreamPlace.torrents(search)
         let opensItself = search.searched && picks.isEmpty && places.contains(where: \.explains)
         let open = Binding<Bool>(get: { statusOpen ?? opensItself }, set: { statusOpen = $0 })

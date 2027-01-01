@@ -110,6 +110,12 @@ The selected player must be installed separately. The included Safari → VidHub
 Stuck, or have an idea? Ask on [Discord](https://discord.gg/v3ST7Q6A5R).
 
 1. **Install a build.** Download the unsigned IPA from [Releases](https://github.com/goon-123/AniNext/releases/latest), then sign and install it using your preferred method. Supports iOS/iPadOS 17 or later; the optional Safari extension requires 18 or later.
+
+   With **Feather**, add this address under Sources instead. New versions show up there:
+
+   ```
+   https://goon-123.github.io/AniNext/source.json
+   ```
 2. **Connect your libraries, if you want.** For AniList, tap Connect AniList and sign in on AniList's own page. For MangaBaka, paste an API key from your MangaBaka account. Browsing works without either.
 3. **Choose your content.** Setup asks whether to enable adult content. It stays hidden by default; enabling it applies to adult anime, mature manga/novel ratings and mature reading-source visibility. Change it later in Settings → Ratings and discussions.
 4. **Choose your colors.** Start with the Peach accent and Classic backgrounds/cards, or choose your own accents, backgrounds and light/dark mode at the top of Settings.

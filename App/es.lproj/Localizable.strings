@@ -382,6 +382,7 @@
 "AniNext keeps one secret gist called “%lld” in your account. It is encrypted with your token before it leaves this device, so GitHub can't read it. The token stays in this device's Keychain." = "AniNext guarda un gist secreto llamado “%lld” en tu cuenta. Se cifra con tu token antes de salir de este dispositivo, así que GitHub no puede leerlo. El token se queda en el llavero de este dispositivo.";
 "AniNext looks for them on your installed sources. You check each match before anything moves, and what you read comes along." = "AniNext las busca en tus fuentes instaladas. Revisas cada coincidencia antes de mover nada, y se conserva lo que leíste.";
 "AniNext reads only your library. Accounts and settings in a backup are never read, and the copy AniNext makes is deleted right after." = "AniNext solo lee tu biblioteca. Nunca lee las cuentas ni los ajustes de una copia, y borra enseguida el duplicado que hace.";
+"AniNext turns the TV on and opens the app" = "AniNext enciende la TV y abre la app";
 "AniSchedule by RockinChaos" = "AniSchedule de RockinChaos";
 "Animated GIF, WebP and PNG pages and covers play while they are on screen." = "Las páginas y portadas GIF, WebP y PNG animadas se reproducen mientras están en pantalla.";
 "Animation studios" = "Estudios de animación";
@@ -463,6 +464,7 @@
 "Both become sources of one series. %@ keeps the MangaBaka link and its progress." = "Las dos pasan a ser fuentes de una misma serie. %@ conserva el vínculo con MangaBaka y su progreso.";
 "Both become sources of one series. %lld keeps the MangaBaka link and its progress." = "Las dos pasan a ser fuentes de una misma serie. %lld conserva el vínculo con MangaBaka y su progreso.";
 "Both devices need the same Apple Account for iCloud. Your library goes to your own iCloud Drive, never to anyone else. Choose the same way on both devices." = "Para iCloud, los dos dispositivos necesitan la misma cuenta de Apple. Tu biblioteca va a tu propio iCloud Drive, nunca a nadie más. Elige la misma forma en los dos.";
+"Both must be on the same Wi-Fi. A VPN or a guest network can keep them apart." = "Ambos deben estar en el mismo Wi-Fi. Una VPN o una red de invitados puede separarlos.";
 "Bring your reading library" = "Trae tu biblioteca de lectura";
 "Broadcast count unavailable" = "Número de episodios emitidos no disponible";
 "Broadcast times and dub dates may change. Times use your device timezone. Japanese broadcasts do not guarantee local subtitle availability." = "Las horas de emisión y las fechas de doblaje pueden cambiar. Las horas usan la zona horaria de tu dispositivo. Una emisión en Japón no garantiza que haya subtítulos en tu región.";
@@ -665,6 +667,7 @@
 "Close search" = "Cerrar búsqueda";
 "Close the filter" = "Cerrar el filtro";
 "Closed" = "Cerrado";
+"Code on the TV" = "Código en la TV";
 "Collapsed" = "Plegado";
 "Collection hidden" = "Colección oculta";
 "Color pages from the picture" = "Colorear las páginas según la imagen";
@@ -711,6 +714,7 @@
 "Connect a library to bring your watchlist and reading progress here. You can explore without an account." = "Conecta una biblioteca para traer aquí tu lista y tu progreso de lectura. Puedes explorar sin una cuenta.";
 "Connect the MangaBaka account linked to this series." = "Conecta la cuenta de MangaBaka vinculada a esta serie.";
 "Connect your MangaBaka account to see which linked series are in your reading list." = "Conecta tu cuenta de MangaBaka para ver qué series vinculadas están en tu lista de lectura.";
+"Connect your TV" = "Conecta tu TV";
 "Connect your account in Settings to see your recommendations." = "Conecta tu cuenta en Ajustes para ver tus recomendaciones.";
 "Connect your library" = "Conecta tu biblioteca";
 "Connected to MangaBaka" = "Conectado a MangaBaka";
@@ -811,9 +815,12 @@
 "Discard your changes?" = "¿Descartar tus cambios?";
 "Discards the partial transfer and reconnects using its original source link." = "Descarta la descarga parcial y vuelve a conectar con el enlace original de la fuente.";
 "Disconnect" = "Desconectar";
+"Disconnect %@?" = "¿Desconectar %@?";
+"Disconnect %lld?" = "¿Desconectar %lld?";
 "Disconnect TorBox" = "Desconectar TorBox";
 "Disconnect TorBox on this device?" = "¿Desconectar TorBox en este dispositivo?";
 "Disconnect from AniList?" = "¿Desconectar de AniList?";
+"Disconnect this TV" = "Desconectar esta TV";
 "Discover add-ons" = "Descubrir complementos";
 "Discovery feeds" = "Feeds de descubrimiento";
 "Discovery filters" = "Filtros de descubrimiento";
@@ -1068,6 +1075,7 @@
 "Get" = "Obtener";
 "Get %@" = "Obtener %@";
 "Get %lld" = "Obtener %lld";
+"Get AniNext TV" = "Obtener AniNext TV";
 "Get it" = "Obtenerlo";
 "Get my manga list" = "Traer mi lista de manga";
 "Getting ready…" = "Preparando…";
@@ -1290,6 +1298,7 @@
 "Loading installed sources…" = "Cargando fuentes instaladas…";
 "Loading more" = "Cargando más";
 "Loading more artwork…" = "Cargando más ilustraciones…";
+"Loading on the TV…" = "Cargando en la TV…";
 "Loading page" = "Cargando página";
 "Loading recommendations…" = "Cargando recomendaciones…";
 "Loading releases…" = "Cargando estrenos…";
@@ -1316,6 +1325,7 @@
 "Look in all %@" = "Buscar en las %@";
 "Look in all %lld" = "Buscar en las %lld";
 "Look on Home" = "Aspecto en Inicio";
+"Looking for a TV with AniNext TV open…" = "Buscando una TV con AniNext TV abierta…";
 "Looking for streams…" = "Buscando streams…";
 "Looking in %@…" = "Buscando en %@…";
 "Looking in %lld…" = "Buscando en %lld…";
@@ -1617,6 +1627,7 @@
 "Nothing from your library this week" = "Nada de tu biblioteca esta semana";
 "Nothing here shows these are the same series. Check the covers and titles before linking." = "Nada aquí indica que sean la misma serie. Revisa las portadas y los títulos antes de vincular.";
 "Nothing in your library is removed or replaced. Read marks are kept, and the most recent page wins." = "No se quita ni se reemplaza nada en tu biblioteca. Las marcas de leído se conservan y gana la página más reciente.";
+"Nothing is playing on the TV" = "No se reproduce nada en la TV";
 "Nothing matches" = "Nada coincide";
 "Nothing matches these filters right now. New series appear here as they're added." = "Nada coincide con estos filtros por ahora. Las series nuevas aparecen aquí a medida que se agregan.";
 "Nothing matches your search and filters." = "Nada coincide con tu búsqueda y tus filtros.";
@@ -1645,6 +1656,8 @@
 "Offline playback" = "Ver sin conexión";
 "Oldest first" = "Más antiguos primero";
 "On" = "En";
+"On %@" = "En %@";
+"On %lld" = "En %lld";
 "On Explore the feed is a button in For you." = "En Explorar, el feed es un botón en Para ti.";
 "On Home" = "En Inicio";
 "On for linked series. A finished chapter moves your MangaBaka progress forward, never back. A series you planned to read becomes Reading, and one missing from your list is added as a private entry. Extras and half chapters are skipped." = "Activado en series vinculadas. Un capítulo terminado avanza tu progreso en MangaBaka, nunca lo retrocede. Una serie que planeabas leer pasa a Leyendo, y una que falta en tu lista se agrega como entrada privada. Los extras y medios capítulos se omiten.";
@@ -1730,6 +1743,7 @@
 "Opens the MangaBaka page of this series" = "Abre la página de MangaBaka de esta serie";
 "Opens the feed" = "Abre el feed";
 "Opens the invite" = "Abre la invitación";
+"Opens the remote" = "Abre el control remoto";
 "Opens the series" = "Abre la serie";
 "Opens the show" = "Abre la serie";
 "Opens this title in %@" = "Abre este título en %@";
@@ -1740,6 +1754,7 @@
 "Options are provided by this source. Saved values stay on this device and are available whenever the source runs." = "Esta fuente define las opciones. Los valores se guardan en este dispositivo y se usan siempre que la fuente funciona.";
 "Options for %@" = "Opciones de %@";
 "Options for %lld" = "Opciones de %lld";
+"Or type the code" = "O escribe el código";
 "Order" = "Orden";
 "Order and language" = "Orden e idioma";
 "Original Japanese broadcast in device local time" = "Emisión original japonesa en la hora de tu dispositivo";
@@ -1780,6 +1795,7 @@
 "Pause %lld" = "Pausar %lld";
 "Paused" = "En pausa";
 "Personal notes" = "Notas personales";
+"Pick a stream to start one." = "Elige un stream para empezar.";
 "Pick an episode" = "Elige un episodio";
 "Pick genres, tags and a sort in Manga Discovery, then tap Save as feed. The feed keeps finding new series for you." = "Elige géneros, etiquetas y un orden en Descubrir manga y toca Guardar como feed. El feed seguirá encontrando series nuevas para ti.";
 "Picture on top" = "Imagen de arriba";
@@ -1793,6 +1809,7 @@
 "Pinned" = "Fijadas";
 "Pinned feeds appear in Manga Explore and the mixed Explore layouts." = "Los feeds fijados aparecen en Explorar manga y en los diseños mixtos de Explorar.";
 "Pinned feeds appear on Home. Move them among your widgets in Edit Home." = "Los feeds fijados aparecen en Inicio. Muévelos entre tus widgets en Editar Inicio.";
+"Place in the video" = "Posición en el video";
 "Play" = "Reproducir";
 "Play %@" = "Reproducir %@";
 "Play %lld" = "Reproducir %lld";
@@ -1808,8 +1825,11 @@
 "Play in %lld · %@ · %lld" = "Reproducir en %lld · %@ · %lld";
 "Play in %lld · %lld · %@" = "Reproducir en %lld · %lld · %@";
 "Play in %lld · %lld · %lld" = "Reproducir en %lld · %lld · %lld";
+"Play on" = "Reproducir en";
+"Play on TV" = "Reproducir en la TV";
 "Play shares this file’s private WebDAV address with %@." = "Reproducir comparte con %@ la dirección WebDAV privada de este archivo.";
 "Play shares this file’s private WebDAV address with %lld." = "Reproducir comparte con %lld la dirección WebDAV privada de este archivo.";
+"Play streams on the TV" = "Reproducir streams en la TV";
 "Play trailer" = "Reproducir tráiler";
 "Play with %@ subtitles" = "Reproducir con subtítulos en %@";
 "Play with %lld subtitles" = "Reproducir con subtítulos en %lld";
@@ -1821,6 +1841,8 @@
 "Playback support" = "Compatibilidad de reproducción";
 "Playing a TorBox file shares its private playback address with your selected player. Keep that address private." = "Reproducir un archivo de TorBox comparte su dirección privada con el reproductor elegido. Mantén privada esa dirección.";
 "Plays from the beginning" = "Se reproduce desde el principio";
+"Plays on %@" = "Se reproduce en %@";
+"Plays on %lld" = "Se reproduce en %lld";
 "Please try loading this image again." = "Intenta cargar esta imagen de nuevo.";
 "Plot preview hidden · Tap to read" = "Trama oculta · Toca para leer";
 "Popular" = "Populares";
@@ -2212,6 +2234,7 @@
 "Send chapter %@ again" = "Enviar otra vez el capítulo %@";
 "Send chapter %lld again" = "Enviar otra vez el capítulo %lld";
 "Send reply" = "Enviar respuesta";
+"Send streams to an Android TV or Google TV on the same Wi-Fi." = "Envía streams a una Android TV o Google TV en el mismo Wi-Fi.";
 "Sends a notification when it airs" = "Envía una notificación cuando se emita";
 "Series" = "Series";
 "Series appearance" = "Apariencia de la serie";
@@ -2255,6 +2278,7 @@
 "Show %lld more genres" = "Mostrar %lld géneros más";
 "Show Less" = "Mostrar menos";
 "Show a greeting" = "Mostrar un saludo";
+"Show a new code" = "Mostrar un código nuevo";
 "Show adult anime (18+)" = "Mostrar anime para adultos (18+)";
 "Show adult content (18+)" = "Mostrar contenido para adultos (18+)";
 "Show all %@ recorded episodes" = "Mostrar los %@ episodios registrados";
@@ -2315,6 +2339,7 @@
 "Similar series" = "Series similares";
 "Single day" = "Un solo día";
 "Single-day layout" = "Diseño de un solo día";
+"Six characters on the TV" = "Seis caracteres en la TV";
 "Size" = "Tamaño";
 "Size to this window" = "Ajustar a esta ventana";
 "Skip" = "Omitir";
@@ -2372,6 +2397,7 @@
 "Stop" = "Detener";
 "Stop auto-scroll" = "Detener desplazamiento automático";
 "Stop loading" = "Detener la carga";
+"Stop on the TV" = "Detener en la TV";
 "Stop reading aloud" = "Dejar de leer en voz alta";
 "Stop verifying" = "Detener la verificación";
 "Stopped" = "Detenido";
@@ -2399,6 +2425,8 @@
 "Syncs when you open AniNext, a moment after you change something, and when you leave. Both devices need this version of AniNext or a later one." = "Sincroniza al abrir AniNext, un momento después de cambiar algo y al salir. Los dos dispositivos necesitan esta versión de AniNext o una posterior.";
 "TBA" = "Por anunciar";
 "TMDB · textless Spotlight artwork" = "TMDB · imágenes destacadas sin texto";
+"TV" = "TV";
+"TV remote" = "Control remoto de la TV";
 "Tag details" = "Detalles de la etiqueta";
 "Tags (%@)" = "Etiquetas (%@)";
 "Tags (%lld)" = "Etiquetas (%lld)";
@@ -2437,6 +2465,7 @@
 "That didn’t work" = "No funcionó";
 "That link isn't a secure public page, so it didn't open here." = "Ese enlace no es una página pública segura, así que no se abrió aquí.";
 "That's every series MangaBaka has for this feed." = "Esas son todas las series que MangaBaka tiene para este feed.";
+"The TV was asked to open AniNext TV." = "Se le pidió a la TV que abra AniNext TV.";
 "The URL is visible as requested. It may contain private tokens—avoid including it in screenshots or sharing it." = "La URL está visible porque lo pediste. Puede contener claves privadas: evita que salga en capturas y no la compartas.";
 "The chapters you read will appear here." = "Los capítulos que leas aparecerán aquí.";
 "The daily backup is made when you open AniNext. The last 7 are kept." = "La copia diaria se hace al abrir AniNext. Se guardan las últimas 7.";
@@ -2456,6 +2485,7 @@
 "The other app can't link sources, so each goes in once, under the source it opens with. What you read on its other sources is counted in." = "La otra app no puede vincular fuentes, así que cada una va una sola vez, con la fuente con la que se abre. También cuenta lo que leíste en sus otras fuentes.";
 "The saved value is no longer supported. Choose a new value or restore defaults." = "El valor guardado ya no es compatible. Elige otro o restaura los originales.";
 "The story" = "La historia";
+"The stream you pick then plays on the TV. This device can sleep meanwhile: the TV loads the video itself and tells AniNext where you stopped." = "El stream que elijas se reproduce entonces en la TV. Mientras tanto este dispositivo puede estar bloqueado: la TV carga el video por su cuenta y le dice a AniNext dónde te quedaste.";
 "The tab changes when Settings closes. Your downloads are always here too." = "La pestaña cambia al cerrar Ajustes. Tus descargas también están siempre aquí.";
 "The three dots, or touching and holding a stream, show its subtitles, the download, its full description and playing from the beginning." = "Los tres puntos, o mantener presionado un stream, muestran los subtítulos, la descarga, la descripción completa y la opción de empezar desde el principio.";
 "The website wants its own check done first. Verify on the website, then the check runs again." = "El sitio web quiere primero su propia comprobación. Verifica en el sitio y la revisión se repetirá.";
@@ -2478,6 +2508,10 @@
 "These weren't moved. Open them from My Library → Local to search with another title." = "Estas no se movieron. Ábrelas desde Mi biblioteca → Local para buscar con otro título.";
 "They show as one series with every source. Reading progress, bookmarks and categories are kept, and you can unlink a source at any time." = "Se muestran como una sola serie con todas las fuentes. El progreso, los marcadores y las categorías se conservan, y puedes desvincular una fuente cuando quieras.";
 "Third-party catalogs may contain unrated content. Known adult add-ons are hidden when Show adult anime is off; providers do not always supply content ratings." = "Los catálogos de terceros pueden tener contenido sin clasificar. Los complementos para adultos conocidos se ocultan cuando Mostrar anime para adultos está desactivado; los proveedores no siempre indican la clasificación.";
+"This %@ · %@" = "Este %@ · %@";
+"This %@ · %lld" = "Este %@ · %lld";
+"This %lld · %@" = "Este %lld · %@";
+"This %lld · %lld" = "Este %lld · %lld";
 "This MangaBaka listing is hidden by your current content settings." = "Esta ficha de MangaBaka está oculta por tus ajustes de contenido.";
 "This add-on does not supply video streams. Its catalogs, metadata or subtitles can work with other enabled add-ons." = "Este complemento no ofrece videos. Sus catálogos, metadatos o subtítulos pueden funcionar con otros complementos activos.";
 "This add-on is disabled, removed, or hidden by your content setting." = "Este complemento está desactivado, eliminado u oculto por tu ajuste de contenido.";
@@ -2608,6 +2642,7 @@
 "Turn on" = "Activar";
 "Turn on %@" = "Activar %@";
 "Turn on %lld" = "Activar %lld";
+"Turn on by itself" = "Encender por sí sola";
 "Turn prompts off in the Safari extension’s menu to use its stream list manually. Detection stays available." = "Desactiva los avisos en el menú de la extensión de Safari para usar su lista de streams a mano. La detección sigue disponible.";
 "Turns the order around" = "Invierte el orden";
 "Two half-width widgets next to each other in your order share a line. Automatic lets smaller widgets do that by themselves." = "Dos widgets de medio ancho seguidos comparten una línea. Automático deja que los más pequeños lo hagan solos.";
@@ -2772,6 +2807,7 @@
 "Width on iPad" = "Ancho en el iPad";
 "Winter, spring, summer and fall beside TV shows, movies, online and specials, on Explore's Anime page. Also in Explore options." = "Invierno, primavera, verano y otoño junto a series de TV, películas, en línea y especiales, en la página de anime de Explorar. También en las opciones de Explorar.";
 "Without billing on your Google account this is free, up to a number of pages a day. The small “lite” models allow the most. Google may use what is sent for free to improve its products." = "Sin facturación en tu cuenta de Google es gratis, hasta cierto número de páginas al día. Los modelos pequeños “lite” permiten más. Google puede usar lo que se envía gratis para mejorar sus productos.";
+"Without this, open AniNext TV with the TV’s remote before you play something. With it, AniNext turns the TV on and opens the app. It uses the TV’s own remote control service, like the Google TV app. The TV must stay on the network in standby: some TVs have a setting for that, often called “Quick start” or “Network standby”." = "Sin esto, abre AniNext TV con el control de la TV antes de reproducir algo. Con esto, AniNext enciende la TV y abre la app. Usa el servicio de control remoto de la propia TV, como la app Google TV. La TV debe seguir conectada a la red en reposo: algunas tienen un ajuste para eso, a menudo llamado “Inicio rápido” o “Red en reposo”.";
 "Words or phrases, separated by commas" = "Palabras o frases, separadas por comas";
 "Works for any public list, without signing in. Novels are left out." = "Sirve con cualquier lista pública, sin iniciar sesión. Las novelas no se incluyen.";
 "Works with accessible video files and streaming playlists. Some websites use protected playback, browser-only video, or links that require their login session; those may need Safari’s player." = "Funciona con archivos de video y listas de streaming accesibles. Algunos sitios usan reproducción protegida, video solo para el navegador o enlaces que necesitan tu sesión; para esos puede hacer falta el reproductor de Safari.";
@@ -2780,6 +2816,7 @@
 "Yellow is behind the original broadcast, green is caught up. Countdowns use the original broadcast. Dub means English audio is out." = "Amarillo: atrasado respecto a la emisión original; verde: al día. Las cuentas regresivas usan la emisión original. Doblaje significa que ya hay audio en inglés.";
 "You already have a category with this name." = "Ya tienes una categoría con este nombre.";
 "You can also do this later in My Library: open a series, or use Move to another source." = "También puedes hacerlo después en Mi biblioteca: abre una serie o usa Mover a otra fuente.";
+"You can also switch above the streams of an episode. Downloads always play on this device." = "También puedes cambiarlo encima de los streams de un episodio. Las descargas siempre se reproducen en este dispositivo.";
 "You can browse Weekly Schedule without an account." = "Puedes ver el calendario semanal sin una cuenta.";
 "You can browse another status at any time. Sort order and direction are saved separately for Anime and MangaBaka." = "Puedes ver otro estado cuando quieras. El orden y la dirección se guardan por separado para Anime y MangaBaka.";
 "You can switch apps or lock the screen while downloads continue. iOS schedules background transfers. Swiping AniNext away can stop them; reopen it and tap Resume." = "Puedes cambiar de app o bloquear la pantalla mientras siguen las descargas. iOS programa las transferencias en segundo plano. Cerrar AniNext deslizando puede detenerlas; ábrelo de nuevo y toca Continuar.";

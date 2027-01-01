@@ -27,11 +27,12 @@ struct PlaybackSourceRow: View {
     let index: Int
     let preferred: Bool
     let openingPlayer: Bool
+    var onTV = false
     var addonName: String? = nil
     var play: () -> Void
     var information: () -> Void
     var body: some View {
-        let metadata = StreamSourceMetadata(stream: stream)
+        let metadata = StreamSourceMetadata(stream: stream), unavailable = stream.unavailableReason(onTV: onTV)
         HStack(alignment: .top, spacing: 4) {
             Button(action: play) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -41,14 +42,14 @@ struct PlaybackSourceRow: View {
                         Text(metadata.technicalSummary).font(.caption.weight(.medium)).foregroundStyle(.secondary)
                     }
                     Text(stream.details).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                    if let reason = stream.unavailableReason { Text(reason).font(.caption).foregroundStyle(.orange) }
+                    if let reason = unavailable { Text(reason).font(.caption).foregroundStyle(.orange) }
                     HStack {
                         if let addonName { Text("From \(addonName)").lineLimit(1) }
                         Spacer(minLength: 8)
-                        if stream.unavailableReason == nil { Label("Play", systemImage: "play.fill").foregroundStyle(.mint) }
+                        if unavailable == nil { Label("Play", systemImage: "play.fill").foregroundStyle(.mint) }
                     }.font(.caption)
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 2).contentShape(Rectangle())
-            }.buttonStyle(SheetTap(.plain)).disabled(stream.unavailableReason != nil || openingPlayer)
+            }.buttonStyle(SheetTap(.plain)).disabled(unavailable != nil || openingPlayer)
                 .accessibilityLabel([stream.displayName, metadata.audio.label, metadata.technicalSummary, stream.details, addonName.map { L("From \($0)") }].compactMap { $0 }.joined(separator: " · "))
                 .accessibilityIdentifier("playback-source-\(index)")
             Button(action: information) { Image(systemName: "info.circle").frame(width: 44, height: 44) }

@@ -277,8 +277,8 @@ jobs:
             apple-swiftpm-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-${{ hashFiles('Package.swift', 'Package.resolved', 'scripts/ci-cache-mtimes.py') }}-
       - name: Restore unchanged Swift package input timestamps
         run: python3 scripts/ci-cache-mtimes.py restore .build/.ci-input-mtimes.json Sources Tests/AnimeCoreTests Package.swift Package.resolved
-      - name: Verify encrypted AniList startup snapshots on Apple platforms
-        run: env -u DEVELOPER_DIR swift test -j 2 --filter AniListLibraryCacheTests
+      - name: Verify encrypted AniList startup snapshots and the encrypted line to a TV on Apple platforms
+        run: env -u DEVELOPER_DIR swift test -j 2 --filter 'AniListLibraryCacheTests|TVLinkTests'
       - name: Record successful Swift package input timestamps
         run: python3 scripts/ci-cache-mtimes.py save .build/.ci-input-mtimes.json Sources Tests/AnimeCoreTests Package.swift Package.resolved
       - uses: actions/cache/save@v4

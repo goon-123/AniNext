@@ -84,6 +84,74 @@ Tests, on iPhone and iPad: translating, failing and retrying, the options, auto-
 3. Touch and hold the bubble, choose "On this device" (iOS 18): the first time iOS asks to download the languages.
 4. Only with a key of your own: add one for Claude, ChatGPT or Gemini, and read a page with it.
 5. Read a chapter without translating: nothing should be different from before.
+
+## TV: every file type, chapters, and a remote on the iPhone (0.62.142, build 297; TV app 0.2.0)
+
+On main since 2027-01-01. No public release of the iPhone app yet. Everything in build 295, plus the changes below. (Builds 294 and 296 are test builds of another change; it isn't in here.)
+
+IPA: https://github.com/goon-123/AniNext/actions/runs/53053386125/artifacts/18366924807 (expires 2027-01-30)
+TV app: https://github.com/goon-123/AniNext/actions/runs/53057067153/artifacts/18368315966 (expires 2027-01-30)
+Tests: the new remote, chapters and settings on iPhone and iPad with iOS 18.5, and the connection against a stand-in TV (53053386125). On an emulated Android TV 14
+(53057067153): HEVC, 10-bit H.264 with DTS, WMV three times in a row, chapters with the remote, subtitles from the iPhone in both players, and everything
+of build 295. Pictures looked at.
+**Not tried:** a real TV with this version, AniNext turning a TV on, 4K and HDR files, and how smoothly VLC plays heavy files on a real TV.
+
+- **Every file type:** the TV's own player still goes first: it uses the TV's hardware and is the best one for HEVC, 4K and HDR. What it can't
+  play goes on by itself in a second one, VLC: 10-bit H.264, DTS and TrueHD sound, WMV and other old files. "Use VLC" in the controls changes it by hand.
+- **Chapters:** "Chapters" at the top of the TV's controls and in the iPhone's remote, with names and times, and marks on the TV's time bar.
+  Next and Previous on the TV's remote also change them. Only files that have chapters show it.
+- **Remote on the iPhone:** opens when a stream starts on the TV: pause, 10 seconds back and forward, the time bar, chapters, stop. Later: the bar at the
+  bottom of every page, or the button beside "Plays on".
+- **Turns the TV on:** AniNext could do that already, but the setup was hidden. It is now offered right after connecting, and once when a stream doesn't
+  start because the TV is off or in another app. Settings, Video player, Play on TV has "Try it".
+- A TV that leaves the network in standby can't be turned on. Many have a setting for that ("Quick start", "Network standby").
+- VLC makes the TV app larger: 52 MB instead of 21 MB.
+- The first time it opens, the TV app reads the TV's fonts in the background, for VLC's subtitles. It takes up to a minute on a slow TV, once.
+- VLC doesn't show subtitles picked in AniNext for a WMV file. Other types work.
+- Install both: an older TV app has no chapters, and doesn't tell the iPhone what is on.
+- All of it is in Spanish too.
+
+### Checklist
+1. Uninstall AniNext TV on the TV, install the new one, install the IPA, and scan the code again. Tap "Set up" and type the six characters.
+2. Turn the TV off. Pick a stream: the TV turns on, plays it, and the remote opens on the iPhone.
+3. An episode with chapters: choose "Ending" on the iPhone, then "Opening" with the TV's remote.
+4. A stream that didn't play before ("Hi10P", "10bit x264" or "DTS" in its name): it plays, with picture, sound and subtitles.
+5. An HEVC stream: it plays, smoothly.
+
+---
+
+## Play on your TV: AniNext TV for Android TV and Google TV (0.62.140, build 295)
+
+On main since 2027-01-01, with build 297. Everything in build 293, plus the changes below. (Build 294 is the test build that translates manga pages; it isn't in here.)
+
+IPA: https://github.com/goon-123/AniNext/actions/runs/53033492868/artifacts/18359981322 (expires 2027-01-30)
+TV app: https://github.com/goon-123/AniNext/actions/runs/53038682349/artifacts/18360745313 (expires 2027-01-30)
+Tests: the connection against a stand-in TV and the new screens on iPhone, iOS 18.5 (53033492868). On an emulated Android TV 14 (53038682349): pairing, an add-on's
+headers, styled subtitles, subtitles picked on the iPhone, pause, seek, and progress collected later. Pictures looked at.
+**Not tried:** a real TV, a real iPhone with it, AniNext opening the app on a TV, and the iPad screens.
+
+- **AniNext TV** is a new app for the TV. It shows a code; point the iPhone's Camera at it once and the two are connected.
+- **Choose the TV above the streams** of an episode. The stream you tap plays on the TV, with styled subtitles, and audio and subtitle choice
+  with the TV's remote. The TV loads the video itself, so the iPhone can sleep.
+- **Where you stopped comes back** to AniNext when you open it again: resume, watched and AniList, by the same rules as with a video player.
+- **Opens by itself:** Settings, Video player, Play on TV, "Show a code on the TV". Type the six characters once. After that AniNext turns the TV on and
+  opens the app. Without it, open AniNext TV first.
+- Only a device with the code can play something on the TV. Links go to it encrypted.
+- Streams marked "Requires a playback proxy" because the website wants special headers can play on the TV: it sends those itself.
+- **Updating the TV app:** until the project has a signing key, each APK has another one. Uninstall the old app first and connect again.
+- "Get AniNext TV" in Settings opens a page that is only there once this is on main.
+- Not yet: controlling the video from the iPhone, sending downloads, updating the TV app from inside.
+- All of it is in Spanish too.
+
+### Checklist
+1. Install the TV app with Downloader and open it. A code shows.
+2. Install the IPA. Point the iPhone's Camera at the code, tap "Open in AniNext", Connect, and allow the local network.
+3. An episode, Find streams, "Plays on" your TV, tap a stream. It plays on the TV, and subtitles and sound are right.
+4. Watch a minute, press Back on the TV and open AniNext: the episode has your place.
+5. Settings, Video player, Play on TV, "Show a code on the TV". Turn the TV off, tap a stream: the TV turns on and plays it.
+
+---
+
 ## Import from and export to Mihon, Tachimanga, Aidoku, Paperback, lists and trackers (0.62.138, build 293)
 
 Everything in build 292, plus the changes below. On main since 2026-12-31. Public release v0.62.138, with import and export marked experimental.

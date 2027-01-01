@@ -245,6 +245,7 @@ struct AddonVideoSourcesView: View {
     @State private var lookupID = UUID()
     private var enabled: [AddonInstallation] { playback.enabledAddons.filter { store.includeAdult || $0.addon.manifest.behaviorHints?.adult != true } }
     private var sources: [AddonStreamSource] { snapshot?.sources ?? [] }
+    private var onTV: Bool { playback.tv.target != nil }
     private var visible: [Int] { StreamSourceSelection.indices(in: sources.map(\.stream), audio: audio, playableOnly: false, search: "") }
     var body: some View {
         List {
@@ -254,6 +255,7 @@ struct AddonVideoSourcesView: View {
                 Text("Catalog playback is not linked to AniList or local resume.").font(.caption).foregroundStyle(.secondary)
                 Picker("Audio", selection: $audio) { ForEach(StreamAudioFilter.allCases, id: \.self) { Text($0.label).tag($0) } }.pickerStyle(.segmented)
                     .accessibilityIdentifier("addon-video-audio")
+                PlaybackDestinationPicker()
             }
             if loading { ProgressView("Checking enabled add-ons…") }
             if let error { Text(error).foregroundStyle(.orange) }
@@ -261,11 +263,11 @@ struct AddonVideoSourcesView: View {
             if !loading && sources.isEmpty { Text("No sources returned. Check enabled add-ons and their supported video IDs. Torrent-only add-ons also need a streaming service.").foregroundStyle(.secondary) }
             ForEach(visible, id: \.self) { index in
                 let source = sources[index]
-                PlaybackSourceRow(stream: source.stream, index: index, preferred: index == visible.first && source.stream.unavailableReason == nil,
-                    openingPlayer: playback.openingPlayer, addonName: source.addonName,
+                PlaybackSourceRow(stream: source.stream, index: index, preferred: index == visible.first && source.stream.unavailableReason(onTV: onTV) == nil,
+                    openingPlayer: playback.openingPlayer, onTV: onTV, addonName: source.addonName,
                     play: { Task { await playback.playUntracked(stream: source.stream, title: title) } }, information: { information = source })
                     .contextMenu {
-                        if source.stream.unavailableReason == nil {
+                        if source.stream.unavailableReason(onTV: onTV) == nil {
                             Button("Choose subtitles") { subtitleSource = source }
                         }
                     }
@@ -316,7 +318,7 @@ private struct AddonSubtitlePicker: View {
                 Button("Play with \(track.lang ?? L("track \(index + 1)")) subtitles") { play(track.videoURL) }
             }
             if loading { ProgressView("Checking subtitle add-ons…") }
-            if !loading && tracks.isEmpty { Text("No external subtitle tracks returned. Embedded video tracks may still be available in \(playback.player.label).").font(.caption).foregroundStyle(.secondary) }
+            if !loading && tracks.isEmpty { Text("No external subtitle tracks returned. Embedded video tracks may still be available in \(playback.destination).").font(.caption).foregroundStyle(.secondary) }
             ForEach(Array(errors.enumerated()), id: \.offset) { _, error in Text(error).font(.caption).foregroundStyle(.orange) }
         }.navigationTitle("Subtitles").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }

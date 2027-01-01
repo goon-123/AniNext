@@ -59,6 +59,8 @@ targets:
             LSItemContentTypes:
               - public.json
         UIFileSharingEnabled: true
+        NSLocalNetworkUsageDescription: AniNext finds your TV on this Wi-Fi and plays streams on it.
+        NSBonjourServices: [_aninexttv._tcp, _androidtvremote2._tcp]
         UIPrefersShowingLanguageSettings: true
         LSApplicationQueriesSchemes: [open-vidhub, outplayer, infuse]
         UIBackgroundModes: [audio, fetch]

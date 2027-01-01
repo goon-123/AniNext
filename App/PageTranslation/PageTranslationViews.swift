@@ -180,7 +180,7 @@ struct PageTranslationForm: View {
                     if let place { Text(place, format: .number).font(.callout.monospacedDigit()).foregroundStyle(Color.secondary).accessibilityHidden(true) }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(engine.title).foregroundStyle(Color.primary)
-                        Text(detail(engine)).font(.caption).foregroundStyle(Color.secondary)
+                        Text(detail(engine)).font(.caption).foregroundStyle(Color.secondary).multilineTextAlignment(.leading)
                         if let rest = settings.rest(engine) {
                             Text("\(rest.reason.brief) Tried again at \(rest.until.formatted(date: .omitted, time: .shortened)).").font(.caption).foregroundStyle(.orange)
                         }
