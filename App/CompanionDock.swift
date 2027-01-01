@@ -103,8 +103,50 @@ extension View {
     func companionDockHidden(hasBottomBar: Bool = false) -> some View { modifier(CompanionDockHidden(hasBottomBar: hasBottomBar)) }
 }
 
+/// What is at the bottom of the page on screen, for what floats above every page.
+@MainActor final class BottomPlace: ObservableObject {
+    enum Page: Equatable { case tabs, empty, bar }
+    /// A round button of the page, at the left. Its place is in the screen's coordinates.
+    struct Corner: Equatable { let width: CGFloat; let height: CGFloat; let end: CGFloat }
+    static let shared = BottomPlace()
+    @Published private(set) var page = Page.tabs
+    @Published private(set) var corner: Corner?
+    private var pages: [(id: UUID, page: Page)] = []
+    private var corners: [(id: UUID, corner: Corner)] = []
+    /// The page that came last counts: one that is left says so a moment later.
+    func set(_ page: Page?, by id: UUID) {
+        pages.removeAll { $0.id == id }
+        if let page { pages.append((id, page)) }
+        let next = pages.last?.page ?? .tabs
+        if self.page != next { self.page = next }
+    }
+    func set(_ corner: Corner?, by id: UUID) {
+        corners.removeAll { $0.id == id }
+        if let corner { corners.append((id, corner)) }
+        let next = corners.last?.corner
+        if self.corner != next { self.corner = next }
+    }
+}
+extension View {
+    /// For a button at the bottom left of a page: the bar of the video on the TV goes beside it.
+    func bottomCorner() -> some View { modifier(BottomCorner()) }
+}
+private struct BottomCorner: ViewModifier {
+    @State private var id = UUID()
+    @State private var corner: BottomPlace.Corner?
+    @State private var shown = false
+    func body(content: Content) -> some View {
+        content.onGeometryChange(for: BottomPlace.Corner.self) {
+            BottomPlace.Corner(width: $0.size.width.rounded(), height: $0.size.height.rounded(), end: $0.frame(in: .global).maxY.rounded())
+        } action: { corner = $0; if shown { BottomPlace.shared.set($0, by: id) } }
+            .onAppear { shown = true; if let corner { BottomPlace.shared.set(corner, by: id) } }
+            .onDisappear { shown = false; BottomPlace.shared.set(nil as BottomPlace.Corner?, by: id) }
+    }
+}
+
 private struct CompanionDockHidden: ViewModifier {
     let hasBottomBar: Bool
+    @State private var id = UUID()
     @Environment(\.companionDockPresentation) private var presentation
     @Environment(\.companionDockTab) private var tab
     func body(content: Content) -> some View {
@@ -113,6 +155,8 @@ private struct CompanionDockHidden: ViewModifier {
             .background {
                 if let presentation { DockVisibilityBridge(presentation: presentation, tab: tab) }
             }
+            .onAppear { BottomPlace.shared.set(hasBottomBar ? .bar : .empty, by: id) }
+            .onDisappear { BottomPlace.shared.set(nil as BottomPlace.Page?, by: id) }
     }
 }
 

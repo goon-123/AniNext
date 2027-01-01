@@ -1,10 +1,10 @@
 {
-  "tag": "v0.62.146",
-  "version": "0.62.146",
-  "build": "301",
-  "title": "AniNext 0.62.146 (build 301) \u2014 Translate manga pages (experimental)",
-  "run_id": 53072943857,
-  "source_sha": "fec7bf3021df17c6b6d5acf1e8181de880164d55",
+  "tag": "v0.62.147",
+  "version": "0.62.147",
+  "build": "302",
+  "title": "AniNext 0.62.147 (build 302) \u2014 A full remote for your TV (test version)",
+  "run_id": 53084211963,
+  "source_sha": "647a46dd2dcb928208c6b90fa0c8b82ed1bd04b5",
   "artifact_name": "AniNext-unsigned-IPA",
-  "artifact_sha256": "0cb763574d5b2669ad75c3f16754a0479eb8d641072844bbdaa62b71fffd6ded"
+  "artifact_sha256": "82ff36ab5b8630c14cd4239f4847acc04c9804921b3e2a9989b17ab64b3a7b4b"
 }

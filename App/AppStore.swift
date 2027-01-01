@@ -85,7 +85,7 @@ final class AppStore: ObservableObject {
         }
         #if DEBUG
         NewsPreview.resetIfNeeded(); CommunityPreview.resetIfNeeded()
-        news = NewsPreview.active && !ShowcasePreview.active ? NewsClient(transport: NewsPreviewTransport(), directory: nil) : NewsClient()
+        news = NewsPreview.active ? NewsClient(transport: NewsPreviewTransport(), directory: nil) : NewsClient()
         let discoveryPreview = ProcessInfo.processInfo.arguments.contains("--ui-discovery-preview")
         let phaseTwoPreview = ProcessInfo.processInfo.arguments.contains("--ui-phase2-preview")
         if ProcessInfo.processInfo.arguments.contains("--ui-reset-content-preferences"),
@@ -106,9 +106,7 @@ final class AppStore: ObservableObject {
             UserDefaults.standard.set(TabletLayout.sidebar.rawValue, forKey: TabletLayout.preferenceKey)
             UserDefaults.standard.set(ProcessInfo.processInfo.arguments.contains("--ui-redesign-dark") ? AppAppearance.dark.rawValue : AppAppearance.light.rawValue, forKey: AppAppearance.storageKey)
         }
-        if let theme = ShowcasePreview.theme { UserDefaults.standard.set(theme.saved, forKey: AppThemePreferences.storageKey) }
-        if ShowcasePreview.active { aniList = AniListClient(transport: ShowcaseAnimeTransport(), minimumRequestInterval: 0) }
-        else if DesignTourPreview.active { aniList = AniListClient(transport: DesignTourAnimeTransport(), minimumRequestInterval: 0) }
+        if DesignTourPreview.active { aniList = AniListClient(transport: DesignTourAnimeTransport(), minimumRequestInterval: 0) }
         else if UnifiedExplorePreview.active { aniList = AniListClient(transport: UnifiedAnimePreviewTransport(), minimumRequestInterval: 0) }
         else if phaseTwoPreview && CommunityPreview.active { aniList = AniListClient(transport: CommunityPreviewTransport(), minimumRequestInterval: 0) }
         else if phaseTwoPreview { aniList = AniListClient(transport: PhaseTwoPreviewTransport(), minimumRequestInterval: 0) }

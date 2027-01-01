@@ -6,12 +6,9 @@ A log can be read where the uploaded result can't. Run on the Mac after
 into pictures.
 
     print-screens.py <folder with manifest.json> [width]
-
-SCREEN_WIDTH and SCREEN_QUALITY (0 to 100) ask for larger, sharper pictures.
 """
 import base64
 import json
-import os
 import pathlib
 import re
 import subprocess
@@ -44,8 +41,7 @@ def lines(name, data):
 
 def main():
     folder = pathlib.Path(sys.argv[1])
-    width = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("SCREEN_WIDTH") or "560"
-    quality = os.environ.get("SCREEN_QUALITY") or "50"
+    width = sys.argv[2] if len(sys.argv) > 2 else "560"
     used = {}
     with tempfile.TemporaryDirectory() as scratch:
         for _, name, path in sorted(pictures(folder), key=lambda item: item[0]):
@@ -53,7 +49,9 @@ def main():
             if used[name] > 1:
                 name = f"{name}-{used[name]}"
             small = pathlib.Path(scratch) / f"{name}.jpg"
-            done = subprocess.run(["sips", "--resampleWidth", width, "-s", "format", "jpeg", "-s", "formatOptions", quality, str(path), "--out", str(small)],
+            # "Website-…": good enough to publish.
+            size, quality = ("1000", "80") if "Website-" in name else (width, "50")
+            done = subprocess.run(["sips", "--resampleWidth", size, "-s", "format", "jpeg", "-s", "formatOptions", quality, str(path), "--out", str(small)],
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if done.returncode == 0 and small.is_file():
                 print("\n".join(lines(name, small.read_bytes())), flush=True)

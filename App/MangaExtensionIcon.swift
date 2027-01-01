@@ -9,7 +9,7 @@ struct MangaExtensionIcon: View {
     private var pipeline: ArtworkPipeline { Self.pipeline(for: entry) }
     static func pipeline(for entry: MangaExtensionDescriptor) -> ArtworkPipeline {
         #if DEBUG
-        if MangaReaderPreview.owns(entry.id) { return MangaReaderPreview.iconPipeline(for: entry.id) }
+        if MangaReaderPreview.owns(entry.id) { return MangaReaderPreview.iconPipeline }
         #endif
         return .shared
     }

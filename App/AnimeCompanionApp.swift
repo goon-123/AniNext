@@ -100,7 +100,7 @@ struct AppSessionView: View {
                 .task {
                     let stores: [any ObservableObject] = [store, store.exploreDubs, discoveryFilters, playback, seanime, navigation, navigation.tabSelection, weeklySchedule,
                                                           mangaExtensions, mangaReading, mangaReading.catalog, mangaReading.categories, mangaSourceLinks, mangaBaka, deviceSync]
-                    let shared: [any ObservableObject] = [LinkedSeriesRecords.shared, SeriesGridWidths.shared, LibraryBarPresence.shared, LibraryRefreshCenter.shared,
+                    let shared: [any ObservableObject] = [LinkedSeriesRecords.shared, SeriesGridWidths.shared, LibraryBarPresence.shared, BottomPlace.shared, LibraryRefreshCenter.shared,
                                                           ArtworkRevisions.shared, OfflineDownloadStore.shared, EpisodeReminders.shared, NewsListening.shared]
                     StoreChangeLog.shared.watch(stores + shared)
                 }
@@ -729,15 +729,43 @@ struct AppTabs: View {
 
 }
 
-/// The website being checked, clear of the tab bar, the series pages' own bar
-/// and My Library's bar.
+/// The video on the TV, the news being read and the website being checked: right above the
+/// tab bar, the series pages' own bar or My Library's bar, and at the very bottom of a page with none.
 private struct FloatingWebsiteCheck: View {
     @EnvironmentObject private var playback: PlaybackStore
     @ObservedObject private var libraryBar = LibraryBarPresence.shared
+    @ObservedObject private var place = BottomPlace.shared
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
-        VStack(spacing: 8) { TVPlayingBar(tv: playback.tv); NewsListeningBar(); WebsiteCheckPill() }.padding(.bottom, libraryBar.shown ? 138 : 74).frame(maxHeight: .infinity, alignment: .bottom)
+        GeometryReader { geometry in
+            // On an iPad it stays out of the middle, at the right.
+            let wide = geometry.size.width >= 700
+            VStack(alignment: wide ? .trailing : .center, spacing: 8) { WebsiteCheckPill(); NewsListeningBar(); TVPlayingBar(tv: playback.tv, wide: wide) }
+                .frame(maxWidth: wide ? 460 : .infinity, alignment: wide ? .trailing : .center)
+                .padding(.leading, wide ? 0 : place.corner.map { $0.width + 18 } ?? 0).padding(.trailing, wide ? 6 : 0)
+                .padding(.bottom, lift(geometry))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: wide ? .bottomTrailing : .bottom)
+        }.ignoresSafeArea(.keyboard)
             .animation(AppMotion.content(reduceMotion), value: libraryBar.shown)
+            .animation(AppMotion.content(reduceMotion), value: place.page).animation(AppMotion.content(reduceMotion), value: place.corner)
+    }
+    /// How far above the bottom of the safe area.
+    private func lift(_ geometry: GeometryProxy) -> CGFloat {
+        // In one row with the page's button, which can be lower than that.
+        if let corner = place.corner { return geometry.frame(in: .global).maxY - corner.end }
+        let base: CGFloat
+        switch place.page {
+        case .tabs: base = tabsAreBelow ? 56 : 8
+        case .empty: base = 8
+        case .bar: base = 74
+        }
+        return base + (libraryBar.shown ? 64 : 0)
+    }
+    /// An iPad has its tabs at the top, unless the window is narrow or it shows the iPhone's pages.
+    private var tabsAreBelow: Bool {
+        if !PhoneDesign.onTablet || PhoneDesign.enlarged || sizeClass == .compact { return true }
+        if #available(iOS 18.0, *) { return false } else { return true }
     }
 }
 

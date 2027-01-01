@@ -6,7 +6,12 @@ Captured on 2026-12-30 (version 0.62.133, build 288) from the app itself on the 
 `ShowcaseUITests` on the `claude/showcase-video` branch. The titles and covers are real catalog
 entries; the account, library, progress and the source "Glass House" are made up for the demo.
 Reader and series page: *Pepper&Carrot* by David Revoy, https://www.peppercarrot.com, CC BY 4.0.
+`translate-options`, `import`, `export` and `spanish` were captured the same way on 2027-01-01 (version 0.62.146, build 301).
+`translate-before` and `translate-after` are the same part of a Pepper&Carrot page in the reader: the Korean page, and what the app itself made of it with
+Google. Cropped, otherwise unedited.
 `hero-0.62.jpg` and `themes-0.62.jpg` set several unedited captures side by side.
+
+`tv-speed`, `tv-keys` and `ipad-tv` are of version 0.62.147, captured on 2027-01-01 by `TVPlaybackUITests` with a made-up TV. `ipad-tv` is cropped.
 
 ## Earlier versions
 

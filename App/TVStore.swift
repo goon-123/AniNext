@@ -49,13 +49,16 @@ final class TVStore: ObservableObject {
     /// A TV whose code was scanned, waiting for a yes.
     @Published var offered: TVPairing?
     @Published private(set) var connecting = false
+    /// The language to hear when a video on the TV has it, or empty for the one heard there last.
+    @Published var audio: String { didSet { defaults.set(audio, forKey: Self.audioKey) } }
+    static let audioLanguages = ["en", "ja", "es", "pt", "fr", "de", "it", "ru", "hi", "ar", "ko", "zh"]
 
     /// Where a video stopped. True when it was this device's, so the TV can forget it.
     var collect: ((TVResult) -> Bool)?
     /// The TV couldn't play a video: its request and what was wrong.
     var failed: ((UUID, String) -> Void)?
 
-    private static let onKey = "playback.onTV"
+    private static let onKey = "playback.onTV", audioKey = "playback.tvAudio"
     private let lifetime = AppDataSession()
     private let defaults: UserDefaults
     private let keeps: Bool
@@ -65,6 +68,8 @@ final class TVStore: ObservableObject {
     private var pairing: TVRemotePairing?
     private var answers: [String: CheckedContinuation<String, Never>] = [:]
     let now = TVNow()
+    /// The TV's own remote control, as with the one that came with it.
+    let keys = TVKeys()
     /// A video starts on the TV: the moment for the remote.
     var started: (() -> Void)?
 
@@ -72,6 +77,12 @@ final class TVStore: ObservableObject {
     init(defaults: UserDefaults = .standard, tv: TVPairing? = nil, keeps: Bool = true) {
         self.defaults = defaults; self.keeps = keeps
         isOn = defaults.object(forKey: Self.onKey) as? Bool ?? false
+        audio = defaults.string(forKey: Self.audioKey) ?? "en"
+        #if DEBUG
+        if !keeps, tv != nil, ProcessInfo.processInfo.arguments.contains("--ui-tv-remote-preview") {
+            self.tv = tv; opensItself = true; keys.preview(); return
+        }
+        #endif
         if keeps, let saved = TVKeychain.load() { self.tv = saved.pairing; remote = saved.remote; opensItself = saved.remote != nil }
         else { self.tv = tv }
     }
@@ -103,7 +114,7 @@ final class TVStore: ObservableObject {
         }
     }
     func forget() {
-        hangUp(); cancelRemoteSetup()
+        hangUp(); cancelRemoteSetup(); keys.close()
         remote = nil; isOn = false
         try? keep(nil)
         if keeps { TVRemoteIdentity.remove() }
@@ -153,17 +164,23 @@ final class TVStore: ObservableObject {
         try await openApp(on: tv)
     }
 
+    // MARK: Remote control
+
+    func openKeys() {
+        guard let tv, let remote else { return }
+        keys.open(host: tv.host, pin: remote, name: tv.name)
+    }
+    func press(_ key: AndroidTVRemote.Key, _ press: AndroidTVRemote.Press = .short) { openKeys(); keys.send(AndroidTVRemote.press(key, press)) }
+    func type(_ text: String) { openKeys(); keys.type(text) }
+    /// From wherever the TV is.
+    func openOnTV() { press(.wake); keys.send(AndroidTVRemote.open(link: AndroidTVRemote.openLink)) }
+
     // MARK: Playing
 
     /// Says what the remote asks for, and shows it before the TV confirms it.
     func control(_ order: TVControl) {
         if var playing = now.playing {
-            switch order {
-            case .pause: playing.take(state: "paused", position: nil, duration: nil)
-            case .resume: playing.take(state: "playing", position: nil, duration: nil)
-            case .stop: break
-            default: playing.take(state: nil, position: order.position, duration: nil)
-            }
+            playing.take(order)
             now.playing = playing
         }
         #if DEBUG

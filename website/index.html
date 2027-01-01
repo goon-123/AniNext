@@ -65,6 +65,9 @@ nav .name img{width:40px;border-radius:9px}
 .pair{display:grid;align-items:start;grid-template-columns:1fr 1fr;gap:clamp(18px,2.4vw,34px)}
 .pair .phone:last-child{margin-top:18%}
 figure{margin:0}
+.turn{display:grid;gap:24px}
+.turn img{width:100%;border-radius:clamp(12px,1.6vw,22px);box-shadow:0 0 0 clamp(4px,.55vw,8px) #000}
+figcaption{margin-bottom:16px;font-weight:700}
 .facts{list-style:none;margin:30px 0 0;padding:0;display:grid;gap:20px}
 .split h2+p,.head p{margin-top:16px;font-size:19px;line-height:1.5}
 .pads{display:grid;grid-template-columns:1fr 1fr;gap:clamp(16px,3vw,44px);margin-top:48px}
@@ -75,7 +78,9 @@ figure{margin:0}
 .three li{display:grid;gap:26px;align-content:start}
 .three .phone{box-shadow:0 0 0 clamp(4px,.55vw,8px) #f1eadf}
 .three li:nth-child(2) .phone{box-shadow:0 0 0 clamp(4px,.55vw,8px) var(--red)}
-.uses{margin:40px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(24px,4vw,56px)}
+.paper .three .phone{box-shadow:0 0 0 clamp(4px,.55vw,8px) #000}
+.paper .three li:nth-child(2) .phone{box-shadow:0 0 0 clamp(4px,.55vw,8px) var(--red)}
+.uses{margin:clamp(48px,6vw,76px) 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(24px,4vw,56px)}
 .uses a{font-weight:700}
 .steps{list-style:none;counter-reset:s;margin:44px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}
 .steps li{counter-increment:s}
@@ -92,6 +97,11 @@ details p{padding-bottom:22px}
 .film .phone{justify-self:end;width:100%;box-shadow:0 0 0 clamp(5px,.6vw,9px) var(--red)}
 .film .phone{border-radius:34px;overflow:hidden}
 .film video{display:block;width:100%;height:auto;aspect-ratio:9/16;background:#17101c}
+.type{display:block;margin:10px 0 0;padding:14px 16px;border-radius:14px;background:#f1eadf1a;font-size:17px;line-height:1.4}.type>span{white-space:nowrap}
+.tv .pair .phone{box-shadow:0 0 0 clamp(4px,.55vw,8px) #f1eadf}
+.tv .get{margin-top:30px}
+.tv .steps{margin-top:clamp(56px,7vw,96px)}
+.tv .wide{max-width:760px;margin:clamp(56px,7vw,96px) auto 0}
 .end{text-align:center;padding-block:clamp(72px,9vw,130px)}
 .end .icon{width:112px;border-radius:25px;margin:0 auto 26px}
 .end .get{margin-top:28px}
@@ -130,6 +140,7 @@ footer p{max-width:90ch;opacity:.8}
 <a class="name" href="#top" id="top"><img src="icon.svg" width="40" height="40" alt="">AniNext</a>
 <a class="hide" href="#video">Video</a>
 <a class="hide" href="#features">Features</a>
+<a class="hide" href="#tv">TV</a>
 <a class="hide" href="#install">Install</a>
 <a href="https://discord.gg/v3ST7Q6A5R">Discord</a>
 <a href="https://github.com/goon-123/AniNext">GitHub</a>
@@ -187,11 +198,26 @@ footer p{max-width:90ch;opacity:.8}
 <p>Manga, manhwa, manhua and novels, from the catalog to the last page.</p>
 <ul class="facts">
 <li><h3>A reader that keeps going</h3>Scroll straight into the next chapter. Your place is saved.</li>
-<li><h3>Pages in your language</h3>Translations appear right in the speech balloons, free with Google or Gemini, or with a model that runs on your device. Experimental: tell us about pages that look wrong.</li>
 <li><h3>Your own sources</h3>Install Keiyoushi extensions, search them all at once and check which ones work. Support is experimental and differs by source.</li>
 <li><h3>Tracks with MangaBaka</h3>Link a series once, and chapters you read update your list.</li>
-<li><h3>Bring your library along</h3>Import from Mihon, Tachimanga, Aidoku, Paperback or a list, and export back to them. Experimental: tell us what doesn’t work.</li>
 </ul>
+</div>
+</div></section>
+
+<section class="band peach" id="translate"><div class="in split">
+<div>
+<h2>Read pages in your language</h2>
+<p>The translation appears right in the speech balloons while you read. Tap once more for the original.</p>
+<ul class="facts">
+<li><h3>Free to use</h3>Google needs no account, and Gemini a free key of your own. When one reaches its limit, the next one takes over.</li>
+<li><h3>Or all on your device</h3>Download a model once. It has no limits and sends nothing anywhere.</li>
+<li><h3>Your own ChatGPT or Claude key</h3>Only if you choose them. They charge your own account by use, and your key stays on your device.</li>
+<li><h3>Still experimental</h3>It works best with text in lines, like Korean. Japanese in columns doesn't read well yet. <a href="https://github.com/goon-123/AniNext/issues">Tell us</a> about pages that look wrong.</li>
+</ul>
+</div>
+<div class="turn">
+<figure><figcaption>Korean page</figcaption><img loading="lazy" src="screens/translate-before-0.62.jpg" width="700" height="366" alt="A page of Pepper and Carrot with Korean in two speech balloons"></figure>
+<figure><figcaption>In AniNext</figcaption><img loading="lazy" src="screens/translate-after-0.62.jpg" width="700" height="366" alt="The same page, with English in the two speech balloons"></figure>
 </div>
 </div></section>
 
@@ -213,6 +239,34 @@ footer p{max-width:90ch;opacity:.8}
 </ul>
 </div></section>
 
+<section class="band dark tv" id="tv"><div class="in">
+<div class="split">
+<div>
+<h2>Play it on your TV</h2>
+<p>Pick a stream on your iPhone or iPad, and it plays on your TV with AniNext TV, a free companion app for Android TV and Google TV.</p>
+<ul class="facts">
+<li><h3>Turns the TV on</h3>After a short setup, picking a stream wakes the TV and opens the app. Your TV has to stay on the network in standby.</li>
+<li><h3>The remote is in your hand</h3>Time, chapters, audio and subtitles, and any speed from 0.25× to 5×.</li>
+<li><h3>Works in the TV's other apps too</h3>Arrows, OK, Home, volume and typing with your phone's keyboard.</li>
+<li><h3>Your language by itself</h3>A file with several languages starts in the one you chose, English at first.</li>
+</ul>
+<a class="get" data-tv href="https://github.com/goon-123/AniNext/releases/download/tv2/tv.apk">Download AniNext TV</a>
+<small class="fine"><span data-tv-version></span>A test version, for Android 7 or later. This file is for the TV, not for your iPhone. Speed, audio and the TV's keys need AniNext 0.62.147 and AniNext TV 0.3.0 or later.</small>
+</div>
+<div class="pair">
+<div class="phone"><img loading="lazy" src="screens/tv-speed-0.62.jpg" width="720" height="1564" alt="The remote with its speed panel open: a slider, plus and minus, and speeds from 0.5 to 5 times"></div>
+<div class="phone"><img loading="lazy" src="screens/tv-keys-0.62.jpg" width="720" height="1564" alt="The TV's keys on the iPhone: power, typing, arrows around OK, Back, Home and volume"></div>
+</div>
+</div>
+<img class="wide" loading="lazy" src="screens/ipad-tv-0.62.jpg" width="1000" height="986" alt="The remote on iPad, with the video and its chapters beside the TV's keys">
+<ol class="steps">
+<li><h3>Get a downloader</h3><div>On the TV, install an app that opens web addresses, such as Downloader, and allow it to install unknown apps.</div></li>
+<li><h3>Type this address</h3><div><span class="type"><span>github.com/</span><wbr><span>goon-123/AniNext/</span><wbr><span>releases/</span><wbr><span>download/</span><wbr><span><span data-tv-tag>tv2</span>/tv.apk</span></span></div></li>
+<li><h3>Scan the code</h3><div>Open AniNext TV and point your iPhone's Camera at the TV. Both have to be on the same Wi-Fi.</div></li>
+<li><h3>Pick a stream</h3><div>Choose your TV above the streams of an episode. That's it.</div></li>
+</ol>
+</div></section>
+
 <section class="band peach"><div class="in">
 <div class="head"><h2>Made for iPad too</h2><p>A layout of its own, with a wall of covers and pages beside each other. Backups run daily, and iCloud Drive or GitHub keeps your devices the same.</p></div>
 <div class="pads">
@@ -228,10 +282,18 @@ footer p{max-width:90ch;opacity:.8}
 
 <section class="band paper"><div class="in">
 <div class="head"><h2>Works with what you already use</h2><p>You connect the services you want. Browsing needs none of them.</p></div>
+<ul class="three">
+<li><div class="phone"><img loading="lazy" src="screens/import-0.62.jpg" width="720" height="1562" alt="Import library, with Mihon, Tachimanga, Aidoku, Paperback, a list or a tracker"></div>
+<div><h3>Bring your library along</h3>Import it from Mihon, Tachimanga, Aidoku, Paperback, a list or a tracker. You see everything before it's added. Experimental.</div></li>
+<li><div class="phone"><img loading="lazy" src="screens/export-0.62.jpg" width="720" height="1562" alt="Export library, with a file for Mihon and Tachimanga, Aidoku or Paperback, or a list"></div>
+<div><h3>Take it with you</h3>Make a file for the same apps, or a list. Back up the other app first. Experimental: tell us what doesn't work.</div></li>
+<li><div class="phone"><img loading="lazy" src="screens/spanish-0.62.jpg" width="720" height="1562" alt="Home in Spanish, with the next episode of One Piece"></div>
+<div><h3><span lang="es">También en español</span></h3>AniNext follows the language of your iPhone or iPad, and Settings has a choice of its own. More languages are planned.</div></li>
+</ul>
 <div class="uses">
 <div><h3>Tracking</h3><a href="https://anilist.co">AniList</a> for anime, <a href="https://mangabaka.org">MangaBaka</a> for manga and novels.</div>
 <div><h3>Streams</h3><a href="https://github.com/Viren070/AIOStreams">AIOStreams</a> and other Stremio add-ons, or some <a href="https://github.com/5rahim/seanime">Seanime</a> extensions with TorBox.</div>
-<div><h3>Players</h3>VidHub, Infuse or Outplayer. Get one of them separately. Or your TV, with the first test version of <a href="https://github.com/goon-123/AniNext/blob/main/AndroidTV/README.md">AniNext TV</a> for Android TV.</div>
+<div><h3>Players</h3>VidHub, Infuse or Outplayer. Get one of them separately. Or your TV, with <a href="#tv">AniNext TV</a>.</div>
 <div><h3>Manga sources</h3><a href="https://keiyoushi.github.io/">Keiyoushi</a> extensions. A <a href="extensions/">daily check</a> shows which ones have a problem in AniNext.</div>
 <div><h3>Sync</h3>Your own iCloud Drive, or your own GitHub account.</div>
 <div><h3>News</h3>Headlines about your own shows, which the app can read aloud.</div>
@@ -271,7 +333,7 @@ footer p{max-width:90ch;opacity:.8}
 
 <footer class="band dark"><div class="in">
 <nav aria-label="More"><a href="https://discord.gg/v3ST7Q6A5R">Discord</a><a href="https://github.com/goon-123/AniNext">GitHub</a><a href="https://github.com/goon-123/AniNext/releases">All releases</a><a href="https://github.com/goon-123/AniNext/issues">Report a problem</a><a href="extensions/">Extension tracker</a></nav>
-<p>AniNext is an independent project and isn't connected to the services it works with. Screenshots show a demo account; artwork belongs to its owners. The reader shows <a href="https://www.peppercarrot.com">Pepper&amp;Carrot</a> by David Revoy, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The typeface is <a href="archivo-license.txt">Archivo</a>.</p>
+<p>AniNext is an independent project and isn't connected to the services it works with. Screenshots show a demo account; artwork belongs to its owners. The reader shows <a href="https://www.peppercarrot.com">Pepper&amp;Carrot</a> by David Revoy, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; the app translated the Korean page shown here. The typeface is <a href="archivo-license.txt">Archivo</a>.</p>
 </div></footer>
 <script>
 {
@@ -281,6 +343,17 @@ fetch('https://api.github.com/repos/goon-123/AniNext/releases/latest').then(r =>
   if (!ipa || !/^v[\d.]+$/.test(r.tag_name)) return;
   document.querySelectorAll('[data-get]').forEach(a => { a.href = ipa.browser_download_url; });
   document.querySelector('[data-version]').textContent = `Version ${r.tag_name.slice(1)}, ${Math.round(ipa.size / 1e6)} MB. `;
+}).catch(() => {});
+// The TV app has releases of its own: tv2, tv3 and so on. The newest one with its file is offered.
+fetch('https://api.github.com/repos/goon-123/AniNext/releases?per_page=50').then(r => r.ok ? r.json() : Promise.reject()).then(all => {
+  const number = r => Number(r.tag_name.slice(2));
+  const file = r => (r.assets || []).find(a => a.name === 'tv.apk' && a.browser_download_url.startsWith('https://github.com/goon-123/'));
+  const newest = all.filter(r => /^tv\d+$/.test(r.tag_name) && file(r)).sort((a, b) => number(b) - number(a))[0];
+  if (!newest) return;
+  const apk = file(newest), version = (/\d+(\.\d+)+/.exec(newest.name || '') || [])[0];
+  document.querySelector('[data-tv]').href = apk.browser_download_url;
+  document.querySelector('[data-tv-tag]').textContent = newest.tag_name;
+  if (version) document.querySelector('[data-tv-version]').textContent = `Version ${version}, ${Math.round(apk.size / 1e6)} MB. `;
 }).catch(() => {});
 }
 </script>

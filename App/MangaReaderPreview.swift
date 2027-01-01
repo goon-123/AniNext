@@ -26,7 +26,7 @@ struct ReaderLaunchPreview: View {
 enum MangaReaderPreview {
     static var active: Bool { ProcessInfo.processInfo.arguments.contains("--ui-webtoon-preview") }
     static let package = "eu.kanade.tachiyomi.extension.en.webtoonpreview"
-    static func owns(_ id: String) -> Bool { active && (id == package || ShowcasePreview.copies && id.hasPrefix(package + ".")) }
+    static func owns(_ id: String) -> Bool { active && id == package }
     static let sourceSettings = MangaSourceSettingsSchema(sourceID: sourceID, settings: [
         .init(id: "0", key: "quality", title: "Image quality", control: .choice,
               choices: [.init(label: "Standard", value: "standard"), .init(label: "High", value: "high")], defaultValue: .string("standard")),
@@ -59,18 +59,6 @@ enum MangaReaderPreview {
     static var migrationActive: Bool { ProcessInfo.processInfo.arguments.contains("--ui-migration-preview") }
     static let mirrorSource = MangaRuntimeSource(index: 1, id: "preview-mirror", name: "Harbor Mirror", language: "en",
         homeURL: "https://example.org", supportsLatest: true)
-    static let showcaseSources = [runtimeSource,
-        MangaRuntimeSource(index: 0, id: "preview-harbor", name: "Harbor Mirror", language: "en", homeURL: "https://harbor-preview.invalid", supportsLatest: true),
-        MangaRuntimeSource(index: 0, id: "preview-lane", name: "Paper Lane", language: "en", homeURL: "https://lane-preview.invalid", supportsLatest: true)]
-    /// The two other sources of `--ui-showcase-copies`, each with its own icon.
-    private static let copyDescriptors: [MangaExtensionDescriptor] = showcaseSources.dropFirst().map { source in
-        let value: [String: Any] = [
-            "name": source.name, "packageName": package + "." + source.id.replacingOccurrences(of: "preview-", with: ""), "apiVersion": "1.6", "versionCode": 1, "versionName": "1.6.0",
-            "apkURL": source.homeURL + "/source.apk", "contentWarning": 0, "sha256": String(repeating: "a", count: 64), "iconURL": "https://webtoon-preview.invalid/icon.png",
-            "sources": [["id": source.id, "name": source.name, "language": source.language, "homeURL": source.homeURL]]
-        ]
-        return try! JSONDecoder().decode(MangaExtensionDescriptor.self, from: JSONSerialization.data(withJSONObject: value))
-    }
     static var runtimeSources: [MangaRuntimeSource] { migrationActive ? [runtimeSource, mirrorSource] : [runtimeSource] }
     static let descriptor: MangaExtensionDescriptor = {
         let value: [String: Any] = [
@@ -86,11 +74,6 @@ enum MangaReaderPreview {
         var value = MangaExtensionState()
         value.repositoryAdded = true
         value.installations = [try! InstalledMangaExtension(descriptor: descriptor, inspection: inspection)] + (moreActive ? MoreSourcesPreview.installed() : [])
-        if ShowcasePreview.copies {
-            for (entry, source) in zip(copyDescriptors, showcaseSources.dropFirst()) {
-                value.installations.append(try! InstalledMangaExtension(descriptor: entry, inspection: MangaExtensionInspectionPreview.make(package: entry.id, sources: [source])))
-            }
-        }
         return value
     }
     /// `--ui-more-sources` fills My sources: made-up sources in every state,
@@ -102,23 +85,17 @@ enum MangaReaderPreview {
             "name": "Owned preview", "signingKey": "owned", "extensions": [entry] + (moreActive ? MoreSourcesPreview.offered : [])
         ]))
     }
-    static func iconPipeline(for id: String) -> ArtworkPipeline {
-        id.hasSuffix(".harbor") ? harborIcon : id.hasSuffix(".lane") ? laneIcon : iconPipeline
-    }
-    private static let harborIcon = icon("H", UIColor(red: 0.95, green: 0.62, blue: 0.40, alpha: 1))
-    private static let laneIcon = icon("P", UIColor(red: 0.70, green: 0.62, blue: 0.96, alpha: 1))
-    static let iconPipeline = icon("G", UIColor(red: 0.25, green: 0.65, blue: 0.67, alpha: 1))
-    private static func icon(_ letter: String, _ color: UIColor) -> ArtworkPipeline {
+    static let iconPipeline: ArtworkPipeline = {
         let format = UIGraphicsImageRendererFormat(); format.scale = 1
         let data = UIGraphicsImageRenderer(size: CGSize(width: 96, height: 96), format: format).pngData { context in
-            color.setFill()
+            UIColor(red: 0.25, green: 0.65, blue: 0.67, alpha: 1).setFill()
             context.fill(CGRect(x: 0, y: 0, width: 96, height: 96))
-            (letter as NSString).draw(at: CGPoint(x: 24, y: 14), withAttributes: [
+            ("G" as NSString).draw(at: CGPoint(x: 24, y: 14), withAttributes: [
                 .font: UIFont.systemFont(ofSize: 56, weight: .bold), .foregroundColor: UIColor.black
             ])
         }
         return ArtworkPipeline(data: ArtworkDataClient(transport: MangaPreviewIconTransport(data: data)))
-    }
+    }()
     static let titles = DesignTourPreview.active ? (0..<DesignTourPreview.sourceCount).map(DesignTourPreview.savedTitle)
         : ["The Glass Harbor", "Orbit Runner", "Lanterns After Rain", "A Map of Tomorrow", "Silent Tide", "Blue Hour"].enumerated().map { index, title in
             if detailsActive, index == 3 { return detailedTitle }
@@ -161,12 +138,6 @@ enum MangaReaderPreview {
         return true
     }
     private static var failedCatalog = false
-    static func browse(sourceID: String, query: String, page: Int, filters: [MangaSourceFilter]) async throws -> SourceMangaPage {
-        guard ShowcasePreview.copies, sourceID != runtimeSource.id else { return try await browse(query: query, page: page, filters: filters) }
-        let place = sourceID.replacingOccurrences(of: "preview-", with: "")
-        return SourceMangaPage(mangas: page > 1 ? [] : titles.indices.map { ShowcasePreview.copy($0, from: place) }.filter {
-            query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) || $0.description.localizedCaseInsensitiveContains(query) }, hasNext: false)
-    }
     /// An owned filter sheet covering every kind the app shows.
     static let filterSheet: [MangaSourceFilter] = [
         .init(kind: .header, name: "Filters apply to Glass House titles"),
@@ -242,11 +213,10 @@ enum MangaReaderPreview {
         }
     }
     static func book(_ manga: SourceManga) -> MangaBook {
-        if ShowcasePreview.copies { return MangaBook(manga: manga, chapters: ShowcasePreview.copyChapters(manga)) }
         if chapterGroupsActive { return MangaBook(manga: manga, chapters: groupedChapters(manga)) }
         return MangaBook(manga: manga, chapters: (1...(DesignTourPreview.active ? 24 : 4)).reversed().map {
             SourceMangaChapter(url: manga.url + "/chapter/\($0)", name: "Chapter \($0)", uploadedAt: 1_790_000_000_000,
-                              scanlator: ShowcasePreview.active ? "" : "Owned preview", chapterNumber: Double($0))
+                              scanlator: "Owned preview", chapterNumber: Double($0))
         })
     }
     private static var failedChapter = false
@@ -255,7 +225,7 @@ enum MangaReaderPreview {
             failedChapter = true
             throw MangaRuntimeIssue(kind: "unsupportedAPI", api: "kotlin.text.MatchGroupCollection")
         }
-        return (0..<(ShowcasePreview.active ? ShowcasePreview.pageCount : LibraryCustomizationPreview.active ? 3 : 8)).map { SourceMangaImage(index: 30 - $0, url: chapter.url,
+        return (0..<(LibraryCustomizationPreview.active ? 3 : 8)).map { SourceMangaImage(index: 30 - $0, url: chapter.url,
             imageURL: "https://webtoon-preview.invalid\(chapter.url)/page/\($0)") }
     }
     /// `--ui-slow-covers`: the first page's covers take a moment and each fails
@@ -287,7 +257,6 @@ enum MangaReaderPreview {
            MangaRuntime.quietSourceLoad || failed.insert(image.imageURL).inserted { throw ArtworkError.invalidData }
         let cover = image.imageURL.contains("/cover/")
         let index = Int(image.imageURL.split(separator: "/").last ?? "0") ?? 0
-        if ShowcasePreview.active { return try cover ? ShowcasePreview.cover(index) : ShowcasePreview.page(index) }
         if cover, DesignTourPreview.active { return DesignTourPreview.picture(index * 13 + 5) }
         let size = CGSize(width: 600, height: cover ? 900 : (LibraryCustomizationPreview.active ? 1200 : (index == 0 ? 2400 : 1300)))
         let renderer = UIGraphicsImageRenderer(size: size, format: {

@@ -48,7 +48,28 @@ Discover, track, watch and read, on iPhone and iPad.
     <td align="center" width="33%"><a href="docs/assets/screenshots/linked-0.62.jpg"><img src="docs/assets/screenshots/linked-0.62.jpg" width="230" alt="One series with three linked sources"></a><br><strong>One series, many sources</strong><br><sub>See who is furthest ahead, and switch.</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/duplicates-0.62.jpg"><img src="docs/assets/screenshots/duplicates-0.62.jpg" width="230" alt="A question about a possible duplicate while saving"></a><br><strong>No duplicates</strong><br><sub>AniNext asks before you save a series twice.</sub></td>
   </tr>
+  <tr>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/translate-options-0.62.jpg"><img src="docs/assets/screenshots/translate-options-0.62.jpg" width="230" alt="Translate pages, with the languages and the translators to choose from"></a><br><strong>Free translators first</strong><br><sub>When one reaches its limit, the next takes over.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/import-0.62.jpg"><img src="docs/assets/screenshots/import-0.62.jpg" width="230" alt="Import library, with Mihon, Tachimanga, Aidoku, Paperback, a list or a tracker"></a><br><strong>Bring your library along</strong><br><sub>From four other apps, a list or a tracker.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/export-0.62.jpg"><img src="docs/assets/screenshots/export-0.62.jpg" width="230" alt="Export library, with a file for Mihon and Tachimanga, Aidoku or Paperback, or a list"></a><br><strong>Take it with you</strong><br><sub>A file for the same apps. Experimental.</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/tv-speed-0.62.jpg"><img src="docs/assets/screenshots/tv-speed-0.62.jpg" width="230" alt="The remote for a TV, with its speed panel open"></a><br><strong>Play on your TV</strong><br><sub>With AniNext TV, a test version.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/tv-keys-0.62.jpg"><img src="docs/assets/screenshots/tv-keys-0.62.jpg" width="230" alt="The keys of a TV on the iPhone, with arrows, Back, Home and volume"></a><br><strong>Your iPhone is the remote</strong><br><sub>Time, chapters, audio and the keys of the TV.</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/spanish-0.62.jpg"><img src="docs/assets/screenshots/spanish-0.62.jpg" width="230" alt="Home in Spanish, with the next episode of One Piece"></a><br><strong>También en español</strong><br><sub>English and Spanish, with more planned.</sub></td>
+  </tr>
 </table>
+
+### Pages in your language
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/assets/screenshots/translate-before-0.62.jpg" width="400" alt="A page of Pepper and Carrot with Korean in two speech balloons"><br><sub>Korean page</sub></td>
+    <td align="center" width="50%"><img src="docs/assets/screenshots/translate-after-0.62.jpg" width="400" alt="The same page, with English in the two speech balloons"><br><sub>In AniNext</sub></td>
+  </tr>
+</table>
+
+Experimental. Please [report](https://github.com/goon-123/AniNext/issues) pages that look wrong.
 
 ### On iPad
 
@@ -61,7 +82,7 @@ Discover, track, watch and read, on iPhone and iPad.
 
 <p align="center"><img src="docs/assets/screenshots/themes-0.62.jpg" width="820" alt="My Library in four themes: ocean, rose, emerald and amber"></p>
 
-<sub>Real captures of version 0.62 with a demo account. Tap an image for the full size. Artwork belongs to its owners. The reader shows <a href="https://www.peppercarrot.com">Pepper&amp;Carrot</a> by David Revoy, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</sub>
+<sub>Real captures of version 0.62 with a demo account. Tap an image for the full size. Artwork belongs to its owners. The reader shows <a href="https://www.peppercarrot.com">Pepper&amp;Carrot</a> by David Revoy, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; the app translated the Korean page shown here.</sub>
 
 ## Made for your daily watch and read
 
@@ -74,7 +95,7 @@ Discover, track, watch and read, on iPhone and iPad.
 - **Find where to read.** Look in all asks every installed source at once and shows each one as it answers, with its number of chapters.
 - **Keep your sources in order.** One page to install, check and update them, with what's wrong when one doesn't work.
 - **Press play sooner.** The stream closest to what you played last is on top, in the same language and quality. The rest wait below, sorted by quality.
-- **Play on your TV.** [AniNext TV](https://github.com/goon-123/AniNext/blob/main/AndroidTV/README.md) plays the stream you pick on Android TV and Google TV. A first test version.
+- **Play on your TV.** [AniNext TV](https://goon-123.github.io/AniNext/#tv) plays the stream you pick on Android TV and Google TV, with your iPhone or iPad as the remote. A test version.
 - **Search once.** Anime, manga, novels and your installed sources, each from its own part of the app or all together.
 - **Stay in the conversation.** AniList discussions open only once you've seen the episode, next to headlines about your own shows.
 - **Make it yours.** App icons, accents, backgrounds, three library layouts, tabs, and what Home and Explore show and in which order.

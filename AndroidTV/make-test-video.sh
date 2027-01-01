@@ -41,4 +41,8 @@ ffmpeg -v error -y "${picture[@]}" "${tracks[@]}" "${avc[@]}" -pix_fmt yuv420p -
 ffmpeg -v error -y "${picture[@]}" "${tracks[@]}" "${avc[@]}" -pix_fmt yuv420p10le -c:a dca -strict -2 -ar 48000 -b:a 384k -c:s ass -disposition:s:0 0 "$folder/hi10p.mkv" &
 ffmpeg -v error -y "${picture[@]}" "${tracks[@]}" -c:v libx265 -x265-params log-level=error -preset ultrafast -pix_fmt yuv420p -b:v 400k -c:a aac -b:a 64k -c:s ass -disposition:s:0 0 "$folder/hevc.mkv" &
 ffmpeg -v error -y "${picture[@]}" -map 0 -map 1 -c:v wmv2 -b:v 700k -c:a wmav2 "$folder/old.wmv" &
+# Japanese by default, and English. Signs apart from the dialogue.
+ffmpeg -v error -y "${picture[@]}" -map 0 -map 1 -map 1 -map 2 -map 2 -map_metadata 3 "${avc[@]}" -pix_fmt yuv420p -c:a aac -b:a 64k -c:s ass \
+  -metadata:s:a:0 language=jpn -metadata:s:a:1 language=eng -metadata:s:a:1 title=Dub -disposition:a:0 default -disposition:a:1 0 \
+  -metadata:s:s:0 language=eng -metadata:s:s:0 title=Dialogue -metadata:s:s:1 language=eng -metadata:s:s:1 "title=Signs & Songs" -disposition:s:0 default -disposition:s:1 0 "$folder/dual.mkv" &
 for job in $(jobs -p); do wait "$job"; done

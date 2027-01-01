@@ -34,6 +34,7 @@ final class TVStoreTests: XCTestCase {
         XCTAssertFalse(playback.openingPlayer)
         let request = try XCTUnwrap(tv.messages.first { $0["type"] as? String == "play" }), id = try XCTUnwrap(request["id"] as? String)
         XCTAssertEqual(request["url"] as? String, "https://video.example/a.mkv"); XCTAssertEqual(request["headers"] as? [String: String], ["Referer": "https://site.example/"])
+        XCTAssertEqual(request["audio"] as? String, "en", "English, until another language is chosen")
         XCTAssertNil(defaults.data(forKey: "playback.pending"), "No player on this device was opened")
 
         tv.send(["type": "results", "results": [["id": id, "position": 700, "duration": 1440, "played": 690, "age": 1, "revision": 3], ["id": "another phone's", "position": 1, "played": 1, "age": 1, "revision": 1]]])
@@ -93,6 +94,14 @@ final class TVStoreTests: XCTestCase {
         playback.tv.control(.pause); XCTAssertEqual(now.playing?.isPlaying, false)
         try await wait(for: "both wishes") { tv.messages.filter { $0["type"] as? String == "control" }.compactMap { $0["action"] as? String } == ["seek", "pause"] }
         XCTAssertEqual(tv.messages.first { $0["type"] as? String == "control" }?["position"] as? Double, 118)
+
+        XCTAssertNil(now.playing?.speed, "This TV didn't say that it can")
+        tv.send(on.merging(["speed": 1, "audio": [["id": "1", "language": "jpn", "selected": true], ["id": "2", "language": "eng"]]]) { $1 })
+        try await wait(for: "tracks") { now.playing?.audio.count == 2 }
+        playback.tv.control(.speed(1.5)); playback.tv.control(.audio("2"))
+        XCTAssertEqual(now.playing?.speed, 1.5); XCTAssertEqual(now.playing?.audio.map(\.selected), [false, true])
+        try await wait(for: "the track") { tv.messages.contains { $0["track"] as? String == "2" } }
+        XCTAssertTrue(tv.messages.contains { $0["speed"] as? Double == 1.5 })
 
         // The phone sleeps meanwhile and asks again.
         playback.setActive(false); XCTAssertNil(now.playing)

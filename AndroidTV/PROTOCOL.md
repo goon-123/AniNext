@@ -44,7 +44,7 @@ From the TV:
 | `closed` | `id` | AniNext TV isn't on screen, and Android doesn't let it open itself. |
 | `refused` | `id` | Not a request it can play. |
 | `state` | `id`, `state`, `position`, `duration`, `error` | `loading`, `playing`, `paused`, `stopped`, `ended` or `error` (`source`, `format`, `player`). |
-| `now` | `id`, `title`, `detail`, `chapters` (`title`, `start`), `state`, `position`, `duration` | What is on. Again when its chapters are known, a moment after it starts. Since 0.2.0. |
+| `now` | `id`, `title`, `detail`, `chapters` (`title`, `start`), `state`, `position`, `duration`, `speed`, `audio` and `text` (`id`, `language`, `name`, `channels`, `selected`), `player` (`own`, `vlc`) | What is on. Again when its chapters or tracks are known, a moment after it starts, and when its speed or a track changes. Since 0.2.0; from `speed` on since 0.3.0. |
 | `results` | `results` | Where videos stopped: `id`, `position`, `duration`, `played` (really played, not skipped), `age`, `revision`. |
 
 From the phone:
@@ -52,8 +52,8 @@ From the phone:
 | Type | Fields | |
 |---|---|---|
 | `hello` | `protocol` | First. The TV then counts as paired. |
-| `play` | `id`, `url`, `title`, `detail`, `filename`, `position`, `headers`, `subtitles` (`url`, `language`, `selected`) | |
-| `control` | `action` (`pause`, `resume`, `seek`, `stop`), `position` | From AniNext's remote. A chapter is a `seek` to its start. |
+| `play` | `id`, `url`, `title`, `detail`, `filename`, `position`, `headers`, `subtitles` (`url`, `language`, `selected`), `audio`, `understands` | `audio`: the language to hear when the video has it, such as `en`. `understands`: one the person needs no subtitles for, only signs and songs; the same as `audio` when it isn't there. Without them the TV goes on with the languages used last. |
+| `control` | `action` (`pause`, `resume`, `seek`, `stop`, `speed`, `audio`, `text`, `player`), `position`, `speed`, `track`, `player` | From AniNext's remote. A chapter is a `seek` to its start. `audio` and `text` name a `track` by its ID; `text` without one turns subtitles off. |
 | `collected` | `id`, `revision` | The TV can forget this result, unless it is newer by now. |
 
 The TV keeps a result until the phone that played the video has it, for the last 50 videos. After the app is left it stays reachable
@@ -65,5 +65,8 @@ Android doesn't let an app that isn't on screen open one, so AniNext uses what t
 service v2. It is a part of the TV and has a pairing of its own (six characters, shown by the TV). The messages are in
 `Sources/AnimeCore/AndroidTVRemote.swift`, the connection in `App/TVRemote.swift`.
 
-AniNext sends the wake key and the link `aninexttv://open`. The link opens the app and nothing else: it carries no
+To open AniNext TV, AniNext sends the wake key and the link `aninexttv://open`. The link opens the app and nothing else: it carries no
 video and no secret. The TV's certificate is kept from the pairing, and any other is turned away.
+
+AniNext's remote uses the same service and pairing for its keys: a connection that stands while the remote is open, with
+key presses (`RemoteKeyInject`), text for the field open on the TV (`RemoteImeBatchEdit`) and the volume the TV tells.

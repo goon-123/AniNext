@@ -5,10 +5,10 @@ import AnimeCore
 /// Opt-in UI-test transport. Synthetic URLs are never requested or included in Release.
 actor PlaybackPreviewTransport: HTTPTransport {
     private var streamRequests = 0
-    static func onTV(_ request: TVPlayRequest) -> TVPlaying? {
-        let said = #"{"type":"now","id":"preview","title":"","chapters":[{"title":"Prologue","start":0},{"title":"Opening","start":28},{"title":"Episode","start":118},{"title":"Ending","start":1324},{"title":null,"start":1415}],"state":"paused","position":300,"duration":1420}"#
+    static func onTV(_ title: String, _ detail: String?) -> TVPlaying? {
+        let said = #"{"type":"now","id":"preview","title":"","chapters":[{"title":"Prologue","start":0},{"title":"Opening","start":28},{"title":"Episode","start":118},{"title":"Ending","start":1324},{"title":null,"start":1415}],"state":"paused","position":300,"duration":1420,"speed":1,"player":"own","audio":[{"id":"1/0","language":"jpn","name":null,"channels":2,"selected":false},{"id":"2/0","language":"eng","name":"Dub","channels":6,"selected":true}],"text":[{"id":"3/0","language":"eng","name":"Signs & Songs","selected":true},{"id":"4/0","language":"eng","name":"Dialogue","selected":false}]}"#
         guard var on = (try? JSONSerialization.jsonObject(with: Data(said.utf8))) as? [String: Any] else { return nil }
-        on["title"] = request.title; on["detail"] = request.detail
+        on["title"] = title; on["detail"] = detail
         return (try? JSONDecoder().decode(TVMessage.self, from: JSONSerialization.data(withJSONObject: on)))?.on.flatMap { TVPlaying($0) }
     }
     static let tv = TVPairing(id: "preview", name: "Living Room", host: "192.168.1.40", secret: Data(count: 10))

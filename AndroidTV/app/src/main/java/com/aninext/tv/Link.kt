@@ -184,7 +184,7 @@ class Link(private val app: Application) : LinkServer.Host {
                     reply(JSONObject().put("type", if (shown) "accepted" else "closed").put("id", request.id))
                 }
             }
-            "control" -> main.post { player?.control(message.text("action"), message.optDouble("position")) }
+            "control" -> main.post { player?.control(message) }
             "collected" -> synchronized(results) {
                 if (results.collected(message.text("id") ?: "", message.optInt("revision"))) save()
             }

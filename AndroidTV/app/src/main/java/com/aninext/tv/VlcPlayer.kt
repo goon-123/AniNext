@@ -106,6 +106,7 @@ class VlcPlayer(
             MediaPlayer.Event.Buffering -> buffering = event.buffering < 100
             MediaPlayer.Event.Playing -> {
                 if (!started && subtitles.isNotEmpty()) loadSubtitles()
+                if (!started && speed != 1f) vlc.setRate(speed)
                 started = true
                 buffering = false
                 if (!wanted) vlc.pause()
@@ -250,7 +251,7 @@ class VlcPlayer(
     }
 
     override fun handleSetPlaybackParameters(playbackParameters: PlaybackParameters): ListenableFuture<*> {
-        speed = playbackParameters.speed.coerceIn(0.25f, 4f)
+        speed = playbackParameters.speed.coerceIn(0.25f, 5f)
         if (!gone) vlc.setRate(speed)
         return done()
     }

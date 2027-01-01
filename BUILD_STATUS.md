@@ -1,3 +1,36 @@
+## TV: English by itself, a full remote, and a better bar (0.62.147, build 302; TV app 0.3.0)
+
+Everything in build 301 (page translation), plus the changes below. On main since 2027-01-01.
+
+Released as [v0.62.147](https://github.com/goon-123/AniNext/releases/tag/v0.62.147). The TV app is published on its own, as `tv3`.
+
+IPA: https://github.com/goon-123/AniNext/actions/runs/53084211963/artifacts/18380561489 (expires 2027-01-31)
+TV app: https://github.com/goon-123/AniNext/actions/runs/53084153144/artifacts/18379102548 (expires 2027-01-31)
+Tests: the remote, speed, keys, bar and settings on iPhone and iPad with iOS 18, against a stand-in TV, and page translation (53084211963). On an emulated Android TV 14
+(53084153144): English by itself, another language, and up to 5× in both players. Pictures looked at.
+**Not tried:** this version on a real TV, so neither its keys and typing, nor how well a TV keeps up above 2×.
+
+- **English by itself:** when a file has several languages, the TV starts with English. With English sound, only subtitles for signs and songs are shown;
+  a file that is only in Japanese shows its English dialogue as before. Settings, Video player, Play on TV, Audio changes the language.
+- Another language picked during an episode stays for the next episodes of that show. Other shows start in English again.
+- When the TV has no decoder for the English sound (TrueHD, for example), the episode goes on in VLC.
+- **Remote, page "Video":** speed (0.25× to 5×, with a slider and steps of 0.05), audio, subtitles, volume, chapters, stop. "…" changes between the TV's own player and VLC.
+- **Remote, page "Remote":** arrows and OK (hold for a long press), Back, Home, power, volume with its level, mute, play, rewind, fast forward, typing,
+  and a key that opens AniNext TV. It works in every app on the TV, and needs the setup with six characters.
+- **The bar** sits right above the tabs, with the time along its bottom. On a page without tabs it goes to the bottom, beside the comments button.
+  Press and hold it to stop the video.
+- **iPad:** the video and the keys are side by side. The bar is at the bottom right, with keys to skip.
+- Install both: an older TV app plays as before, but has no speed, audio or subtitle choice on the iPhone.
+
+### Checklist
+1. Uninstall AniNext TV on the TV, install the new one, install the IPA, and scan the code again. Tap "Set up" and type the six characters.
+2. An episode with Japanese and English sound: it starts in English. Switch to Japanese in the remote: the subtitles come along.
+3. Change the speed in the remote: a usual one, the slider, and + and −. Very fast, a slow TV may drop pictures or sound.
+4. The page "Remote": arrows, OK, Home, volume. Type something into the search of another app.
+5. Look at the bar on Explore, on an anime's page and on the iPad.
+
+---
+
 ## Page translation, ready for everyone (0.62.146, build 301)
 
 Builds 294 to 300 on main, with Play on TV (builds 295 and 297), plus the changes below.
