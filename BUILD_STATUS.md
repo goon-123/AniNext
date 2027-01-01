@@ -1,9 +1,14 @@
 ## TV: English by itself, a full remote, and a better bar (0.62.147, build 302; TV app 0.3.0)
 
-Everything in build 301 (page translation), plus the changes below. No public release yet.
+Everything in build 301 (page translation), plus the changes below. On main since 2027-01-01.
 
-IPA: (link follows)
-TV app: (link follows)
+Released as [v0.62.147](https://github.com/goon-123/AniNext/releases/tag/v0.62.147). The TV app is published on its own, as `tv3`.
+
+IPA: https://github.com/goon-123/AniNext/actions/runs/53084211963/artifacts/18380561489 (expires 2027-01-31)
+TV app: https://github.com/goon-123/AniNext/actions/runs/53084153144/artifacts/18379102548 (expires 2027-01-31)
+Tests: the remote, speed, keys, bar and settings on iPhone and iPad with iOS 18, against a stand-in TV, and page translation (53084211963). On an emulated Android TV 14
+(53084153144): English by itself, another language, and up to 5× in both players. Pictures looked at.
+**Not tried:** this version on a real TV, so neither its keys and typing, nor how well a TV keeps up above 2×.
 
 - **English by itself:** when a file has several languages, the TV starts with English. With English sound, only subtitles for signs and songs are shown;
   a file that is only in Japanese shows its English dialogue as before. Settings, Video player, Play on TV, Audio changes the language.

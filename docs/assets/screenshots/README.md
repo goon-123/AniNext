@@ -8,6 +8,8 @@ entries; the account, library, progress and the source "Glass House" are made up
 Reader and series page: *Pepper&Carrot* by David Revoy, https://www.peppercarrot.com, CC BY 4.0.
 `hero-0.62.jpg` and `themes-0.62.jpg` set several unedited captures side by side.
 
+`tv-speed`, `tv-keys` and `ipad-tv` are of version 0.62.147, captured on 2027-01-01 by `TVPlaybackUITests` with a made-up TV. `ipad-tv` is cropped.
+
 ## Earlier versions
 
 The older release pages still show these.
