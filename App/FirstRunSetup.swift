@@ -34,7 +34,7 @@ final class FirstRunSetupState: ObservableObject {
             defaults.set("inProgress", forKey: lifecycleKey)
             defaults.set(0, forKey: stepKey)
             defaults.removeObject(forKey: resultsKey)
-            for key in [SetupStep.storageKey, SetupStep.olderKey, SetupInterests.storageKey, SetupNeed.hiddenKey, SetupPlaybackRoute.storageKey] {
+            for key in [SetupStep.storageKey, SetupStep.olderKey, SetupInterests.storageKey, SetupNeed.hiddenKey, SetupPlaybackRoute.storageKey, AppTabPreferences.storageKey] {
                 defaults.removeObject(forKey: key)
             }
             defaults.set(false, forKey: "content.includeAdult")

@@ -568,7 +568,7 @@ struct AppTabs: View {
                     keys += [collection.legacyLayoutKey, collection.legacyColumnsKey(regular: false), collection.legacyColumnsKey(regular: true)].compactMap { $0 }
                     for key in keys { UserDefaults.standard.removeObject(forKey: key) }
                 }
-            } else if !LibraryCustomizationPreview.active && (MangaReaderPreview.active || ProcessInfo.processInfo.arguments.contains("--ui-phase2-preview")) {
+            } else if !LibraryCustomizationPreview.active && !ProcessInfo.processInfo.arguments.contains("--ui-onboarding-preview") && (MangaReaderPreview.active || ProcessInfo.processInfo.arguments.contains("--ui-phase2-preview")) {
                 UserDefaults.standard.set(AppTabPreferences(hidden: [.home, .downloads]).saved, forKey: AppTabPreferences.storageKey)
                 UserDefaults.standard.set("anime", forKey: "library.mediaSection")
             }
