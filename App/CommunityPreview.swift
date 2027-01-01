@@ -23,16 +23,24 @@ actor CommunityPreviewState {
 struct CommunityPreviewTransport: HTTPTransport {
     private static let now = Int(Date().timeIntervalSince1970)
     /// Thread, title, show, replies, minutes ago.
-    private static let talks: [(Int, String, Int, Int, Int)] = [
+    private static let talks: [(Int, String, Int, Int, Int)] = ShowcasePreview.active ? showcase : [
         (7101, "Phase 2 tracked title - Episode 8 Discussion", 1, 41, 12), (7102, "The best song so far", 1, 9, 90),
         (7103, "Phase 2 tracked title - Episode 11 Discussion", 1, 88, 5), (7104, "Phase 2 title 990101 - Episode 4 Discussion", 990101, 23, 200),
         (7105, "Phase 2 title 990101 - Episode 6 Discussion", 990101, 64, 30)]
+    /// The same conversations about the showcase's own shows.
+    private static let showcase: [(Int, String, Int, Int, Int)] = {
+        func talk(_ id: Int, _ show: Int, _ ahead: Int, _ replies: Int, _ minutes: Int) -> (Int, String, Int, Int, Int) {
+            let media = ShowcasePreview.media(show)
+            return (id, "\(ShowcasePreview.name(media)) - Episode \(max(ShowcasePreview.watched(show) + ahead, 1)) Discussion", media["id"] as? Int ?? 0, replies, minutes)
+        }
+        return [talk(7101, 0, 0, 214, 12), talk(7102, 1, 0, 97, 90), talk(7103, 2, 0, 63, 25), talk(7104, 3, 0, 41, 200), talk(7105, 4, 1, 88, 5)]
+    }()
     private static func thread(_ talk: (Int, String, Int, Int, Int)) -> [String: Any] {
         ["id": talk.0, "title": talk.1, "body": "<p>A made-up conversation.</p>", "replyCount": talk.3, "repliedAt": now - talk.4 * 60, "createdAt": now - 90_000,
          "user": ["name": "ren"], "mediaCategories": [media(talk.2)]]
     }
     private static func media(_ id: Int) -> [String: Any] {
-        var show = PhaseTwoPreviewTransport.media(id)
+        var show = ShowcasePreview.library.compactMap { $0["media"] as? [String: Any] }.first { $0["id"] as? Int == id } ?? PhaseTwoPreviewTransport.media(id)
         show["type"] = "ANIME"; show["isAdult"] = false
         return show
     }
@@ -58,7 +66,7 @@ struct CommunityPreviewTransport: HTTPTransport {
             payload = ["Page": ["threads": Self.talks.filter { ids.contains($0.0) }.map { talk in Self.thread((talk.0, talk.1, talk.2, talk.3 + 3, 1)) }] as [String: Any]]
         } else if query.contains("query CommunityHighlights") {
             var pages: [String: Any] = [:]
-            for talk in Self.talks { pages["t\(talk.0)"] = ["threadComments": [Self.comment(1, "mio", "The rain on the harbor was worth the wait.", likes: 30, liked: false)]] as [String: Any] }
+            for talk in Self.talks { pages["t\(talk.0)"] = ["threadComments": [Self.comment(1, "mio", ShowcasePreview.active ? "That last scene was worth the wait." : "The rain on the harbor was worth the wait.", likes: 30, liked: false)]] as [String: Any] }
             payload = pages
         } else if query.contains("query CommunityComments") {
             let id = variables["id"] as? Int ?? 7101, liked = await state.liked, own = await state.replies
@@ -66,7 +74,7 @@ struct CommunityPreviewTransport: HTTPTransport {
             var thread = Self.thread(talk); thread["likeCount"] = 12; thread["isLiked"] = liked.contains(id); thread["isLocked"] = false
             let answers = [Self.comment(202, "sol", "Same here.", likes: 2, liked: liked.contains(202))]
                 + own.filter { $0.parent == 201 }.map { Self.comment($0.id, "you", $0.text, likes: 0, liked: false) }
-            let comments = [Self.comment(201, "mio", "The rain on the harbor was worth the wait. ~!The letter was hers.!~", likes: 30, liked: liked.contains(201), children: answers),
+            let comments = [Self.comment(201, "mio", ShowcasePreview.active ? "That last scene was worth the wait. ~!And that reveal!!~" : "The rain on the harbor was worth the wait. ~!The letter was hers.!~", likes: 30, liked: liked.contains(201), children: answers),
                             Self.comment(203, "ada", "The music carried this one.", likes: 4, liked: liked.contains(203))]
                 + own.filter { $0.parent == nil }.map { Self.comment($0.id, "you", $0.text, likes: 0, liked: false) }
             payload = ["Thread": thread, "Page": ["pageInfo": none, "threadComments": comments] as [String: Any]]

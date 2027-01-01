@@ -38,7 +38,7 @@ final class ExploreDubStore: ObservableObject {
     private func fetch(using client: DubClient, refresh: Bool) async {
         defer { lookup = DubLookup(snapshot: snapshot, index: index) }
         #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("--ui-phase2-preview") {
+        if ProcessInfo.processInfo.arguments.contains("--ui-phase2-preview"), !ShowcasePreview.active {
             snapshot = DubSnapshot(upcoming: [], history: [])
             index = DubIndex(dubbed: [1, 5], partial: [])
             if ProcessInfo.processInfo.arguments.contains("--ui-library-detail-preview") {

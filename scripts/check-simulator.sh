@@ -311,6 +311,14 @@ fi
 if [[ "$test_scope" == customization || "$test_scope" == news || "$test_scope" == explore || "$test_scope" == explore-fixes || "$test_scope" == dock-gallery || "$test_scope" == downloads ]]; then
   test_retry_arguments=(-test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 240)
 fi
+# ShowcaseUITests films the app with real titles: collect them on this Mac,
+# tidy the status bar and keep the pictures sharp.
+if [[ "${test_arguments[*]}" == *ShowcaseUITests* ]]; then
+  export SCREEN_WIDTH=1080 SCREEN_QUALITY=72
+  python3 scripts/showcase-data.py /Users/Shared/aninext-showcase
+  xcrun simctl status_bar "$simulator_id" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+    --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100 || true
+fi
 # Print where the hosted app is stuck when no test result appears for a while,
 # into the job log, so a launch hang can be diagnosed from the log alone.
 report_stalled_tests() {
