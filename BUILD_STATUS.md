@@ -31,6 +31,26 @@ Tests: the remote, speed, keys, bar and settings on iPhone and iPad with iOS 18,
 
 ---
 
+## A publisher whose stories open inside News (0.62.148, build 303)
+
+Everything in build 302, plus the changes below. Not on main until it's approved.
+
+IPA: building.
+
+- **New publisher, Fapservice (18+).** Off at first, and offered in Customize news only while adult anime is on. Its stories appear in News, never on Home or in notifications.
+- **Stories open as a page of the app**, with their text and pictures: no browser. A picture opens in the full-screen viewer, and links and videos open over the page.
+- Saved and read stories of this publisher are hidden while adult anime is off.
+- Saved news, reading history and News settings survive a publisher that only a newer version knows. Before, one unknown publisher would have cost the whole list on a device that wasn't updated yet.
+
+### Checklist
+1. Settings: Show adult anime (18+) on. News, filter button, Customize news, Publishers for adults: turn it on.
+2. Its stories appear among the headlines. The website is slow, so the first list can take about ten seconds.
+3. Open one: text and pictures in the app. Tap a picture, swipe to the next, swipe down to close.
+4. Bookmark a story and find it under Saved.
+5. Turn adult anime off: none of its stories are left in Latest, Saved or History.
+
+---
+
 ## Page translation, ready for everyone (0.62.146, build 301)
 
 Builds 294 to 300 on main, with Play on TV (builds 295 and 297), plus the changes below.

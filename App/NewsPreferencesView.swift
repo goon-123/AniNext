@@ -5,6 +5,7 @@ struct NewsPreferencesView: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var preferences: NewsPreferences
     @Binding var compact: Bool
+    var showsAdult = false
     @ObservedObject private var alerts = NewsAlertCenter.shared
     @State private var mutedText = ""
     @State private var refused = false
@@ -26,12 +27,13 @@ struct NewsPreferencesView: View {
                     })) { Label("Alerts for your library", systemImage: "bell.badge") }.accessibilityIdentifier("news-library-alerts")
                 } footer: { Text("A notification when a series in your library is in the news. AniNext looks when you open it, and in the background when iOS lets it, so an alert can come later than the story. Publishers and muted words below apply too.") }
                 Section {
-                    ForEach(NewsSource.allCases, id: \.self) { source in
-                        Toggle(source.label, isOn: Binding(get: { preferences.enabledSources.contains(source) }, set: { enabled in
-                            if enabled { preferences.enabledSources.insert(source) } else { preferences.enabledSources.remove(source) }
-                        })).accessibilityIdentifier("news-enable-\(source.rawValue)")
-                    }
+                    ForEach(NewsSource.standard, id: \.self) { toggle($0) }
                 } header: { Text("Publishers") } footer: { Text("Applies to Latest and For You. Your saved stories and history remain available.") }
+                if showsAdult {
+                    Section {
+                        ForEach(NewsSource.allCases.filter(\.isAdult), id: \.self) { toggle($0) }
+                    } header: { Text("Publishers for adults (18+)") } footer: { Text("Uncensored reviews. Stories open as a page in AniNext. They appear in News only, never on Home or in notifications, and are hidden while adult anime is off.") }
+                }
                 Section {
                     TextField("Words or phrases, separated by commas", text: $mutedText, axis: .vertical)
                         .lineLimit(3...5).textInputAutocapitalization(.never).autocorrectionDisabled()
@@ -54,5 +56,10 @@ struct NewsPreferencesView: View {
                 Button("Open Settings") { if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) } }
                 Button("Not now", role: .cancel) {}
             } message: { Text("Allow notifications for AniNext in Settings to get these alerts.") }
+    }
+    private func toggle(_ source: NewsSource) -> some View {
+        Toggle(source.label, isOn: Binding(get: { preferences.enabledSources.contains(source) }, set: { enabled in
+            if enabled { preferences.enabledSources.insert(source) } else { preferences.enabledSources.remove(source) }
+        })).accessibilityIdentifier("news-enable-\(source.rawValue)")
     }
 }

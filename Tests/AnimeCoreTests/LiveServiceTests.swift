@@ -181,7 +181,7 @@ final class LiveServiceTests: XCTestCase {
         let client = NewsClient()
         let snapshot = try await client.snapshot(refresh: true)
         let articles = snapshot.articles
-        XCTAssertEqual(Set(articles.map(\.source)), Set(NewsSource.allCases))
+        XCTAssertEqual(Set(articles.map(\.source)), Set(NewsSource.standard))
         XCTAssertTrue(articles.contains { $0.imageURL != nil })
         if let ann = articles.first(where: { $0.source == .animeNewsNetwork }) {
             let image = await client.thumbnail(for: ann)

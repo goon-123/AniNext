@@ -164,6 +164,45 @@ final class NewsExperienceUITests: XCTestCase {
         app.buttons["news-preferences-done"].tap()
         waitForCount(7, app)
     }
+    /// An adult publisher is offered only with adult content on, starts off, and its story opens as a page of the app.
+    @MainActor func testAdultPublisherIsOptionalAndItsStoriesOpenInTheApp() {
+        var app = launch()
+        waitForCount(7, app)
+        openPreferences(app)
+        XCTAssertTrue(app.switches["news-enable-liveChart"].waitForExistence(timeout: 5) || app.switches["news-enable-animeNewsNetwork"].exists)
+        reveal(app.textFields["news-muted-keywords"].exists ? app.textFields["news-muted-keywords"] : app.textViews["news-muted-keywords"], in: app)
+        XCTAssertFalse(app.switches["news-enable-fapservice"].exists)
+        app.terminate()
+
+        app = launch(adult: true)
+        waitForCount(7, app)
+        openPreferences(app)
+        let publisher = app.switches["news-enable-fapservice"]
+        reveal(publisher, in: app)
+        XCTAssertEqual(publisher.value as? String, "0")
+        toggle(publisher, to: "1", app)
+        capture("Adult-Publisher", app)
+        app.buttons["news-preferences-done"].tap()
+        waitForCount(8, app)
+        let story = app.buttons["news-story-harbor-nights-review"]
+        reveal(story, in: app); story.tap()
+        XCTAssertTrue(app.staticTexts["news-reader-title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Episode 11"].waitForExistence(timeout: 10))
+        capture("Story-In-App", app)
+        let save = app.buttons["news-reader-save"]
+        save.tap()
+        let saved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Remove saved story"), object: save)
+        XCTAssertEqual(XCTWaiter.wait(for: [saved], timeout: 5), .completed)
+        app.buttons["news-reader-picture"].firstMatch.tap()
+        let viewer = app.descendants(matching: .any)["expanded-anime-image"]
+        XCTAssertTrue(viewer.waitForExistence(timeout: 10))
+        viewer.swipeDown(velocity: .fast)
+        XCTAssertTrue(viewer.waitForNonExistence(timeout: 10))
+        app.scrollViews["news-reader"].swipeUp()
+        capture("Story-Pictures", app)
+        app.buttons["news-reader-close"].tap()
+        select("Saved", app); waitForCount(1, app)
+    }
     @MainActor private func reveal(_ item: XCUIElement, in app: XCUIApplication, upward: Bool = true) {
         // These journeys only use the News feed and its own preferences form.
         // Target that surface directly instead of scanning unrelated app sheets
@@ -181,11 +220,12 @@ final class NewsExperienceUITests: XCTestCase {
         }
         XCTAssertTrue(item.isHittable, "Could not reveal \(item.identifier)")
     }
-    @MainActor private func launch(keep: Bool = false, partial: Bool = false, series: Bool = false) -> XCUIApplication {
+    @MainActor private func launch(keep: Bool = false, partial: Bool = false, series: Bool = false, adult: Bool = false) -> XCUIApplication {
         continueAfterFailure = false; XCUIDevice.shared.orientation = .portrait
         let app = XCUIApplication()
         app.launchArguments = ["--ui-phase2-preview", "--ui-reset-content-preferences", "--ui-catalog-loading-preview", "--ui-news-preview"]
         if keep { app.launchArguments.append("--ui-news-keep-state") }
+        if adult { app.launchArguments.append("--ui-adult-content") }
         if partial { app.launchArguments.append("--ui-news-partial") }
         if series { app.launchArguments.append("--ui-news-series-preview") }
         app.launch()

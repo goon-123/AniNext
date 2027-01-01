@@ -18,6 +18,10 @@ public struct PopularNewsArticle: Identifiable, Sendable {
 public struct NewsReadingHistory: Codable, Equatable, Sendable {
     public private(set) var reads: [NewsRead]
     public init() { reads = [] }
+    private enum CodingKeys: String, CodingKey { case reads }
+    public init(from decoder: Decoder) throws {
+        reads = try decoder.container(keyedBy: CodingKeys.self).decode([NewsKnown<NewsRead>].self, forKey: .reads).compactMap(\.value)
+    }
     public mutating func record(_ article: NewsArticle, at date: Date = Date()) {
         reads.removeAll { $0.date < date.addingTimeInterval(-90 * 86400) }
         reads.append(NewsRead(article: article, date: date))

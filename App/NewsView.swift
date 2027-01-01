@@ -33,6 +33,9 @@ private struct NewsScreen: View {
     @State private var seriesUnreadOnly = false
     @AppStorage("news.popularPeriod") private var periodValue = NewsPeriod.week.rawValue
     @State private var articles: [NewsArticle] = []
+    /// Stories of publishers that are only asked once someone turned them on.
+    @State private var posts: [NewsArticle] = []
+    @State private var postsProblem = false
     @State private var query = NewsFeedQuery()
     @State private var loading = false
     @State private var appSettings = false
@@ -70,11 +73,20 @@ private struct NewsScreen: View {
         let articles: [NewsArticle], query: NewsFeedQuery, preferences: NewsPreferences, reader: NewsReaderState, history: NewsReadingHistory, library: Int
     }
     private var pageKey: PageKey {
-        PageKey(articles: articles, query: effectiveQuery, preferences: preferences, reader: reader, history: history, library: libraryVersion)
+        PageKey(articles: articles + posts, query: effectiveQuery, preferences: shownPreferences, reader: reader, history: history, library: libraryVersion)
     }
     private var effectiveQuery: NewsFeedQuery {
         var value = query; value.unreadOnly = unreadFilter.wrappedValue
         return value
+    }
+    /// With the app's own adult setting, which goes for saved and read stories too.
+    private var shownPreferences: NewsPreferences {
+        var value = preferences; value.showsAdult = store.includeAdult
+        return value
+    }
+    /// The publishers to ask for posts right now.
+    private var postSources: [NewsSource] {
+        anime == nil && store.includeAdult ? NewsSource.allCases.filter { $0.hasFullStories && preferences.enabledSources.contains($0) } : []
     }
     private var unreadFilter: Binding<Bool> {
         anime == nil ? $unreadOnly : $seriesUnreadOnly
@@ -114,26 +126,35 @@ private struct NewsScreen: View {
             library = names; libraryVersion += 1
         }
         .task(id: pageKey) {
-            let articles = self.articles, query = effectiveQuery, preferences = self.preferences, reader = self.reader, history = self.history, library = self.library, anime = self.anime
+            let articles = self.articles + self.posts, query = effectiveQuery, preferences = shownPreferences, reader = self.reader, history = self.history, library = self.library, anime = self.anime
             let made = await Task.detached(priority: .userInitiated) {
                 NewsPage(articles: articles, query: query, preferences: preferences, reader: reader, history: history, library: library, series: anime.map(NewsLibraryTitle.init(anime:)))
             }.value
             guard !Task.isCancelled, page != made else { return }
             page = made
         }
+        .task(id: postSources) { await loadPosts() }
+        .onChange(of: store.includeAdult) { _, adult in
+            guard !adult else { return }
+            if query.source?.isAdult == true { query.source = nil }
+            if selected?.source.isAdult == true { selected = nil }
+        }
         .onChange(of: readerJSON) { _, value in reader = decode(value) ?? NewsReaderState() }
         .onChange(of: historyJSON) { _, value in history = decode(value) ?? NewsReadingHistory() }
         .onChange(of: preferencesJSON) { _, value in preferences = decode(value) ?? NewsPreferences() }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await load(); openAlert() } } }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await load(); openAlert(); await loadPosts() } } }
         .onReceive(NewsAlertCenter.shared.$opened) { url in
             guard let url, url != alertSeen else { return }
             alertSeen = url
             Task { await load(); openAlert() }
         }
-        .refreshable { await load(refresh: true) }
-        .sheet(item: $selected) { ArticleBrowser(url: $0.url).ignoresSafeArea() }
+        .refreshable {
+            async let posts: Void = loadPosts(refresh: true)
+            await load(refresh: true); await posts
+        }
+        .sheet(item: $selected) { NewsArticlePage(article: $0) }
         .sheet(isPresented: $feedSettings) {
-            NewsPreferencesView(preferences: Binding(get: { preferences }, set: { preferences = $0; preferencesJSON = encode($0) }), compact: $compact)
+            NewsPreferencesView(preferences: Binding(get: { preferences }, set: { preferences = $0; preferencesJSON = encode($0) }), compact: $compact, showsAdult: store.includeAdult)
         }
         .sheet(item: $choosing) { choice in NewsPlanningView(choice: choice) { planned[choice.id] = $0 } }
         .alert("That didn\u{2019}t work", isPresented: Binding(get: { planProblem != nil }, set: { if !$0 { planProblem = nil } })) {
@@ -351,7 +372,7 @@ private struct NewsScreen: View {
         Menu {
             Picker("Publisher", selection: $query.source) {
                 Text("All sources").tag(NewsSource?.none)
-                ForEach(NewsSource.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+                ForEach(NewsSource.standard + postSources.filter(\.isAdult), id: \.self) { Text($0.label).tag(Optional($0)) }
             }
             Picker("Published", selection: $query.timeRange) { ForEach(NewsTimeRange.allCases, id: \.self) { Text($0.label).tag($0) } }
             if query.collection != .history {
@@ -394,12 +415,13 @@ private struct NewsScreen: View {
                     HStack(spacing: 5) {
                         Image(systemName: snapshot.isStale ? "clock.arrow.circlepath" : "checkmark.circle")
                         Text("Updated \(snapshot.updatedAt.formatted(.relative(presentation: .named)))")
-                        Text("· \(NewsSource.allCases.count - snapshot.unavailableSources.count) publishers available")
+                        Text("· \(NewsSource.standard.count - snapshot.unavailableSources.count) publishers available")
                     }
                     if !snapshot.unavailableSources.isEmpty {
                         Text((snapshot.isStale ? L("Keeping cached headlines. Unavailable: ") : L("Temporarily unavailable: ")) + snapshot.unavailableSources.joined(separator: ", "))
                     }
                 }
+                if postsProblem { Text(L("Temporarily unavailable: ") + postSources.map(\.label).joined(separator: ", ")) }
             }.font(.caption2).foregroundStyle(.secondary).accessibilityIdentifier("news-feed-status")
         }
     }
@@ -440,7 +462,7 @@ private struct NewsScreen: View {
                     ForEach(NewsPeriod.allCases, id: \.self) { Text($0.label).tag($0.rawValue) }
                 }.pickerStyle(.segmented).accessibilityIdentifier("news-popular-period")
                 Text("Most opened on this device. These are your reading habits, not publisher-wide popularity.").font(.caption).foregroundStyle(.secondary)
-                ForEach(Array(history.popular(in: NewsPeriod(rawValue: periodValue) ?? .week).prefix(5))) { item in
+                ForEach(Array(history.popular(in: NewsPeriod(rawValue: periodValue) ?? .week).filter { store.includeAdult || !$0.article.source.isAdult }.prefix(5))) { item in
                     Button { open(item.article) } label: {
                         HStack { Text(item.article.title).font(.subheadline).lineLimit(2); Spacer(); Text("\(item.opens) opens").font(.caption).foregroundStyle(.secondary) }
                             .frame(minHeight: 44).multilineTextAlignment(.leading)
@@ -538,6 +560,24 @@ private struct NewsScreen: View {
             try Task.checkCancellation()
             articles = value.articles; snapshot = value
         } catch is CancellationError {} catch { self.error = error.localizedDescription }
+    }
+    /// What was there last time first, then what is new.
+    @MainActor private func loadPosts(refresh: Bool = false) async {
+        let sources = postSources
+        guard !sources.isEmpty else { posts = []; postsProblem = false; return }
+        let client = store.news.posts
+        var found: [NewsArticle] = []
+        for source in sources { found += await client.cached(source) }
+        guard !Task.isCancelled, sources == postSources else { return }
+        if posts != found { posts = found }
+        found = []
+        var failed = false
+        for source in sources {
+            do { found += try await client.articles(from: source, refresh: refresh) }
+            catch { found += await client.cached(source); failed = true }
+        }
+        guard !Task.isCancelled, sources == postSources else { return }
+        posts = found; postsProblem = failed
     }
     private func saveReader(_ value: NewsReaderState) { reader = value; readerJSON = encode(value) }
     private func decode<T: Decodable>(_ value: String) -> T? { try? JSONDecoder().decode(T.self, from: Data(value.utf8)) }

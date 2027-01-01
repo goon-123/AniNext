@@ -16,6 +16,20 @@ IPA and APK links, CI and phone checks: see BUILD_STATUS.md.
 
 ---
 
+## A publisher whose stories open inside News (0.62.148, build 303)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `NewsSource.hasFullStories` marks a publisher whose posts `NewsPostsClient` gets from WordPress's public `/wp-json/wp/v2/posts`: a light list, and one post when it is
+  opened (the last 20 are kept). This one's robots.txt asks programs to leave `/feed/` alone, so don't switch it to the feed. Nothing is asked of it before it is turned on.
+- `NewsStoryBody` turns a post's HTML into headings, paragraphs, pictures and videos; `App/NewsStoryReader.swift` shows them. `NewsArticlePage` picks it or the browser sheet.
+- `NewsSource.standard` is everyone's list; `allCases` also has adult publishers. `NewsPreferences.showsAdult` is never saved and is off unless a page sets it from
+  `store.includeAdult`. Only News does, so Home, series pages and alerts leave adult publishers out by themselves.
+- `NewsKnown` skips a list entry this version can't read. Devices before build 303 can't: with sync on, update both before saving a story of the new publisher.
+- `NEWS_POST_FILE=<saved JSON>` runs `testSavedPostFromTheWebsite` on a real post. Keep such files out of the project.
+
+---
+
 ## Page translation on main (0.62.146, build 301)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md. The sections of builds 294 to 300 below say how it works. Next, when the user asks: Japanese in columns,

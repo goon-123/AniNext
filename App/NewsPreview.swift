@@ -16,6 +16,16 @@ enum NewsPreview {
             UserDefaults.standard.set(String(data: data, encoding: .utf8), forKey: "news.readingHistory")
         }
     }
+    /// A post as the publishers with whole stories send it, with made-up words and drawn pictures.
+    static func posts(whole: Bool) -> String {
+        let link = "https://fapservice.com/harbor-nights-review/"
+        func image(_ number: Int) -> String { "<a href='https://catalog-preview.invalid/banner/post-\(number).png'><img src='https://catalog-preview.invalid/banner/post-\(number).png' width='900' height='506' /></a>" }
+        let body = "<p>Our look at the <strong>last two episodes</strong> of <em>Harbor Nights</em>.</p><h2>Episode 11</h2><p>\(image(1))</p><p>The crew returns to the lighthouse, and nobody is ready for what waits there. <a href='https://fapservice.com/harbor-nights-part-one/'>Our first review</a> has the start.</p><p>\(image(2))\(image(3))\(image(4))\(image(5))</p><h2>Episode 12</h2><blockquote><p>See you at the next tide.</p></blockquote><ul><li>Music: warm and quiet.</li><li>Drawings: steady to the end.</li></ul><p><iframe src='https://video.example.com/embed/1'></iframe></p>"
+        let post: [String: Any] = whole ? ["link": link, "content": ["rendered": body]]
+            : ["link": link, "date_gmt": String(Date().addingTimeInterval(-300).ISO8601Format().dropLast()), "title": ["rendered": "Harbor Nights &#8211; Review of episodes 11 and 12"],
+               "excerpt": ["rendered": "<p>Our look at the last two episodes.</p>"], "jetpack_featured_media_url": "https://catalog-preview.invalid/banner/post-1.png"]
+        return (try? JSONSerialization.data(withJSONObject: [post])).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
+    }
     static var articles: [NewsArticle] {
         let values: [(NewsSource, String, String, String, String)] = [
             (.animeNewsNetwork, "harbor-dub", "Phase 2 tracked title announces an English dub", "A new English cast joins the returning adventure. The publisher shares its first details.", "Dubs"),
@@ -54,6 +64,10 @@ struct NewsPreviewTransport: HTTPTransport {
             let failed = ProcessInfo.processInfo.arguments.contains("--ui-news-series-failed")
             try await Task.sleep(for: .milliseconds(150))
             return (Data(body.utf8), HTTPURLResponse(url: url, statusCode: failed ? 503 : 200, httpVersion: nil, headerFields: nil)!)
+        }
+        if let url = request.url, url.host == "fapservice.com" {
+            try await Task.sleep(for: .milliseconds(150))
+            return (Data(NewsPreview.posts(whole: url.query?.contains("slug=") == true).utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         guard let url = request.url, let source = NewsSource.allCases.first(where: { $0.feedURL == url }) else { throw ServiceError.invalidResponse }
         try await Task.sleep(for: .milliseconds(150))

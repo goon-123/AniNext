@@ -293,12 +293,20 @@ public enum DubAvailability: String, Sendable {
 
 public enum NewsSource: String, CaseIterable, Codable, Sendable {
     case animeNewsNetwork, crunchyroll, animeCorner, liveChart
+    /// Reviews for adults (18+). Off until it is turned on, and only there while adult anime is shown.
+    case fapservice
+    /// The publishers everyone starts with.
+    public static let standard = allCases.filter { !$0.isAdult }
+    public var isAdult: Bool { self == .fapservice }
+    /// Its stories open as a page of the app, with their text and pictures.
+    public var hasFullStories: Bool { self == .fapservice }
     public var label: String {
         switch self {
         case .animeNewsNetwork: return "Anime News Network"
         case .crunchyroll: return "Crunchyroll"
         case .animeCorner: return "Anime Corner"
         case .liveChart: return "LiveChart.me"
+        case .fapservice: return "Fapservice"
         }
     }
     public var feedURL: URL {
@@ -307,6 +315,8 @@ public enum NewsSource: String, CaseIterable, Codable, Sendable {
         case .crunchyroll: return URL(string: "https://cr-news-api-service.prd.crunchyrollsvc.com/v1/en-US/rss")!
         case .animeCorner: return URL(string: "https://animecorner.me/feed/")!
         case .liveChart: return URL(string: "https://www.livechart.me/feeds/headlines")!
+        // Its robots.txt asks programs to leave /feed/ alone. The list of posts is open, and far smaller.
+        case .fapservice: return URL(string: "https://fapservice.com/wp-json/wp/v2/posts?per_page=30&_fields=link,date_gmt,title,excerpt,jetpack_featured_media_url")!
         }
     }
     public func accepts(_ url: URL) -> Bool {
@@ -317,6 +327,7 @@ public enum NewsSource: String, CaseIterable, Codable, Sendable {
         case .animeNewsNetwork: domain = "animenewsnetwork.com"
         case .crunchyroll: domain = "crunchyroll.com"
         case .animeCorner: domain = "animecorner.me"
+        case .fapservice: domain = "fapservice.com"
         // LiveChart curates links to publishers, official sites and videos.
         // The RSS parser additionally requires a LiveChart headline GUID.
         case .liveChart: return SeanimeNetworkPolicy.publicHost(host) != nil

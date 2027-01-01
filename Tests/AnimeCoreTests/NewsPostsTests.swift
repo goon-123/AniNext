@@ -1,0 +1,146 @@
+import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+@testable import AnimeCore
+
+final class NewsPostsTests: XCTestCase {
+    private let base = URL(string: "https://fapservice.com/harbor-nights-review/")!
+    private func article(_ source: NewsSource = .fapservice, slug: String = "harbor-nights-review") -> NewsArticle {
+        let host = source == .fapservice ? "fapservice.com" : "www.animenewsnetwork.com"
+        return NewsArticle(title: "Harbor Nights review", url: URL(string: "https://\(host)/\(slug)/")!, publishedAt: Date(), imageURL: nil, source: source)
+    }
+
+    func testBodyKeepsTextPicturesAndVideosInOrder() {
+        let html = """
+        <p>First &amp; <strong>bold <em>both</em></strong>&nbsp; words<!--more--></p>
+        <h2>Episode 1</h2>
+        <p><a href="https://fapservice.com/a.png"><img src="https://fapservice.com/a-1024x576.png" width="900" height="506" alt=""/></a><br />
+        <img src='/b.webp'> <img src="http://fapservice.com/plain.png"><img src="https://stats.example.com/x.gif" width="1" height="1"></p>
+        <p><img class="alignnone" src="https://fapservice.com/c.jpg"></p>
+        <p>Smile <img class="wp-smiley" alt="🙂" src="https://s.w.org/smile.svg"> <a href="https://example.com/x">there</a><a href="javascript:alert(1)"> not a link</a></p>
+        <script>var a = "<p>never</p>"</script>
+        <blockquote><p>Quoted</p></blockquote><ul><li>One</li><li><del>Two</del></li></ul>
+        <iframe src="https://video.example.com/1">fallback</iframe><p>line<br/>next</p>tail
+        """
+        func picture(_ url: String, _ full: String? = nil, _ ratio: Double? = nil) -> NewsStoryBody.Picture {
+            .init(url: URL(string: url)!, full: URL(string: full ?? url)!, ratio: ratio)
+        }
+        XCTAssertEqual(NewsStoryBody(html: html, base: base).blocks, [
+            .paragraph([.init("First & "), .init("bold ", bold: true), .init("both", bold: true, italic: true), .init(" words")]),
+            .heading([.init("Episode 1")]),
+            .pictures([picture("https://fapservice.com/a-1024x576.png", "https://fapservice.com/a.png", 900.0 / 506), picture("https://fapservice.com/b.webp"), picture("https://fapservice.com/c.jpg")]),
+            .paragraph([.init("Smile 🙂 "), .init("there", link: URL(string: "https://example.com/x")), .init(" not a link")]),
+            .quote([.init("Quoted")]), .item([.init("One")]), .item([.init("Two", struck: true)]),
+            .video(URL(string: "https://video.example.com/1")!),
+            .paragraph([.init("line\nnext")]), .paragraph([.init("tail")])
+        ])
+    }
+    func testBodyReadsBrokenPagesWithoutStopping() {
+        XCTAssertEqual(NewsStoryBody(html: "", base: base).blocks, [])
+        XCTAssertEqual(NewsStoryBody(html: "<p>One <b", base: base).blocks, [.paragraph([.init("One")])])
+        XCTAssertEqual(NewsStoryBody(html: "<p>One</p><!-- open <p>Two", base: base).blocks, [.paragraph([.init("One")])])
+        XCTAssertEqual(NewsStoryBody(html: "<style>p{}", base: base).blocks, [])
+    }
+    /// A real post saved on this computer, when one is named. It never goes into the project.
+    func testSavedPostFromTheWebsite() throws {
+        guard let path = ProcessInfo.processInfo.environment["NEWS_POST_FILE"] else { throw XCTSkip("Only with a saved post") }
+        let posts = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: path))) as? [[String: Any]])
+        for post in posts {
+            let html = try XCTUnwrap((post["content"] as? [String: Any])?["rendered"] as? String), started = Date()
+            let body = NewsStoryBody(html: html, base: base)
+            var kinds: [String: Int] = [:]
+            for block in body.blocks { kinds[String(String(describing: block).prefix { $0 != "(" }), default: 0] += 1 }
+            print("POST", html.count, kinds, "pictures", body.pictures.count, "groups", body.blocks.compactMap { if case .pictures(let all) = $0 { return all.count } else { return nil } }.prefix(20), Date().timeIntervalSince(started))
+            XCTAssertFalse(body.blocks.isEmpty)
+        }
+    }
+    func testAdultPublisherIsOffAndHiddenUntilBothAreOn() {
+        let adult = article(), plain = article(.animeNewsNetwork)
+        var preferences = NewsPreferences()
+        XCTAssertFalse(preferences.enabledSources.contains(.fapservice))
+        func shown(_ collection: NewsCollection = .latest) -> [NewsSource] {
+            var query = NewsFeedQuery(); query.collection = collection
+            var reader = NewsReaderState(); reader.toggleSaved(adult)
+            var history = NewsReadingHistory(); history.record(adult)
+            return NewsFeed.articles([adult, plain], query: query, preferences: preferences, reader: reader, history: history, library: []).map(\.source)
+        }
+        preferences.enabledSources.insert(.fapservice)
+        XCTAssertEqual(shown(), [.animeNewsNetwork]); XCTAssertEqual(shown(.saved), []); XCTAssertEqual(shown(.history), [])
+        preferences.showsAdult = true
+        XCTAssertEqual(Set(shown()), [.animeNewsNetwork, .fapservice]); XCTAssertEqual(shown(.saved), [.fapservice]); XCTAssertEqual(shown(.history), [.fapservice])
+        preferences.enabledSources.remove(.fapservice)
+        XCTAssertEqual(shown(), [.animeNewsNetwork])
+    }
+    func testSavedNewsSurvivesAPublisherThisVersionDoesNotKnow() throws {
+        var preferences = NewsPreferences(); preferences.mutedKeywords = ["harbor"]; preferences.showsAdult = true
+        var reader = NewsReaderState(); reader.toggleSaved(article()); reader.toggleSaved(article(.animeNewsNetwork, slug: "kept")); reader.markRead(article())
+        var history = NewsReadingHistory(); history.record(article()); history.record(article(.animeNewsNetwork, slug: "kept"))
+        func roundTrip<Value: Codable>(_ value: Value, unknown: Bool) throws -> Value {
+            var text = String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
+            if unknown { text = text.replacingOccurrences(of: "\"fapservice\"", with: "\"someday\"") }
+            return try JSONDecoder().decode(Value.self, from: Data(text.utf8))
+        }
+        XCTAssertEqual(try roundTrip(reader, unknown: false), reader)
+        XCTAssertEqual(try roundTrip(history, unknown: false), history)
+        XCTAssertEqual(try roundTrip(reader, unknown: true).saved.map(\.source), [.animeNewsNetwork])
+        XCTAssertEqual(try roundTrip(reader, unknown: true).readDates.count, 1)
+        XCTAssertEqual(try roundTrip(history, unknown: true).reads.map(\.article.source), [.animeNewsNetwork])
+        preferences.enabledSources = [.crunchyroll, .fapservice]
+        let other = try roundTrip(preferences, unknown: true)
+        XCTAssertEqual(other.enabledSources, [.crunchyroll]); XCTAssertEqual(other.mutedKeywords, ["harbor"])
+        XCTAssertFalse(other.showsAdult, "It follows the app's setting and is never saved")
+    }
+    func testClientAsksOnlyForWhatIsOpenedAndKeepsIt() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let transport = PostsTransport()
+        let client = NewsPostsClient(transport: transport, directory: directory)
+        let listed = try await client.articles(from: .fapservice)
+        XCTAssertEqual(listed.map(\.title), ["Harbor Nights – Review"])
+        XCTAssertEqual(listed.first?.summary, "A look at the end.")
+        XCTAssertEqual(listed.first?.imageURL?.lastPathComponent, "cover.png")
+        XCTAssertEqual(listed.first?.publishedAt, SourceDates.parse("2026-12-30T00:47:04Z"))
+        _ = try await client.articles(from: .fapservice)
+        let none = try await client.articles(from: .crunchyroll); XCTAssertTrue(none.isEmpty)
+        let story = try XCTUnwrap(listed.first)
+        let body = try await client.story(story)
+        XCTAssertEqual(body.blocks, [.paragraph([.init("Whole text.")])])
+        var asked = await transport.asked
+        XCTAssertEqual(asked.count, 2)
+        XCTAssertEqual(asked.last?.query, "slug=harbor-nights-review&_fields=link,content")
+
+        // The next start shows both without asking again.
+        let next = NewsPostsClient(transport: transport, directory: directory)
+        let cached = await next.cached(.fapservice); XCTAssertEqual(cached, listed)
+        let again = try await next.story(story); XCTAssertEqual(again, body)
+        asked = await transport.asked; XCTAssertEqual(asked.count, 2)
+
+        await transport.empty()
+        do { _ = try await client.story(article(slug: "gone")); XCTFail("A story that is gone has nothing to show") } catch {}
+        do { _ = try await client.story(article(.animeNewsNetwork)); XCTFail("Other publishers keep their text on their websites") } catch {}
+    }
+    func testOrdinaryNewsNeverAsksAnAdultPublisher() async throws {
+        let transport = PostsTransport()
+        _ = try? await NewsClient(transport: transport, directory: nil).snapshot(refresh: true)
+        let hosts = await transport.asked.compactMap(\.host)
+        XCTAssertEqual(hosts.count, NewsSource.standard.count); XCTAssertFalse(hosts.contains("fapservice.com"))
+    }
+}
+
+private actor PostsTransport: HTTPTransport {
+    private(set) var asked: [URL] = []
+    private var gone = false
+    func empty() { gone = true }
+    func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let url = request.url!
+        asked.append(url)
+        let list = #"""
+        [{"link":"https://fapservice.com/harbor-nights-review/","date_gmt":"2026-12-30T00:47:04","title":{"rendered":"Harbor Nights &#8211; Review"},"jetpack_featured_media_url":"https://fapservice.com/cover.png",
+          "excerpt":{"rendered":"<p>A look at the end.</p>\n<p class=\"continue-reading-button\"> <a href=\"#\">Continue reading</a></p>"}},
+         {"link":"https://elsewhere.example.com/other/","date_gmt":"2026-12-29T00:00:00","title":{"rendered":"Elsewhere"},"jetpack_featured_media_url":""}]
+        """#
+        let body = gone ? "[]" : url.query?.contains("slug=") == true ? #"[{"link":"https://fapservice.com/harbor-nights-review/","content":{"rendered":"<p>Whole text.</p>"}}]"# : list
+        return (Data(body.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+}

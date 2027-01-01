@@ -165,6 +165,8 @@ public actor NewsClient {
     private let transport: any HTTPTransport
     private let directory: URL?
     private let series: SeriesNewsClient
+    /// Publishers whose whole stories the app shows itself.
+    public nonisolated let posts: NewsPostsClient
     private let requests = RequestCoalescer<String, NewsSnapshot>()
     private var feeds: [NewsSource: NewsCachedFeed] = [:]
     private var restored = false
@@ -176,6 +178,7 @@ public actor NewsClient {
     public init(transport: any HTTPTransport = URLSessionTransport(), directory: URL? = NewsClient.defaultDirectory) {
         self.transport = transport; self.directory = directory
         self.series = SeriesNewsClient(transport: transport, directory: directory)
+        self.posts = NewsPostsClient(transport: transport, directory: directory)
     }
 
     public func seriesSnapshot(for anime: Anime, refresh: Bool = false) async throws -> SeriesNewsSnapshot {
@@ -200,7 +203,7 @@ public actor NewsClient {
         }
         feeds = feeds.filter { $0.value.updatedAt <= now && now.timeIntervalSince($0.value.updatedAt) < 7 * 86400 }
         guard !feeds.isEmpty else { return nil }
-        let unavailable = NewsSource.allCases.filter { feeds[$0] == nil || now.timeIntervalSince(feeds[$0]!.updatedAt) >= 900 }.map(\.label)
+        let unavailable = NewsSource.standard.filter { feeds[$0] == nil || now.timeIntervalSince(feeds[$0]!.updatedAt) >= 900 }.map(\.label)
         return makeSnapshot(unavailable: unavailable, stale: !unavailable.isEmpty)
     }
 
@@ -216,7 +219,7 @@ public actor NewsClient {
         let transport = self.transport
         var results: [NewsFeedResult] = []
         await withTaskGroup(of: NewsFeedResult.self) { group in
-            for source in NewsSource.allCases {
+            for source in NewsSource.standard {
                 group.addTask {
                     do {
                         var request = URLRequest(url: source.feedURL); request.timeoutInterval = 20

@@ -68,10 +68,29 @@ public enum NewsTimeRange: String, CaseIterable, Sendable {
 }
 
 public struct NewsPreferences: Codable, Equatable, Sendable {
-    public var enabledSources: Set<NewsSource> = Set(NewsSource.allCases)
+    public var enabledSources: Set<NewsSource> = Set(NewsSource.standard)
     public var followedTopics: Set<NewsTopic> = [.dubs]
     public var mutedKeywords: [String] = []
+    /// Whether stories of adult publishers may be shown at all, saved and read ones too.
+    /// Never saved here: it follows the app's own adult setting, and is off where nobody asks.
+    public var showsAdult = false
     public init() {}
+
+    private enum CodingKeys: String, CodingKey { case enabledSources, followedTopics, mutedKeywords }
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        // Another device may know publishers and topics this version doesn't.
+        enabledSources = Set(try values.decode([String].self, forKey: .enabledSources).compactMap(NewsSource.init(rawValue:)))
+        followedTopics = Set(try values.decode([String].self, forKey: .followedTopics).compactMap(NewsTopic.init(rawValue:)))
+        mutedKeywords = try values.decode([String].self, forKey: .mutedKeywords)
+    }
+}
+
+/// One entry of a list, or nothing when this version can't read it: a story of a
+/// publisher only a newer version knows must not cost the rest of the list.
+struct NewsKnown<Value: Codable>: Decodable {
+    let value: Value?
+    init(from decoder: Decoder) throws { value = try? Value(from: decoder) }
 }
 
 /// Device-local reading status and metadata bookmarks survive feed changes and relaunches.
@@ -80,6 +99,13 @@ public struct NewsReaderState: Codable, Equatable, Sendable {
     public private(set) var readDates: [String: Date] = [:]
     public private(set) var migratedHistory = false
     public init() {}
+    private enum CodingKeys: String, CodingKey { case saved, readDates, migratedHistory }
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        saved = try values.decode([NewsKnown<NewsArticle>].self, forKey: .saved).compactMap(\.value)
+        readDates = try values.decode([String: Date].self, forKey: .readDates)
+        migratedHistory = try values.decode(Bool.self, forKey: .migratedHistory)
+    }
     public func isSaved(_ article: NewsArticle) -> Bool { saved.contains { NewsFeed.storyKey($0) == NewsFeed.storyKey(article) } }
     public func isRead(_ article: NewsArticle) -> Bool { readDates[NewsFeed.storyKey(article)] != nil }
     public mutating func markRead(_ article: NewsArticle, at date: Date = Date()) {
@@ -210,7 +236,7 @@ public enum NewsFeed {
         }
         var seen = Set<String>()
         return (query.collection == .history ? input : sorted).filter { article in
-            guard article.source.accepts(article.url),
+            guard article.source.accepts(article.url), preferences.showsAdult || !article.source.isAdult,
                   personal || preferences.enabledSources.contains(article.source),
                   query.source == nil || query.source == article.source,
                   query.topic.matches(article), query.timeRange.includes(article.publishedAt, now: now),

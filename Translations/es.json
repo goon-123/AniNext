@@ -4959,5 +4959,12 @@
  "In use": "En uso",
  "Use this model": "Usar este modelo",
  "The words are read from the page on this device. Only the words are sent to the translator you choose, never the picture. A downloaded model, Apple Intelligence and On this device send nothing.": "Las palabras de la página se leen en este dispositivo. Solo se envían las palabras al traductor que elijas, nunca la imagen. Un modelo descargado, Apple Intelligence y En este dispositivo no envían nada.",
- "Choose a model": "Elige un modelo"
+ "Choose a model": "Elige un modelo",
+ "This story is no longer on the publisher’s website.": "Esta noticia ya no está en el sitio web del medio.",
+ "This story has no text to show here.": "Esta noticia no tiene texto para mostrar aquí.",
+ "Publishers for adults (18+)": "Medios para adultos (18+)",
+ "Uncensored reviews. Stories open as a page in AniNext. They appear in News only, never on Home or in notifications, and are hidden while adult anime is off.": "Reseñas sin censura. Las noticias se abren como una página en AniNext. Solo aparecen en Noticias, nunca en Inicio ni en las notificaciones, y se ocultan mientras el anime para adultos está desactivado.",
+ "Loading the story…": "Cargando la noticia…",
+ "Play video": "Reproducir video",
+ "Picture": "Imagen"
 }

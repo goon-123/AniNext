@@ -1314,6 +1314,7 @@
 "Loading stack…" = "Cargando stack…";
 "Loading stories…" = "Cargando historias…";
 "Loading studio anime…" = "Cargando anime del estudio…";
+"Loading the story…" = "Cargando la noticia…";
 "Loading this season…" = "Cargando esta temporada…";
 "Loading title details…" = "Cargando detalles del título…";
 "Loading titles…" = "Cargando títulos…";
@@ -1722,6 +1723,8 @@
 "Open in YouTube" = "Abrir en YouTube";
 "Open in…" = "Abrir en…";
 "Open marketplace in Safari" = "Abrir el marketplace en Safari";
+"Open on %@" = "Abrir en %@";
+"Open on %lld" = "Abrir en %lld";
 "Open on MangaBaka" = "Abrir en MangaBaka";
 "Open series" = "Abrir serie";
 "Open series details" = "Abrir detalles de la serie";
@@ -1803,6 +1806,7 @@
 "Pick a stream to start one." = "Elige un stream para empezar.";
 "Pick an episode" = "Elige un episodio";
 "Pick genres, tags and a sort in Manga Discovery, then tap Save as feed. The feed keeps finding new series for you." = "Elige géneros, etiquetas y un orden en Descubrir manga y toca Guardar como feed. El feed seguirá encontrando series nuevas para ti.";
+"Picture" = "Imagen";
 "Picture on top" = "Imagen de arriba";
 "Pictures" = "Imágenes";
 "Pin source" = "Fijar fuente";
@@ -1836,6 +1840,7 @@
 "Play shares this file’s private WebDAV address with %lld." = "Reproducir comparte con %lld la dirección WebDAV privada de este archivo.";
 "Play streams on the TV" = "Reproducir streams en la TV";
 "Play trailer" = "Reproducir tráiler";
+"Play video" = "Reproducir video";
 "Play with %@ subtitles" = "Reproducir con subtítulos en %@";
 "Play with %lld subtitles" = "Reproducir con subtítulos en %lld";
 "Play with VLC" = "Reproducir con VLC";
@@ -1882,6 +1887,7 @@
 "Publisher" = "Editorial";
 "Publisher title search is temporarily unavailable. Recent feed matches are still shown." = "La búsqueda por título en medios no está disponible por ahora. Se siguen mostrando las coincidencias recientes.";
 "Publishers" = "Editoriales";
+"Publishers for adults (18+)" = "Medios para adultos (18+)";
 "Question %@ of %@" = "Pregunta %@ de %@";
 "Question %@ of %lld" = "Pregunta %@ de %lld";
 "Question %lld of %@" = "Pregunta %lld de %@";
@@ -2665,6 +2671,7 @@
 "Unavailable" = "No disponible";
 "Unavailable sources have no extension AniNext can install, so their series stay in your backup." = "Las fuentes no disponibles no tienen una extensión que AniNext pueda instalar, así que sus series se quedan en tu copia.";
 "Uncategorized" = "Sin categoría";
+"Uncensored reviews. Stories open as a page in AniNext. They appear in News only, never on Home or in notifications, and are hidden while adult anime is off." = "Reseñas sin censura. Las noticias se abren como una página en AniNext. Solo aparecen en Noticias, nunca en Inicio ni en las notificaciones, y se ocultan mientras el anime para adultos está desactivado.";
 "Undo" = "Deshacer";
 "Undo import" = "Deshacer importación";
 "Undo this import?" = "¿Deshacer esta importación?";

@@ -2100,6 +2100,7 @@
 "Loading stack…" = "Cargando stack…";
 "Loading stories…" = "Cargando historias…";
 "Loading studio anime…" = "Cargando anime del estudio…";
+"Loading the story…" = "Cargando la noticia…";
 "Loading this season…" = "Cargando esta temporada…";
 "Loading title details…" = "Cargando detalles del título…";
 "Loading titles…" = "Cargando títulos…";
@@ -2863,6 +2864,7 @@
 "Picks for you and %@ feeds" = "Elegidos para ti y %@ feeds";
 "Picks for you and 1 feed" = "Elegidos para ti y 1 feed";
 "Picks up after %@" = "Sigue después de %@";
+"Picture" = "Imagen";
 "Picture height" = "Altura de la imagen";
 "Picture on top" = "Imagen de arriba";
 "Pictures" = "Imágenes";
@@ -2897,6 +2899,7 @@
 "Play shares this file’s private WebDAV address with %@." = "Reproducir comparte con %@ la dirección WebDAV privada de este archivo.";
 "Play streams on the TV" = "Reproducir streams en la TV";
 "Play trailer" = "Reproducir tráiler";
+"Play video" = "Reproducir video";
 "Play videos from websites" = "Reproduce videos de sitios web";
 "Play with %@ subtitles" = "Reproducir con subtítulos en %@";
 "Play with VLC" = "Reproducir con VLC";
@@ -2980,6 +2983,7 @@
 "Publisher" = "Editorial";
 "Publisher title search is temporarily unavailable. Recent feed matches are still shown." = "La búsqueda por título en medios no está disponible por ahora. Se siguen mostrando las coincidencias recientes.";
 "Publishers" = "Editoriales";
+"Publishers for adults (18+)" = "Medios para adultos (18+)";
 "Pull down to refresh or try again a little later." = "Desliza hacia abajo para actualizar o inténtalo un poco más tarde.";
 "Quality not listed" = "Calidad sin indicar";
 "Question %@ of %@" = "Pregunta %@ de %@";
@@ -4183,6 +4187,8 @@
 "This source returned no pages for the chapter. Try refreshing it." = "Esta fuente no devolvió páginas del capítulo. Intenta actualizarlo.";
 "This source’s extension format needs a newer runtime." = "El formato de esta extensión necesita un motor más nuevo.";
 "This stack is private, a draft or no longer on MangaBaka." = "Este stack es privado, es un borrador o ya no está en MangaBaka.";
+"This story has no text to show here." = "Esta noticia no tiene texto para mostrar aquí.";
+"This story is no longer on the publisher’s website." = "Esta noticia ya no está en el sitio web del medio.";
 "This studio is unavailable." = "Este estudio no está disponible.";
 "This sync file could not be read. Existing data has been kept." = "No se pudo leer este archivo de sincronización. Los datos se conservaron.";
 "This sync file exceeds the supported storage limit. Existing data has been kept." = "Este archivo de sincronización supera el límite de tamaño. Los datos se conservaron.";
@@ -4372,6 +4378,7 @@
 "Unavailable" = "No disponible";
 "Unavailable sources have no extension AniNext can install, so their series stay in your backup." = "Las fuentes no disponibles no tienen una extensión que AniNext pueda instalar, así que sus series se quedan en tu copia.";
 "Uncategorized" = "Sin categoría";
+"Uncensored reviews. Stories open as a page in AniNext. They appear in News only, never on Home or in notifications, and are hidden while adult anime is off." = "Reseñas sin censura. Las noticias se abren como una página en AniNext. Solo aparecen en Noticias, nunca en Inicio ni en las notificaciones, y se ocultan mientras el anime para adultos está desactivado.";
 "Unclassified" = "Sin clasificar";
 "Unconfirmed" = "Sin confirmar";
 "Under 1m" = "Menos de 1 min";
