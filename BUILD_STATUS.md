@@ -1,6 +1,6 @@
-## Cloudstream, step 1: a trial of the engine (0.62.156, build 311)
+## Cloudstream, step 1: a trial of the engine (0.62.158, build 313)
 
-Everything in build 310, plus the changes below. On main since 2027-01-02. Not released publicly yet.
+Everything in builds 310 and 312, plus the changes below. Build 311 was the same without 312. On main since 2027-01-02. Not released publicly yet.
 
 - **Settings → Video sources → Cloudstream (trial):** installs an extension from Cloudstream's own list, shows its rows, searches, opens a title, finds its videos and plays what Apple's player can. Each step is timed, with the app's memory after it, and "Share the report" sends that without titles or search words.
 - **Only for measuring.** No own lists yet, no design, no MKV. It decides whether steps 2 to 5 of docs/CLOUDSTREAM_PLAN.md are worth it.
@@ -19,9 +19,32 @@ Everything in build 310, plus the changes below. On main since 2027-01-02. Not r
 
 ---
 
+## Blocked sources load through a hidden web page (0.62.157, build 312)
+
+Everything in build 309, plus the changes below. On main since 2027-01-02. Not released publicly yet. Build 310 is not in it.
+
+- **When a website blocks AniNext's request**, AniNext opens it in a real web page behind the app and reads the answer there, by itself. This is for every source, not only Temple Scan: lists, search, series, chapters and pictures. The first load takes a few seconds longer; the page then stays open for a minute and a half, so the next ones are quick.
+- **Checks work as before:** if that page shows a check that passes by itself, the source goes on. One that wants a person still gets Verify.
+- **If the website blocks the page too**, the source says so, and AniNext leaves it alone for ten minutes.
+- "Check this source" and a report say when something was read "through a web page behind the app".
+
+**Not tried:** the websites themselves. The tests use made-up pages.
+
+### Checklist
+1. Temple Scan, Popular, Latest and search: titles load after a few seconds.
+2. Temple Scan: covers show. Open a series and read a chapter.
+3. If it fails: hold Temple Scan, Check that it works, Copy results, and send them.
+4. Other sources load as before.
+
+---
+
 ## Installing from other lists, and lists in My sources (0.62.155, build 310)
 
-Everything in build 309, plus the changes below. On main since 2027-01-02. Not released publicly yet.
+Everything in build 309, plus the changes below. On main since 2027-01-02, with build 313. Not released publicly yet.
+
+IPA: https://github.com/goon-123/AniNext/actions/runs/53276572164/artifacts/18457069935 (expires 2027-02-01)
+
+CI (run 53276572164): the build, Core tests and the list test on iPhone and iPad passed.
 
 - **Installing from another list works where its repository was renamed.** AniNext stopped with "GitHub has no matching SHA-256 for this release file", because GitHub answers with the repository's new name while the list still has the old one. The same release and file name now count as the same file.
 - **No checksum on GitHub:** files from before GitHub published checksums are checked against the list's own signing key instead. Keiyoushi's packages are checked as strictly as before.

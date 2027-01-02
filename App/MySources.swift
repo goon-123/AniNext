@@ -868,7 +868,7 @@ private struct MySourcesAdd: View {
                 HStack(spacing: 8) {
                     Text("Lists").foregroundStyle(Color.primary)
                     Spacer(minLength: 8)
-                    Text(listName).foregroundStyle(.secondary).lineLimit(1)
+                    Text(listName).foregroundStyle(Color.secondary).lineLimit(1)
                     Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
                 }.contentShape(Rectangle())
             }.accessibilityHint("Add, remove or choose a list").accessibilityIdentifier("my-sources-lists")

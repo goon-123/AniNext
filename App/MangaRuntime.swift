@@ -510,7 +510,18 @@ private final class MangaRuntimeHTTP: @unchecked Sendable {
                 outbound.setValue(pair[1], forHTTPHeaderField: pair[0])
             }
             applyCookies(to: &outbound)
-            let (data, response) = try answer(outbound, stays: request.stay == true)
+            let readable = request.method == "GET" && request.stay != true && MangaWebsiteReader.mayTry(source: sourceKey, url: url)
+            var (data, response) = (Data(), HTTPURLResponse())
+            var throughPage = false
+            if !readable || !MangaWebsiteReader.isNeeded(source: sourceKey, url: url) {
+                (data, response) = try answer(outbound, stays: request.stay == true)
+                if readable, MangaWebsiteCheck.isBlock(response, body: data) {
+                    trail?.add("\(asked ?? "") → blocked; asking through a web page behind the app")
+                    MangaWebsiteReader.wasBlocked(source: sourceKey, url: url)
+                    throughPage = true
+                }
+            } else { throughPage = true }
+            if throughPage { (data, response) = try readThroughPage(url, headers: request.headers) }
             let headers = response.allHeaderFields.compactMap { key, value -> [String]? in
                 guard let key = key as? String else { return nil }; return [key, String(describing: value)]
             }.filter { !["content-encoding", "content-length"].contains($0[0].lowercased()) }
@@ -523,11 +534,15 @@ private final class MangaRuntimeHTTP: @unchecked Sendable {
                     }
                     MangaWebsiteCheck.noteChallenge(source: sourceKey, url: MangaWebsiteCheck.verificationPage(for: url, response: response, body: data))
                 }
-                if blocked { record(MangaExtensionError.websiteBlocked) }
+                if blocked {
+                    if throughPage { MangaWebsiteReader.pageWasBlocked(source: sourceKey, url: url) }
+                    record(MangaExtensionError.websiteBlocked)
+                }
                 else if challenge { record(MangaExtensionError.websiteVerification) }
                 else { record(MangaRuntimeIssue(kind: "httpStatus", status: response.statusCode)) }
             }
-            if (200..<300).contains(response.statusCode) {
+            // The app can't load pictures by itself where its own requests are blocked.
+            if !throughPage, (200..<300).contains(response.statusCode) {
                 let headers = request.headers.filter { $0.count == 2 }.map { SourcePictureRequests.Header($0[0], $0[1]) }
                 if let witness { witness.saw(url, headers: headers, data: data) }
                 else if request.method == "GET" { MangaRuntime.pictureRequests.note(source: sourceKey, url: url, headers: headers, kind: .website) }
@@ -537,6 +552,7 @@ private final class MangaRuntimeHTTP: @unchecked Sendable {
                     .map { $0.trimmingCharacters(in: .whitespaces) } ?? "no type"
                 var line = "\(asked) → \(response.statusCode) \(type), \(MangaRequestTrail.size(data.count)), \(MangaRequestTrail.milliseconds(since: began)) ms"
                 if let final = response.url?.absoluteString, final != url.absoluteString { line += ", ended at " + MangaRequestTrail.address(final) }
+                if throughPage { line += ", through a web page behind the app" }
                 if let title = MangaRequestTrail.title(data, type: type) { line += " “\(title)”" }
                 trail.add(line, answering: asked)
             }
@@ -553,6 +569,34 @@ private final class MangaRuntimeHTTP: @unchecked Sendable {
                 trail.add("\(asked) → failed after \(MangaRequestTrail.milliseconds(since: began)) ms: \(MangaRequestTrail.reason(error))", answering: asked)
             }
             return strdup("{\"code\":599,\"headers\":[],\"bodyBase64\":\"\"}")
+        }
+    }
+    /// Where the website blocks the app's own request (`MangaWebsiteReader`).
+    private func readThroughPage(_ url: URL, headers: [[String]]) throws -> (Data, HTTPURLResponse) {
+        if bulkSearch { lock.lock(); stepSeconds = Self.bulkPageSeconds; lock.unlock() }
+        let result = MangaPageResult(), source = sourceKey
+        let seconds = max(1, min(45, deadline.timeIntervalSinceNow))
+        let task = Task { @MainActor in
+            do { result.set(.success(try await MangaWebsiteReader.read(source: source, url: url, headers: headers, seconds: seconds))) }
+            catch { result.set(.failure(error)) }
+        }
+        let until = Date().addingTimeInterval(seconds + 5)
+        while result.semaphore.wait(timeout: .now() + 0.25) == .timedOut {
+            do { try checkCancellation() } catch { task.cancel(); throw error }
+            guard Date() < until else { task.cancel(); throw URLError(.timedOut) }
+        }
+        switch try result.get() {
+        case .page(let data, let response):
+            lock.lock(); transferred += data.count; let oversized = transferred > 64_000_000; lock.unlock()
+            if oversized { throw MangaExtensionError.oversized }
+            return (data, response)
+        case .blocked:
+            MangaWebsiteReader.pageWasBlocked(source: sourceKey, url: url)
+            throw MangaExtensionError.websiteBlocked
+        case .check:
+            if bulkSearch { lock.lock(); siteCheckRequested = true; lock.unlock() }
+            MangaWebsiteCheck.noteChallenge(source: sourceKey, url: url)
+            throw MangaExtensionError.websiteVerification
         }
     }
     private func answer(_ outbound: URLRequest, stays: Bool) throws -> (Data, HTTPURLResponse) {
@@ -611,6 +655,18 @@ private final class MangaNetworkRequest {
     var stays = false
     let result = MangaHTTPResult()
     let semaphore = DispatchSemaphore(value: 0)
+}
+
+private final class MangaPageResult: @unchecked Sendable {
+    let semaphore = DispatchSemaphore(value: 0)
+    private let lock = NSLock()
+    private var value: Result<MangaWebsiteReader.Answer, Error>?
+    func set(_ result: Result<MangaWebsiteReader.Answer, Error>) { lock.lock(); value = result; lock.unlock(); semaphore.signal() }
+    func get() throws -> MangaWebsiteReader.Answer {
+        lock.lock(); let value = value; lock.unlock()
+        guard let value else { throw URLError(.timedOut) }
+        return try value.get()
+    }
 }
 
 private final class MangaHTTPResult: @unchecked Sendable {

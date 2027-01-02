@@ -31,7 +31,8 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
   page, which has no check to complete. Build 309 says so instead of offering Verify.
 - Cause, from the extension's code: version 1.6.76 no longer waits for the page's menus. It asks the website directly, on Android through Cronet
   (Chrome's network code). iOS has no Cronet, so the request goes out as AniNext's own, and the website refuses that.
-- Not planned without the owner's decision: sending the request another way to get past the block. Look again when a version after 1.6.76 is out.
+- Build 312 asks again through a hidden web page, at the user's request. Not confirmed on a phone yet: the website may block that page as well. Its
+  report then says "blocked" and the message stays.
 
 ## Fixed
 

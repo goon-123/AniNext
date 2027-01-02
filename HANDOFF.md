@@ -1,4 +1,4 @@
-## Cloudstream, step 1: a trial of the engine (0.62.156, build 311)
+## Cloudstream, step 1: a trial of the engine (0.62.158, build 313)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md. Plan: docs/CLOUDSTREAM_PLAN.md.
 
@@ -8,6 +8,17 @@ IPA link, CI and phone checks: see BUILD_STATUS.md. Plan: docs/CLOUDSTREAM_PLAN.
 - Intel simulators have no engine, so `CloudstreamEngineTests` are skipped there. Run with `-f mac=macos-15`.
 - `CloudstreamTrial` and its views are for the trial and go when step 4 is there.
 - AniNext is under GPL-3.0 (`LICENSE`): code under GPL-3.0 can be used with its notice; `App/CloudstreamLicenses.txt` lists what came with the engine.
+
+---
+
+## Blocked sources load through a hidden web page (0.62.157, build 312)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaRuntimeHTTP.request` hands a GET whose answer is `MangaWebsiteCheck.isBlock` to `MangaWebsiteReader`, and that website's next ones right away (`isNeeded`, for this launch). Other methods keep the block.
+- The reader opens the address, or the front page for data and pictures, in the source's own WebKit profile, waits until it is neither blocked nor checked, and then uses `fetch` in an isolated content world. So the extension gets the website's bytes, not the page its scripts made. Only the same origin can be read: a redirect to another website fails.
+- Headers that say who asks (`User-Agent`, `Referer`, `Sec-…`, cookies) are left to WebKit (`passedOn`).
+- Two pages at once at most, closed after 90 seconds without use. One answer is at most 16 MB.
 
 ---
 

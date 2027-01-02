@@ -1,6 +1,6 @@
 # Cloudstream sources in AniNext: research and plan
 
-Status 2027-01-02: the owner chose designs 1 and A, MPVKit beside Apple's player, and GPL-3.0 for AniNext. Step 1 is in build 311 and waits for the report from a real iPhone.
+Status 2027-01-02: the owner chose designs 1 and A, MPVKit beside Apple's player, and GPL-3.0 for AniNext. Step 1 is in build 313 and waits for the report from a real iPhone.
 
 ## How others do it on iPhone
 Every iPhone app found that really runs Cloudstream extensions (`.cs3`) uses the same three parts: an embedded OpenJDK "Zero" (an interpreter, so iOS allows it), a conversion of the extension's Android code to Java code, and Cloudstream's own library with stand-ins for Android.
@@ -20,7 +20,7 @@ Every iPhone app found that really runs Cloudstream extensions (`.cs3`) uses the
 ## Choice
 SkyStream's engine, with a Swift bridge written for AniNext. AniNext's own manga runtime was measured as an alternative: Cloudstream's library and what it stands on name about 560 platform classes and 2,629 methods, of which the runtime knows at most 274 and 1,637. Possible, but far more work, and it needs the same library.
 
-- **License:** Cloudstream's library is GPL-3.0, and no way of running its extensions avoids it. AniNext is under GPL-3.0 since build 311 (`LICENSE`). The OpenJDK part is GPL-2.0 with the Classpath Exception; its `symbol_keeper.cpp` is AGPL-3.0.
+- **License:** Cloudstream's library is GPL-3.0, and no way of running its extensions avoids it. AniNext is under GPL-3.0 since build 313 (`LICENSE`). The OpenJDK part is GPL-2.0 with the Classpath Exception; its `symbol_keeper.cpp` is AGPL-3.0.
 - **Size, corrected:** about 43 MB more in the IPA with everything in it, about 75 MB installed. This OpenJDK takes its class files only from inside its own framework (`<framework>/lib/lib/modules`, set before it reads any option), so those 32 MB can't be downloaded later as first thought. The engine's jars (33 MB, 30 MB packed) can: to be looked at in step 3.
 - **Where the files come from:** `scripts/fetch-cloudstream.sh` takes them from SkyStream's repository at one commit and checks every file's SHA-256. If that repository goes away, no build works until the files are kept elsewhere. 59 of the 76 jars are the same as the official ones on Maven Central; the rest are the engine's own or weren't found there.
 - **Playing:** many links need request headers. The external players can't take them (`ExternalVideoPlayer.needsProxy`), so AniNext needs its own player. Two engines behind one set of controls, as [Yorin](https://github.com/yorinapp/yorin/blob/main/docs/media-mpv-ios.md) does it (Swift, Apache-2.0, so its code can be reused with the notice):

@@ -133,7 +133,7 @@ struct MangaListsPage: View {
                 Image(systemName: chosen == value ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(chosen == value ? Theme.accent : Color.secondary).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).foregroundStyle(Color.primary).lineLimit(1)
-                    if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary).lineLimit(2) }
+                    if let detail { Text(detail).font(.footnote).foregroundStyle(Color.secondary).lineLimit(2).multilineTextAlignment(.leading) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }.frame(minHeight: 44).contentShape(Rectangle())
         }.buttonStyle(.borderless).accessibilityElement(children: .combine).accessibilityAddTraits(chosen == value ? [.isButton, .isSelected] : .isButton)

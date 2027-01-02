@@ -117,6 +117,7 @@ struct MangaSourceSessionView: View {
                         Button("Clear website session", role: .destructive) {
                             guard let key else { return }
                             MangaSourceCookieJar.shared.clear(source: key)
+                            MangaWebsiteReader.close(source: key)
                             MangaWebsiteProfiles.stores[key] = nil
                             extensions.sourceSessionChanged(source)
                             passed = false

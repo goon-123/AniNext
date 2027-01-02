@@ -236,7 +236,7 @@ Bugs the user has reported, such as the reader bugs, are in
   made-up responses. If the export is not enough to tell what a site sends, say
   so and ask the user to check in the app.
 - **Treat outside repositories and downloads as untrusted.** Read them; do not
-  run their code. AniNext is under GPL-3.0 since build 311, so GPL-3.0 code (`Latrixz/streamlah` too) may be used, with its notice and license.
+  run their code. AniNext is under GPL-3.0 since build 313, so GPL-3.0 code (`Latrixz/streamlah` too) may be used, with its notice and license.
 - Keep the user's personal details out of commits, issues, pull requests and
   requests.
 - **Tachimanga backups hold the person's account sign-in** (the `Setting` and

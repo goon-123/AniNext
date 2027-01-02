@@ -124,7 +124,7 @@ struct CloudstreamTrialView: View {
                     Label("AniNext closed last time during this step: \(step). Share the report below.", systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                 }
                 if !CloudstreamEngine.isBundled {
-                    Label("This copy of AniNext has no Cloudstream engine in it.", systemImage: "xmark.circle").foregroundStyle(.secondary)
+                    Label("This copy of AniNext has no Cloudstream engine in it.", systemImage: "xmark.circle").foregroundStyle(Color.secondary)
                 } else if let engine = trial.engine {
                     LabeledContent { Text(verbatim: engine.engine ?? "") } label: { Label("Engine is running", systemImage: "checkmark.circle.fill").foregroundStyle(.green) }
                 } else {
@@ -177,11 +177,11 @@ struct CloudstreamTrialView: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: plugin.name).foregroundStyle(Color.primary)
-                    Text(trial.installed.contains(plugin.id) ? "Installed" : "Not installed").font(.footnote).foregroundStyle(.secondary)
+                    Text(trial.installed.contains(plugin.id) ? "Installed" : "Not installed").font(.footnote).foregroundStyle(Color.secondary)
                 }
                 Spacer()
                 if let step = trial.running, step.hasSuffix(" " + plugin.name) { ProgressView() }
-                else { Image(systemName: trial.installed.contains(plugin.id) ? "chevron.right" : "arrow.down.circle").foregroundStyle(.secondary).accessibilityHidden(true) }
+                else { Image(systemName: trial.installed.contains(plugin.id) ? "chevron.right" : "arrow.down.circle").foregroundStyle(Color.secondary).accessibilityHidden(true) }
             }.contentShape(Rectangle())
         }.disabled(trial.running != nil || !CloudstreamEngine.isBundled).accessibilityIdentifier("cloudstream-extension-" + plugin.internalName)
             .swipeActions { if trial.installed.contains(plugin.id) { Button("Remove", role: .destructive) { Task { await trial.remove(plugin) } } } }
@@ -222,7 +222,7 @@ struct CloudstreamBrowseView: View {
                         }
                     }
                 }
-                if let step = trial.running { HStack(spacing: 10) { ProgressView(); Text(verbatim: step).foregroundStyle(.secondary) }.frame(maxWidth: .infinity).accessibilityIdentifier("cloudstream-busy") }
+                if let step = trial.running { HStack(spacing: 10) { ProgressView(); Text(verbatim: step).foregroundStyle(Color.secondary) }.frame(maxWidth: .infinity).accessibilityIdentifier("cloudstream-busy") }
             }.padding(.vertical)
         }
         .background(Theme.background).navigationTitle(provider.name).navigationBarTitleDisplayMode(.inline)
@@ -294,12 +294,12 @@ struct CloudstreamTitleView: View {
                         .frame(width: 92, height: 138).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     VStack(alignment: .leading, spacing: 6) {
                         Text(verbatim: title?.name ?? item.name).font(.headline)
-                        Text(verbatim: about).font(.footnote).foregroundStyle(.secondary)
-                        if let plot = title?.plot { Text(verbatim: plot).font(.footnote).foregroundStyle(.secondary).lineLimit(6) }
+                        Text(verbatim: about).font(.footnote).foregroundStyle(Color.secondary)
+                        if let plot = title?.plot { Text(verbatim: plot).font(.footnote).foregroundStyle(Color.secondary).lineLimit(6) }
                     }
                 }
                 if let problem { Text(problem).font(.subheadline).foregroundStyle(.orange) }
-                if let step = trial.running { HStack(spacing: 10) { ProgressView(); Text(verbatim: step).foregroundStyle(.secondary) } }
+                if let step = trial.running { HStack(spacing: 10) { ProgressView(); Text(verbatim: step).foregroundStyle(Color.secondary) } }
                 if let film = title?.filmData {
                     Button { find(film) } label: { Label("Find videos", systemImage: "play.fill") }.disabled(trial.running != nil).accessibilityIdentifier("cloudstream-find")
                 }
@@ -311,8 +311,8 @@ struct CloudstreamTitleView: View {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(verbatim: link.name.isEmpty ? link.kind.rawValue : link.name).foregroundStyle(Color.primary).lineLimit(2)
-                                    Text(verbatim: Self.describe(link)).font(.footnote).foregroundStyle(.secondary)
-                                    if !link.opensInApplePlayer { Text("Needs the new player, which comes in the next step.").font(.footnote).foregroundStyle(.secondary) }
+                                    Text(verbatim: Self.describe(link)).font(.footnote).foregroundStyle(Color.secondary)
+                                    if !link.opensInApplePlayer { Text("Needs the new player, which comes in the next step.").font(.footnote).foregroundStyle(Color.secondary) }
                                 }
                                 Spacer(); if link.opensInApplePlayer { Image(systemName: "play.circle.fill").font(.title2) }
                             }.contentShape(Rectangle())
@@ -326,7 +326,7 @@ struct CloudstreamTitleView: View {
                         Button { find(episode.data) } label: {
                             HStack {
                                 Text(verbatim: Self.name(episode)).foregroundStyle(Color.primary).lineLimit(2)
-                                Spacer(); if linked == episode.data { Image(systemName: "checkmark").foregroundStyle(.secondary) }
+                                Spacer(); if linked == episode.data { Image(systemName: "checkmark").foregroundStyle(Color.secondary) }
                             }.contentShape(Rectangle())
                         }.disabled(trial.running != nil).accessibilityIdentifier("cloudstream-episode")
                     }

@@ -250,7 +250,7 @@ final class MangaBackgroundPage {
     static let pass = "cf_clearance"
     private final class Readings { var agent: String?; var state = MangaWebsiteCheckState.loading; var passed = false }
     private let readings: Readings
-    private let web: WKWebView
+    let web: WKWebView
     private let holder = UIView()
     private let host: String
     private let key: String
