@@ -4,7 +4,7 @@ Everything in build 305, plus the changes below. On main since 2027-01-02. Publi
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53216982902/artifacts/18433621252 (expires 2027-02-01)
 
-CI (run 53216982902): the build, Core and runtime tests passed. On iPhone and iPad five of six News tests passed, and the reader speed test on iPhone. Two tests had outdated steps, not app errors: the next story is now one of any publisher, and on iPad the new "Fastest speed" row is below the visible part of the sheet.
+CI (run 53216982902): the build, Core and runtime tests passed. On iPhone and iPad five of six News tests passed, and the reader speed test on iPhone. Two tests had outdated steps, not app errors; corrected, they passed on both in run 53222423083.
 
 - **Adult content is for each device:** showing or hiding it, MangaBaka's choices for it and the hidden switch no longer sync. Until build 305 they did. Backups keep them, and give them back only to the same kind of device.
 - **Videos in stories stay on the device:** a line under the video says where it plays. Nothing goes to a TV until "Use a TV" is tapped, and "Keep it here" takes it back. If the sound is on a TV, the line says so and offers the way back. Screen Mirroring of the whole iPhone or iPad is iOS's own and still shows everything.
