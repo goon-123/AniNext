@@ -1,3 +1,19 @@
+## Several extension lists at once (0.62.153, build 308)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaRepository.id` is the folder that holds the index, without a slash at its end. Every link to a list leads to the same one. Keiyoushi stays `state.repositoryAdded`; the others are `state.lists` (`MangaExtensionList`: address, name, signing key).
+- `MangaExtensionDescriptor.list` is nil for Keiyoushi's. Anything that compares packages has to compare `list` too: the same package name in another list is another publisher's. AniNext's compatibility results are for Keiyoushi's only.
+- `store.catalogs` has each list's catalog, `store.catalog` all of them with each package once.
+- `MangaExtensionCatalog.decode` is strict for Keiyoushi and leaves out unusable entries of others. `decodeLegacy` reads index.min.json with repo.json, which is only asked for after a 404 for index.pb.
+- `MangaRepositoryClient.verifiedPackage` uses GitHub's digest for GitHub releases and `MangaPackageSignature` (APK Signature Scheme v2, CryptoKit and Security) for the rest. On Linux the signature is never accepted; the full check runs in `MangaPackageSignatureTests` on the Mac.
+- Sync keys: `list.<address>`, one per list. Builds before 308 leave them out.
+- AniNext names no other list in the app and links to none. People add them by link.
+- Runtime: `other_lists_compat.rs`. It also reads the type of an Injekt reference from the class's Signature annotation, which dexvm looks up in the wrong table. Kavita still needs `java.util.PropertyResourceBundle` with a `Reader`.
+- `--ui-more-sources` has a second, made-up list at https://lists.example.org.
+
+---
+
 ## Every series in a story, and Find anime for any words (0.62.152, build 307)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

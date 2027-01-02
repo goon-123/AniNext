@@ -1,10 +1,41 @@
+## Several extension lists at once (0.62.153, build 308)
+
+Everything in build 307, plus the changes below. Not on main until it's approved.
+
+IPA: pending
+
+CI: running
+
+- **More lists than Keiyoushi:** "Add a list" on the page where sources are added takes a link: the list's GitHub page, its index.pb or index.min.json, or an install link for Mihon. Up to 20 lists, each with its number of extensions, last check, page, link and "Remove list".
+- **Both formats** are read: the current one and the older one some lists still use.
+- **One list or all:** with more than one, a menu chooses whose extensions are offered. A list that was just added is shown at once. Others than Keiyoushi's have the list's name in their row.
+- **Updates only from the same list.** Where two lists have the same extension, Keiyoushi's is offered first, then the list added first. An installed one never changes its list by itself.
+- **Checked before installing:** against the checksum on GitHub, or against the list's own signing key where packages are not GitHub releases. A list that suddenly has another key is not read.
+- **Sync and backups** carry the lists. Removing a list keeps its installed extensions, without updates.
+- **More extensions run:** calls that were missing for E-Hentai and several Chinese sources.
+- "Close" in Find anime has the app's color.
+
+**Known gaps:** Kavita's extension installs but can't open yet. Kavita and Suwayomi need an own server with a public https address. AniNext has not tested the sources of other lists.
+
+**Not tried:** the websites themselves. 54 real packages of five other lists were loaded with made-up answers.
+
+### Checklist
+1. My sources → Add → scroll to "Where they come from" → "Add a list". Paste a link: the page shows that list's extensions.
+2. Install one and read a chapter.
+3. Switch between the lists in the menu above.
+4. Remove the list: what you installed stays.
+5. With sync on, the other device gets the list too.
+6. On an iPad, tap a link to another story inside a news story: it opens.
+
+---
+
 ## Every series in a story, and Find anime for any words (0.62.152, build 307)
 
 Everything in build 306, plus the changes below. Not on main until it's approved.
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53245707484/artifacts/18445138423 (expires 2027-02-01)
 
-CI: running
+CI (run 53245707484): the build, Core and runtime tests passed, and all News tests on iPhone. On iPad two failed: one had an outdated step, corrected since. In the other, a tap on a link between two stories opened nothing; not explained yet, so the test was made to try both lines of the link in build 308.
 
 - **Stories about several series** (a look at the coming season, a list of favorites) have a small card under each name: cover, format, episodes, whether it is in your library, and a plus that adds it to Planning. A tap opens its page.
 - **A name without an exact match** gets "Find this anime" instead of a guess, in stories where most names are anime.
