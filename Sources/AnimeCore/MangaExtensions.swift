@@ -18,12 +18,19 @@ public enum MangaExtensionError: LocalizedError, Equatable {
     case timeLimit
     /// The website's page opened and then nothing more happened on it.
     case websiteStalled
+    /// A package that isn't signed with its list's key, or was changed after signing.
+    case signatureMismatch
+    /// A saved list now names another signing key than when it was added.
+    case listKeyChanged
+    case tooManyLists
+    /// The list an extension is from was removed here.
+    case listMissing
     public var errorDescription: String? {
         switch self {
         case .invalidSourceSettings: return L("These source settings could not be saved. Check the values and try again.")
-        case .invalidChecksums: return L("Keiyoushi's package verification list could not be read. Check for updates again; installed extensions are unchanged.")
-        case .invalidRepository: return L("Use the Keiyoushi website, GitHub repository, repo.json or index.pb link.")
-        case .invalidCatalog: return L("Keiyoushi returned an unreadable extension catalog. Try refreshing it.")
+        case .invalidChecksums: return L("The package verification list could not be read. Check for updates again; installed extensions are unchanged.")
+        case .invalidRepository: return L("This link doesn’t lead to an extension list. Use the list’s GitHub page, or its link that ends in index.pb or index.min.json.")
+        case .invalidCatalog: return L("This extension list could not be read. Try refreshing it.")
         case .oversized: return L("This extension response exceeds the device’s size limit.")
         case .checksumUnavailable: return L("GitHub has no matching SHA-256 for this release file. Try the update again later; your installed extension is unchanged.")
         case .checksumMismatch: return L("The downloaded package did not match its published checksum. Refresh the catalog and try again.")
@@ -36,6 +43,10 @@ public enum MangaExtensionError: LocalizedError, Equatable {
         case .requestLimit: return L("This extension sent more website requests in one step than AniNext allows (\(Self.maxRequestsPerStep)). Try again, or open a smaller part of the series.")
         case .timeLimit: return L("This extension took longer than AniNext allows for one step (\(Int(Self.stepSeconds)) seconds). Try again; slow or rate-limited websites can need several tries.")
         case .websiteStalled: return L("The website’s page opened but nothing came of it, so AniNext stopped waiting. Open the website to see what it shows, then try again.")
+        case .signatureMismatch: return L("This package is not signed with the key of its extension list, so it was not installed.")
+        case .listKeyChanged: return L("This extension list now uses another signing key, so AniNext kept what it had. If you still trust the list, remove it and add it again.")
+        case .tooManyLists: return L("AniNext keeps up to \(MangaExtensionState.maximumLists) extension lists. Remove one to add another.")
+        case .listMissing: return L("The extension list this one comes from is not added. Add the list again to install or update it.")
         case .privateAddress: return L("This source points at a local or private server address, which AniNext does not connect to. If it is your own server, set its public https address in the extension settings.")
         }
     }
@@ -58,36 +69,110 @@ public extension MangaExtensionError {
     }
 }
 
-/// The requested repository only. Old install links deliberately resolve to v2;
-/// Keiyoushi's legacy index.min.json now contains outdated-app placeholders.
-public struct MangaRepository: Codable, Equatable, Sendable {
+/// Where a list of extensions is published. Every link to the same list (its
+/// GitHub page, a file in it, an install link for another app) leads to one
+/// address, so a list can't be added twice. Keiyoushi's legacy index.min.json
+/// holds outdated-app placeholders, so index.pb is always asked for first.
+public struct MangaRepository: Codable, Hashable, Identifiable, Sendable {
     public static let keiyoushi = try! MangaRepository("https://keiyoushi.github.io")
     public static let fingerprint = "9add655a78e96c4ec7a53ef89dccb557cb5d767489fac5e785d671a5a75d4da2"
-    public let indexURL: URL
-    public let checksumsURL: URL
+    /// The folder that holds the index, without a slash at its end.
+    public let id: String
+    public var isKeiyoushi: Bool { id == Self.keiyoushi.id }
+    public var indexURL: URL { file("index.pb") }
+    /// The older format: a plain list, with the name and key in a file of their own.
+    public var legacyIndexURL: URL { file("index.min.json") }
+    public var informationURL: URL { file("repo.json") }
+    /// What people call the address: "owner/repository" on GitHub, otherwise the website.
+    public var label: String {
+        guard let url = URL(string: id), let host = url.host else { return id }
+        if isKeiyoushi { return "keiyoushi.github.io" }
+        let parts = url.path.split(separator: "/")
+        return host == Self.rawHost && parts.count > 1 ? parts.prefix(2).joined(separator: "/") : host
+    }
+    /// The page a person can read about the list on.
+    public var pageURL: URL? {
+        if isKeiyoushi { return URL(string: "https://keiyoushi.github.io") }
+        guard let url = URL(string: id), url.host == Self.rawHost else { return URL(string: id).flatMap { $0.host }.flatMap { URL(string: "https://\($0)") } }
+        return URL(string: "https://github.com/" + label)
+    }
+    private static let rawHost = "raw.githubusercontent.com"
+    private static let files = ["index.pb", "repo.json", "index.json", "index.min.json"]
+
+    func file(_ name: String) -> URL { URL(string: id + "/" + name)! }
+
     public init(_ input: String) throws {
-        let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        var value = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        // "mihon://extension-store?url=https://…", as websites offer for other apps.
+        if let scheme = value.range(of: "://"), !["http", "https"].contains(value[..<scheme.lowerBound].lowercased()),
+           let link = value.range(of: "url=") {
+            value = String(value[link.upperBound...])
+            if !value.contains("://") { value = value.removingPercentEncoding ?? value }
+            if let more = value.firstIndex(of: "&") { value = String(value[..<more]) }
+        }
         guard let p = URLComponents(string: value), p.scheme?.lowercased() == "https",
               p.user == nil, p.password == nil, p.query == nil, p.fragment == nil,
-              p.port == nil || p.port == 443 else { throw MangaExtensionError.invalidRepository }
-        let host = p.host?.lowercased() ?? ""
-        let path = p.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        let valid: Bool
-        if host == "keiyoushi.github.io" { valid = path.isEmpty || path == "extensions" }
-        else if host == "github.com" {
-            valid = ["keiyoushi/extensions", "keiyoushi/extensions/tree/repo", "keiyoushi/extensions/raw/repo", "keiyoushi/extensions/raw/refs/heads/repo"].contains(path)
-                || ["raw/repo", "raw/refs/heads/repo", "blob/repo"].contains { prefix in
-                    ["index.pb", "repo.json", "index.json", "index.min.json"].contains { path == "keiyoushi/extensions/\(prefix)/\($0)" }
-                }
-        } else if host == "raw.githubusercontent.com" {
-            valid = ["keiyoushi/extensions/repo", "keiyoushi/extensions/refs/heads/repo"].contains(path)
-                || ["repo", "refs/heads/repo"].contains { prefix in
-                    ["index.pb", "repo.json", "index.json", "index.min.json"].contains { path == "keiyoushi/extensions/\(prefix)/\($0)" }
-                }
-        } else { valid = false }
-        guard valid else { throw MangaExtensionError.invalidRepository }
-        indexURL = URL(string: "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb")!
-        checksumsURL = URL(string: "https://raw.githubusercontent.com/keiyoushi/extensions/repo/release-assets.json")!
+              p.port == nil || p.port == 443, let host = p.host?.lowercased(), Self.isPublic(host) else { throw MangaExtensionError.invalidRepository }
+        var parts = p.percentEncodedPath.split(separator: "/").map(String.init)
+        guard parts.allSatisfy({ $0.range(of: "^[A-Za-z0-9_.~%-]+$", options: .regularExpression) != nil && $0 != "." && $0 != ".." }) else { throw MangaExtensionError.invalidRepository }
+        if let last = parts.last, last.contains("."), ["pb", "json"].contains(last.split(separator: ".").last?.lowercased() ?? "") {
+            guard Self.files.contains(last) else { throw MangaExtensionError.invalidRepository }
+            parts.removeLast()
+        }
+        switch host {
+        case "keiyoushi.github.io":
+            guard parts.isEmpty || parts == ["extensions"] else { throw MangaExtensionError.invalidRepository }
+            id = Self.github("keiyoushi", "extensions", "repo")
+        case "github.com", "www.github.com":
+            guard parts.count >= 2 else { throw MangaExtensionError.invalidRepository }
+            let rest = Array(parts.dropFirst(2))
+            if rest.isEmpty { id = Self.github(parts[0], parts[1], "repo") }
+            else {
+                guard ["tree", "raw", "blob"].contains(rest[0]) else { throw MangaExtensionError.invalidRepository }
+                id = try Self.github(parts[0], parts[1], rest.dropFirst())
+            }
+        case Self.rawHost:
+            guard parts.count >= 3 else { throw MangaExtensionError.invalidRepository }
+            id = try Self.github(parts[0], parts[1], parts.dropFirst(2))
+        default: id = (["https://" + host] + parts).joined(separator: "/")
+        }
+    }
+    private static func github(_ owner: String, _ name: String, _ branch: String) -> String {
+        "https://\(rawHost)/\(owner.lowercased())/\(name.lowercased())/\(branch)"
+    }
+    /// The branch, and a folder in it if there is one.
+    private static func github(_ owner: String, _ name: String, _ rest: ArraySlice<String>) throws -> String {
+        let branch = rest.starts(with: ["refs", "heads"]) ? rest.dropFirst(2) : rest
+        guard !branch.isEmpty else { throw MangaExtensionError.invalidRepository }
+        return github(owner, name, branch.joined(separator: "/"))
+    }
+    /// A name on the internet: no number addresses, no names of a home network.
+    static func isPublic(_ host: String) -> Bool {
+        guard host.contains("."), !host.contains(":"), !host.hasPrefix("."), !host.hasSuffix("."),
+              !host.split(separator: ".").allSatisfy({ Int($0) != nil || $0.hasPrefix("0x") }) else { return false }
+        return ![".local", ".lan", ".home", ".internal", ".localhost", ".home.arpa"].contains { host.hasSuffix($0) }
+    }
+    public init(from decoder: Decoder) throws { try self.init(decoder.singleValueContainer().decode(String.self)) }
+    public func encode(to encoder: Encoder) throws { var box = encoder.singleValueContainer(); try box.encode(id) }
+}
+
+/// A list besides Keiyoushi's that the person added. Its key is the one it had
+/// then: a list that later names another is not read.
+public struct MangaExtensionList: Codable, Equatable, Identifiable, Sendable {
+    public var id: String { repository.id }
+    public let repository: MangaRepository
+    public let name: String
+    public let signingKey: String
+    public init(repository: MangaRepository, name: String, signingKey: String) throws {
+        guard !repository.isKeiyoushi, !name.isEmpty, name.count <= 80,
+              signingKey.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil else { throw MangaExtensionError.invalidCatalog }
+        self.repository = repository; self.name = name; self.signingKey = signingKey
+    }
+    private enum CodingKeys: String, CodingKey { case repository, name, signingKey }
+    public init(from decoder: Decoder) throws {
+        let box = try decoder.container(keyedBy: CodingKeys.self)
+        try self.init(repository: box.decode(MangaRepository.self, forKey: .repository), name: box.decode(String.self, forKey: .name),
+                      signingKey: box.decode(String.self, forKey: .signingKey))
     }
 }
 
@@ -113,6 +198,8 @@ public struct MangaExtensionDescriptor: Codable, Equatable, Identifiable, Sendab
     public let contentWarning: Int
     public let sources: [MangaSourceDescriptor]
     public var sha256: String?
+    /// The list it comes from. Nil is Keiyoushi, as in everything saved before build 308.
+    public var list: String? = nil
     public var supportsRuntime: Bool { ["1.4", "1.5", "1.6"].contains(apiVersion) }
     public var modernAPI: Bool { apiVersion == "1.6" }
     public var adult: Bool { contentWarning == 2 || contentWarning == 3 }

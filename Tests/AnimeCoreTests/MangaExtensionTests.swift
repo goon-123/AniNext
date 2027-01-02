@@ -13,8 +13,11 @@ final class MangaExtensionTests: XCTestCase {
         for url in ["https://keiyoushi.github.io", "https://keiyoushi.github.io/extensions/", "https://github.com/keiyoushi/extensions", "https://github.com/keiyoushi/extensions/raw/repo/index.pb", "https://github.com/keiyoushi/extensions/raw/refs/heads/repo/repo.json", "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json", "https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.pb"] {
             XCTAssertEqual(try MangaRepository(url), .keiyoushi, url)
         }
-        for url in ["http://keiyoushi.github.io", "https://keiyoushi.github.io.evil.test", "https://github.com/other/extensions", "https://user:pass@github.com/keiyoushi/extensions", "https://github.com/keiyoushi/extensions?token=secret"] {
+        for url in ["http://keiyoushi.github.io", "https://user:pass@github.com/keiyoushi/extensions", "https://github.com/keiyoushi/extensions?token=secret"] {
             XCTAssertThrowsError(try MangaRepository(url), url)
+        }
+        for url in ["https://keiyoushi.github.io.evil.test", "https://github.com/other/extensions"] {
+            XCTAssertFalse(try MangaRepository(url).isKeiyoushi, url)
         }
     }
 

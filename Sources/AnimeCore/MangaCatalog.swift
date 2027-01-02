@@ -6,51 +6,110 @@ public struct MangaExtensionCatalog: Codable, Sendable {
     public let signingKey: String
     public var extensions: [MangaExtensionDescriptor]
 
+    public init(name: String, signingKey: String, extensions: [MangaExtensionDescriptor]) {
+        self.name = name; self.signingKey = signingKey; self.extensions = extensions
+    }
+
+    /// Only the list an extension came from updates it: another list's package
+    /// with the same name is another publisher's.
     public func update(for installed: InstalledMangaExtension) -> MangaExtensionDescriptor? {
-        extensions.first { $0.id == installed.id && $0.versionCode > installed.descriptor.versionCode }
+        extensions.first { $0.id == installed.id && $0.list == installed.descriptor.list && $0.versionCode > installed.descriptor.versionCode }
     }
     public func updates(for installed: [InstalledMangaExtension], includeAdult: Bool = true) -> [MangaExtensionDescriptor] {
         installed.compactMap { update(for: $0) }.filter { includeAdult || !$0.adult }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
+    /// Several lists as one, each extension once: the first list that has it offers it.
+    public static func merged(_ catalogs: [Self]) -> Self? {
+        guard let first = catalogs.first else { return nil }
+        guard catalogs.count > 1 else { return first }
+        var seen = Set<String>()
+        let entries = catalogs.flatMap(\.extensions).filter { seen.insert($0.id).inserted }
+        return Self(name: first.name, signingKey: first.signingKey, extensions: sorted(entries))
+    }
+    private static func sorted(_ entries: [MangaExtensionDescriptor]) -> [MangaExtensionDescriptor] {
+        entries.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
 
-    /// Keiyoushi's current index: gzip-compressed protobuf. Unknown protobuf
-    /// fields are skipped so additive upstream schema changes remain readable.
-    public static func decode(_ data: Data) throws -> Self {
+    /// The current index: gzip-compressed protobuf. Unknown protobuf fields are
+    /// skipped so additive upstream schema changes remain readable. Keiyoushi's
+    /// has to be exactly right; in other lists an entry AniNext can't use is left out.
+    public static func decode(_ data: Data, repository: MangaRepository = .keiyoushi) throws -> Self {
         guard data.count <= 8_000_000 else { throw MangaExtensionError.oversized }
         let decoded = try gunzipIfNeeded(data)
         let root = try Fields(decoded)
         let name = try root.string(1), signingKey = try root.string(3).lowercased()
-        guard name == "Keiyoushi", signingKey == MangaRepository.fingerprint,
-              let listData = root.bytes(101), root.bytes(102) == nil else { throw MangaExtensionError.invalidCatalog }
+        guard let listData = root.bytes(101), root.bytes(102) == nil else { throw MangaExtensionError.invalidCatalog }
         let list = try Fields(listData)
-        let entries = try list.allBytes(1).map { try descriptor(Fields($0)) }
+        guard repository.isKeiyoushi else {
+            return try other(name: name, signingKey: signingKey, repository: repository,
+                             entries: list.allBytes(1).compactMap { try? descriptor(Fields($0), repository: repository) })
+        }
+        guard name == "Keiyoushi", signingKey == MangaRepository.fingerprint else { throw MangaExtensionError.invalidCatalog }
+        let entries = try list.allBytes(1).map { try descriptor(Fields($0), repository: repository) }
         guard !entries.isEmpty, entries.count <= 10_000, Set(entries.map(\.id)).count == entries.count else { throw MangaExtensionError.invalidCatalog }
-        return Self(name: name, signingKey: signingKey, extensions: entries.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending })
+        return Self(name: name, signingKey: signingKey, extensions: sorted(entries))
     }
 
-    private static func descriptor(_ fields: Fields) throws -> MangaExtensionDescriptor {
-        let name = try fields.string(1), package = try fields.string(2), api = try fields.string(4)
-        let version = try fields.string(6), code = Int64(bitPattern: fields.integer(5))
-        guard let resourcesData = fields.bytes(3), !name.isEmpty, !version.isEmpty, code > 0,
-              package.range(of: "^eu\\.kanade\\.tachiyomi\\.extension\\.[A-Za-z0-9_.]+$", options: .regularExpression) != nil,
-              fields.integer(7) <= 3 else { throw MangaExtensionError.invalidCatalog }
+    /// The older format: index.min.json names the extensions, repo.json the list
+    /// and its key. Packages and icons lie next to them.
+    public static func decodeLegacy(_ data: Data, information: Data, repository: MangaRepository) throws -> Self {
+        guard !repository.isKeiyoushi else { throw MangaExtensionError.invalidCatalog }
+        guard data.count <= 16_000_000, information.count <= 100_000 else { throw MangaExtensionError.oversized }
+        guard let about = try? JSONDecoder().decode(LegacyInformation.self, from: information).meta,
+              let items = try? JSONDecoder().decode([Lossy<LegacyEntry>].self, from: data) else { throw MangaExtensionError.invalidCatalog }
+        let entries = items.compactMap { item -> MangaExtensionDescriptor? in
+            guard let entry = item.value, entry.apk.range(of: "^[A-Za-z0-9_.-]+\\.apk$", options: .regularExpression) != nil else { return nil }
+            let sources = (entry.sources ?? []).compactMap(\.value).map { MangaSourceDescriptor(id: $0.id, name: $0.name, language: $0.lang, homeURL: $0.baseUrl ?? "") }
+            var name = entry.name
+            if name.hasPrefix("Tachiyomi: ") { name.removeFirst(11) }
+            // "1.6.31": the source format, then the extension's own number.
+            let api = entry.version.split(separator: ".").prefix(2).joined(separator: ".")
+            return try? descriptor(name: name, package: entry.pkg, api: api, version: entry.version, code: entry.code,
+                                   apk: repository.file("apk/" + entry.apk), icon: repository.file("icon/\(entry.pkg).png").absoluteString,
+                                   warning: entry.nsfw == 1 ? 3 : 0, sources: sources, repository: repository)
+        }
+        return try other(name: about.name, signingKey: about.signingKeyFingerprint.lowercased(), repository: repository, entries: entries)
+    }
+    private static func other(name: String, signingKey: String, repository: MangaRepository, entries: [MangaExtensionDescriptor]) throws -> Self {
+        let name = String(name.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces).prefix(80))
+        _ = try MangaExtensionList(repository: repository, name: name, signingKey: signingKey)
+        // The newest of a package that is listed twice.
+        let newest = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { $0.versionCode >= $1.versionCode ? $0 : $1 })
+        guard !newest.isEmpty, newest.count <= 10_000 else { throw MangaExtensionError.invalidCatalog }
+        return Self(name: name, signingKey: signingKey, extensions: sorted(Array(newest.values)))
+    }
+
+    private static func descriptor(_ fields: Fields, repository: MangaRepository) throws -> MangaExtensionDescriptor {
+        guard let resourcesData = fields.bytes(3), fields.integer(7) <= 3 else { throw MangaExtensionError.invalidCatalog }
         let resources = try Fields(resourcesData)
-        let apkString = try resources.string(1)
-        guard let apk = URL(string: apkString), let p = URLComponents(url: apk, resolvingAgainstBaseURL: false),
-              p.scheme == "https", p.host == "github.com", p.user == nil, p.password == nil,
-              p.query == nil, p.fragment == nil, p.port == nil,
-              p.path.hasPrefix("/keiyoushi/extensions/releases/download/"), p.path.hasSuffix(".apk"),
-              !p.path.split(separator: "/").contains(where: { $0 == "." || $0 == ".." }) else { throw MangaExtensionError.invalidCatalog }
-        let icon = try resources.string(2)
+        guard let apk = URL(string: try resources.string(1)) else { throw MangaExtensionError.invalidCatalog }
         let sources = try fields.allBytes(8).map { data -> MangaSourceDescriptor in
             let source = try Fields(data)
             return MangaSourceDescriptor(id: String(Int64(bitPattern: source.integer(1))), name: try source.string(2),
                 language: try source.string(3), homeURL: try source.string(4))
         }
-        guard !sources.isEmpty, sources.count <= 512 else { throw MangaExtensionError.invalidCatalog }
-        return MangaExtensionDescriptor(name: name, packageName: package, apiVersion: api, versionCode: code,
-            versionName: version, apkURL: apk, iconURL: URL(string: icon), contentWarning: Int(fields.integer(7)), sources: sources, sha256: nil)
+        return try descriptor(name: fields.string(1), package: fields.string(2), api: fields.string(4), version: fields.string(6),
+                              code: Int64(bitPattern: fields.integer(5)), apk: apk, icon: resources.string(2),
+                              warning: Int(fields.integer(7)), sources: sources, repository: repository)
+    }
+    private static func descriptor(name: String, package: String, api: String, version: String, code: Int64, apk: URL, icon: String,
+                                   warning: Int, sources: [MangaSourceDescriptor], repository: MangaRepository) throws -> MangaExtensionDescriptor {
+        guard !name.isEmpty, !version.isEmpty, code > 0, !sources.isEmpty, sources.count <= 512,
+              package.range(of: "^eu\\.kanade\\.tachiyomi\\.extension\\.[A-Za-z0-9_.]+$", options: .regularExpression) != nil,
+              let p = URLComponents(url: apk, resolvingAgainstBaseURL: false),
+              p.scheme == "https", let host = p.host, p.user == nil, p.password == nil,
+              p.query == nil, p.fragment == nil, p.port == nil, p.path.hasSuffix(".apk"),
+              !p.path.split(separator: "/").contains(where: { $0 == "." || $0 == ".." }) else { throw MangaExtensionError.invalidCatalog }
+        if repository.isKeiyoushi {
+            guard host == "github.com", p.path.hasPrefix("/keiyoushi/extensions/releases/download/") else { throw MangaExtensionError.invalidCatalog }
+        } else {
+            guard MangaRepository.isPublic(host.lowercased()) else { throw MangaExtensionError.invalidCatalog }
+        }
+        var entry = MangaExtensionDescriptor(name: name, packageName: package, apiVersion: api, versionCode: code, versionName: version,
+                                             apkURL: apk, iconURL: URL(string: icon), contentWarning: warning, sources: sources, sha256: nil)
+        if !repository.isKeiyoushi { entry.list = repository.id }
+        return entry
     }
 
     private static func gunzipIfNeeded(_ data: Data) throws -> Data {
@@ -79,6 +138,33 @@ public struct MangaExtensionCatalog: Codable, Sendable {
             }
         }
     }
+}
+
+private struct LegacyInformation: Decodable {
+    struct Meta: Decodable { let name: String; let signingKeyFingerprint: String }
+    let meta: Meta
+}
+/// One entry that doesn't fit leaves the rest readable.
+private struct Lossy<Value: Decodable>: Decodable {
+    let value: Value?
+    init(from decoder: Decoder) throws { value = try? Value(from: decoder) }
+}
+private struct LegacyEntry: Decodable {
+    struct Source: Decodable {
+        let id: String, name: String, lang: String, baseUrl: String?
+        private enum CodingKeys: String, CodingKey { case id, name, lang, baseUrl }
+        init(from decoder: Decoder) throws {
+            let box = try decoder.container(keyedBy: CodingKeys.self)
+            // Text in most lists, a number in some.
+            if let text = try? box.decode(String.self, forKey: .id) { id = text } else { id = String(try box.decode(Int64.self, forKey: .id)) }
+            guard Int64(id) != nil else { throw MangaExtensionError.invalidCatalog }
+            name = try box.decode(String.self, forKey: .name); lang = try box.decode(String.self, forKey: .lang)
+            baseUrl = try box.decodeIfPresent(String.self, forKey: .baseUrl)
+        }
+    }
+    let name: String, pkg: String, apk: String, code: Int64, version: String
+    let nsfw: Int?
+    let sources: [Lossy<Source>]?
 }
 
 /// The small index schema needs length-delimited values and int64s, not a

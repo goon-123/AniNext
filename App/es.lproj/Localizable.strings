@@ -267,7 +267,8 @@
 "Add %lld to MangaBaka…" = "Agregar %lld a MangaBaka…";
 "Add %lld to Planning" = "Agregar %lld a Pendientes";
 "Add %lld to library" = "Agregar %lld a la biblioteca";
-"Add Keiyoushi repository" = "Agregar el repositorio de Keiyoushi";
+"Add Keiyoushi" = "Agregar Keiyoushi";
+"Add a list" = "Agregar una lista";
 "Add a manifest" = "Agregar un manifiesto";
 "Add a streaming manifest to include direct video sources." = "Agrega un manifiesto de streaming para incluir fuentes de video directas.";
 "Add add-on" = "Agregar complemento";
@@ -278,13 +279,14 @@
 "Add as many compatible manifest.json links as you need. Each add-on stays installed until you remove it. Reconnecting the same link updates that installation. Private links stay in this device’s Keychain." = "Agrega todos los enlaces manifest.json compatibles que necesites. Cada complemento queda instalado hasta que lo quites. Al conectar otra vez el mismo enlace se actualiza esa instalación. Los enlaces privados se quedan en el llavero de este dispositivo.";
 "Add beside %@" = "Agregar junto a %@";
 "Add beside %lld" = "Agregar junto a %lld";
+"Add by link" = "Agregar con enlace";
 "Add credit to your %@ account" = "Añadir saldo a tu cuenta de %@";
 "Add credit to your %lld account" = "Añadir saldo a tu cuenta de %lld";
+"Add list" = "Agregar lista";
 "Add more" = "Agregar más";
 "Add only what you want on Home." = "Agrega solo lo que quieras en Inicio.";
 "Add sources" = "Agregar fuentes";
 "Add the extension repository in Sources to install missing sources." = "Agrega el repositorio de extensiones en Fuentes para instalar las que faltan.";
-"Add the repository to browse and install sources. No server is needed." = "Agrega el repositorio para ver e instalar fuentes. No hace falta ningún servidor.";
 "Add to Local" = "Agregar a Local";
 "Add to My Library" = "Agregar a Mi biblioteca";
 "Add to Planning" = "Agregar a Pendientes";
@@ -328,11 +330,11 @@
 "All airing titles" = "Todos los títulos en emisión";
 "All categories" = "Todas las categorías";
 "All enabled providers" = "Todos los proveedores activos";
-"All extensions come from one repository. Add it once to browse, install and update sources. No server is needed." = "Todas las extensiones vienen de un repositorio. Agrégalo una vez para ver, instalar y actualizar fuentes. No hace falta ningún servidor.";
 "All feeds" = "Todos los feeds";
 "All formats" = "Todos los formatos";
 "All languages" = "Todos los idiomas";
 "All listed shows" = "Todas las series de la lista";
+"All lists" = "Todas las listas";
 "All news" = "Todas las noticias";
 "All results from %@, %@" = "Todos los resultados de %@, %@";
 "All results from %@, %lld" = "Todos los resultados de %@, %lld";
@@ -751,6 +753,7 @@
 "Copy" = "Copiar";
 "Copy details" = "Copiar detalles";
 "Copy error details" = "Copiar detalles del error";
+"Copy link" = "Copiar enlace";
 "Copy report" = "Copiar informe";
 "Copy results" = "Copiar resultados";
 "Copy the complete video ID from your provider, including season/episode if required. This is independent of AniList and never writes watched progress." = "Copia el ID de video completo de tu proveedor, con temporada y episodio si hace falta. Esto es independiente de AniList y nunca guarda progreso visto.";
@@ -1190,13 +1193,13 @@
 "Installed add-ons · %@" = "Complementos instalados · %@";
 "Installed add-ons · %lld" = "Complementos instalados · %lld";
 "Installed catalogs" = "Catálogos instalados";
-"Installed extensions stay on this device. Add the repository again to check for updates." = "Las extensiones instaladas se quedan en este dispositivo. Agrega otra vez el repositorio para buscar actualizaciones.";
-"Installed extensions stay on this device. Add the repository again to install more or get updates." = "Las extensiones instaladas se quedan en este dispositivo. Agrega otra vez el repositorio para instalar más o recibir actualizaciones.";
 "Installed sources" = "Fuentes instaladas";
 "Installed version" = "Versión instalada";
 "Installing…" = "Instalando…";
 "It joins this series as another source. Reading progress, bookmarks and categories are kept, and you can unlink it at any time." = "Se une a esta serie como otra fuente. El progreso, los marcadores y las categorías se conservan, y puedes desvincularla cuando quieras.";
 "It stays in My Library as its own series, with its reading progress, bookmarks and categories." = "Se queda en Mi biblioteca como serie propia, con su progreso, marcadores y categorías.";
+"Its GitHub page works too, and so does an install link for Mihon." = "También sirve su página de GitHub o un enlace de instalación para Mihon.";
+"Its installed extensions stay on this device. Add the list again to install more or get updates." = "Sus extensiones instaladas se quedan en este dispositivo. Agrega la lista de nuevo para instalar más o recibir actualizaciones.";
 "Its saved progress, score and notes will be removed from your MangaBaka library, not just this device." = "Su progreso, puntuación y notas se eliminarán de tu biblioteca de MangaBaka, no solo de este dispositivo.";
 "Its sources" = "Sus fuentes";
 "Japanese · Sub" = "Japonés · Sub";
@@ -1212,9 +1215,7 @@
 "Keep screen awake" = "Mantener la pantalla encendida";
 "Keep scrolling for more anime" = "Sigue deslizando para ver más anime";
 "Keep the TV on for the setup: it shows six characters, which you type here once. AniNext can then also turn the TV on when you pick a stream." = "Deja la TV encendida durante la configuración: muestra seis caracteres que escribes aquí una sola vez. Después AniNext también puede encender la TV cuando eliges un stream.";
-"Keiyoushi" = "Keiyoushi";
 "Keiyoushi repository" = "Repositorio de Keiyoushi";
-"Keiyoushi website" = "Sitio web de Keiyoushi";
 "Key" = "Clave";
 "Kinds" = "Tipos";
 "Known adult providers follow Show adult anime. Other providers may return unrated content. Marketplace web pages use the website’s own filters." = "Los proveedores para adultos conocidos siguen el ajuste Mostrar anime para adultos. Otros pueden devolver contenido sin clasificar. Las páginas del marketplace usan los filtros del propio sitio.";
@@ -1265,6 +1266,7 @@
 "Link another source…" = "Vincular otra fuente…";
 "Link as another source" = "Vincular como otra fuente";
 "Link as one series" = "Vincular como una sola serie";
+"Link of the list" = "Enlace de la lista";
 "Link source" = "Vincular fuente";
 "Link this source to your MangaBaka library to update progress." = "Vincula esta fuente a tu biblioteca de MangaBaka para actualizar el progreso.";
 "Link to MangaBaka" = "Vincular a MangaBaka";
@@ -1739,6 +1741,7 @@
 "Open in Safari" = "Abrir en Safari";
 "Open in YouTube" = "Abrir en YouTube";
 "Open in…" = "Abrir en…";
+"Open its page" = "Abrir su página";
 "Open marketplace in Safari" = "Abrir el marketplace en Safari";
 "Open on %@" = "Abrir en %@";
 "Open on %lld" = "Abrir en %lld";
@@ -1788,6 +1791,7 @@
 "Original, English or alternative title" = "Título original, en inglés o alternativo";
 "Other apps" = "Otras apps";
 "Other entry…" = "Otra entrada…";
+"Other lists are made by other people, and AniNext hasn't tested their sources. Their extensions run on this device, so only add lists you trust." = "Otras personas hacen las demás listas, y AniNext no probó sus fuentes. Sus extensiones se ejecutan en este dispositivo, así que agrega solo listas en las que confíes.";
 "Other results" = "Otros resultados";
 "Other sources for" = "Otras fuentes para";
 "Other titles" = "Otros títulos";
@@ -1956,6 +1960,7 @@
 "Reading source disabled" = "Fuente de lectura desactivada";
 "Reading source unavailable" = "Fuente de lectura no disponible";
 "Reading source, opens in AniNext" = "Fuente de lectura, se abre en AniNext";
+"Reading the list…" = "Leyendo la lista…";
 "Reading · Ch. 12" = "Leyendo · Cap. 12";
 "Reads from this source" = "Lee desde esta fuente";
 "Reads one series from %@ the way the reader does: the popular list, one series' details and chapters, its oldest chapter's pages and the first page image, then searches for a word from a listed title. This sends about six requests to the website, only when you run it." = "Lee una serie de %@ como lo hace el lector: la lista de populares, los detalles y capítulos de una serie, las páginas del capítulo más antiguo y la primera imagen, y luego busca una palabra de un título de la lista. Envía unas seis peticiones al sitio web, solo cuando la inicias.";
@@ -2024,7 +2029,6 @@
 "Remove %lld series" = "Quitar %lld series";
 "Remove %lld?" = "¿Quitar %lld?";
 "Remove 1 extension?" = "¿Quitar 1 extensión?";
-"Remove Keiyoushi repository?" = "¿Quitar el repositorio de Keiyoushi?";
 "Remove MangaBaka link" = "Quitar vínculo con MangaBaka";
 "Remove bookmark" = "Quitar marcador";
 "Remove bookmarks" = "Quitar marcadores";
@@ -2044,7 +2048,7 @@
 "Remove link" = "Quitar vínculo";
 "Remove link to MangaBaka" = "Quitar el vínculo con MangaBaka";
 "Remove linked reading source?" = "¿Quitar la fuente de lectura vinculada?";
-"Remove repository" = "Quitar repositorio";
+"Remove list" = "Quitar lista";
 "Remove saved MangaBaka account?" = "¿Quitar la cuenta guardada de MangaBaka?";
 "Remove saved accounts, keys, extensions, downloads, reading history and settings from this app on this device, then start setup again. Your sync folder is kept and this device disconnects." = "Elimina de esta app en este dispositivo las cuentas guardadas, claves, extensiones, descargas, el historial de lectura y los ajustes, y vuelve a empezar la configuración. Tu carpeta de sincronización se conserva y este dispositivo se desconecta.";
 "Remove saved story" = "Quitar noticia guardada";
@@ -2073,8 +2077,6 @@
 "Reply to the conversation instead" = "Responder a la conversación";
 "Report inaccurate dub data" = "Informar de datos de doblaje incorrectos";
 "Reported released" = "Estreno reportado";
-"Repository link" = "Enlace del repositorio";
-"Repository options" = "Opciones del repositorio";
 "Requests of the step that stopped" = "Peticiones del paso que se detuvo";
 "Reset" = "Restablecer";
 "Reset AniNext completely?" = "¿Restablecer AniNext por completo?";
@@ -2418,6 +2420,7 @@
 "Sources & playback" = "Fuentes y reproducción";
 "Sources also appear in the Manga tab. Source and website compatibility can vary." = "Las fuentes también aparecen en la pestaña Manga. La compatibilidad de fuentes y sitios puede variar.";
 "Sources and options" = "Fuentes y opciones";
+"Sources come from extension lists. Add Keiyoushi, the largest one, to browse, install and update them. No server is needed." = "Las fuentes vienen de listas de extensiones. Agrega Keiyoushi, la más grande, para explorarlas, instalarlas y actualizarlas. No hace falta un servidor.";
 "Sources in this language" = "Fuentes en este idioma";
 "Sources…" = "Fuentes…";
 "Space between lines" = "Espacio entre líneas";
@@ -2665,7 +2668,6 @@
 "Try another episode, look again from the three dots, or check your add-ons." = "Prueba otro episodio, busca otra vez desde los tres puntos o revisa tus complementos.";
 "Try another filename in this folder." = "Prueba con otro nombre de archivo en esta carpeta.";
 "Try another language, or turn an extension on in Extensions." = "Prueba con otro idioma o activa una extensión en Extensiones.";
-"Try another language, or turn off the switch above." = "Prueba con otro idioma o desactiva el interruptor de arriba.";
 "Try another name or language, or check Content preferences." = "Prueba con otro nombre o idioma, o revisa las Preferencias de contenido.";
 "Try another name or language, or check the filters." = "Prueba con otro nombre o idioma, o revisa los filtros.";
 "Try another name or language." = "Prueba con otro nombre o idioma.";
@@ -2931,6 +2933,7 @@
 "You’re caught up with this selection. Pull down for the latest headlines." = "Estás al día con esta selección. Desliza hacia abajo para ver los últimos titulares.";
 "Zoomed in" = "Ampliada";
 "ghp_…" = "ghp_…";
+"https://…/index.pb" = "https://…/index.pb";
 "iPad" = "iPad";
 "iPhone" = "iPhone";
 "stremio-addons.net · Third-party pages use their own content filters. Install links open a confirmation here; nothing installs automatically." = "stremio-addons.net · Las páginas de terceros usan sus propios filtros de contenido. Los enlaces de instalación piden confirmación aquí; nada se instala solo.";

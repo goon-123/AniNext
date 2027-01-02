@@ -17,7 +17,8 @@ struct MangaExtensionsPanel: View {
     @State private var removing: InstalledMangaExtension?
     @State private var editingLanguages: InstalledMangaExtension?
     @State private var choosingLanguages: MangaExtensionDescriptor?
-    @State private var removingRepository = false
+    /// Only this list's extensions are offered; empty is every list.
+    @State private var list = ""
     @State private var showingContentPreferences = false
     @State private var updateTask: Task<Void, Never>?
 
@@ -45,7 +46,7 @@ struct MangaExtensionsPanel: View {
         return selectedFilter == .updates ? all.filter { store.update(for: $0) != nil } : all
     }
     private var available: [MangaExtensionDescriptor] {
-        (store.catalog?.extensions ?? []).filter { entry in
+        (store.offered(list)?.extensions ?? []).filter { entry in
             store.installed(entry.id) == nil
                 && entry.matches(query: query, language: language, includeAdult: showMature)
                 && !(hideKnownIssues && MangaCompatibilityData.status(entry) == .knownIssue)
@@ -88,15 +89,12 @@ struct MangaExtensionsPanel: View {
                 Text(entry.activeSources.count == 1 ? "This deletes the extension and its source from this device."
                      : "This deletes the extension and its \(entry.activeSources.count) sources from this device.")
             }
-            .confirmationDialog("Remove Keiyoushi repository?", isPresented: $removingRepository) {
-                Button("Remove repository", role: .destructive) { Task { await store.removeRepository() } }
-            } message: { Text("Installed extensions stay on this device. Add the repository again to install more or get updates.") }
             .onDisappear { updateTask?.cancel() }
         if selectedFilter != .available {
             installedSection(installed)
         }
         if !available.isEmpty || selectedFilter == .available {
-            sectionHeading(selectedFilter == .available ? L("Available") : L("Add from Keiyoushi"), count: available.count)
+            sectionHeading(selectedFilter == .available ? L("Available") : L("Add from \(store.offeredName(list))"), count: available.count)
                 .padding(.top, 6)
             ForEach(available) { entry in availableRow(entry) }
             if available.isEmpty && store.catalog != nil {
@@ -110,7 +108,7 @@ struct MangaExtensionsPanel: View {
 
     @ViewBuilder private func header(installedCount: Int) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            MangaRepositoryCard(removing: $removingRepository)
+            MangaListsCard(list: $list).padding(14).background(MangaStyle.surface, in: RoundedRectangle(cornerRadius: 18))
             MangaExtensionStatus()
             if store.updatingAll {
                 HStack {
@@ -145,6 +143,7 @@ struct MangaExtensionsPanel: View {
                 }.buttonStyle(.plain).disabled(store.catalog == nil).accessibilityIdentifier("manga-check-catalog")
                 Spacer(minLength: 0)
                 Menu {
+                    MangaListPicker(list: $list)
                     Toggle("Hide sources with known issues", isOn: $hideKnownIssues)
                     Button { showingContentPreferences = true } label: { Label("Content preferences", systemImage: "eye") }
                 } label: {
@@ -287,7 +286,7 @@ struct MangaExtensionsPanel: View {
                         }
                         HStack(spacing: 6) {
                             if let status = MangaCompatibilityData.status(entry) { MangaCompatibilityBadge(status: status, compact: true) }
-                            Text(MangaLanguages.summary(entry.sources.map(\.language)) + " · v" + entry.versionName)
+                            Text([MangaLanguages.summary(entry.sources.map(\.language)), "v" + entry.versionName, store.otherList(entry)].compactMap { $0 }.joined(separator: " · "))
                                 .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
@@ -388,56 +387,6 @@ struct MangaExtensionSelectionBar: View {
         Button(role: role, action: perform) {
             Label(title, systemImage: symbol).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 36)
         }.buttonStyle(.bordered).tint(role == .destructive ? .red : MangaStyle.accent)
-    }
-}
-
-/// The single repository all extensions come from.
-struct MangaRepositoryCard: View {
-    @EnvironmentObject private var store: MangaExtensionStore
-    @Binding var removing: Bool
-    @State private var link = "https://keiyoushi.github.io"
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                Image(systemName: "shippingbox.fill").font(.title3).foregroundStyle(MangaStyle.accent)
-                    .frame(width: 44, height: 44).background(MangaStyle.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Keiyoushi repository").font(.headline)
-                    Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                }
-                Spacer(minLength: 0)
-                if store.state.repositoryAdded {
-                    if store.refreshing { ProgressView().frame(width: 44, height: 44) }
-                    else {
-                        Button { Task { await store.refresh() } } label: {
-                            Image(systemName: "arrow.clockwise").frame(width: 44, height: 44)
-                        }.disabled(store.busy).accessibilityLabel("Check for updates").accessibilityIdentifier("manga-refresh")
-                    }
-                    Menu {
-                        Link(destination: URL(string: "https://keiyoushi.github.io")!) { Label("Keiyoushi website", systemImage: "safari") }
-                        Button(role: .destructive) { removing = true } label: { Label("Remove repository", systemImage: "trash") }
-                            .disabled(store.busy)
-                    } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }
-                        .accessibilityLabel("Repository options")
-                }
-            }
-            if !store.state.repositoryAdded {
-                Text("All extensions come from one repository. Add it once to browse, install and update sources. No server is needed.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                TextField("Repository link", text: $link).textInputAutocapitalization(.never).autocorrectionDisabled()
-                    .keyboardType(.URL).textFieldStyle(.roundedBorder).accessibilityIdentifier("manga-repository-link")
-                Button { Task { await store.refresh(link: link) } } label: {
-                    Label("Add Keiyoushi repository", systemImage: "plus.circle").frame(maxWidth: .infinity, minHeight: 44)
-                }.buttonStyle(.borderedProminent).disabled(store.busy || link.isEmpty).accessibilityIdentifier("manga-add-repository")
-            }
-        }.padding(14).background(MangaStyle.surface, in: RoundedRectangle(cornerRadius: 18))
-    }
-    private var subtitle: String {
-        guard store.state.repositoryAdded else { return L("Not added") }
-        var parts = ["keiyoushi.github.io"]
-        if let count = store.catalog?.extensions.count { parts.append(L(count, "1 extension", "\(count.formatted()) extensions")) }
-        if let date = store.lastRefresh { parts.append(L("checked \(date.formatted(.relative(presentation: .named)))")) }
-        return parts.joined(separator: " · ")
     }
 }
 

@@ -219,7 +219,7 @@ struct MySourcesView: View {
             else { ForEach(Array(groups(entries).enumerated()), id: \.element.id) { index, group in section(group, first: index == 0, count: entries.count) } }
         }
         .listSectionSpacing(14).contentMargins(.top, 4, for: .scrollContent).accessibilityIdentifier("my-sources-installed")
-        .refreshable { if store.state.repositoryAdded { await store.refresh() } }
+        .refreshable { if store.state.hasLists { await store.refresh() } }
     }
     /// The field finds a source by its name as it is typed; this looks for the title in all of them.
     private var searchEverywhere: some View {
@@ -782,49 +782,49 @@ private struct MySourcesAdd: View {
     @State private var language = MangaLanguages.base(Locale.preferredLanguages.first ?? "en")
     @State private var query = ""
     @State private var choosingLanguages: MangaExtensionDescriptor?
-    @State private var removingRepository = false
+    /// Only this list's extensions are offered; empty is every list.
+    @State private var list = ""
     /// Added while this page is open. They stay in place with a check mark.
     @State private var added: Set<String> = []
     @FocusState private var searching: Bool
     private var mature: Bool { preferences.mangaBakaContent.allowsMatureSources }
+    /// AniNext has only tested Keiyoushi's.
+    private var othersList: Bool { list != MangaRepository.keiyoushi.id && store.repositories.contains { $0.id == list } }
     private func available(_ language: String) -> [MangaExtensionDescriptor] {
-        (store.catalog?.extensions ?? []).filter { entry in
+        (store.offered(list)?.extensions ?? []).filter { entry in
             guard store.installed(entry.id) == nil || added.contains(entry.id), entry.matches(query: query, language: language, includeAdult: mature) else { return false }
-            guard testedOnly else { return true }
+            guard testedOnly, !othersList else { return true }
             let status = MangaCompatibilityData.status(entry)
             return status == .tested || status == .testedEarlier
         }
     }
 
     var body: some View {
-        let languages = MangaLanguages.options((store.catalog?.extensions ?? []).flatMap(\.languages))
+        let languages = MangaLanguages.options((store.offered(list)?.extensions ?? []).flatMap(\.languages))
         // The phone's own language to begin with, where the repository has it.
         let chosen = languages.contains(language) ? language : ""
         let entries = available(chosen)
         List {
-            if store.state.repositoryAdded { finding(languages, chosen: chosen) } else { repository }
+            if store.state.hasLists { finding(languages, chosen: chosen) } else { repository }
             MySourcesStatus(stop: stop)
             if store.catalog != nil {
                 Section { ForEach(entries) { row($0) } } footer: {
-                    if !entries.isEmpty { Text("Tested means AniNext read a chapter with that version. Websites can still change.") }
+                    if !entries.isEmpty && !othersList { Text("Tested means AniNext read a chapter with that version. Websites can still change.") }
                 }.listRowBackground(Theme.surface)
                 if entries.isEmpty {
-                    ContentUnavailableView("No sources match", systemImage: "magnifyingglass", description: Text(testedOnly ? "Try another language, or turn off the switch above." : "Try another name or language."))
+                    ContentUnavailableView("No sources match", systemImage: "magnifyingglass", description: Text(noMatch))
                         .listRowBackground(Color.clear).listRowSeparator(.hidden)
                 }
             } else if store.refreshing && !store.loading {
                 HStack(spacing: 12) { ProgressView(); Text("Loading extensions…") }.listRowBackground(Theme.surface)
             }
-            if store.state.repositoryAdded { repository }
+            if store.state.hasLists { repository }
             Section {
                 PageLink { MangaBakaContentSettingsView().toolbar(.visible, for: .navigationBar) } label: { LabeledContent("Content ratings", value: preferences.mangaBakaContent.summary) }
             }.listRowBackground(Theme.surface)
         }
         .listSectionSpacing(14).contentMargins(.top, 4, for: .scrollContent).accessibilityIdentifier("my-sources-add")
-        .refreshable { if store.state.repositoryAdded { await store.refresh() } }
-        .confirmationDialog("Remove Keiyoushi repository?", isPresented: $removingRepository, titleVisibility: .visible) {
-            Button("Remove repository", role: .destructive) { Task { await store.removeRepository() } }
-        } message: { Text("Installed extensions stay on this device. Add the repository again to install more or get updates.") }
+        .refreshable { if store.state.hasLists { await store.refresh() } }
         .sheet(item: $choosingLanguages) { entry in
             AppNavigationStack {
                 MangaLanguageSelectionView(name: entry.name, languages: entry.selectableLanguages, initial: MangaLanguageSelectionView.suggested(for: entry.selectableLanguages),
@@ -835,6 +835,11 @@ private struct MySourcesAdd: View {
             }
         }
     }
+    private var noMatch: String {
+        // A list can hold nothing else.
+        if !mature, let all = store.offered(list)?.extensions, !all.isEmpty, all.allSatisfy(\.adult) { return L("This list only has sources for adults. Content ratings below decides whether they are shown.") }
+        return testedOnly && !othersList ? L("Try another language, or turn off the switch above.") : L("Try another name or language.")
+    }
     @ViewBuilder private func finding(_ languages: [String], chosen: String) -> some View {
         Section {
             VStack(alignment: .leading, spacing: 10) {
@@ -844,7 +849,8 @@ private struct MySourcesAdd: View {
         }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
         // A row of its own: the list rounds the corners of the row above, which cut into the switch.
         Section {
-            Toggle("Only sources tested with AniNext", isOn: $testedOnly).accessibilityIdentifier("my-sources-tested")
+            MangaListPicker(list: $list)
+            if !othersList { Toggle("Only sources tested with AniNext", isOn: $testedOnly).accessibilityIdentifier("my-sources-tested") }
         }.listRowBackground(Theme.surface)
     }
     /// Room above and below what stands in a list without a row's background, so the list's rounded corners don't cut into it.
@@ -869,7 +875,7 @@ private struct MySourcesAdd: View {
             }.accessibilityIdentifier("my-sources-languages")
     }
     private var repository: some View {
-        Section { MangaRepositoryCard(removing: $removingRepository).buttonStyle(.borderless) } header: {
+        Section { MangaListsCard(list: $list).padding(14) } header: {
             Text("Where they come from").font(.title3.weight(.bold)).foregroundStyle(Color.primary).textCase(nil).accessibilityAddTraits(.isHeader)
         }.listRowInsets(EdgeInsets()).listRowBackground(Theme.surface)
     }
@@ -894,7 +900,7 @@ private struct MySourcesAdd: View {
         }.accessibilityElement(children: .contain)
     }
     private func detail(_ entry: MangaExtensionDescriptor) -> String {
-        [MangaLanguages.summary(entry.languages), entry.supportsRuntime ? MangaCompatibilityData.status(entry)?.label.lowercased() : L("needs a newer AniNext"), entry.adult ? "18+" : nil]
+        [MangaLanguages.summary(entry.languages), entry.supportsRuntime ? MangaCompatibilityData.status(entry)?.label.lowercased() : L("needs a newer AniNext"), entry.adult ? "18+" : nil, store.otherList(entry)]
             .compactMap { $0 }.joined(separator: " · ")
     }
     /// A source with several languages asks which to keep first.

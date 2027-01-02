@@ -1,8 +1,17 @@
 import Foundation
 
 public struct MangaExtensionState: Codable, Sendable {
+    /// Keiyoushi's list.
     public var repositoryAdded = false
     public var installations: [InstalledMangaExtension] = []
+    /// The other lists, in the order they were added. Missing before build 308.
+    private var others: [MangaExtensionList]?
+    public var lists: [MangaExtensionList] {
+        get { others ?? [] }
+        set { others = newValue.isEmpty ? nil : newValue }
+    }
+    public var hasLists: Bool { repositoryAdded || !lists.isEmpty }
+    public static let maximumLists = 20
     public init() {}
     /// Two devices' extensions together have to fit.
     public static let maximumInstallations = 256
@@ -29,12 +38,16 @@ public actor MangaExtensionStorage {
         let data = try Data(contentsOf: url)
         guard data.count <= 4_000_000 else { throw MangaExtensionError.oversized }
         let value = try JSONDecoder().decode(MangaExtensionState.self, from: data)
-        guard value.installations.count <= MangaExtensionState.maximumInstallations, Set(value.installations.map(\.id)).count == value.installations.count else { throw MangaExtensionError.invalidCatalog }
+        guard value.installations.count <= MangaExtensionState.maximumInstallations, Set(value.installations.map(\.id)).count == value.installations.count,
+              value.lists.count <= MangaExtensionState.maximumLists, Set(value.lists.map(\.id)).count == value.lists.count else { throw MangaExtensionError.invalidCatalog }
         for entry in value.installations { _ = try packageURL(entry) }
         state = value; return value
     }
-    public func cachedCatalog() throws -> CachedMangaCatalog? {
-        let path = root.appendingPathComponent("catalog.json")
+    private func catalogURL(_ repository: MangaRepository) -> URL {
+        root.appendingPathComponent(repository.isKeiyoushi ? "catalog.json" : "catalog-" + CoverArchive.fileName(repository.id).prefix(32) + ".json")
+    }
+    public func cachedCatalog(_ repository: MangaRepository = .keiyoushi) throws -> CachedMangaCatalog? {
+        let path = catalogURL(repository)
         guard FileManager.default.fileExists(atPath: path.path) else { return nil }
         let data = try Data(contentsOf: path)
         guard data.count <= 16_000_000 else { throw MangaExtensionError.oversized }
@@ -47,6 +60,32 @@ public actor MangaExtensionStorage {
             try persistence.write(JSONEncoder().encode(catalog), to: root.appendingPathComponent("catalog.json"), options: .atomic)
             updated.repositoryAdded = true
             return try save(updated)
+        }
+    }
+    /// Adds the list, or renews what is kept of it.
+    public func saveCatalog(_ catalog: CachedMangaCatalog, list: MangaExtensionList) throws -> MangaExtensionState {
+        return try persistence.perform {
+            var updated = try load()
+            if let index = updated.lists.firstIndex(where: { $0.id == list.id }) {
+                guard updated.lists[index].signingKey == list.signingKey else { throw MangaExtensionError.listKeyChanged }
+                updated.lists[index] = list
+            } else {
+                guard updated.lists.count < MangaExtensionState.maximumLists else { throw MangaExtensionError.tooManyLists }
+                updated.lists.append(list)
+            }
+            try prepareDirectory()
+            try persistence.write(JSONEncoder().encode(catalog), to: catalogURL(list.repository), options: .atomic)
+            return try save(updated)
+        }
+    }
+    public func removeList(_ id: String) throws -> MangaExtensionState {
+        return try persistence.perform {
+            var updated = try load()
+            guard let list = updated.lists.first(where: { $0.id == id }) else { return updated }
+            updated.lists.removeAll { $0.id == id }
+            let value = try save(updated)
+            try? FileManager.default.removeItem(at: catalogURL(list.repository))
+            return value
         }
     }
     public func removeRepository() throws -> MangaExtensionState {

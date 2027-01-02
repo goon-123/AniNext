@@ -298,6 +298,37 @@ final class MangaBrowsingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["manga-selection-check"].waitForExistence(timeout: 5)); XCTAssertTrue(row("harbortales").isSelected)
         capture("My-Sources-Select", app)
     }
+    @MainActor
+    func testAnotherExtensionListIsAddedShownAndRemoved() {
+        let app = launch(["--ui-more-sources"])
+        if XCUIApplication.isPhone { app.buttons["my-sources-tab-add"].tap() }
+        else { app.segmentedControls["manga-sources-tab"].buttons.element(boundBy: 1).tap() }
+        func offered(_ name: String) -> XCUIElement { app.buttons["manga-install-eu.kanade.tachiyomi.extension." + name] }
+        let add = app.buttons["manga-add-list"], other = app.descendants(matching: .any)["manga-list-lists.example.org"]
+        app.revealInContent(add); XCTAssertTrue(add.waitForExistence(timeout: 10), app.debugDescription)
+        capture("Extension-Lists-One", app)
+        add.tap()
+        let field = app.textFields["manga-repository-link"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10)); field.tap()
+        field.typeText("https://example.org/news")
+        app.buttons["manga-list-add"].tap()
+        let failure = app.descendants(matching: .any)["manga-list-failure"]
+        XCTAssertTrue(failure.waitForExistence(timeout: 10), "A link without a list says so")
+        capture("Extension-Lists-Failure", app)
+        field.tap(); field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + "https://lists.example.org/index.min.json")
+        app.buttons["manga-list-add"].tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10))
+        // The new list is what the page shows now.
+        XCTAssertTrue(offered("tidepool").waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertFalse(offered("nightferry").exists)
+        capture("Extension-Lists-New", app)
+        app.revealInContent(other); capture("Extension-Lists-Two", app)
+        app.buttons["Options for Harbor List"].tap()
+        XCTAssertTrue(app.buttons["Remove list"].waitForExistence(timeout: 5)); app.buttons["Remove list"].tap()
+        XCTAssertTrue(app.staticTexts["Remove Harbor List?"].waitForExistence(timeout: 5)); app.buttons["Remove list"].firstMatch.tap()
+        XCTAssertTrue(other.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(offered("nightferry").waitForExistence(timeout: 10), "Keiyoushi's are back")
+    }
     @MainActor private func launch(_ extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait

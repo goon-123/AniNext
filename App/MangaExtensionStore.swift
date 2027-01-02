@@ -7,8 +7,11 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
     @Published private(set) var state = MangaExtensionState() { didSet { version += 1 } }
     /// Goes up with every change of `state`.
     private(set) var version = 0
+    /// Everything the added lists offer, each extension once. Keiyoushi's comes before another list's.
     @Published private(set) var catalog: MangaExtensionCatalog?
-    @Published private(set) var lastRefresh: Date?
+    /// What each list offers, by its address, and when it was last asked.
+    @Published private(set) var catalogs: [String: MangaExtensionCatalog] = [:]
+    @Published private(set) var checked: [String: Date] = [:]
     @Published private(set) var refreshing = false
     @Published private(set) var installing: String?
     @Published private(set) var updatingAll = false
@@ -43,10 +46,30 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         storage = MangaExtensionStorage(directory: directory)
     }
     var busy: Bool { loading || refreshing || installing != nil || updatingAll || unreadableState || writingSettings || bulkProgress != nil }
-    var updates: [MangaExtensionDescriptor] { catalog?.updates(for: state.installations) ?? [] }
+    /// The added lists, Keiyoushi first.
+    var repositories: [MangaRepository] { (state.repositoryAdded ? [.keiyoushi] : []) + state.lists.map(\.repository) }
+    /// When the list asked longest ago was asked.
+    private var lastRefresh: Date { repositories.map { checked[$0.id] ?? .distantPast }.min() ?? .distantPast }
+    func name(_ repository: MangaRepository) -> String {
+        repository.isKeiyoushi ? "Keiyoushi" : state.lists.first { $0.id == repository.id }?.name ?? repository.label
+    }
+    /// The list an extension is from, where it isn't Keiyoushi.
+    func otherList(_ entry: MangaExtensionDescriptor) -> String? {
+        entry.list.map { id in state.lists.first { $0.id == id }?.name ?? (try? MangaRepository(id))?.label ?? id }
+    }
+    /// What one list offers, or all of them where that list isn't added.
+    func offered(_ list: String) -> MangaExtensionCatalog? { repositories.contains { $0.id == list } ? catalogs[list] : catalog }
+    func offeredName(_ list: String) -> String {
+        if let chosen = repositories.first(where: { $0.id == list }) ?? (repositories.count == 1 ? repositories.first : nil) { return name(chosen) }
+        return repositories.isEmpty ? "Keiyoushi" : L("your lists")
+    }
+    private func catalog(of entry: MangaExtensionDescriptor) -> MangaExtensionCatalog? { catalogs[entry.list ?? MangaRepository.keiyoushi.id] }
+    var updates: [MangaExtensionDescriptor] {
+        state.installations.compactMap { update(for: $0) }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
     func installed(_ id: String) -> InstalledMangaExtension? { state.installations.first { $0.id == id } }
     func update(for entry: InstalledMangaExtension) -> MangaExtensionDescriptor? {
-        catalog?.update(for: entry)
+        catalog(of: entry.descriptor)?.update(for: entry)
     }
     func load(refreshCatalog: Bool = true) async {
         if let loadTask { await loadTask.value }
@@ -63,41 +86,95 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         #endif
         // Cloud sync only needs the installed local state. A catalog download
         // must not delay its initial check or the app's foreground arrival.
-        if refreshCatalog && state.repositoryAdded && !unreadableState && Date().timeIntervalSince(lastRefresh ?? .distantPast) > 6 * 3600 { await refresh() }
+        if refreshCatalog && state.hasLists && !unreadableState && Date().timeIntervalSince(lastRefresh) > 6 * 3600 { await refresh() }
     }
     private func loadLocalState() async {
         defer { loading = false; loadTask = nil }
         #if DEBUG
         if MangaReaderPreview.active {
-            state = MangaReaderPreview.extensionState; catalog = MangaReaderPreview.catalog; return
+            state = MangaReaderPreview.extensionState; catalogs = MangaReaderPreview.catalogs
+            checked = catalogs.mapValues { _ in Date().addingTimeInterval(-3600) }; await arrange(); return
         }
         #endif
         do {
             state = try await storage.load()
-            if state.repositoryAdded, let cached = try? await storage.cachedCatalog() {
-                catalog = cached.catalog; lastRefresh = cached.fetchedAt
+            for repository in repositories {
+                guard let cached = try? await storage.cachedCatalog(repository) else { continue }
+                catalogs[repository.id] = cached.catalog; checked[repository.id] = cached.fetchedAt
             }
+            await arrange()
         } catch {
             unreadableState = true
             self.error = L("Saved manga extensions could not be read. Existing files have been kept. Reopen the app before changing them.")
         }
     }
+    private func arrange() async {
+        let all = repositories.compactMap { catalogs[$0.id] }
+        catalog = all.count > 1 ? await Task.detached(priority: .userInitiated) { MangaExtensionCatalog.merged(all) }.value : all.first
+    }
+    /// Asks every added list again; without any, Keiyoushi's is added.
     /// `quiet` is the automatic launch check: it leaves the extension
     /// manager's notice and error alone, and a failure (offline) is silent.
-    func refresh(link: String = "https://keiyoushi.github.io", quiet: Bool = false) async {
+    func refresh(quiet: Bool = false) async {
         guard !refreshing, installing == nil, !updatingAll, !unreadableState, !loading else { return }
         refreshing = true
         if !quiet { error = nil; notice = nil }
         defer { refreshing = false }
-        do {
-            let repository = try MangaRepository(link)
-            let value = try await client.catalog(repository: repository)
-            try Task.checkCancellation()
-            let cached = CachedMangaCatalog(catalog: value)
-            state = try await storage.saveCatalog(cached)
-            catalog = value; lastRefresh = cached.fetchedAt
-            if !quiet { notice = updates.isEmpty ? L("Extensions are up to date.") : L("\(updates.count) extension update(s) available.") }
-        } catch is CancellationError {} catch { if !quiet { self.error = error.localizedDescription } }
+        let failures = await fetch(repositories.isEmpty ? [.keiyoushi] : repositories)
+        guard !quiet, !Task.isCancelled else { return }
+        if failures.isEmpty { notice = updates.isEmpty ? L("Extensions are up to date.") : L("\(updates.count) extension update(s) available.") }
+        else { error = failures.map { repositories.count > 1 ? "\(name($0.0)): \($0.1.localizedDescription)" : $0.1.localizedDescription }.joined(separator: "\n") }
+    }
+    /// Adds the list a link leads to. `key` is the signing key another device knows it by.
+    func add(_ repository: MangaRepository, key: String? = nil, quiet: Bool = false) async throws {
+        guard !busy else { throw CancellationError() }
+        refreshing = true
+        if !quiet { error = nil; notice = nil }
+        defer { refreshing = false }
+        if let failure = await fetch([repository], key: key).first { throw failure.1 }
+        try Task.checkCancellation()
+        if !quiet, let count = catalogs[repository.id]?.extensions.count {
+            notice = L("\(name(repository)) was added.") + " " + L(count, "1 extension", "\(count.formatted()) extensions")
+        }
+    }
+    /// One list that can't be had leaves the others, and what is kept of it.
+    private func fetch(_ wanted: [MangaRepository], key: String? = nil) async -> [(MangaRepository, Error)] {
+        #if DEBUG
+        if MangaReaderPreview.active {
+            for repository in wanted {
+                guard let value = MangaReaderPreview.catalog(of: repository) else { return [(repository, MangaExtensionError.invalidRepository)] }
+                if repository.isKeiyoushi { state.repositoryAdded = true }
+                else if !state.lists.contains(where: { $0.id == repository.id }), let list = try? MangaExtensionList(repository: repository, name: value.name, signingKey: value.signingKey) { state.lists.append(list) }
+                catalogs[repository.id] = value; checked[repository.id] = Date()
+            }
+            await arrange(); return []
+        }
+        #endif
+        let client = client
+        let answers = await withTaskGroup(of: (MangaRepository, Result<MangaExtensionCatalog, Error>).self) { group in
+            for repository in wanted {
+                group.addTask {
+                    do { return (repository, .success(try await client.catalog(repository: repository))) }
+                    catch { return (repository, .failure(error)) }
+                }
+            }
+            var all: [MangaRepository: Result<MangaExtensionCatalog, Error>] = [:]
+            for await (repository, answer) in group { all[repository] = answer }
+            return all
+        }
+        var failures: [(MangaRepository, Error)] = []
+        for repository in wanted where !Task.isCancelled {
+            do {
+                guard let value = try answers[repository]?.get() else { continue }
+                if let key, value.signingKey != key { throw MangaExtensionError.listKeyChanged }
+                let cached = CachedMangaCatalog(catalog: value)
+                if repository.isKeiyoushi { state = try await storage.saveCatalog(cached) }
+                else { state = try await storage.saveCatalog(cached, list: MangaExtensionList(repository: repository, name: value.name, signingKey: value.signingKey)) }
+                catalogs[repository.id] = value; checked[repository.id] = cached.fetchedAt
+            } catch { failures.append((repository, error)) }
+        }
+        await arrange()
+        return failures
     }
     /// Checks the repository for newer versions of installed extensions when
     /// the app starts or returns after a while, at most every 30 minutes.
@@ -106,8 +183,8 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         #if DEBUG
         if MangaReaderPreview.active { return }
         #endif
-        guard state.repositoryAdded, !state.installations.isEmpty, !unreadableState,
-              Date().timeIntervalSince(lastRefresh ?? .distantPast) > 30 * 60 else { return }
+        guard state.hasLists, !state.installations.isEmpty, !unreadableState,
+              Date().timeIntervalSince(lastRefresh) > 30 * 60 else { return }
         await refresh(quiet: true)
     }
     /// Updates the Home banner offers: ones this runtime can run, without
@@ -127,18 +204,23 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         guard !busy else { return }
         do { state = try await storage.setLanguages(id, languages: languages) } catch { self.error = error.localizedDescription }
     }
-    private func installPackage(_ entry: MangaExtensionDescriptor, languages: Set<String>? = nil) async throws {
-        installing = entry.id; defer { installing = nil }
-        var descriptor = try await client.verifiedDescriptor(entry)
-        var apk = try await client.package(descriptor)
-        do { try verify(apk, descriptor: descriptor) }
+    private func download(_ entry: MangaExtensionDescriptor) async throws -> (MangaExtensionDescriptor, Data) {
+        // Only from lists that are added here.
+        let key = state.lists.first { $0.id == entry.list }?.signingKey
+        guard entry.list == nil || key != nil else { throw MangaExtensionError.listMissing }
+        let first = try await client.verifiedPackage(entry, signingKey: key)
+        do { try verify(first.1, descriptor: first.0); return first }
         catch MangaExtensionError.checksumMismatch {
             // A replaced upstream asset or stale CDN response gets one fresh
             // metadata/download attempt; mismatched bytes are never installed.
-            descriptor = try await client.verifiedDescriptor(entry, refresh: true)
-            apk = try await client.package(descriptor)
-            try verify(apk, descriptor: descriptor)
+            let second = try await client.verifiedPackage(entry, signingKey: key, refresh: true)
+            try verify(second.1, descriptor: second.0)
+            return second
         }
+    }
+    private func installPackage(_ entry: MangaExtensionDescriptor, languages: Set<String>? = nil) async throws {
+        installing = entry.id; defer { installing = nil }
+        let (descriptor, apk) = try await download(entry)
         let inspection = try await MangaRuntime.inspect(apk, modern: descriptor.modernAPI)
         try Task.checkCancellation()
         let previous = installed(entry.id)
@@ -238,23 +320,29 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
     /// would be, and inspected, but kept only in memory: nothing is saved and
     /// the package is gone when the caller lets go of it.
     func temporaryPackage(_ entry: MangaExtensionDescriptor) async throws -> (InstalledMangaExtension, Data) {
-        var descriptor = try await client.verifiedDescriptor(entry)
-        var apk = try await client.package(descriptor)
-        do { try verify(apk, descriptor: descriptor) }
-        catch MangaExtensionError.checksumMismatch {
-            descriptor = try await client.verifiedDescriptor(entry, refresh: true)
-            apk = try await client.package(descriptor)
-            try verify(apk, descriptor: descriptor)
-        }
+        let (descriptor, apk) = try await download(entry)
         let inspection = try await MangaRuntime.inspect(apk, modern: descriptor.modernAPI)
         try Task.checkCancellation()
         return (try InstalledMangaExtension(descriptor: descriptor, inspection: inspection, enabled: true, languages: nil), apk)
     }
-    func removeRepository() async {
+    /// Its installed extensions stay, without updates.
+    func remove(_ repository: MangaRepository) async {
         guard !busy else { return }
-        do { state = try await storage.removeRepository(); catalog = nil; lastRefresh = nil } catch { self.error = error.localizedDescription }
+        do {
+            #if DEBUG
+            let preview = MangaReaderPreview.active
+            #else
+            let preview = false
+            #endif
+            if preview {
+                if repository.isKeiyoushi { state.repositoryAdded = false } else { state.lists.removeAll { $0.id == repository.id } }
+            } else if repository.isKeiyoushi { state = try await storage.removeRepository() }
+            else { state = try await storage.removeList(repository.id) }
+            catalogs[repository.id] = nil; checked[repository.id] = nil
+            await arrange()
+        } catch { self.error = error.localizedDescription }
     }
-    /// Packages are fetched from the original allowlisted repository and go
+    /// Packages are fetched from the lists added here and go
     /// through the same release digest and runtime inspection as a manual
     /// installation. Synced metadata never supplies executable bytes.
     /// A pass downloads up to `limit` and says when there are more, so what is
@@ -264,16 +352,33 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
         let ids = Set(expected.keys).union(desired.keys).filter { $0.hasPrefix("extension.") && expected[$0] != desired[$0] }.sorted()
             .compactMap { key in (try? DeviceSyncCoding.string(String(key.dropFirst(10)))).map { (key: key, id: $0) } }
         let repository = "extensions.repository", repositoryChanges = expected[repository] != desired[repository]
-        guard !ids.isEmpty || repositoryChanges else { return SyncPass() }
+        let lists = Set(expected.keys).union(desired.keys).filter { $0.hasPrefix("list.") && expected[$0] != desired[$0] }.sorted()
+        guard !ids.isEmpty || repositoryChanges || !lists.isEmpty else { return SyncPass() }
         guard !busy else { return SyncPass(notice: L("AniNext was busy with its sources. They come with the next sync or restore.")) }
         var pass = SyncPass(), failed: [String] = []
         // The list first: it has the version to download when the other device's is gone.
         let ownRepository = (try? DeviceSyncCoding.encode(state.repositoryAdded)) == expected[repository]
         let missing = ids.contains { payload.extensions[$0.id]?.package(installed: installed($0.id)?.descriptor, catalog: nil) != nil }
-        if payload.repositoryAdded, ownRepository, repositoryChanges || (missing && Date().timeIntervalSince(lastRefresh ?? .distantPast) > 3600) {
+        if payload.repositoryAdded, ownRepository, repositoryChanges {
+            progress(L("Getting the list of sources…"))
+            try? await add(.keiyoushi, quiet: true)
+            if !state.repositoryAdded { pass.notice = L("The list of sources couldn't be loaded. AniNext will try again.") }
+        } else if state.hasLists, missing, Date().timeIntervalSince(lastRefresh) > 3600 {
             progress(L("Getting the list of sources…"))
             await refresh(quiet: true)
-            if !state.repositoryAdded { pass.notice = L("The list of sources couldn't be loaded. AniNext will try again.") }
+        }
+        // Changed here in the meantime: the next pass has it.
+        func unchanged(_ key: String, _ id: String) -> Bool {
+            let here = state.lists.first { $0.id == id }.flatMap { try? DeviceSyncCoding.encode($0) }
+            return here == expected[key]
+        }
+        for key in lists {
+            guard let id = try? DeviceSyncCoding.string(String(key.dropFirst(5))), let list = payload.lists[id], unchanged(key, id) else { continue }
+            // Only its name can differ where it is already added, and that comes with its next check.
+            guard !state.lists.contains(where: { $0.id == id }) else { continue }
+            progress(L("Getting the list of sources…"))
+            do { try await add(list.repository, key: list.signingKey, quiet: true) }
+            catch { pass.notice = L("The extension list “\(list.name)” couldn't be loaded. AniNext will try again.") }
         }
         var attempted = 0, left = ids.count
         passes: for (key, id) in ids {
@@ -283,7 +388,7 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
             // Changed here in the meantime: the next pass has it.
             guard installed(id).flatMap({ try? DeviceSyncCoding.encode(DeviceSyncMangaExtension($0)) }) == expected[key] else { continue }
             guard let item = payload.extensions[id] else { await remove(id); continue }
-            if let package = item.package(installed: installed(id)?.descriptor, catalog: catalog) {
+            if let package = item.package(installed: installed(id)?.descriptor, catalog: catalog(of: item.descriptor)) {
                 if let retry = syncRetries[id], retry.version == package.versionCode, retry.after > Date() { failed.append(package.name); continue }
                 guard attempted < limit else { pass.more = true; continue }
                 attempted += 1
@@ -302,7 +407,11 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
             if let present = installed(id), present.enabled != item.enabled { await setEnabled(id, item.enabled) }
             if item.languages != nil, let present = installed(id), present.languages != item.keptLanguages { await setLanguages(id, item.keptLanguages) }
         }
-        if repositoryChanges, !payload.repositoryAdded, ownRepository, !busy { await removeRepository() }
+        if repositoryChanges, !payload.repositoryAdded, ownRepository, !busy { await remove(.keiyoushi) }
+        for key in lists where desired[key] == nil && !busy {
+            guard let id = try? DeviceSyncCoding.string(String(key.dropFirst(5))), unchanged(key, id), let repository = try? MangaRepository(id) else { continue }
+            await remove(repository)
+        }
         if !failed.isEmpty { pass.notice = L("Couldn't download \(failed.formatted()). A source that is no longer published can't be installed.") }
         return pass
     }

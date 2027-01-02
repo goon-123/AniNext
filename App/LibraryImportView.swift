@@ -43,7 +43,7 @@ final class LibraryImportModel: ObservableObject {
             let backup = try await work()
             await reading.load()
             await extensions.load(refreshCatalog: false)
-            if extensions.catalog == nil, extensions.state.repositoryAdded { await extensions.refresh(quiet: true) }
+            if extensions.catalog == nil, extensions.state.hasLists { await extensions.refresh(quiet: true) }
             self.backup = backup
             options = LibraryImportOptions(format: backup.format)
             rebuild(reading: reading, categories: categories, extensions: extensions)
@@ -616,7 +616,7 @@ private struct LibraryImportSourcesCard: View {
                     row(source)
                 }
             }.libraryImportCard()
-            if !extensions.state.repositoryAdded, !plan.installable.isEmpty || plan.sources.contains(where: { $0.state == .unavailable }) {
+            if !extensions.state.hasLists, !plan.installable.isEmpty || plan.sources.contains(where: { $0.state == .unavailable }) {
                 Text("Add the extension repository in Sources to install missing sources.").font(.caption).foregroundStyle(.secondary)
             } else if plan.sources.contains(where: { $0.state == .unavailable }) {
                 Text("Unavailable sources have no extension AniNext can install, so their series stay in your backup.").font(.caption).foregroundStyle(.secondary)

@@ -146,6 +146,7 @@ mod kotlin_extension_tests;
 mod kotlin_helpers_compat;
 #[cfg(test)]
 mod network_extension_tests;
+mod other_lists_compat;
 mod scan_gaps_compat;
 mod string_view_compat;
 mod text_index_compat;
@@ -1508,6 +1509,7 @@ fn prepare(apk: &[u8], command: &Command) -> Result<Keiyoushi, String> {
     listed_gap_compat::install(ext.ctx().vm()).map_err(|e| e.to_string())?;
     kotlin_base64_compat::install(ext.ctx().vm()).map_err(|e| e.to_string())?;
     tracker_gap_compat::install(ext.ctx().vm()).map_err(|e| e.to_string())?;
+    other_lists_compat::install(ext.ctx().vm()).map_err(|e| e.to_string())?;
     // Last: wraps whatever HTTP natives the modules above settled on.
     response_budget_compat::install(ext.ctx().vm()).map_err(|e| e.to_string())?;
     #[cfg(test)]

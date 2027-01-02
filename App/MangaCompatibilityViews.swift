@@ -12,11 +12,12 @@ enum MangaCompatibilityData {
     }()
 
     static func status(_ entry: MangaExtensionDescriptor) -> MangaCompatibilityStatus? {
-        report.status(package: entry.packageName, version: entry.versionName)
+        // The test was of Keiyoushi's packages; another list's with the same name is not one of them.
+        entry.list == nil ? report.status(package: entry.packageName, version: entry.versionName) : nil
     }
 
     static func status(_ entry: MangaExtensionDescriptor, sourceID: String) -> MangaCompatibilityStatus? {
-        report.status(package: entry.packageName, version: entry.versionName, sourceID: sourceID)
+        entry.list == nil ? report.status(package: entry.packageName, version: entry.versionName, sourceID: sourceID) : nil
     }
 
     @MainActor
@@ -76,7 +77,7 @@ struct MangaCompatibilityBadge: View {
 struct MangaCompatibilitySection: View {
     let entry: MangaExtensionDescriptor
     private var status: MangaCompatibilityStatus? { MangaCompatibilityData.status(entry) }
-    private var gaps: [String] { MangaCompatibilityData.report.gaps(package: entry.packageName, version: entry.versionName) }
+    private var gaps: [String] { entry.list != nil ? [] : MangaCompatibilityData.report.gaps(package: entry.packageName, version: entry.versionName) }
     private var generated: String? {
         let text = MangaCompatibilityData.report.generated
         guard !text.isEmpty else { return nil }
@@ -99,7 +100,7 @@ struct MangaCompatibilitySection: View {
                     .font(.subheadline).foregroundStyle(.secondary)
             }
         } header: { Text("Compatibility") } footer: {
-            Text(generated.map { L("From AniNext’s offline test of the Keiyoushi catalog on \($0). A website can still be down or ask for a security check.") } ?? L("From AniNext’s offline test of the Keiyoushi catalog. A website can still be down or ask for a security check."))
+            if entry.list == nil { Text(generated.map { L("From AniNext’s offline test of the Keiyoushi catalog on \($0). A website can still be down or ask for a security check.") } ?? L("From AniNext’s offline test of the Keiyoushi catalog. A website can still be down or ask for a security check.")) }
         }
     }
 }

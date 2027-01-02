@@ -500,6 +500,7 @@ final class DeviceSyncStore: ObservableObject {
         var payload = DeviceSyncPayload()
         payload.reading = session.reading.state; payload.links = session.links.state
         payload.repositoryAdded = session.extensions.state.repositoryAdded
+        for list in session.extensions.state.lists { payload.lists[list.id] = list }
         for entry in session.extensions.state.installations {
             payload.extensions[entry.id] = DeviceSyncMangaExtension(entry)
         }

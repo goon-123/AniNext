@@ -16,7 +16,7 @@ final class MangaExtensionsUITests: XCTestCase {
         app.revealInContent(row); row.tap()
         XCTAssertTrue(app.staticTexts["Your reading sources"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["manga-add-repository"].exists)
-        XCTAssertTrue(app.textFields["manga-repository-link"].exists)
+        XCTAssertTrue(app.buttons["manga-add-list"].exists)
         let screenshot = XCTAttachment(screenshot: app.screenshot())
         screenshot.name = "Manga-Extensions-Setup"; screenshot.lifetime = .keepAlways; add(screenshot)
     }

@@ -358,10 +358,12 @@ final class NewsExperienceUITests: XCTestCase {
         // A link to another of its stories opens as a page with a way back.
         let link = app.links["Our first review"]
         for _ in 0..<4 where !(link.exists && link.isHittable) { app.scrollViews["news-reader"].swipeUp(velocity: .slow) }
-        // It can go over two lines, with nothing of it in the middle: the lower left is always a word of it.
-        capture("Story-Link", app)
+        // It can go over two lines, with nothing of it in the middle: its words are at the lower left or the upper right.
+        sleep(1); capture("Story-Link", app)
+        let linked = app.textViews.matching(NSPredicate(format: "value CONTAINS %@", "The first evening at the harbor.")).firstMatch
         link.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.8)).tap()
-        XCTAssertTrue(app.textViews.matching(NSPredicate(format: "value CONTAINS %@", "The first evening at the harbor.")).firstMatch.waitForExistence(timeout: 10))
+        if !linked.waitForExistence(timeout: 5) { link.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.2)).tap() }
+        XCTAssertTrue(linked.waitForExistence(timeout: 10))
         capture("Story-Linked", app)
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(link.waitForExistence(timeout: 10))

@@ -85,6 +85,15 @@ enum MangaReaderPreview {
             "name": "Owned preview", "signingKey": "owned", "extensions": [entry] + (moreActive ? MoreSourcesPreview.offered : [])
         ]))
     }
+    static var catalogs: [String: MangaExtensionCatalog] { [MangaRepository.keiyoushi.id: catalog] }
+    /// `--ui-more-sources` has a second, made-up list to add at this address.
+    static func catalog(of repository: MangaRepository) -> MangaExtensionCatalog? {
+        if repository.isKeiyoushi { return catalog }
+        guard moreActive, repository.id == MoreSourcesPreview.otherList else { return nil }
+        return try? JSONDecoder().decode(MangaExtensionCatalog.self, from: JSONSerialization.data(withJSONObject: [
+            "name": "Harbor List", "signingKey": String(repeating: "ab", count: 32), "extensions": MoreSourcesPreview.otherOffered
+        ]))
+    }
     static let iconPipeline: ArtworkPipeline = {
         let format = UIGraphicsImageRendererFormat(); format.scale = 1
         let data = UIGraphicsImageRenderer(size: CGSize(width: 96, height: 96), format: format).pngData { context in
@@ -309,6 +318,10 @@ private enum MoreSourcesPreview {
     }
     static var offered: [[String: Any]] {
         [entry("Lantern Comics", ["en"], version: 2), entry("Night Ferry", ["en"]), entry("Driftwood", ["en", "es", "fr"]), entry("Cuentos del Puerto", ["es"])]
+    }
+    static let otherList = "https://lists.example.org"
+    static var otherOffered: [[String: Any]] {
+        [entry("Tide Pool", ["en"]), entry("Salt Road", ["en", "pt-BR"])].map { $0.merging(["list": otherList]) { $1 } }
     }
     static func installed() -> [InstalledMangaExtension] {
         let results: [(String, [String], MangaSourceCheckRecord.Result?)] = [

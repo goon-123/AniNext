@@ -6,11 +6,11 @@ struct MangaExtensionsView: View {
     @EnvironmentObject private var contentPreferences: AppStore
     private var showMature: Bool { contentPreferences.mangaBakaContent.allowsMatureSources }
     private enum Mode: String, CaseIterable { case installed = "My sources", available = "Browse", updates = "Updates" }
-    @State private var repositoryLink = "https://keiyoushi.github.io"
     @State private var query = ""
     @State private var language = ""
     @State private var mode = Mode.available
-    @State private var removingRepository = false
+    /// Only this list's extensions are offered; empty is every list.
+    @State private var list = ""
     @State private var opened = false
     @State private var filtering = false
     @State private var updateTask: Task<Void, Never>?
@@ -20,7 +20,7 @@ struct MangaExtensionsView: View {
         let sources = (store.catalog?.extensions.flatMap(\.sources) ?? []) + store.state.installations.flatMap { $0.descriptor.sources }
         return MangaLanguages.options(sources.map(\.language))
     }
-    private var available: [MangaExtensionDescriptor] { (store.catalog?.extensions ?? []).filter(matches) }
+    private var available: [MangaExtensionDescriptor] { (store.offered(list)?.extensions ?? []).filter(matches) }
     private var installed: [MangaExtensionDescriptor] {
         store.state.installations.map(\.descriptor).filter(matches).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
@@ -43,7 +43,7 @@ struct MangaExtensionsView: View {
                         Label("Extension action couldn't finish", systemImage: "exclamationmark.triangle").font(.headline)
                         Text(error).font(.subheadline).textSelection(.enabled)
                         HStack {
-                            Button("Retry") { Task { if store.unreadableState { await store.retryLoad() } else { await store.refresh(link: repositoryLink) } } }
+                            Button("Retry") { Task { if store.unreadableState { await store.retryLoad() } else { await store.refresh() } } }
                                 .disabled(store.refreshing || store.installing != nil || store.updatingAll)
                             Spacer(); Button("Dismiss") { store.error = nil }
                         }
@@ -95,25 +95,17 @@ struct MangaExtensionsView: View {
                     opened = true
                 }
             }
-            .refreshable { if store.state.repositoryAdded { await store.refresh() } }
+            .refreshable { if store.state.hasLists { await store.refresh() } }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { filtering = true } label: { Image(systemName: "line.3.horizontal.decrease.circle") }
                         .accessibilityLabel("Filter sources")
                 }
-                if store.state.repositoryAdded {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Menu {
-                            Button("Check for updates", systemImage: "arrow.clockwise") { Task { await store.refresh() } }.disabled(store.busy)
-                            Link("Keiyoushi website", destination: URL(string: "https://keiyoushi.github.io")!)
-                            Button("Remove repository", role: .destructive) { removingRepository = true }.disabled(store.busy)
-                        } label: { Image(systemName: "ellipsis.circle").frame(width: 44, height: 44) }.accessibilityLabel("Repository options")
-                    }
-                }
             }
             .sheet(isPresented: $filtering) {
                 AppNavigationStack {
                     Form {
+                        MangaListPicker(list: $list)
                         Picker("Language", selection: $language) {
                             Text("All languages").tag("")
                             ForEach(languages, id: \.self) { Text(MangaLanguages.name($0)).tag($0) }
@@ -129,9 +121,6 @@ struct MangaExtensionsView: View {
                         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { filtering = false } } }
                 }.presentationDetents([.medium, .large])
             }
-            .confirmationDialog("Remove Keiyoushi repository?", isPresented: $removingRepository) {
-                Button("Remove repository", role: .destructive) { Task { await store.removeRepository() } }
-            } message: { Text("Installed extensions stay on this device. Add the repository again to check for updates.") }
             .onDisappear { updateTask?.cancel() }
     }
     private var header: some View {
@@ -146,29 +135,7 @@ struct MangaExtensionsView: View {
             }
         }
     }
-    private var repository: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Label("Keiyoushi", systemImage: "shippingbox.fill").font(.headline)
-                Spacer()
-                if store.refreshing { ProgressView() }
-                else if store.state.repositoryAdded { Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent) }
-            }
-            if store.state.repositoryAdded {
-                if let date = store.lastRefresh { Text(L("Last checked \(date.formatted(.relative(presentation: .named)))")).font(.caption).foregroundStyle(.secondary) }
-                Button { Task { await store.refresh() } } label: {
-                    Label("Check for updates", systemImage: "arrow.clockwise").frame(maxWidth: .infinity, minHeight: 44)
-                }.buttonStyle(.bordered).disabled(store.busy).accessibilityIdentifier("manga-refresh")
-            } else {
-                Text("Add the repository to browse and install sources. No server is needed.").font(.subheadline).foregroundStyle(.secondary)
-                TextField("Repository link", text: $repositoryLink).textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
-                    .textFieldStyle(.roundedBorder).accessibilityIdentifier("manga-repository-link")
-                Button { Task { await store.refresh(link: repositoryLink) } } label: {
-                    Label("Add Keiyoushi repository", systemImage: "plus.circle").frame(maxWidth: .infinity, minHeight: 44)
-                }.buttonStyle(.borderedProminent).disabled(store.busy || repositoryLink.isEmpty).accessibilityIdentifier("manga-add-repository")
-            }
-        }.companionPanel()
-    }
+    private var repository: some View { MangaListsCard(list: $list).companionPanel() }
     private var filters: some View {
         VStack(alignment: .leading, spacing: 14) {
             Picker("Extensions", selection: $mode) { ForEach(Mode.allCases, id: \.self) { Text(tr($0.rawValue)).tag($0) } }
@@ -255,6 +222,7 @@ struct MangaExtensionDetailView: View {
                 if let installed = installation, let update = store.update(for: installed) {
                     LabeledContent("Available version", value: update.versionName).foregroundStyle(Theme.accent)
                 }
+                if store.repositories.count > 1 || entry.list != nil { LabeledContent("List", value: store.otherList(entry) ?? "Keiyoushi") }
                 LabeledContent("Sources", value: "\(installation?.activeSources.count ?? entry.sources.count)")
                 if let installed = installation, installed.availableLanguages.count > 1 {
                     Button { editingLanguages = true } label: {
@@ -329,7 +297,7 @@ struct MangaExtensionDetailView: View {
         }.navigationTitle(entry.name).navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) {
                 Button { Task { await store.refresh() } } label: { Image(systemName: "arrow.clockwise").frame(width: 44, height: 44) }
-                    .disabled(store.busy || !store.state.repositoryAdded).accessibilityLabel("Check for extension updates")
+                    .disabled(store.busy || !store.state.hasLists).accessibilityLabel("Check for extension updates")
             } }
             .onChange(of: installation?.descriptor.sha256, initial: true) {
                 if let installed = installation, !installed.activeSources.contains(where: { MangaLanguages.matches($0.language, filter: sourceLanguage) }) { sourceLanguage = "" }

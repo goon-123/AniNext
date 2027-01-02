@@ -223,7 +223,7 @@ public struct DeviceSyncMangaExtension: Codable, Sendable {
     /// Nothing when this device already has one as new.
     public func package(installed: MangaExtensionDescriptor?, catalog: MangaExtensionCatalog?) -> MangaExtensionDescriptor? {
         if let installed, installed.versionCode >= descriptor.versionCode { return nil }
-        return catalog?.extensions.first { $0.id == descriptor.id && $0.supportsRuntime && $0.versionCode >= descriptor.versionCode } ?? descriptor
+        return catalog?.extensions.first { $0.id == descriptor.id && $0.list == descriptor.list && $0.supportsRuntime && $0.versionCode >= descriptor.versionCode } ?? descriptor
     }
 }
 
@@ -235,6 +235,8 @@ public struct DeviceSyncPayload: Sendable {
     public var links = MangaSourceLinkState()
     public var extensions: [String: DeviceSyncMangaExtension] = [:]
     public var repositoryAdded = false
+    /// The extension lists besides Keiyoushi's, by their address.
+    public var lists: [String: MangaExtensionList] = [:]
     public var playback: [String: PlaybackProgress] = [:]
     public var categories = SavedCategories()
     public init() {}
@@ -280,6 +282,7 @@ public struct DeviceSyncPayload: Sendable {
         values.merge(try Self.linkValues(links)) { _, new in new }
         values.merge(try Self.preferenceValues(preferences)) { _, new in new }
         values["extensions.repository"] = try DeviceSyncCoding.encode(repositoryAdded)
+        for (id, value) in lists { values["list." + DeviceSyncCoding.component(id)] = try DeviceSyncCoding.encode(value) }
         for (id, value) in extensions { values["extension." + DeviceSyncCoding.component(id)] = try DeviceSyncCoding.encode(value) }
         for (id, value) in playback { values["playback." + DeviceSyncCoding.component(id)] = try DeviceSyncCoding.encode(value) }
         return values
@@ -310,6 +313,7 @@ public struct DeviceSyncPayload: Sendable {
             else if key == "reader.recent" { reading.recentSources = try DeviceSyncCoding.decode([String].self, value) }
             else if key.hasPrefix("reader.pin.") { if try DeviceSyncCoding.decode(Bool.self, value) { reading.pinnedSources.insert(try DeviceSyncCoding.string(parts[2])) } }
             else if key == "extensions.repository" { repositoryAdded = try DeviceSyncCoding.decode(Bool.self, value) }
+            else if key.hasPrefix("list.") { lists[try DeviceSyncCoding.string(parts[1])] = try DeviceSyncCoding.decode(MangaExtensionList.self, value) }
             else if key.hasPrefix("extension.") { extensions[try DeviceSyncCoding.string(parts[1])] = try DeviceSyncCoding.decode(DeviceSyncMangaExtension.self, value) }
             else if key.hasPrefix("link.") { links.links[try DeviceSyncCoding.string(parts[1])] = try DeviceSyncCoding.decode(MangaSourceLink.self, value) }
             else if key.hasPrefix("playback.") { playback[try DeviceSyncCoding.string(parts[1])] = try DeviceSyncCoding.decode(PlaybackProgress.self, value) }
@@ -375,7 +379,7 @@ public struct DeviceSyncPayload: Sendable {
         let known: Bool
         if key.hasPrefix("preference.") { known = DeviceSyncPreferences.keys.contains(String(key.dropFirst(11))) }
         else if ["reader.preferences", "reader.recent", "extensions.repository"].contains(key) { known = true }
-        else if parts.count == 2, ["extension", "link", "playback", "category", "shelf"].contains(parts[0]) { _ = try DeviceSyncCoding.string(parts[1]); known = true }
+        else if parts.count == 2, ["extension", "list", "link", "playback", "category", "shelf"].contains(parts[0]) { _ = try DeviceSyncCoding.string(parts[1]); known = true }
         else if parts.count == 3, parts[0] == "reader", parts[1] == "pin" { _ = try DeviceSyncCoding.string(parts[2]); known = true }
         else if parts.count >= 3, parts[0] == "book" {
             _ = try DeviceSyncCoding.string(parts[2])
@@ -393,6 +397,9 @@ public struct DeviceSyncPayload: Sendable {
         else if key.hasPrefix("category.") {
             let item = try DeviceSyncCoding.decode(DeviceSyncCategory.self, value)
             guard item.category.id.uuidString == (try DeviceSyncCoding.string(parts[1])), SavedCategories.clean(item.category.name) != nil else { throw DeviceSyncError.invalid }
+        }
+        else if key.hasPrefix("list.") {
+            guard try DeviceSyncCoding.decode(MangaExtensionList.self, value).id == DeviceSyncCoding.string(parts[1]) else { throw DeviceSyncError.invalid }
         }
         else if key.hasPrefix("extension.") {
             let item = try DeviceSyncCoding.decode(DeviceSyncMangaExtension.self, value)

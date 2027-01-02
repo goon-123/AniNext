@@ -143,6 +143,7 @@
 "%@ installed · Manga & webtoon sources" = "%@ instaladas · Fuentes de manga y webtoon";
 "%@ installed · Seanime providers" = "%@ instalados · Proveedores de Seanime";
 "%@ installed. Manage it in Add-ons & playback." = "%@ instalado. Adminístralo en Complementos y reproducción.";
+"%@ is already added." = "%@ ya está agregada.";
 "%@ is busy." = "%@ está ocupado.";
 "%@ is connected" = "%@ está conectada";
 "%@ is getting too many requests. Try again in a minute." = "%@ está recibiendo demasiadas solicitudes. Inténtalo de nuevo en un minuto.";
@@ -280,6 +281,7 @@
 "%@ wants a website check" = "%@ quiere una comprobación del sitio";
 "%@ wants a website check before its chapters load." = "%@ quiere una comprobación del sitio antes de cargar sus capítulos.";
 "%@ wants to check that you're a person first" = "%@ quiere comprobar primero que eres una persona";
+"%@ was added." = "Se agregó %@.";
 "%@ watched" = "%@ vistos";
 "%@ watched, %@ aired" = "%@ vistos, %@ emitidos";
 "%@ website" = "Sitio de %@";
@@ -451,8 +453,10 @@
 "Add %@ to library" = "Agregar %@ a la biblioteca";
 "Add 1 series to your MangaBaka list?" = "¿Agregar 1 serie a tu lista de MangaBaka?";
 "Add AIOStreams" = "Agregar AIOStreams";
+"Add Keiyoushi" = "Agregar Keiyoushi";
 "Add Keiyoushi repository" = "Agregar el repositorio de Keiyoushi";
 "Add a currently airing title to your watching list to see its progress and next release here." = "Agrega un título en emisión a tu lista para ver aquí tu progreso y el próximo estreno.";
+"Add a list" = "Agregar una lista";
 "Add a manifest" = "Agregar un manifiesto";
 "Add a place to read" = "Agrega dónde leer";
 "Add a released anime to Watching or Plan to Watch. Only confirmed available episodes become a pick." = "Agrega un anime ya estrenado a Viendo o Planeo ver. Solo se sugieren episodios confirmados y disponibles.";
@@ -471,8 +475,11 @@
 "Add as a separate series" = "Agregar como serie aparte";
 "Add as many compatible manifest.json links as you need. Each add-on stays installed until you remove it. Reconnecting the same link updates that installation. Private links stay in this device’s Keychain." = "Agrega todos los enlaces manifest.json compatibles que necesites. Cada complemento queda instalado hasta que lo quites. Al conectar otra vez el mismo enlace se actualiza esa instalación. Los enlaces privados se quedan en el llavero de este dispositivo.";
 "Add beside %@" = "Agregar junto a %@";
+"Add by link" = "Agregar con enlace";
 "Add credit to your %@ account" = "Añadir saldo a tu cuenta de %@";
+"Add from %@" = "Agregar de %@";
 "Add from Keiyoushi" = "Agregar de Keiyoushi";
+"Add list" = "Agregar lista";
 "Add more" = "Agregar más";
 "Add only what you want on Home." = "Agrega solo lo que quieras en Inicio.";
 "Add shows to AniList to see their conversations." = "Agrega series a AniList para ver sus conversaciones.";
@@ -565,6 +572,7 @@
 "All known episodes are already marked watched." = "Todos los episodios conocidos ya están marcados como vistos.";
 "All languages" = "Todos los idiomas";
 "All listed shows" = "Todas las series de la lista";
+"All lists" = "Todas las listas";
 "All news" = "Todas las noticias";
 "All read" = "Todo leído";
 "All results from %@, %@" = "Todos los resultados de %@, %@";
@@ -643,6 +651,7 @@
 "AniNext is not endorsed or certified by TMDB." = "AniNext no está avalado ni certificado por TMDB.";
 "AniNext is still syncing. Try again in a moment." = "AniNext sigue sincronizando. Inténtalo en un momento.";
 "AniNext keeps one secret gist called “%@” in your account. It is encrypted with your token before it leaves this device, so GitHub can't read it. The token stays in this device's Keychain." = "AniNext guarda un gist secreto llamado “%@” en tu cuenta. Se cifra con tu token antes de salir de este dispositivo, así que GitHub no puede leerlo. El token se queda en el llavero de este dispositivo.";
+"AniNext keeps up to %@ extension lists. Remove one to add another." = "AniNext guarda hasta %@ listas de extensiones. Quita una para agregar otra.";
 "AniNext looks at its downloads on GitHub. Sign and install a new version over this one to keep your library." = "AniNext revisa sus descargas en GitHub. Firma e instala la versión nueva encima de esta para conservar tu biblioteca.";
 "AniNext looks for them on your installed sources. You check each match before anything moves, and what you read comes along." = "AniNext las busca en tus fuentes instaladas. Revisas cada coincidencia antes de mover nada, y se conserva lo que leíste.";
 "AniNext reads only your library. Accounts and settings in a backup are never read, and the copy AniNext makes is deleted right after." = "AniNext solo lee tu biblioteca. Nunca lee las cuentas ni los ajustes de una copia, y borra enseguida el duplicado que hace.";
@@ -1177,6 +1186,7 @@
 "Copy" = "Copiar";
 "Copy details" = "Copiar detalles";
 "Copy error details" = "Copiar detalles del error";
+"Copy link" = "Copiar enlace";
 "Copy report" = "Copiar informe";
 "Copy results" = "Copiar resultados";
 "Copy the complete video ID from your provider, including season/episode if required. This is independent of AniList and never writes watched progress." = "Copia el ID de video completo de tu proveedor, con temporada y episodio si hace falta. Esto es independiente de AniList y nunca guarda progreso visto.";
@@ -1900,6 +1910,8 @@
 "It joins this series as another source. Reading progress, bookmarks and categories are kept, and you can unlink it at any time." = "Se une a esta serie como otra fuente. El progreso, los marcadores y las categorías se conservan, y puedes desvincularla cuando quieras.";
 "It plays them. Needs your TorBox key." = "Los reproduce. Necesita tu clave de TorBox.";
 "It stays in My Library as its own series, with its reading progress, bookmarks and categories." = "Se queda en Mi biblioteca como serie propia, con su progreso, marcadores y categorías.";
+"Its GitHub page works too, and so does an install link for Mihon." = "También sirve su página de GitHub o un enlace de instalación para Mihon.";
+"Its installed extensions stay on this device. Add the list again to install more or get updates." = "Sus extensiones instaladas se quedan en este dispositivo. Agrega la lista de nuevo para instalar más o recibir actualizaciones.";
 "Its list didn’t open" = "Su lista no se abrió";
 "Its page is loading" = "Su página se está cargando";
 "Its page is open, with %@ pictures so far" = "Su página está abierta, con %@ imágenes hasta ahora";
@@ -2027,6 +2039,7 @@
 "Link as one series" = "Vincular como una sola serie";
 "Link as one series with %@ sources" = "Vincular como una serie con %@ fuentes";
 "Link joins the series you have as another source, so it stays one entry in Saved. Separate adds a second entry. Nothing you have is replaced." = "Vincular la une a la serie que tienes como otra fuente, así sigue siendo una sola entrada en Guardados. Separar agrega una segunda entrada. Nada de lo que tienes se reemplaza.";
+"Link of the list" = "Enlace de la lista";
 "Link series?" = "¿Vincular la serie?";
 "Link source" = "Vincular fuente";
 "Link this source to your MangaBaka library to update progress." = "Vincula esta fuente a tu biblioteca de MangaBaka para actualizar el progreso.";
@@ -2762,6 +2775,7 @@
 "Open in YouTube" = "Abrir en YouTube";
 "Open in…" = "Abrir en…";
 "Open it there. It shows a code." = "Ábrela ahí. Muestra un código.";
+"Open its page" = "Abrir su página";
 "Open library on" = "Abrir la biblioteca en";
 "Open marketplace in Safari" = "Abrir el marketplace en Safari";
 "Open on %@" = "Abrir en %@";
@@ -2823,6 +2837,7 @@
 "Other" = "Otros";
 "Other apps" = "Otras apps";
 "Other entry…" = "Otra entrada…";
+"Other lists are made by other people, and AniNext hasn't tested their sources. Their extensions run on this device, so only add lists you trust." = "Otras personas hacen las demás listas, y AniNext no probó sus fuentes. Sus extensiones se ejecutan en este dispositivo, así que agrega solo listas en las que confíes.";
 "Other name" = "Otro nombre";
 "Other results" = "Otros resultados";
 "Other sources for" = "Otras fuentes para";
@@ -3078,6 +3093,7 @@
 "Reading source unavailable" = "Fuente de lectura no disponible";
 "Reading source, opens in AniNext" = "Fuente de lectura, se abre en AniNext";
 "Reading sources, recommendations and settings." = "Fuentes de lectura, recomendaciones y ajustes.";
+"Reading the list…" = "Leyendo la lista…";
 "Reading your library…" = "Leyendo tu biblioteca…";
 "Reading · Ch. 12" = "Leyendo · Cap. 12";
 "Reads from this source" = "Lee desde esta fuente";
@@ -3187,6 +3203,7 @@
 "Remove link" = "Quitar vínculo";
 "Remove link to MangaBaka" = "Quitar el vínculo con MangaBaka";
 "Remove linked reading source?" = "¿Quitar la fuente de lectura vinculada?";
+"Remove list" = "Quitar lista";
 "Remove repository" = "Quitar repositorio";
 "Remove saved MangaBaka account?" = "¿Quitar la cuenta guardada de MangaBaka?";
 "Remove saved accounts, keys, extensions, downloads, reading history and settings from this app on this device, then start setup again. Your sync folder is kept and this device disconnects." = "Elimina de esta app en este dispositivo las cuentas guardadas, claves, extensiones, descargas, el historial de lectura y los ajustes, y vuelve a empezar la configuración. Tu carpeta de sincronización se conserva y este dispositivo se desconecta.";
@@ -3781,6 +3798,7 @@
 "Sources & playback" = "Fuentes y reproducción";
 "Sources also appear in the Manga tab. Source and website compatibility can vary." = "Las fuentes también aparecen en la pestaña Manga. La compatibilidad de fuentes y sitios puede variar.";
 "Sources and options" = "Fuentes y opciones";
+"Sources come from extension lists. Add Keiyoushi, the largest one, to browse, install and update them. No server is needed." = "Las fuentes vienen de listas de extensiones. Agrega Keiyoushi, la más grande, para explorarlas, instalarlas y actualizarlas. No hace falta un servidor.";
 "Sources from Keiyoushi. You can add more anytime." = "Fuentes de Keiyoushi. Puedes agregar más cuando quieras.";
 "Sources in this language" = "Fuentes en este idioma";
 "Sources…" = "Fuentes…";
@@ -3979,6 +3997,8 @@
 "The easiest to start with. One add-on is enough." = "Lo más fácil para empezar. Basta con un complemento.";
 "The error did not say where it came from." = "El error no dijo de dónde venía.";
 "The extension is included with this app. It requires iOS or iPadOS 18 or later." = "La extensión viene con esta app. Requiere iOS o iPadOS 18 o posterior.";
+"The extension list this one comes from is not added. Add the list again to install or update it." = "La lista de la que viene esta extensión no está agregada. Agrega la lista de nuevo para instalarla o actualizarla.";
+"The extension list “%@” couldn't be loaded. AniNext will try again." = "No se pudo cargar la lista de extensiones “%@”. AniNext lo intentará de nuevo.";
 "The extension source or provider could not be reached." = "No se pudo acceder al código de la extensión o al proveedor.";
 "The extension stopped on what the website sent, or found nothing. Usually the site changed; if the source also fails in Mihon, it is the extension's to fix." = "La extensión se detuvo con lo que envió el sitio web o no encontró nada. Por lo general el sitio cambió; si la fuente también falla en Mihon, le toca arreglarlo a la extensión.";
 "The extension stopped while reading the website%@. The website may have changed; check whether the source works in Mihon." = "La extensión se detuvo al leer el sitio web%@. Puede que el sitio haya cambiado; comprueba si la fuente funciona en Mihon.";
@@ -4016,6 +4036,7 @@
 "The other app can't link sources, so each goes in once, under the source it opens with. What you read on its other sources is counted in." = "La otra app no puede vincular fuentes, así que cada una va una sola vez, con la fuente con la que se abre. También cuenta lo que leíste en sus otras fuentes.";
 "The package does not contain this source." = "El paquete no contiene esta fuente.";
 "The package identity or version did not match this extension. The previous version is unchanged." = "La identidad o la versión del paquete no coincide con esta extensión. La versión anterior no cambió.";
+"The package verification list could not be read. Check for updates again; installed extensions are unchanged." = "No se pudo leer la lista de verificación de paquetes. Busca actualizaciones de nuevo; las extensiones instaladas no cambiaron.";
 "The page could not load. Retry or open it in Safari, then paste its install link here." = "La página no se pudo cargar. Reintenta o ábrela en Safari y pega aquí su enlace de instalación.";
 "The picture on top · %@ titles" = "La imagen de arriba · %@ títulos";
 "The picture on top · 1 title" = "La imagen de arriba · 1 título";
@@ -4151,6 +4172,8 @@
 "This extension has no supported JavaScript/TypeScript source." = "Esta extensión no tiene código JavaScript/TypeScript compatible.";
 "This extension includes %@ languages. Each language you keep appears as its own source." = "Esta extensión incluye %@ idiomas. Cada idioma que conserves aparece como una fuente aparte.";
 "This extension is busy. Try saving source settings again in a moment." = "Esta extensión está ocupada. Intenta guardar los ajustes de la fuente en un momento.";
+"This extension list could not be read. Try refreshing it." = "No se pudo leer esta lista de extensiones. Intenta actualizarla.";
+"This extension list now uses another signing key, so AniNext kept what it had. If you still trust the list, remove it and add it again." = "Esta lista de extensiones ahora usa otra clave de firma, así que AniNext conservó lo que tenía. Si aún confías en la lista, quítala y agrégala de nuevo.";
 "This extension needs a different version of the source runtime." = "Esta extensión necesita otra versión del motor de fuentes.";
 "This extension needs a runtime API that this build does not support. Update AniNext to try the latest compatibility fixes." = "Esta extensión necesita una función del motor que esta compilación no admite. Actualiza AniNext para probar las últimas correcciones.";
 "This extension needs network access to %@. Add that host in its configuration only if you trust it." = "Esta extensión necesita acceso de red a %@. Agrega ese servidor en su configuración solo si confías en él.";
@@ -4172,14 +4195,17 @@
 "This isn't an AniNext backup. Choose a file whose name starts with AniNext and ends in .json." = "Esta no es una copia de AniNext. Elige un archivo cuyo nombre empiece con AniNext y termine en .json.";
 "This library is too large for GitHub sync. Use an iCloud Drive folder instead." = "Esta biblioteca es demasiado grande para sincronizar con GitHub. Usa una carpeta de iCloud Drive.";
 "This link did not return a valid add-on response. Check the manifest link in your add-on’s settings." = "Este enlace no devolvió una respuesta válida de complemento. Revisa el enlace del manifiesto en los ajustes de tu complemento.";
+"This link doesn’t lead to an extension list. Use the list’s GitHub page, or its link that ends in index.pb or index.min.json." = "Este enlace no lleva a una lista de extensiones. Usa la página de GitHub de la lista o su enlace que termina en index.pb o index.min.json.";
 "This link may contain private account tokens. It will be stored in this device’s Keychain only if you install it." = "Este enlace puede contener claves privadas de tu cuenta. Solo se guardará en el llavero de este dispositivo si lo instalas.";
 "This link needs another app or an unsupported transport. Use an HTTPS manifest install link." = "Este enlace necesita otra app o un transporte no compatible. Usa un enlace de instalación de manifiesto HTTPS.";
+"This list only has sources for adults. Content ratings below decides whether they are shown." = "Esta lista solo tiene fuentes para adultos. En Clasificaciones de contenido, más abajo, decides si se muestran.";
 "This looks like a series you already saved." = "Parece una serie que ya guardaste.";
 "This looks like a series you saved from %@." = "Parece una serie que guardaste desde %@.";
 "This manifest does not list any catalogs." = "Este manifiesto no incluye ningún catálogo.";
 "This model couldn't be opened. Delete it and download it again." = "No se pudo abrir este modelo. Elimínalo y descárgalo de nuevo.";
 "This month" = "Este mes";
 "This option needs a runtime update." = "Esta opción necesita un motor más nuevo.";
+"This package is not signed with the key of its extension list, so it was not installed." = "Este paquete no está firmado con la clave de su lista de extensiones, así que no se instaló.";
 "This page can only be opened on the website." = "Esta página solo se puede abrir en el sitio web.";
 "This page could not load." = "Esta página no se pudo cargar.";
 "This page repeated the same comments. Try again." = "Esta página repitió los mismos comentarios. Inténtalo de nuevo.";
@@ -4909,6 +4935,7 @@
 "watched" = "visto";
 "widgets dashboard rows start page customize feeds edit size style shortcuts quick access" = "widgets panel filas inicio página personalizar feeds editar tamaño estilo atajos acceso rápido";
 "year" = "año";
+"your lists" = "tus listas";
 "· %@ publishers available" = "· %@ medios disponibles";
 "· Ch. %@" = "· Cap. %@";
 "“%@” has no pages." = "“%@” no tiene páginas.";
