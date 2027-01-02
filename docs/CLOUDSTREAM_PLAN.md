@@ -13,6 +13,8 @@ Every iPhone app found that really runs Cloudstream extensions (`.cs3`) uses the
 | [Kototoro](https://github.com/Kototoro-app/Kototoro) | Apache-2.0 | iOS 26 preview. Ideas, and a screen test with the Internet Archive extension. |
 | [Streamlah](https://github.com/Latrixz/streamlah), [Zeus](https://github.com/sezkc16/zeus) | GPL-3.0 | Use SkyStream's engine too. Streamlah lists its licenses well. |
 | [AnymeX bridge](https://github.com/alahlko/AnymeXExtensionRuntimeBridge), [NuvioTVOS](https://github.com/david325345/NuvioTVOS), [Nuvio Enhanced](https://github.com/luqmanfadlli/NuvioMobile-Enhanced) | GPL-3.0 and others | Same idea in Flutter, for Apple TV, or only some sources. No gain for us. |
+| [Zangetsu](https://github.com/Spyou/Zangetsu) | GPL-3.0 | No. Its README says that Cloudstream extensions can't be loaded on iOS. |
+| VyseTV | unknown | No public code found. |
 
 ## Choice
 SkyStream's engine, with a Swift bridge written for AniNext. AniNext's own manga runtime was measured as an alternative: Cloudstream's library and what it stands on name about 560 platform classes and 2,629 methods, of which the runtime knows at most 274 and 1,637. Possible, but far more work, and it needs the same library.
