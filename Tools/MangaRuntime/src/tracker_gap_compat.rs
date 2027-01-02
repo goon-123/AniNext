@@ -1,9 +1,9 @@
-//! Calls the daily extension tracker listed as missing in build 273:
-//! hexadecimal text of whole numbers, destructuring a Sort selection,
+//! Calls the daily extension tracker listed as missing. Build 302: filling a
+//! given map with pairs and the app's own name. Build 273: hexadecimal text of whole numbers, destructuring a Sort selection,
 //! `Iterable.elementAt`, `String.CASE_INSENSITIVE_ORDER` through Kotlin,
 //! iterating a `LongRange` and OkHttp's empty cookie jar.
 use dexvm::vm::error::JvmError;
-use dexvm::vm::object::Native;
+use dexvm::vm::object::{ArrayData, Native};
 use dexvm::vm::{FieldRef, NatErr, NativeEntry, NativeFn, Vm};
 use dexvm::JValue;
 
@@ -15,6 +15,8 @@ const SELECTION: &str = "Leu/kanade/tachiyomi/source/model/Filter$Sort$Selection
 const LONG_RANGE: &str = "Lkotlin/ranges/LongRange;";
 const LONG_ITERATOR: &str = "Lkotlin/collections/LongIterator;";
 const COOKIES: &str = "Lokhttp3/CookieJar;";
+const MAPS: &str = "Lkotlin/collections/MapsKt;";
+const PACKAGE_MANAGER: &str = "Landroid/content/pm/PackageManager;";
 
 fn npe(vm: &mut Vm) -> NatErr {
     NatErr::Throw(vm.err_npe())
@@ -131,6 +133,41 @@ fn element_at(vm: &mut Vm, args: &[JValue]) -> R {
         format!("Collection doesn't contain element at index {index}."),
     ))
 }
+/// `pairs.toMap(destination)` puts each pair into the caller's own map, in
+/// order, and returns that map.
+fn put_pairs(vm: &mut Vm, pairs: &[JValue], destination: JValue) -> R {
+    for pair in pairs {
+        let key = invoke(vm, *pair, "getFirst", "()Ljava/lang/Object;", vec![])?;
+        let value = invoke(vm, *pair, "getSecond", "()Ljava/lang/Object;", vec![])?;
+        invoke(
+            vm,
+            destination,
+            "put",
+            "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;",
+            vec![key, value],
+        )?;
+    }
+    Ok(destination)
+}
+fn iterable_to_map(vm: &mut Vm, args: &[JValue]) -> R {
+    if args[1].is_null_ref() {
+        return Err(npe(vm));
+    }
+    let iterator = invoke(vm, args[0], "iterator", "()Ljava/util/Iterator;", vec![])?;
+    while invoke(vm, iterator, "hasNext", "()Z", vec![])?.as_int() != 0 {
+        let pair = invoke(vm, iterator, "next", "()Ljava/lang/Object;", vec![])?;
+        put_pairs(vm, &[pair], args[1])?;
+    }
+    Ok(args[1])
+}
+fn array_to_map(vm: &mut Vm, args: &[JValue]) -> R {
+    match vm.payload_of(args[0]) {
+        Some(Native::Array(ArrayData::Obj(pairs))) if !args[1].is_null_ref() => {
+            put_pairs(vm, &pairs, args[1])
+        }
+        _ => Err(npe(vm)),
+    }
+}
 fn case_insensitive_order(vm: &mut Vm, _: &[JValue]) -> R {
     let field = FieldRef {
         class_desc: vm.intern("Ljava/lang/String;"),
@@ -185,6 +222,23 @@ fn long_next_boxed(vm: &mut Vm, args: &[JValue]) -> R {
     super::method_reflection_compat::boxed(vm, value, "J")
 }
 
+// MARK: The app itself
+
+fn package_manager(vm: &mut Vm, _: &[JValue]) -> R {
+    charge(vm, 1)?;
+    vm.alloc_native(PACKAGE_MANAGER, Native::Opaque)
+        .map_err(NatErr::Fatal)
+}
+/// Extensions are only ever given the app's own ApplicationInfo. Manga
+/// Boomers names the app it runs in to its website this way.
+fn application_label(vm: &mut Vm, args: &[JValue]) -> R {
+    charge(vm, 1)?;
+    if args[1].is_null_ref() {
+        return Err(npe(vm));
+    }
+    Ok(vm.alloc_string("AniNext"))
+}
+
 fn add_interface(vm: &mut Vm, class: &str, interface: &str) -> Result<(), JvmError> {
     let class = vm.ensure_class_by_desc(class)?;
     let interface = vm.ensure_class_by_desc(interface)?;
@@ -237,7 +291,7 @@ pub(super) fn install(vm: &mut Vm) -> Result<(), JvmError> {
             long_hex_default,
         ),
     ];
-    let calls: [(&'static str, &'static str, &'static str, bool, NativeFn); 8] = [
+    let calls: [(&'static str, &'static str, &'static str, bool, NativeFn); 11] = [
         (SELECTION, "component1", "()I", true, selection_index),
         (SELECTION, "component2", "()Z", true, selection_ascending),
         (
@@ -246,6 +300,27 @@ pub(super) fn install(vm: &mut Vm) -> Result<(), JvmError> {
             "(Ljava/lang/Iterable;I)Ljava/lang/Object;",
             false,
             element_at,
+        ),
+        (
+            MAPS,
+            "toMap",
+            "(Ljava/lang/Iterable;Ljava/util/Map;)Ljava/util/Map;",
+            false,
+            iterable_to_map,
+        ),
+        (
+            MAPS,
+            "toMap",
+            "([Lkotlin/Pair;Ljava/util/Map;)Ljava/util/Map;",
+            false,
+            array_to_map,
+        ),
+        (
+            PACKAGE_MANAGER,
+            "getApplicationLabel",
+            "(Landroid/content/pm/ApplicationInfo;)Ljava/lang/CharSequence;",
+            true,
+            application_label,
         ),
         (
             "Lkotlin/text/StringsKt;",
@@ -281,6 +356,19 @@ pub(super) fn install(vm: &mut Vm) -> Result<(), JvmError> {
             sig,
             instance,
             f,
+        })?;
+    }
+    for class in [
+        "Landroid/content/Context;",
+        "Landroid/content/ContextWrapper;",
+        "Landroid/app/Application;",
+    ] {
+        vm.register_native(NativeEntry {
+            class,
+            name: "getPackageManager",
+            sig: "()Landroid/content/pm/PackageManager;",
+            instance: true,
+            f: package_manager,
         })?;
     }
     add_interface(vm, LONG_RANGE, "Ljava/lang/Iterable;")?;
@@ -440,6 +528,79 @@ mod tests {
                 "Ljava/lang/IndexOutOfBoundsException;"
             );
         }
+    }
+
+    #[test]
+    fn pairs_go_into_the_callers_own_map() {
+        let mut vm = vm();
+        let [a, b, c, old, one, two, three] =
+            ["a", "b", "c", "old", "1", "2", "3"].map(|s| vm.alloc_string(s));
+        let pairs = [(b, one), (c, two), (a, three)].map(|(key, value)| {
+            vm.alloc_native("Lkotlin/Pair;", Native::Pair(key, value))
+                .unwrap()
+        });
+        let list = vm
+            .alloc_native("Ljava/util/ArrayList;", Native::List(pairs.to_vec()))
+            .unwrap();
+        let array = vm
+            .alloc_native(
+                "[Lkotlin/Pair;",
+                Native::Array(ArrayData::Obj(pairs.to_vec())),
+            )
+            .unwrap();
+        for (from, sig) in [
+            (list, "(Ljava/lang/Iterable;Ljava/util/Map;)Ljava/util/Map;"),
+            (array, "([Lkotlin/Pair;Ljava/util/Map;)Ljava/util/Map;"),
+        ] {
+            let map = vm
+                .alloc_native("Ljava/util/LinkedHashMap;", Native::Map(vec![(a, old)]))
+                .unwrap();
+            let result = vm
+                .invoke_static(MAPS, "toMap", sig, vec![from, map])
+                .unwrap();
+            assert_eq!(result, map);
+            // A key that was there keeps its place and takes the new value.
+            let Some(Native::Map(entries)) = vm.payload_of(map) else {
+                panic!("Expected a map");
+            };
+            let text: Vec<_> = entries
+                .iter()
+                .map(|(k, v)| vm.str_of_jvalue(*k).unwrap() + &vm.str_of_jvalue(*v).unwrap())
+                .collect();
+            assert_eq!(text, ["a3", "b1", "c2"]);
+            let null = vm.invoke_static(MAPS, "toMap", sig, vec![from, JValue::Null]);
+            assert_eq!(thrown(&mut vm, null), "Ljava/lang/NullPointerException;");
+        }
+    }
+
+    #[test]
+    fn the_app_gives_its_own_name() {
+        let mut vm = vm();
+        super::super::android_data_compat::install(&mut vm).unwrap();
+        let app = vm
+            .alloc_native("Landroid/app/Application;", Native::Opaque)
+            .unwrap();
+        let manager = vm
+            .invoke_virtual(
+                app,
+                "getPackageManager",
+                "()Landroid/content/pm/PackageManager;",
+            )
+            .unwrap();
+        let info = vm
+            .invoke_virtual(
+                app,
+                "getApplicationInfo",
+                "()Landroid/content/pm/ApplicationInfo;",
+            )
+            .unwrap();
+        let sig = "(Landroid/content/pm/ApplicationInfo;)Ljava/lang/CharSequence;";
+        let label = vm
+            .invoke_virtual_args(manager, "getApplicationLabel", sig, vec![info])
+            .unwrap();
+        assert_eq!(vm.str_of_jvalue(label).as_deref(), Some("AniNext"));
+        let null = vm.invoke_virtual_args(manager, "getApplicationLabel", sig, vec![JValue::Null]);
+        assert_eq!(thrown(&mut vm, null), "Ljava/lang/NullPointerException;");
     }
 
     #[test]
