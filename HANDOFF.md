@@ -1,3 +1,16 @@
+## Cloudstream, step 1: a trial of the engine (0.62.156, build 311)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md. Plan: docs/CLOUDSTREAM_PLAN.md.
+
+- `scripts/fetch-cloudstream.sh` puts SkyStream's engine (pinned commit, `scripts/cloudstream-engine.sha256`) in `build/cloudstream`. A build script of project.yml copies it into the app: `Frameworks/OpenJDKRuntime.framework` and `CloudstreamEngine/*.jar`. To update it, change the commit and write the checksum list anew.
+- `CloudstreamHost.m` loads the framework with `dlopen(RTLD_GLOBAL)` at the first request. Never link it: every start of the app would be slower. The VM can exist only once in a process and never ends.
+- `CloudstreamEngine.ask` is one request and one answer. Cancelling sends `cancel`. Questions of the engine (`webRequest`) are answered with nothing; a website's check is never solved by AniNext.
+- Intel simulators have no engine, so `CloudstreamEngineTests` are skipped there. Run with `-f mac=macos-15`.
+- `CloudstreamTrial` and its views are for the trial and go when step 4 is there.
+- AniNext is under GPL-3.0 (`LICENSE`): code under GPL-3.0 can be used with its notice; `App/CloudstreamLicenses.txt` lists what came with the engine.
+
+---
+
 ## Installing from other lists, and lists in My sources (0.62.155, build 310)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

@@ -122,6 +122,7 @@ extension SettingsPage {
         case .navigation: return "rectangle.bottomthird.inset.filled"
         case .tabletLayout: return "ipad.and.iphone"
         case .pageDesigns: return "rectangle.3.group"
+        case .cloudstream: return "flask"
         default: return "gearshape"
         }
     }

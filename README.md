@@ -168,6 +168,8 @@ See [build status](BUILD_STATUS.md), [build performance notes](docs/ipa-build-pe
 
 Anime metadata and tracking use [AniList](https://anilist.co); manga and novel discovery and tracking use [MangaBaka](https://mangabaka.org). Dub information uses AniSchedule and [MyDubList](https://mydublist.com) data, with attribution and licenses in the app and the [data-source notes](docs/README_ARCHIVE.md#data-sources-and-attribution). Artwork and series logos belong to their respective owners. News links open the original publishers.
 
+AniNext is free software under the [GNU General Public License 3.0](LICENSE). Cloudstream extensions run with the engine of [SkyStream](https://github.com/akashdh11/skystream) (GPL 3.0), [Cloudstream](https://github.com/recloudstream/cloudstream)'s library (GPL 3.0) and OpenJDK (GPL 2.0 with the Classpath Exception).
+
 Page translation uses code adapted from [Yorin](https://github.com/yorinapp/yorin) (Apache 2.0), runs downloaded models with [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) and letters pages in [Comic Neue](http://comicneue.com) (OFL). The licenses are in the app.
 
 The screenshots show the actual app with real catalog entries and a demo account. See [screenshot provenance](docs/assets/screenshots/README.md).

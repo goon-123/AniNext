@@ -239,8 +239,14 @@ public struct CloudstreamLinks: Decodable, Sendable {
     }
 }
 
+/// An answer that only says that it is done.
+public struct CloudstreamAnything: Decodable, Sendable { public init(from decoder: Decoder) throws {} }
+
 /// How the engine is, in whole megabytes of its own memory.
 public struct CloudstreamEngineState: Decodable, Sendable {
+    /// Its version and the Java runtime's name, with the first answer only.
+    public let engine: String?
+    public let vm: String?
     public let maxMemoryMb: Int?
     public let usedMemoryMb: Int?
 }

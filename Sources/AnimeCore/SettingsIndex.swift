@@ -11,7 +11,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
     // Pages inside them.
     case aniList, mangaBaka, switchAccount
     case gridDensity, seriesAppearance, tabletLayout, pageDesigns
-    case stremio, torrentExtensions, torBox, safari, tv
+    case stremio, torrentExtensions, torBox, safari, cloudstream, tv
     case homeSections, explore, navigation
     case importLibrary, exportLibrary, downloads
 
@@ -44,6 +44,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .torrentExtensions: return L("Torrent extensions")
         case .torBox: return "TorBox"
         case .safari: return L("Safari → VidHub")
+        case .cloudstream: return L("Cloudstream (trial)")
         case .tv: return L("Play on TV")
         case .homeSections: return L("Home sections")
         case .explore: return L("Explore settings")
@@ -59,7 +60,7 @@ public enum SettingsPage: String, CaseIterable, Hashable, Sendable {
         case .accounts, .appearance, .videoSources, .player, .readingExtensions, .reader, .homeExplore, .library, .content, .sync, .storage, .language, .setupGuide, .about: return nil
         case .aniList, .mangaBaka, .switchAccount: return .accounts
         case .gridDensity, .seriesAppearance, .tabletLayout, .pageDesigns: return .appearance
-        case .stremio, .torrentExtensions, .torBox, .safari: return .videoSources
+        case .stremio, .torrentExtensions, .torBox, .safari, .cloudstream: return .videoSources
         case .tv: return .player
         case .homeSections, .explore, .navigation: return .homeExplore
         case .importLibrary, .exportLibrary: return .sync
@@ -156,6 +157,7 @@ public enum SettingsIndex {
         .init(L("Video player"), L("The player videos open in"), both("vidhub outplayer infuse external playback resume watched threshold"), .player),
         .init(L("Play on TV"), L("Send streams to an Android TV"), both("android google tv cast chromecast television screen living room"), .tv),
         .init(L("Safari → VidHub"), L("Play videos from websites"), both("safari extension browser website video"), .safari),
+        .init(L("Cloudstream (trial)"), L("Try how Cloudstream extensions run here"), both("cloud stream cs3 extensions videos anime engine test"), .cloudstream),
         // Your data
         .init(L("Downloads"), L("Offline videos, mobile data and the Downloads tab"), both("offline storage save wifi cellular dock episodes"), .storage, .savedVideos),
         .init(L("How downloads work"), L("File types, background transfers and what stays on this device"), both("offline downloads help mp4 mkv"), .downloads),

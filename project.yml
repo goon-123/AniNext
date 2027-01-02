@@ -9,8 +9,8 @@ settings:
     SWIFT_VERSION: '5.0'
     IPHONEOS_DEPLOYMENT_TARGET: '17.0'
     TARGETED_DEVICE_FAMILY: '1,2'
-    MARKETING_VERSION: '0.62.155'
-    CURRENT_PROJECT_VERSION: '310'
+    MARKETING_VERSION: '0.62.156'
+    CURRENT_PROJECT_VERSION: '311'
 packages:
   AnimeCore:
     path: .
@@ -79,6 +79,7 @@ targets:
         GENERATE_INFOPLIST_FILE: false
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: App/AnimeCompanion.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: App/Cloudstream/AnimeCompanion-Bridging-Header.h
         OTHER_LDFLAGS: $(inherited) -lc++ -lz -liconv -lresolv
         # llama.cpp for downloaded translation models (scripts/fetch-llama.sh). Weak: without it
         # the app still opens, only those models don't run. There is none for the simulator.
@@ -95,6 +96,21 @@ targets:
           rsync -a --delete --exclude Headers --exclude Modules "$SRCROOT/build/llama/llama.framework" "$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH/"
           if [ -n "${EXPANDED_CODE_SIGN_IDENTITY:-}" ] && [ "${CODE_SIGNING_ALLOWED:-NO}" = YES ]; then
             codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" --timestamp=none "$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH/llama.framework"
+          fi
+      # The engine for Cloudstream extensions (scripts/fetch-cloudstream.sh). Not linked: the app loads
+      # it when it is first used. Without the files, as on Intel simulators, the app says that it has none.
+      - name: Embed the Cloudstream engine
+        basedOnDependencyAnalysis: false
+        script: |
+          case "$PLATFORM_NAME" in iphoneos) slice=ios-arm64;; *) slice=ios-arm64-simulator;; esac
+          from="$SRCROOT/build/cloudstream"; app="$TARGET_BUILD_DIR/$WRAPPER_NAME"
+          frameworks="$TARGET_BUILD_DIR/$FRAMEWORKS_FOLDER_PATH"
+          [ -f "$from/.tag" ] || { rm -rf "$app/CloudstreamEngine" "$frameworks/OpenJDKRuntime.framework"; exit 0; }
+          mkdir -p "$frameworks"
+          rsync -a --delete --exclude Headers "$from/OpenJDKRuntime.xcframework/$slice/OpenJDKRuntime.framework" "$frameworks/"
+          rsync -a --delete "$from/engine/" "$app/CloudstreamEngine/"
+          if [ -n "${EXPANDED_CODE_SIGN_IDENTITY:-}" ] && [ "${CODE_SIGNING_ALLOWED:-NO}" = YES ]; then
+            codesign --force --sign "$EXPANDED_CODE_SIGN_IDENTITY" --timestamp=none "$frameworks/OpenJDKRuntime.framework"
           fi
     dependencies:
       - package: AnimeCore

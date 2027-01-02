@@ -12,6 +12,7 @@ python3 scripts/check-safari-bundle.py
 swift test -j 2
 xcodegen generate
 bash scripts/fetch-llama.sh
+bash scripts/fetch-cloudstream.sh
 xcodebuild -project AnimeCompanion.xcodeproj -scheme AnimeCompanion -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath build \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build

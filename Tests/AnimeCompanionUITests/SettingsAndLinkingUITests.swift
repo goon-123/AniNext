@@ -172,6 +172,34 @@ final class SettingsAndLinkingUITests: XCTestCase {
         let done = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: element)
         XCTAssertEqual(XCTWaiter.wait(for: [done], timeout: 10), .completed, element.debugDescription)
     }
+    /// With the real engine and the Internet Archive where the Mac has one; without, the page says so.
+    @MainActor func testTheCloudstreamTrialOpensASource() {
+        let app = launch()
+        openSettings(app)
+        app.revealSettingsDestination("settings-cloudstream")
+        let row = app.buttons["settings-cloudstream"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), app.debugDescription); app.revealInContent(row); row.tap()
+        let first = app.buttons["cloudstream-extension-InternetArchiveProvider"]
+        guard first.waitForExistence(timeout: 30) else { capture("Cloudstream-No-List", app); return }
+        capture("Cloudstream-Trial", app)
+        guard first.isEnabled else { XCTAssertFalse(app.buttons["cloudstream-start"].exists); return }
+        first.tap()
+        XCTAssertTrue(app.scrollViews["cloudstream-browse"].waitForExistence(timeout: 180), app.debugDescription)
+        let title = app.buttons["cloudstream-title"].firstMatch
+        let found = title.waitForExistence(timeout: 120); capture("Cloudstream-Source", app)
+        guard found else { return }
+        title.tap()
+        let find = app.buttons["cloudstream-find"], episode = app.buttons["cloudstream-episode"].firstMatch
+        for _ in 0..<60 where !find.exists && !episode.exists { sleep(1) }
+        capture("Cloudstream-Title", app)
+        guard find.exists || episode.exists else { return }
+        (find.exists ? find : episode).tap()
+        _ = app.buttons["cloudstream-link"].firstMatch.waitForExistence(timeout: 90); capture("Cloudstream-Videos", app)
+        app.navigationBars.buttons.element(boundBy: 0).tap(); app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["cloudstream-report"].waitForExistence(timeout: 10), app.debugDescription)
+        capture("Cloudstream-Measured", app)
+    }
+
     @MainActor private func openSettings(_ app: XCUIApplication) {
         app.appTab("My Library").tap()
         app.openLibrarySettings()

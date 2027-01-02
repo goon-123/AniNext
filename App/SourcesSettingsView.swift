@@ -71,6 +71,7 @@ struct VideoSourcesSettingsView: View {
                 row(.torBox, seanime.hasTorBoxKey ? L("Connected") : L("Connect your account"), symbol: "cloud", id: "settings-torbox")
             } footer: { Text("Another way: an extension finds torrents, and your TorBox account plays them. Both are needed.") }
             Section { row(.safari, L("Play videos from websites"), symbol: "safari", id: "settings-safari-vidhub") }
+            Section { row(.cloudstream, L("Try how Cloudstream extensions run here"), symbol: "flask", id: "settings-cloudstream") }
         }.navigationTitle(SettingsPage.videoSources.title).navigationBarTitleDisplayMode(.inline)
     }
     private func row(_ page: SettingsPage, _ detail: String, symbol: String, id: String) -> some View {

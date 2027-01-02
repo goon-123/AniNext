@@ -398,6 +398,7 @@
 "A dub is scheduled, but no released-episode count is supplied yet." = "Hay un doblaje programado, pero aún no se indica cuántos episodios se estrenaron.";
 "A feed is a saved manga search that keeps itself up to date. Make one, and it can live on Home." = "Un feed es una búsqueda de manga guardada que se actualiza sola. Crea uno y podrá estar en Inicio.";
 "A file for Mihon, Tachimanga, Aidoku, Paperback or a list" = "Un archivo para Mihon, Tachimanga, Aidoku, Paperback o una lista";
+"A first trial of Cloudstream extensions. It shows how fast they run on your device and how much memory they need. Please try one and share the report." = "Una primera prueba de las extensiones de Cloudstream. Muestra qué tan rápido funcionan en tu dispositivo y cuánta memoria necesitan. Prueba una y comparte el informe.";
 "A fresh start." = "Un nuevo comienzo.";
 "A green dot and DUB on each cover, or words under the title with nothing on the picture. Both are also in My Library's own options." = "Un punto verde y DOBL. en cada portada, o palabras bajo el título sin nada sobre la imagen. Los dos también están en las opciones de Mi biblioteca.";
 "A greeting and today’s date at the top of Home." = "Un saludo y la fecha de hoy al principio de Inicio.";
@@ -646,6 +647,7 @@
 "AniNext build" = "Compilación de AniNext";
 "AniNext can turn the TV on and open the player when you pick a stream. Keep the TV on for the setup: it shows six characters, which you type here once." = "AniNext puede encender la TV y abrir el reproductor cuando eliges un stream. Deja la TV encendida para configurarlo: muestra seis caracteres que escribes aquí una sola vez.";
 "AniNext can't read this file. Choose a backup from Mihon, Tachimanga, Aidoku or Paperback, or a list of titles." = "AniNext no puede leer este archivo. Elige una copia de Mihon, Tachimanga, Aidoku o Paperback, o una lista de títulos.";
+"AniNext closed last time during this step: %@. Share the report below." = "La última vez, AniNext se cerró durante este paso: %@. Comparte el informe de abajo.";
 "AniNext could not save the video file. Tap Retry to try saving it again." = "AniNext no pudo guardar el archivo de video. Toca Reintentar para guardarlo otra vez.";
 "AniNext has no videos of its own. Pick one way to find them." = "AniNext no tiene videos propios. Elige una forma de encontrarlos.";
 "AniNext hasn’t run this extension through its reading test. Many untested sources work; try it and see." = "AniNext no ha pasado esta extensión por su prueba de lectura. Muchas fuentes sin probar funcionan; pruébala y verás.";
@@ -1063,6 +1065,8 @@
 "Close the filter" = "Cerrar el filtro";
 "Closed" = "Cerrado";
 "Cloud account and files" = "Cuenta y archivos en la nube";
+"Cloudstream (trial)" = "Cloudstream (prueba)";
+"Cloudstream licenses" = "Licencias de Cloudstream";
 "Code on the TV" = "Código en la TV";
 "Collapsed" = "Plegado";
 "Collection hidden" = "Colección oculta";
@@ -1438,6 +1442,8 @@
 "End of results" = "Fin de los resultados";
 "Ended" = "Final";
 "Ends at" = "Termina en";
+"Engine is running" = "El motor está funcionando";
+"Engine · SkyStream" = "Motor · SkyStream";
 "English" = "Inglés";
 "English + Japanese" = "Inglés + japonés";
 "English audio · %@ TorBox releases" = "Audio en inglés · %@ lanzamientos en TorBox";
@@ -1564,6 +1570,7 @@
 "Extensions are up to date." = "Las extensiones están al día.";
 "Extensions can make read-only HTTPS requests to approved public hosts only." = "Las extensiones solo pueden hacer peticiones HTTPS de lectura a servidores públicos aprobados.";
 "Extensions download again on each device. Sign-ins, keys, settings of a source, video add-ons, website sessions and downloads stay on this device. AniList and MangaBaka keep your lists themselves." = "Las extensiones se descargan de nuevo en cada dispositivo. Los inicios de sesión, las claves, los ajustes de una fuente, los complementos de video, las sesiones de sitios web y las descargas se quedan en este dispositivo. AniList y MangaBaka guardan tus listas por su cuenta.";
+"Extensions for the trial" = "Extensiones para la prueba";
 "Extensions, pinned sources and which are on" = "Extensiones, fuentes fijadas y cuáles están activas";
 "External links" = "Enlaces externos";
 "External video players open direct HTTP(S) video links. Torrent-only, DRM, YouTube IDs and special playback headers need a compatible service or proxy; JavaScript plugins and legacy/IPFS transports are not supported." = "Los reproductores externos abren enlaces de video HTTP(S) directos. Los que son solo torrent, con DRM, ID de YouTube o cabeceras especiales necesitan un servicio o proxy compatible; los plugins de JavaScript y los transportes antiguos o IPFS no son compatibles.";
@@ -1638,6 +1645,7 @@
 "Find streams" = "Buscar streams";
 "Find streams for episode %@" = "Buscar streams del episodio %@";
 "Find this anime" = "Buscar este anime";
+"Find videos" = "Buscar videos";
 "Find your API key" = "Buscar tu clave API";
 "Find your TorBox API key" = "Buscar tu clave API de TorBox";
 "Find, link or switch sources" = "Buscar, vincular o cambiar de fuente";
@@ -1702,6 +1710,7 @@
 "From AniNext or another manga app." = "De AniNext o de otra app de manga.";
 "From AniNext’s offline test of the Keiyoushi catalog on %@. A website can still be down or ask for a security check." = "De la prueba sin conexión que AniNext hizo del catálogo de Keiyoushi el %@. Un sitio puede no funcionar o pedir una comprobación de seguridad.";
 "From AniNext’s offline test of the Keiyoushi catalog. A website can still be down or ask for a security check." = "De la prueba sin conexión que AniNext hizo del catálogo de Keiyoushi. Un sitio puede no funcionar o pedir una comprobación de seguridad.";
+"From Cloudstream’s own list. Internet Archive is the one to start with. Your own lists come in a later step." = "De la lista propia de Cloudstream. Empieza con Internet Archive. Tus propias listas llegarán en un paso posterior.";
 "From Mihon, Tachimanga, Aidoku, Paperback, a list or a tracker" = "De Mihon, Tachimanga, Aidoku, Paperback, una lista o un servicio de seguimiento";
 "From an app backup" = "De la copia de una app";
 "From description" = "De la descripción";
@@ -2286,6 +2295,7 @@
 "Mature" = "Adultos";
 "Mature series" = "Series para adultos";
 "May" = "mayo";
+"Measured on this device" = "Medido en este dispositivo";
 "Medical" = "Medicina";
 "Medium" = "Mediano";
 "Metadata" = "Metadatos";
@@ -2398,6 +2408,7 @@
 "Needs iOS 18 or later" = "Necesita iOS 18 o posterior";
 "Needs iOS 26" = "Necesita iOS 26";
 "Needs manual review · %@" = "Necesitan revisión manual · %@";
+"Needs the new player, which comes in the next step." = "Necesita el reproductor nuevo, que llega en el próximo paso.";
 "Needs verification" = "Necesita verificación";
 "Needs website verification. Open this source to verify." = "Necesita verificación del sitio web. Abre esta fuente para verificar.";
 "Needs you" = "Te necesitan";
@@ -2587,6 +2598,7 @@
 "No unwatched episodes in the pages loaded so far." = "No hay episodios sin ver en las páginas cargadas.";
 "No upcoming broadcast announced." = "Ninguna emisión próxima anunciada.";
 "No video source yet" = "Aún no hay fuente de video";
+"No videos were found." = "No se encontraron videos.";
 "Nobody can reply to this conversation any more." = "Ya nadie puede responder a esta conversación.";
 "None" = "Ninguno";
 "None connected" = "Ninguna conectada";
@@ -2611,6 +2623,7 @@
 "Not in MangaBaka list" = "No está en la lista de MangaBaka";
 "Not in my library" = "Fuera de mi biblioteca";
 "Not in your library" = "No está en tu biblioteca";
+"Not installed" = "Sin instalar";
 "Not linked" = "Sin vincular";
 "Not linked to AniList. Playback here does not update watched progress or local resume." = "No está vinculado a AniList. Lo que veas aquí no actualiza tu progreso ni el punto donde lo dejaste.";
 "Not linked to MangaBaka" = "Sin vincular a MangaBaka";
@@ -3188,6 +3201,8 @@
 "Remove bookmark" = "Quitar marcador";
 "Remove bookmarks" = "Quitar marcadores";
 "Remove every widget" = "Quitar todos los widgets";
+"Remove everything of the trial" = "Quitar todo lo de la prueba";
+"Remove everything of the trial?" = "¿Quitar todo lo de la prueba?";
 "Remove extension" = "Quitar extensión";
 "Remove from AniList" = "Quitar de AniList";
 "Remove from Home" = "Quitar de Inicio";
@@ -3609,6 +3624,7 @@
 "Share series" = "Compartir serie";
 "Share stack" = "Compartir stack";
 "Share story" = "Compartir noticia";
+"Share the report" = "Compartir el informe";
 "Share this conversation" = "Compartir esta conversación";
 "Sharp cover" = "Portada nítida";
 "Shelf" = "Estante";
@@ -3827,6 +3843,7 @@
 "Start from the beginning" = "Empezar desde el principio";
 "Start over" = "Empezar de nuevo";
 "Start reading" = "Empezar a leer";
+"Start the engine" = "Iniciar el motor";
 "Start the video first, then it can open in %@ if the website allows it." = "Primero inicia el video; después puede abrirse en %@ si el sitio web lo permite.";
 "Started while cellular downloads were off · it continues on Wi-Fi, or tap Restart to use mobile data" = "Empezó con las descargas por datos móviles desactivadas · continúa con Wi-Fi, o toca Empezar desde el principio para usar datos móviles";
 "Starting TorBox download…" = "Iniciando la descarga en TorBox…";
@@ -3992,11 +4009,13 @@
 "The default categories start selected each time you save." = "Las categorías predeterminadas aparecen elegidas cada vez que guardas.";
 "The discussion’s episode title changed. Return to the discussion list and refresh before reading." = "El título del episodio de la charla cambió. Vuelve a la lista de charlas y actualiza antes de leer.";
 "The download was refused (%@). Try again later." = "La descarga fue rechazada (%@). Inténtalo más tarde.";
+"The downloaded file isn’t the one this list describes, so it wasn’t installed." = "El archivo descargado no es el que describe esta lista, así que no se instaló.";
 "The downloaded package did not match its published checksum. Refresh the catalog and try again." = "El paquete descargado no coincide con la suma de verificación publicada. Actualiza el catálogo e inténtalo de nuevo.";
 "The dub index has no English listing and no release or announcement is known. This does not confirm that a dub will never be made." = "El índice de doblajes no tiene versión en inglés ni se conoce estreno o anuncio. Esto no confirma que nunca habrá doblaje.";
 "The dub release feed has not updated for over three days. Counts may be behind." = "Los estrenos de doblaje no se actualizan desde hace más de tres días. Las cantidades pueden estar atrasadas.";
 "The dub schedule has not updated for over three days. Dates may be out of date." = "El calendario de doblaje no se actualiza desde hace más de tres días. Las fechas pueden estar desactualizadas.";
 "The easiest to start with. One add-on is enough." = "Lo más fácil para empezar. Basta con un complemento.";
+"The engine’s memory is free again once you close AniNext completely." = "La memoria del motor se libera cuando cierras AniNext por completo.";
 "The error did not say where it came from." = "El error no dijo de dónde venía.";
 "The extension is included with this app. It requires iOS or iPadOS 18 or later." = "La extensión viene con esta app. Requiere iOS o iPadOS 18 o posterior.";
 "The extension list this one comes from is not added. Add the list again to install or update it." = "La lista de la que viene esta extensión no está agregada. Agrega la lista de nuevo para instalarla o actualizarla.";
@@ -4049,6 +4068,7 @@
 "The provider reported an error or used an unsupported runtime API. This is not a successful empty search." = "El proveedor informó un error o usó una API no compatible. No es una búsqueda correcta sin resultados.";
 "The provider reported errors. These results may be incomplete." = "El proveedor informó errores. Estos resultados pueden estar incompletos.";
 "The provider returned malformed torrent results." = "El proveedor devolvió resultados de torrents con errores.";
+"The report has times and memory, no titles and nothing you searched for." = "El informe tiene tiempos y memoria, sin títulos ni nada de lo que buscaste.";
 "The request may have reached TorBox. Check its status before trying again. %@" = "Puede que la petición haya llegado a TorBox. Revisa su estado antes de intentarlo de nuevo. %@";
 "The reset storage location is outside this app." = "El lugar de almacenamiento que se quiere restablecer está fuera de esta app.";
 "The same with sources and categories" = "Lo mismo, con fuentes y categorías";
@@ -4080,6 +4100,7 @@
 "The sync folder is unavailable. Check Files or choose the folder again. Your local data is kept." = "La carpeta de sincronización no está disponible. Revisa Archivos o elige la carpeta de nuevo. Tus datos locales se conservan.";
 "The tab changes when Settings closes. Your downloads are always here too." = "La pestaña cambia al cerrar Ajustes. Tus descargas también están siempre aquí.";
 "The three dots, or touching and holding a stream, show its subtitles, the download, its full description and playing from the beginning." = "Los tres puntos, o mantener presionado un stream, muestran los subtítulos, la descarga, la descripción completa y la opción de empezar desde el principio.";
+"The video didn’t start within 30 seconds." = "El video no empezó en 30 segundos.";
 "The video player returned incomplete playback information. Your saved progress has not changed." = "El reproductor devolvió información incompleta. Tu progreso guardado no cambió.";
 "The video stopped because of a problem on the TV." = "El video se detuvo por un problema en la TV.";
 "The website answered HTTP %@%@. Try again later, or open the website to check it." = "El sitio web respondió HTTP %@%@. Inténtalo más tarde o abre el sitio para comprobarlo.";
@@ -4147,6 +4168,7 @@
 "This color stays when your home screen is dark." = "Este color se mantiene cuando tu pantalla de inicio está en modo oscuro.";
 "This conversation opens by itself once the episode is marked as watched. Until then its title, comments and pictures stay hidden." = "Esta conversación se abre sola cuando el episodio esté marcado como visto. Hasta entonces, su título, comentarios e imágenes siguen ocultos.";
 "This copy of AniNext can't run downloaded models" = "Esta copia de AniNext no puede usar modelos descargados";
+"This copy of AniNext has no Cloudstream engine in it." = "Esta copia de AniNext no incluye el motor de Cloudstream.";
 "This couldn't be read. Make a new backup in the other app and try once more." = "No se pudo leer. Haz una copia nueva en la otra app e inténtalo de nuevo.";
 "This deletes the extension and %@ sources from this device. Reading history stays." = "Esto elimina de este dispositivo la extensión y %@ fuentes. El historial de lectura se queda.";
 "This deletes the extension and its %@ sources from this device." = "Esto elimina de este dispositivo la extensión y sus %@ fuentes.";
@@ -4173,6 +4195,7 @@
 "This extension could not read the website’s response. Open the source website to check access, then use the session and try again." = "Esta extensión no pudo leer la respuesta del sitio web. Abre el sitio de la fuente para comprobar el acceso, usa la sesión e inténtalo de nuevo.";
 "This extension exceeded the device’s execution limit. Try again or use another source." = "Esta extensión superó el límite de ejecución del dispositivo. Inténtalo de nuevo o usa otra fuente.";
 "This extension has no supported JavaScript/TypeScript source." = "Esta extensión no tiene código JavaScript/TypeScript compatible.";
+"This extension has no videos to browse." = "Esta extensión no tiene videos para explorar.";
 "This extension includes %@ languages. Each language you keep appears as its own source." = "Esta extensión incluye %@ idiomas. Cada idioma que conserves aparece como una fuente aparte.";
 "This extension is busy. Try saving source settings again in a moment." = "Esta extensión está ocupada. Intenta guardar los ajustes de la fuente en un momento.";
 "This extension list could not be read. Try refreshing it." = "No se pudo leer esta lista de extensiones. Intenta actualizarla.";
@@ -4201,6 +4224,7 @@
 "This link doesn’t lead to an extension list. Use the list’s GitHub page, or its link that ends in index.pb or index.min.json." = "Este enlace no lleva a una lista de extensiones. Usa la página de GitHub de la lista o su enlace que termina en index.pb o index.min.json.";
 "This link may contain private account tokens. It will be stored in this device’s Keychain only if you install it." = "Este enlace puede contener claves privadas de tu cuenta. Solo se guardará en el llavero de este dispositivo si lo instalas.";
 "This link needs another app or an unsupported transport. Use an HTTPS manifest install link." = "Este enlace necesita otra app o un transporte no compatible. Usa un enlace de instalación de manifiesto HTTPS.";
+"This list has no checksum for the extension, so it wasn’t installed." = "Esta lista no trae la suma de verificación de la extensión, así que no se instaló.";
 "This list only has sources for adults. Content ratings below decides whether they are shown." = "Esta lista solo tiene fuentes para adultos. En Clasificaciones de contenido, más abajo, decides si se muestran.";
 "This looks like a series you already saved." = "Parece una serie que ya guardaste.";
 "This looks like a series you saved from %@." = "Parece una serie que guardaste desde %@.";
@@ -4399,6 +4423,7 @@
 "Try another topic, publisher or date range, or clear your filters." = "Prueba con otro tema, medio o rango de fechas, o borra tus filtros.";
 "Try compatibility download" = "Probar la descarga compatible";
 "Try fewer filters, or clear them to browse Popular." = "Usa menos filtros o bórralos para ver los Populares.";
+"Try how Cloudstream extensions run here" = "Prueba cómo funcionan aquí las extensiones de Cloudstream";
 "Try it" = "Probar";
 "Try next page" = "Probar la página siguiente";
 "Try one" = "Prueba uno";
@@ -4842,6 +4867,7 @@
 "chapter numbers differ" = "los números de capítulo son distintos";
 "chapters" = "capítulos";
 "checked %@" = "revisado %@";
+"cloud stream cs3 extensions videos anime engine test" = "cloud stream cs3 extensiones videos anime motor prueba";
 "colour tint theme custom highlight" = "color tono tema personalizado resaltar acento";
 "columns grid per row card cover size poster width layout compact density library explore pinch" = "columnas cuadrícula por fila tarjeta portada tamaño póster ancho diseño compacto densidad biblioteca explorar pellizcar";
 "comments reddit forum threads" = "comentarios reddit foro hilos";

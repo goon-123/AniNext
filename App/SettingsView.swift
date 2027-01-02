@@ -343,6 +343,7 @@ private struct SettingsPageContent: View {
         case .torrentExtensions: SeanimeSettingsView()
         case .torBox: TorBoxSettingsView()
         case .safari: SafariVideoSettingsView()
+        case .cloudstream: CloudstreamTrialView()
         case .tv: TVSettingsView()
         case .homeSections: HomeCustomizationView()
         case .explore: ExploreOptionsSettingsView()
@@ -640,6 +641,11 @@ private struct AboutSettingsView: View {
                 Link("LiveChart.me headlines", destination: NewsSource.liveChart.feedURL)
             }
             PageTranslationCredits()
+            Section("Cloudstream") {
+                Link("Engine · SkyStream", destination: URL(string: "https://github.com/akashdh11/skystream")!)
+                Link("Cloudstream", destination: URL(string: "https://github.com/recloudstream/cloudstream")!)
+                NavigationLink("Cloudstream licenses") { CloudstreamLicensesView() }
+            }
             Section("Manga extensions") {
                 Link("Keiyoushi repository", destination: URL(string: "https://keiyoushi.github.io")!)
                 Link("On-device interpreter · dexvm", destination: URL(string: "https://github.com/tachibana-shin/dexvm")!)

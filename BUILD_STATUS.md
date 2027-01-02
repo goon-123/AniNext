@@ -1,3 +1,24 @@
+## Cloudstream, step 1: a trial of the engine (0.62.156, build 311)
+
+Everything in build 310, plus the changes below. On main since 2027-01-02. Not released publicly yet.
+
+- **Settings → Video sources → Cloudstream (trial):** installs an extension from Cloudstream's own list, shows its rows, searches, opens a title, finds its videos and plays what Apple's player can. Each step is timed, with the app's memory after it, and "Share the report" sends that without titles or search words.
+- **Only for measuring.** No own lists yet, no design, no MKV. It decides whether steps 2 to 5 of docs/CLOUDSTREAM_PLAN.md are worth it.
+- **Nothing starts by itself.** The engine is loaded with the first tap there and stays in memory until AniNext is closed.
+- **Website checks** are not opened in the trial; the report counts them.
+- **The IPA is about 43 MB larger.**
+- **AniNext is under GPL-3.0 now** (`LICENSE`), which Cloudstream's library asks for. Its licenses are in Settings → About.
+
+**Not tried:** a real iPhone.
+
+### Checklist
+1. Settings → Video sources → Cloudstream (trial) → Internet Archive. How long until its first row is there?
+2. Open a title → Find videos → play one.
+3. Go back to the trial's page → Share the report.
+4. AniNext still opens as fast as before, and reading and My Library work after the trial.
+
+---
+
 ## Installing from other lists, and lists in My sources (0.62.155, build 310)
 
 Everything in build 309, plus the changes below. On main since 2027-01-02. Not released publicly yet.

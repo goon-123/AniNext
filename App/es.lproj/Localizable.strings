@@ -231,6 +231,7 @@
 "2. Paste it here" = "2. Pégalo aquí";
 "A curated selection from MangaBaka" = "Una selección hecha por MangaBaka";
 "A feed is a saved manga search that keeps itself up to date. Make one, and it can live on Home." = "Un feed es una búsqueda de manga guardada que se actualiza sola. Crea uno y podrá estar en Inicio.";
+"A first trial of Cloudstream extensions. It shows how fast they run on your device and how much memory they need. Please try one and share the report." = "Una primera prueba de las extensiones de Cloudstream. Muestra qué tan rápido funcionan en tu dispositivo y cuánta memoria necesitan. Prueba una y comparte el informe.";
 "A fresh start." = "Un nuevo comienzo.";
 "A green dot and DUB on each cover, or words under the title with nothing on the picture. Both are also in My Library's own options." = "Un punto verde y DOBL. en cada portada, o palabras bajo el título sin nada sobre la imagen. Los dos también están en las opciones de Mi biblioteca.";
 "A key is paid for by use. A ChatGPT Plus or Pro plan doesn't include one." = "Una clave se paga por uso. Un plan ChatGPT Plus o Pro no la incluye.";
@@ -379,6 +380,8 @@
 "AniNext %lld · Build %@" = "AniNext %lld · Compilación %@";
 "AniNext %lld · Build %lld" = "AniNext %lld · Compilación %lld";
 "AniNext build" = "Compilación de AniNext";
+"AniNext closed last time during this step: %@. Share the report below." = "La última vez, AniNext se cerró durante este paso: %@. Comparte el informe de abajo.";
+"AniNext closed last time during this step: %lld. Share the report below." = "La última vez, AniNext se cerró durante este paso: %lld. Comparte el informe de abajo.";
 "AniNext hasn’t run this extension through its reading test. Many untested sources work; try it and see." = "AniNext no ha pasado esta extensión por su prueba de lectura. Muchas fuentes sin probar funcionan; pruébala y verás.";
 "AniNext is not endorsed or certified by TMDB." = "AniNext no está avalado ni certificado por TMDB.";
 "AniNext keeps one secret gist called “%@” in your account. It is encrypted with your token before it leaves this device, so GitHub can't read it. The token stays in this device's Keychain." = "AniNext guarda un gist secreto llamado “%@” en tu cuenta. Se cifra con tu token antes de salir de este dispositivo, así que GitHub no puede leerlo. El token se queda en el llavero de este dispositivo.";
@@ -673,6 +676,8 @@
 "Close search" = "Cerrar búsqueda";
 "Close the filter" = "Cerrar el filtro";
 "Closed" = "Cerrado";
+"Cloudstream" = "Cloudstream";
+"Cloudstream licenses" = "Licencias de Cloudstream";
 "Code on the TV" = "Código en la TV";
 "Collapsed" = "Plegado";
 "Collection hidden" = "Colección oculta";
@@ -921,6 +926,8 @@
 "Enabled" = "Activada";
 "Enabled providers are hidden" = "Los proveedores activos están ocultos";
 "End of results" = "Fin de los resultados";
+"Engine is running" = "El motor está funcionando";
+"Engine · SkyStream" = "Motor · SkyStream";
 "English dub" = "Doblaje al inglés";
 "English dub availability" = "Disponibilidad de doblaje al inglés";
 "English dub available" = "Con doblaje al inglés";
@@ -1003,6 +1010,7 @@
 "Extensions (%@)" = "Extensiones (%@)";
 "Extensions (%lld)" = "Extensiones (%lld)";
 "Extensions download again on each device. Sign-ins, keys, settings of a source, video add-ons, website sessions and downloads stay on this device. AniList and MangaBaka keep your lists themselves." = "Las extensiones se descargan de nuevo en cada dispositivo. Los inicios de sesión, las claves, los ajustes de una fuente, los complementos de video, las sesiones de sitios web y las descargas se quedan en este dispositivo. AniList y MangaBaka guardan tus listas por su cuenta.";
+"Extensions for the trial" = "Extensiones para la prueba";
 "Extensions, pinned sources and which are on" = "Extensiones, fuentes fijadas y cuáles están activas";
 "External video players open direct HTTP(S) video links. Torrent-only, DRM, YouTube IDs and special playback headers need a compatible service or proxy; JavaScript plugins and legacy/IPFS transports are not supported." = "Los reproductores externos abren enlaces de video HTTP(S) directos. Los que son solo torrent, con DRM, ID de YouTube o cabeceras especiales necesitan un servicio o proxy compatible; los plugins de JavaScript y los transportes antiguos o IPFS no son compatibles.";
 "Failed" = "Fallaron";
@@ -1049,6 +1057,7 @@
 "Find sources" = "Buscar fuentes";
 "Find streams" = "Buscar streams";
 "Find this anime" = "Buscar este anime";
+"Find videos" = "Buscar videos";
 "Find your API key" = "Buscar tu clave API";
 "Find your TorBox API key" = "Buscar tu clave API de TorBox";
 "Finding AniList discussions…" = "Buscando charlas en AniList…";
@@ -1079,6 +1088,7 @@
 "Free, best first" = "Gratis, el mejor primero";
 "From %@" = "De %@";
 "From %lld" = "De %lld";
+"From Cloudstream’s own list. Internet Archive is the one to start with. Your own lists come in a later step." = "De la lista propia de Cloudstream. Empieza con Internet Archive. Tus propias listas llegarán en un paso posterior.";
 "Full size unavailable · Retry" = "Tamaño completo no disponible · Reintentar";
 "Genres" = "Géneros";
 "Genres & tags" = "Géneros y etiquetas";
@@ -1250,6 +1260,7 @@
 "Library imported" = "Biblioteca importada";
 "Library options" = "Opciones de la biblioteca";
 "Library section" = "Sección de la biblioteca";
+"License notices are unavailable in this build." = "Los avisos de licencia no están disponibles en esta compilación.";
 "Like %@" = "Dar me gusta a %@";
 "Like %lld" = "Dar me gusta a %lld";
 "Likes, replies and new conversations come from your AniList account." = "Los me gusta, las respuestas y las conversaciones nuevas salen de tu cuenta de AniList.";
@@ -1431,6 +1442,7 @@
 "Matched by titles, authors, covers, year, type and status. Tap one to compare before linking." = "Según títulos, autores, portadas, año, tipo y estado. Toca una para comparar antes de vincular.";
 "Matches" = "Coincidencias";
 "Mature" = "Adultos";
+"Measured on this device" = "Medido en este dispositivo";
 "Metadata & lists" = "Metadatos y listas";
 "Metadata · AniList   Dubs · AniSchedule / MyDubList" = "Metadatos · AniList   Doblajes · AniSchedule / MyDubList";
 "Migrate %@ series" = "Mover %@ series";
@@ -1501,6 +1513,7 @@
 "Needs a runtime update" = "Necesita actualizar el motor";
 "Needs manual review · %@" = "Necesitan revisión manual · %@";
 "Needs manual review · %lld" = "Necesitan revisión manual · %lld";
+"Needs the new player, which comes in the next step." = "Necesita el reproductor nuevo, que llega en el próximo paso.";
 "Needs verification" = "Necesita verificación";
 "Nested add-on-directory resources are not rendered natively. Browse the website or paste individual manifest links." = "Los directorios de complementos dentro de otros no se muestran en la app. Explora el sitio web o pega los enlaces de cada manifiesto.";
 "New" = "Nuevo";
@@ -1638,6 +1651,7 @@
 "Not found in %lld sources" = "No está en %lld fuentes";
 "Not found in 1 source" = "No está en 1 fuente";
 "Not in my library" = "Fuera de mi biblioteca";
+"Not installed" = "Sin instalar";
 "Not linked to AniList. Playback here does not update watched progress or local resume." = "No está vinculado a AniList. Lo que veas aquí no actualiza tu progreso ni el punto donde lo dejaste.";
 "Not listed" = "Sin datos";
 "Not now" = "Ahora no";
@@ -2033,6 +2047,8 @@
 "Remove MangaBaka link" = "Quitar vínculo con MangaBaka";
 "Remove bookmark" = "Quitar marcador";
 "Remove bookmarks" = "Quitar marcadores";
+"Remove everything of the trial" = "Quitar todo lo de la prueba";
+"Remove everything of the trial?" = "¿Quitar todo lo de la prueba?";
 "Remove extension" = "Quitar extensión";
 "Remove from AniList" = "Quitar de AniList";
 "Remove from Home" = "Quitar de Inicio";
@@ -2307,6 +2323,7 @@
 "Share series" = "Compartir serie";
 "Share stack" = "Compartir stack";
 "Share story" = "Compartir noticia";
+"Share the report" = "Compartir el informe";
 "Share this conversation" = "Compartir esta conversación";
 "Shelves (iPhone)" = "Estantes (iPhone)";
 "Shortcuts" = "Atajos";
@@ -2522,6 +2539,7 @@
 "The daily backup is made when you open AniNext. The last 7 are kept." = "La copia diaria se hace al abrir AniNext. Se guardan las últimas 7.";
 "The default categories start selected each time you save." = "Las categorías predeterminadas aparecen elegidas cada vez que guardas.";
 "The easiest to start with. One add-on is enough." = "Lo más fácil para empezar. Basta con un complemento.";
+"The engine’s memory is free again once you close AniNext completely." = "La memoria del motor se libera cuando cierras AniNext por completo.";
 "The feed is kept in All feeds: hold + in For you." = "El feed se guarda en Todos los feeds: mantén presionado + en Para ti.";
 "The feed is removed from Home and Explore. Your library isn't changed." = "El feed se quita de Inicio y Explorar. Tu biblioteca no cambia.";
 "The host allowlist is not a DNS firewall: only approve domains you trust. Third-party providers may log searches. Filename/episode hints are approximate; always verify the selected torrent and file." = "La lista de servidores permitidos no es un cortafuegos de DNS: aprueba solo dominios en los que confíes. Los proveedores de terceros pueden registrar las búsquedas. Los nombres de archivo y episodio son aproximados; comprueba siempre el torrent y el archivo elegidos.";
@@ -2536,6 +2554,7 @@
 "The other app can't link sources, so each goes in once, under the source it opens with. What you read on its other sources is counted in." = "La otra app no puede vincular fuentes, así que cada una va una sola vez, con la fuente con la que se abre. También cuenta lo que leíste en sus otras fuentes.";
 "The picture stays here, but the sound goes to %@." = "La imagen se queda aquí, pero el sonido va a %@.";
 "The picture stays here, but the sound goes to %lld." = "La imagen se queda aquí, pero el sonido va a %lld.";
+"The report has times and memory, no titles and nothing you searched for." = "El informe tiene tiempos y memoria, sin títulos ni nada de lo que buscaste.";
 "The saved value is no longer supported. Choose a new value or restore defaults." = "El valor guardado ya no es compatible. Elige otro o restaura los originales.";
 "The story" = "La historia";
 "The stream you pick then plays on the TV. This device can sleep meanwhile: the TV loads the video itself and tells AniNext where you stopped." = "El stream que elijas se reproduce entonces en la TV. Mientras tanto este dispositivo puede estar bloqueado: la TV carga el video por su cuenta y le dice a AniNext dónde te quedaste.";
@@ -2573,6 +2592,7 @@
 "This collection is hidden by your Content preferences." = "Esta colección está oculta por tus Preferencias de contenido.";
 "This collection is hidden by your mature-source preference." = "Esta colección está oculta por tu preferencia sobre fuentes para adultos.";
 "This conversation opens by itself once the episode is marked as watched. Until then its title, comments and pictures stay hidden." = "Esta conversación se abre sola cuando el episodio esté marcado como visto. Hasta entonces, su título, comentarios e imágenes siguen ocultos.";
+"This copy of AniNext has no Cloudstream engine in it." = "Esta copia de AniNext no incluye el motor de Cloudstream.";
 "This deletes the extension and its %@ sources from this device." = "Esto elimina de este dispositivo la extensión y sus %@ fuentes.";
 "This deletes the extension and its %lld sources from this device." = "Esto elimina de este dispositivo la extensión y sus %lld fuentes.";
 "This deletes the extension and its source from this device." = "Esto elimina de este dispositivo la extensión y su fuente.";

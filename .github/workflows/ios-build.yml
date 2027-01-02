@@ -476,6 +476,8 @@ jobs:
         run: python3 scripts/ci-cache-mtimes.py restore build/.ci-input-mtimes.json App Sources SafariExtension AnimeCompanion.xcodeproj Package.swift Package.resolved build/MangaRuntime.xcframework
       - name: Get llama.cpp for downloaded translation models
         run: bash scripts/fetch-llama.sh
+      - name: Get the engine for Cloudstream extensions
+        run: bash scripts/fetch-cloudstream.sh
       - name: Compile universal iPhone and iPad app
         run: |
           xcodebuild -project AnimeCompanion.xcodeproj -scheme AnimeCompanion \
@@ -498,6 +500,11 @@ jobs:
           # The app must open without llama.cpp too, and find it where it is.
           test -f build/Build/Products/Release-iphoneos/AnimeCompanion.app/Frameworks/llama.framework/llama
           otool -L build/Build/Products/Release-iphoneos/AnimeCompanion.app/AnimeCompanion | grep 'llama.framework.*weak'
+          # Nor does it link the Java runtime, which would slow every start of the app.
+          test -f build/Build/Products/Release-iphoneos/AnimeCompanion.app/Frameworks/OpenJDKRuntime.framework/lib/lib/modules
+          test -f build/Build/Products/Release-iphoneos/AnimeCompanion.app/CloudstreamEngine/engine-jvm.jar
+          test -f build/Build/Products/Release-iphoneos/AnimeCompanion.app/CloudstreamLicenses.txt
+          ! otool -L build/Build/Products/Release-iphoneos/AnimeCompanion.app/AnimeCompanion | grep OpenJDK
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/AnimeCompanion.app Payload/
           ditto -c -k --sequesterRsrc --keepParent Payload AniNext-unsigned.ipa
@@ -601,6 +608,9 @@ jobs:
             simulator-derived-v1-${{ runner.arch }}-${{ steps.toolchain.outputs.id }}-
       - name: Restore only content-matching Xcode input timestamps
         run: python3 scripts/ci-cache-mtimes.py restore build/Simulator/.ci-input-mtimes.json App Sources Tests SafariExtension AnimeCompanion.xcodeproj Package.swift build/MangaRuntime.xcframework
+      - name: Get the engine for Cloudstream extensions
+        # Its simulator part is for Apple silicon only.
+        run: if [[ "$(uname -m)" == arm64 ]]; then bash scripts/fetch-cloudstream.sh; fi
       - name: Compile the app and its tests for the simulator
         run: |
           rm -f build/Simulator/Build/Products/*.xctestrun
