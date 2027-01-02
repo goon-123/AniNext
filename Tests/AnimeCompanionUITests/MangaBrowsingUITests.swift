@@ -315,8 +315,9 @@ final class MangaBrowsingUITests: XCTestCase {
         let failure = app.descendants(matching: .any)["manga-list-failure"]
         XCTAssertTrue(failure.waitForExistence(timeout: 10), "A link without a list says so")
         capture("Extension-Lists-Failure", app)
-        // At its end: a tap on the words puts the cursor between them.
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        // Behind the words, where the cursor goes to their end; the very edge of the row takes no tap.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 30) + "https://lists.example.org/index.min.json")
         app.buttons["manga-list-add"].tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 10))
