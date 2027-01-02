@@ -4,7 +4,9 @@ Everything in builds 310 and 312, plus the changes below. Build 311 was the same
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53280092141/artifacts/18459498693 (expires 2027-02-01), 82 MB
 
-CI (run 53280092141): the build, Core tests and both iPhone UI tests passed; the Swift runtime tests were still running when this was written. In the simulator the engine started, installed Internet Archive and showed its first row within about ten seconds. Opening a title there answered "Error loading: Invalid JSON response", the extension's text for any failure while it loads a title; the cause isn't known yet.
+CI (run 53280092141): the build, Core and runtime tests and both iPhone UI tests passed. In the simulator the engine started, installed Internet Archive and showed its first row within about seven seconds.
+
+A closer test (run 53283491314) opened seven of its titles. The four from a search opened, and three of them had videos, two with an MP4. The three newest in its row, recordings of TV news, answer "Error loading: Invalid JSON response": the website sends a list where the extension expects one text (`files[].original`). That is the extension's to fix. Playing a video wasn't tried. The covers were empty in the UI test's pictures only because that test mode loads no pictures; the website does send them.
 
 - **Settings → Video sources → Cloudstream (trial):** installs an extension from Cloudstream's own list, shows its rows, searches, opens a title, finds its videos and plays what Apple's player can. Each step is timed, with the app's memory after it, and "Share the report" sends that without titles or search words.
 - **Only for measuring.** No own lists yet, no design, no MKV. It decides whether steps 2 to 5 of docs/CLOUDSTREAM_PLAN.md are worth it.
@@ -17,7 +19,7 @@ CI (run 53280092141): the build, Core tests and both iPhone UI tests passed; the
 
 ### Checklist
 1. Settings → Video sources → Cloudstream (trial) → Internet Archive. How long until its first row is there?
-2. Open a title → Find videos → play one.
+2. Search for "cartoon", open a title → Find videos → play one. The newest titles in the row don't open, see above.
 3. Go back to the trial's page → Share the report.
 4. AniNext still opens as fast as before, and reading and My Library work after the trial.
 
