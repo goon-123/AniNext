@@ -1,10 +1,10 @@
 ## Several extension lists at once (0.62.153, build 308)
 
-Everything in build 307, plus the changes below. Not on main until it's approved.
+Everything in build 307, plus the changes below. On main since 2027-01-02. Not released publicly yet.
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53263146039/artifacts/18452294012 (expires 2027-02-01)
 
-CI: running
+CI (run 53263146039): the build, Core and runtime tests passed. Adding, switching and removing a list passed on iPad. On iPhone that test had a wrong step. The link between two stories failed on iPad there and passed in run 53268365834 (corrected tests).
 
 - **More lists than Keiyoushi:** "Add a list" on the page where sources are added takes a link: the list's GitHub page, its index.pb or index.min.json, or an install link for Mihon. Up to 20 lists, each with its number of extensions, last check, page, link and "Remove list".
 - **Both formats** are read: the current one and the older one some lists still use.
@@ -31,7 +31,7 @@ CI: running
 
 ## Every series in a story, and Find anime for any words (0.62.152, build 307)
 
-Everything in build 306, plus the changes below. Not on main until it's approved.
+Everything in build 306, plus the changes below. On main since 2027-01-02. Not released publicly yet.
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53245707484/artifacts/18445138423 (expires 2027-02-01)
 
