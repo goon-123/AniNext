@@ -106,6 +106,7 @@ struct MySourcesView: View {
     @State private var card: Card?
     @State private var next = Next()
     @State private var verifying: MangaSourceReference?
+    @State private var removing: InstalledMangaExtension?
     /// A long list to check, waiting for a yes.
     @State private var confirming: [MangaSourceReference]?
     @State private var updateTask: Task<Void, Never>?
@@ -137,6 +138,10 @@ struct MySourcesView: View {
             .sheet(item: $card, onDismiss: { next.action?(); next.action = nil }) { card in
                 MySourceCard(id: card.id, batch: batch, leave: leave, check: { check($0) }, verify: { source in leave { verifying = source } })
             }
+            .confirmationDialog("Remove \(removing?.descriptor.name ?? "")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                                titleVisibility: .visible, presenting: removing) { entry in
+                Button("Remove", role: .destructive) { Task { await store.remove(entry.id) } }.accessibilityIdentifier("my-sources-remove-confirm")
+            } message: { _ in Text("Your reading history stays.") }
             .sheet(item: $verifying) { source in MangaSourceSessionView(source: source, verifying: true) { start([source]) } }
             .confirmationDialog("Check \(confirming?.count ?? 0) sources?", isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
                                 titleVisibility: .visible, presenting: confirming) { sources in
@@ -332,6 +337,10 @@ struct MySourcesView: View {
             }.buttonStyle(.plain).accessibilityAddTraits(isSelected ? .isSelected : []).accessibilityIdentifier("manga-installed-" + entry.id)
             if !selecting { need(entry) }
         }.accessibilityElement(children: .contain).contextMenu { if !selecting { held(entry) } }
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                // Red by hand: as a destructive button it would take the row away before the question is answered.
+                if !selecting { Button { removing = entry } label: { Label("Remove", systemImage: "trash") }.tint(.red).disabled(store.busy) }
+            }
     }
     /// The one thing a source needs, or an arrow.
     @ViewBuilder private func need(_ entry: InstalledMangaExtension) -> some View {
@@ -357,6 +366,7 @@ struct MySourcesView: View {
             Button(pinned ? "Unpin" : "Pin to top", systemImage: pinned ? "pin.slash" : "pin") { Task { await reading.pin(source) } }
         }
         Button("Select", systemImage: "checkmark.circle") { selecting = true; selected = [entry.id] }
+        Button("Remove", systemImage: "trash", role: .destructive) { removing = entry }.disabled(store.busy)
     }
 }
 
@@ -784,12 +794,17 @@ private struct MySourcesAdd: View {
     @State private var choosingLanguages: MangaExtensionDescriptor?
     /// Only this list's extensions are offered; empty is every list.
     @State private var list = ""
+    @State private var managingLists = false
     /// Added while this page is open. They stay in place with a check mark.
     @State private var added: Set<String> = []
     @FocusState private var searching: Bool
     private var mature: Bool { preferences.mangaBakaContent.allowsMatureSources }
     /// AniNext has only tested Keiyoushi's.
     private var othersList: Bool { list != MangaRepository.keiyoushi.id && store.repositories.contains { $0.id == list } }
+    private var listName: String {
+        let lists = store.repositories
+        return (lists.first { $0.id == list } ?? (lists.count == 1 ? lists.first : nil)).map { store.name($0) } ?? L("All lists")
+    }
     private func available(_ language: String) -> [MangaExtensionDescriptor] {
         (store.offered(list)?.extensions ?? []).filter { entry in
             guard store.installed(entry.id) == nil || added.contains(entry.id), entry.matches(query: query, language: language, includeAdult: mature) else { return false }
@@ -818,13 +833,13 @@ private struct MySourcesAdd: View {
             } else if store.refreshing && !store.loading {
                 HStack(spacing: 12) { ProgressView(); Text("Loading extensions…") }.listRowBackground(Theme.surface)
             }
-            if store.state.hasLists { repository }
             Section {
                 PageLink { MangaBakaContentSettingsView().toolbar(.visible, for: .navigationBar) } label: { LabeledContent("Content ratings", value: preferences.mangaBakaContent.summary) }
             }.listRowBackground(Theme.surface)
         }
         .listSectionSpacing(14).contentMargins(.top, 4, for: .scrollContent).accessibilityIdentifier("my-sources-add")
         .refreshable { if store.state.hasLists { await store.refresh() } }
+        .sheet(isPresented: $managingLists) { AppNavigationStack { MangaListsPage(list: $list) } }
         .sheet(item: $choosingLanguages) { entry in
             AppNavigationStack {
                 MangaLanguageSelectionView(name: entry.name, languages: entry.selectableLanguages, initial: MangaLanguageSelectionView.suggested(for: entry.selectableLanguages),
@@ -849,7 +864,14 @@ private struct MySourcesAdd: View {
         }.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
         // A row of its own: the list rounds the corners of the row above, which cut into the switch.
         Section {
-            MangaListPicker(list: $list)
+            Button { managingLists = true } label: {
+                HStack(spacing: 8) {
+                    Text("Lists").foregroundStyle(Color.primary)
+                    Spacer(minLength: 8)
+                    Text(listName).foregroundStyle(.secondary).lineLimit(1)
+                    Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary).accessibilityHidden(true)
+                }.contentShape(Rectangle())
+            }.accessibilityHint("Add, remove or choose a list").accessibilityIdentifier("my-sources-lists")
             if !othersList { Toggle("Only sources tested with AniNext", isOn: $testedOnly).accessibilityIdentifier("my-sources-tested") }
         }.listRowBackground(Theme.surface)
     }

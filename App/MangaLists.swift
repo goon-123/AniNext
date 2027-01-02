@@ -48,7 +48,7 @@ struct MangaListsCard: View {
                 .frame(width: 40, height: 40).background(Theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 11)).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.name(list)).font(.headline).lineLimit(1)
-                Text(detail(list)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                Text(store.listDetail(list)).font(.caption).foregroundStyle(.secondary).lineLimit(2)
             }.frame(maxWidth: .infinity, alignment: .leading)
             Menu {
                 if let page = list.pageURL { Link(destination: page) { Label("Open its page", systemImage: "safari") } }
@@ -59,10 +59,85 @@ struct MangaListsCard: View {
                 .accessibilityLabel("Options for \(store.name(list))")
         }.accessibilityElement(children: .contain).accessibilityIdentifier("manga-list-" + list.label)
     }
-    private func detail(_ list: MangaRepository) -> String {
-        [store.catalogs[list.id].map { L($0.extensions.count, "1 extension", "\($0.extensions.count.formatted()) extensions") },
-         store.checked[list.id].map { L("checked \($0.formatted(.relative(presentation: .named)))") },
+}
+
+private extension MangaExtensionStore {
+    func listDetail(_ list: MangaRepository) -> String {
+        [catalogs[list.id].map { L($0.extensions.count, "1 extension", "\($0.extensions.count.formatted()) extensions") },
+         checked[list.id].map { L("checked \($0.formatted(.relative(presentation: .named)))") },
          list.isKeiyoushi ? nil : list.label].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+/// The lists on a page of their own: choose whose sources are shown, add one or remove one.
+struct MangaListsPage: View {
+    @EnvironmentObject private var store: MangaExtensionStore
+    @Environment(\.dismiss) private var dismiss
+    @Binding var list: String
+    init(list: Binding<String>) { _list = list }
+    @State private var adding = false
+    @State private var removing: MangaRepository?
+    /// A new list is shown at once, so there is nothing left to do here.
+    @State private var finished = false
+    private var chosen: String { store.repositories.count > 1 && store.repositories.contains { $0.id == list } ? list : "" }
+    var body: some View {
+        let lists = store.repositories
+        List {
+            Section {
+                if lists.count > 1 { choice("", title: L("All lists"), detail: nil) }
+                ForEach(lists) { item in
+                    HStack(spacing: 6) {
+                        choice(lists.count > 1 ? item.id : "", title: store.name(item), detail: store.listDetail(item), id: item.label)
+                        Button { removing = item } label: {
+                            Image(systemName: "trash").foregroundStyle(.red).frame(width: 44, height: 44).contentShape(Rectangle())
+                        }.buttonStyle(.borderless).disabled(store.busy).accessibilityLabel("Remove \(store.name(item))").accessibilityIdentifier("manga-list-remove-" + item.label)
+                    }
+                    .contextMenu {
+                        if let page = item.pageURL { Link(destination: page) { Label("Open its page", systemImage: "safari") } }
+                        Button { UIPasteboard.general.url = item.indexURL } label: { Label("Copy link", systemImage: "doc.on.doc") }
+                    }
+                }
+            } footer: { if lists.count > 1 { Text("Tap a list to see only its sources.") } }
+                .listRowBackground(Theme.surface)
+            Section {
+                Button { adding = true } label: { Label("Add a list", systemImage: "plus") }.disabled(store.busy).accessibilityIdentifier("manga-add-list")
+                if !store.state.repositoryAdded {
+                    Button { Task { do { try await store.add(.keiyoushi) } catch is CancellationError {} catch { store.error = error.localizedDescription } } } label: {
+                        Label("Add Keiyoushi", systemImage: "plus.circle")
+                    }.disabled(store.busy).accessibilityIdentifier("manga-add-repository")
+                }
+                if !lists.isEmpty {
+                    Button { Task { await store.refresh() } } label: {
+                        HStack { Label("Check for updates", systemImage: "arrow.clockwise"); Spacer(); if store.refreshing { ProgressView() } }
+                    }.disabled(store.busy).accessibilityIdentifier("manga-refresh")
+                }
+            }.listRowBackground(Theme.surface)
+            if let error = store.error {
+                Section { Label(error, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(.orange) }.listRowBackground(Theme.surface)
+            }
+        }
+        .scrollContentBackground(.hidden).background(Theme.background).tint(Theme.accent)
+        .navigationTitle("Lists").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("manga-lists-done") } }
+        .sheet(isPresented: $adding, onDismiss: { if finished { dismiss() } }) {
+            AppNavigationStack { MangaListAddition { list = $0.id; finished = true } }
+        }
+        .confirmationDialog("Remove \(removing.map { store.name($0) } ?? "")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                            titleVisibility: .visible, presenting: removing) { chosen in
+            Button("Remove list", role: .destructive) { Task { await store.remove(chosen); if list == chosen.id { list = "" } } }
+        } message: { _ in Text("Its installed extensions stay on this device. Add the list again to install more or get updates.") }
+    }
+    private func choice(_ value: String, title: String, detail: String?, id: String = "all") -> some View {
+        Button { list = value; dismiss() } label: {
+            HStack(spacing: 12) {
+                Image(systemName: chosen == value ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(chosen == value ? Theme.accent : Color.secondary).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).foregroundStyle(Color.primary).lineLimit(1)
+                    if let detail { Text(detail).font(.footnote).foregroundStyle(.secondary).lineLimit(2) }
+                }.frame(maxWidth: .infinity, alignment: .leading)
+            }.frame(minHeight: 44).contentShape(Rectangle())
+        }.buttonStyle(.borderless).accessibilityElement(children: .combine).accessibilityAddTraits(chosen == value ? [.isButton, .isSelected] : .isButton)
+            .accessibilityIdentifier("manga-list-" + id)
     }
 }
 

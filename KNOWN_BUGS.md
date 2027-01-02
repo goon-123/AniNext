@@ -35,6 +35,13 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 
 ## Fixed
 
+### Build 310 (0.62.155) — not confirmed on a phone yet
+
+### Installing from another extension list stops with "GitHub has no matching SHA-256"
+
+- Reported: 2 January 2027, on iPhone with build 308.
+- Cause, checked: the list names its packages under the repository's old name, and GitHub answers with the new one. AniNext wanted both addresses to be equal.
+
 ### Build 287 (0.62.132) — confirmed on iPhone, 29 December 2026
 
 ### A feed stops after its first series

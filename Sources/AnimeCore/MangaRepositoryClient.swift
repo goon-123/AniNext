@@ -31,8 +31,12 @@ public struct MangaRepositoryClient: Sendable {
     /// the list's key, and the number is the one of what was checked.
     public func verifiedPackage(_ entry: MangaExtensionDescriptor, signingKey: String?, refresh: Bool = false) async throws -> (MangaExtensionDescriptor, Data) {
         if (try? MangaReleaseLocation(entry)) != nil {
-            let descriptor = try await verifiedDescriptor(entry, refresh: refresh)
-            return (descriptor, try await package(descriptor))
+            do {
+                let descriptor = try await verifiedDescriptor(entry, refresh: refresh)
+                return (descriptor, try await package(descriptor))
+            } catch MangaExtensionError.checksumUnavailable where entry.list != nil && signingKey != nil {
+                // GitHub has no number for files from before it published them. The signature says as much.
+            }
         }
         guard entry.supportsRuntime else { throw MangaExtensionError.unsupportedAPI }
         guard entry.list != nil, let signingKey else { throw MangaExtensionError.invalidRepository }
@@ -44,7 +48,8 @@ public struct MangaRepositoryClient: Sendable {
     private static let packageLimit = 32 * 1024 * 1024
 
     /// Always replaces cached catalog hashes, including values saved by older app
-    /// versions. Only GitHub's digest for this exact tag, filename and URL is used.
+    /// versions. Only GitHub's digest for this exact tag, filename and URL is used;
+    /// another list's repository may have been renamed since the list was written.
     public func verifiedDescriptor(_ entry: MangaExtensionDescriptor, refresh: Bool = false) async throws -> MangaExtensionDescriptor {
         let location = try MangaReleaseLocation(entry)
         // Keiyoushi publishes every extension in a few shared releases, so one
@@ -61,7 +66,10 @@ public struct MangaRepositoryClient: Sendable {
     }
 
     private static func verified(_ entry: MangaExtensionDescriptor, location: MangaReleaseLocation, release: MangaRelease) -> MangaExtensionDescriptor? {
-        let matches = release.assets.filter { $0.name == location.filename && $0.url == entry.apkURL.absoluteString && $0.state == "uploaded" }
+        let matches = release.assets.filter { 
+            $0.name == location.filename && $0.state == "uploaded"
+                && ($0.url == entry.apkURL.absoluteString || entry.list != nil && location.isSameFile($0.url))
+        }
         guard matches.count == 1, let digest = matches.first?.digest, digest.hasPrefix("sha256:"),
               let checksum = checksum(String(digest.dropFirst(7))) else { return nil }
         var verified = entry
@@ -103,6 +111,13 @@ private struct MangaReleaseLocation {
     let tag: String
     let filename: String
     let apiURL: URL
+    /// GitHub answers for a repository's old name with its new one. The release was asked for under the
+    /// name in the list, so the same tag and file under another owner or name is that very file.
+    func isSameFile(_ address: String) -> Bool {
+        guard let p = URLComponents(string: address), p.scheme == "https", p.host == "github.com", p.query == nil, p.fragment == nil else { return false }
+        let parts = p.path.split(separator: "/").map(String.init)
+        return parts.count == 6 && Array(parts[2...]) == ["releases", "download", tag, filename]
+    }
     /// Keiyoushi's extensions come from Keiyoushi's releases alone.
     init(_ entry: MangaExtensionDescriptor) throws {
         guard let p = URLComponents(url: entry.apkURL, resolvingAgainstBaseURL: false),

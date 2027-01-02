@@ -1,3 +1,21 @@
+## Installing from other lists, and lists in My sources (0.62.155, build 310)
+
+Everything in build 309, plus the changes below. On main since 2027-01-02. Not released publicly yet.
+
+- **Installing from another list works where its repository was renamed.** AniNext stopped with "GitHub has no matching SHA-256 for this release file", because GitHub answers with the repository's new name while the list still has the old one. The same release and file name now count as the same file.
+- **No checksum on GitHub:** files from before GitHub published checksums are checked against the list's own signing key instead. Keiyoushi's packages are checked as strictly as before.
+- **Lists in My sources (iPhone):** "Lists" stands above the sources on Add. It opens one page to choose a list, add one, or remove one with the red bin. The same card is no longer at the far end of the page.
+- **Remove a source from its row:** swipe it to the left on Installed, or hold it. AniNext asks first.
+
+**Not tried:** an installation from the real list on a phone. Its package was downloaded and carries the signing key that the list names.
+
+### Checklist
+1. My sources → Add → Lists → your list: tap Add on one of its sources. It installs; read a chapter.
+2. Lists: add one, then remove it with the red bin. Installed sources stay.
+3. Installed: swipe a source to the left → Remove. It asks, then the source is gone.
+
+---
+
 ## A website's block is no longer called a check (0.62.154, build 309)
 
 Everything in build 308, plus the changes below. On main since 2027-01-02. Not released publicly yet.

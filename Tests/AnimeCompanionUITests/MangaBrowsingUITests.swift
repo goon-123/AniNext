@@ -305,6 +305,12 @@ final class MangaBrowsingUITests: XCTestCase {
         else { app.segmentedControls["manga-sources-tab"].buttons.element(boundBy: 1).tap() }
         func offered(_ name: String) -> XCUIElement { app.buttons["manga-install-eu.kanade.tachiyomi.extension." + name] }
         let add = app.buttons["manga-add-list"], other = app.descendants(matching: .any)["manga-list-lists.example.org"]
+        if XCUIApplication.isPhone {
+            // On the first screen, over the sources.
+            let lists = app.buttons["my-sources-lists"]
+            XCTAssertTrue(lists.waitForExistence(timeout: 10), app.debugDescription); XCTAssertTrue(lists.isHittable)
+            capture("My-Sources-Add", app); lists.tap()
+        }
         app.revealInContent(add); XCTAssertTrue(add.waitForExistence(timeout: 10), app.debugDescription)
         capture("Extension-Lists-One", app)
         add.tap()
@@ -325,12 +331,27 @@ final class MangaBrowsingUITests: XCTestCase {
         XCTAssertTrue(offered("tidepool").waitForExistence(timeout: 10), app.debugDescription)
         XCTAssertFalse(offered("nightferry").exists)
         capture("Extension-Lists-New", app)
-        app.revealInContent(other); capture("Extension-Lists-Two", app)
-        app.buttons["Options for Harbor List"].tap()
-        XCTAssertTrue(app.buttons["Remove list"].waitForExistence(timeout: 5)); app.buttons["Remove list"].tap()
+        if XCUIApplication.isPhone {
+            app.buttons["my-sources-lists"].tap()
+            let remove = app.buttons["manga-list-remove-lists.example.org"]
+            XCTAssertTrue(remove.waitForExistence(timeout: 10), app.debugDescription); capture("Extension-Lists-Two", app); remove.tap()
+        } else {
+            app.revealInContent(other); capture("Extension-Lists-Two", app)
+            app.buttons["Options for Harbor List"].tap()
+            XCTAssertTrue(app.buttons["Remove list"].waitForExistence(timeout: 5)); app.buttons["Remove list"].tap()
+        }
         XCTAssertTrue(app.staticTexts["Remove Harbor List?"].waitForExistence(timeout: 5)); app.buttons["Remove list"].firstMatch.tap()
         XCTAssertTrue(other.waitForNonExistence(timeout: 10))
+        if XCUIApplication.isPhone { capture("Extension-Lists-Removed", app); app.buttons["manga-lists-done"].tap() }
         XCTAssertTrue(offered("nightferry").waitForExistence(timeout: 10), "Keiyoushi's are back")
+        guard XCUIApplication.isPhone else { return }
+        // A source goes from its row, after a question.
+        app.buttons["my-sources-tab-installed"].tap()
+        let installed = app.buttons["manga-installed-eu.kanade.tachiyomi.extension.en.webtoonpreview"]
+        XCTAssertTrue(installed.waitForExistence(timeout: 10)); installed.swipeLeft()
+        XCTAssertTrue(app.buttons["Remove"].waitForExistence(timeout: 5), app.debugDescription); app.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Your reading history stays."].waitForExistence(timeout: 5), app.debugDescription)
+        capture("My-Sources-Remove", app); XCTAssertTrue(installed.exists, "Nothing goes before the answer")
     }
     @MainActor private func launch(_ extra: [String] = []) -> XCUIApplication {
         continueAfterFailure = false

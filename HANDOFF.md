@@ -1,3 +1,15 @@
+## Installing from other lists, and lists in My sources (0.62.155, build 310)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaRepositoryClient.verified` compared `browser_download_url` with the address in the list. For a renamed repository the API follows the old name and answers with the new one. `MangaReleaseLocation.isSameFile` accepts the same tag and file name under another owner or name, for entries of other lists only: the release was asked for under the list's own address.
+- `verifiedPackage` falls back to `MangaPackageSignature` when such an entry has no usable digest.
+- `MangaListsPage` is the phone's page for lists (`my-sources-lists` on Add). `MangaListsCard` stays on iPad, in Settings and where no list is added yet.
+- The swipe's Remove is not a destructive button: SwiftUI takes the row away for one before the question is answered.
+- `Sources/AnimeCore/CloudstreamModels.swift` is the first part of step 1 of docs/CLOUDSTREAM_PLAN.md. Nothing in the app uses it yet.
+
+---
+
 ## A website's block is no longer called a check (0.62.154, build 309)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

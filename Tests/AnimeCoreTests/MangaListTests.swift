@@ -201,6 +201,26 @@ final class MangaListTests: XCTestCase {
         XCTAssertEqual(descriptor.sha256, digest); XCTAssertEqual(descriptor.list, address)
         XCTAssertEqual(data, Data("package".utf8))
     }
+    func testAListsRepositoryThatWasRenamedStillInstalls() async throws {
+        let apk = "https://github.com/owned/lists/releases/download/7/one.apk"
+        let entry = try XCTUnwrap(MangaExtensionCatalog.decode(index([entry("one", code: 3, apk: apk)]), repository: MangaRepository(address)).extensions.first)
+        let digest = String(repeating: "e", count: 64)
+        func install(_ address: String, digest: String?) async throws -> MangaExtensionDescriptor {
+            var asset: [String: Any] = ["name": "one.apk", "browser_download_url": address, "state": "uploaded"]
+            asset["digest"] = digest.map { "sha256:" + $0 }
+            let release = try JSONSerialization.data(withJSONObject: ["tag_name": "7", "draft": false, "assets": [asset]])
+            let transport = ListTransport(["https://api.github.com/repos/owned/lists/releases/tags/7": release, apk: Data("package".utf8)])
+            return try await MangaRepositoryClient(transport: transport).verifiedPackage(entry, signingKey: key).0
+        }
+        // GitHub answers under the new name.
+        let renamed = try await install("https://github.com/new-owner/lists/releases/download/7/one.apk", digest: digest)
+        XCTAssertEqual(renamed.sha256, digest)
+        // Another release, another website or no number: then only the signature counts, and this package has none.
+        for (address, digest) in [("https://github.com/owned/lists/releases/download/8/one.apk", digest), ("https://example.com/owned/lists/releases/download/7/one.apk", digest), (apk, nil)] {
+            do { _ = try await install(address, digest: digest); XCTFail("Accepted \(address)") }
+            catch { XCTAssertEqual(error as? MangaExtensionError, .signatureMismatch) }
+        }
+    }
 
     // MARK: Made-up lists
 
