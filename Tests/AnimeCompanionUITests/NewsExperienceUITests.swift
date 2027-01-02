@@ -362,8 +362,11 @@ final class NewsExperienceUITests: XCTestCase {
         sleep(1); capture("Story-Link", app)
         let linked = app.textViews.matching(NSPredicate(format: "value CONTAINS %@", "The first evening at the harbor.")).firstMatch
         link.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.8)).tap()
-        if !linked.waitForExistence(timeout: 5) { link.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.2)).tap() }
-        XCTAssertTrue(linked.waitForExistence(timeout: 10))
+        if !linked.waitForExistence(timeout: 10) {
+            capture("Story-Link-Tapped", app)
+            if link.exists { link.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.2)).tap() }
+        }
+        XCTAssertTrue(linked.waitForExistence(timeout: 10), app.debugDescription)
         capture("Story-Linked", app)
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(link.waitForExistence(timeout: 10))
