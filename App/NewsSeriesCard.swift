@@ -99,6 +99,7 @@ struct NewsAnimeSearch: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() }.accessibilityIdentifier("news-find-close") } }
             .task(id: Request(query: query, attempt: attempt)) { await search() }
         }
+        .tint(look.paper.accent)
         .onAppear { if !started { started = true; query = NewsSeries.searches(for: words).first ?? "" } }
     }
     private struct Request: Equatable { let query: String, attempt: Int }

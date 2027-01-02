@@ -322,7 +322,9 @@ final class NewsExperienceUITests: XCTestCase {
         show(find); capture("Listed-Series-Unknown", app); find.tap()
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10)); XCTAssertEqual(field.value as? String, "A Name Nobody Knows")
-        XCTAssertTrue(app.buttons["news-listed-series"].firstMatch.waitForExistence(timeout: 10))
+        // On an iPad the cards of the story behind the search are there as well.
+        let result = card("Phase 2 title 2")
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
         capture("Find-Anime", app)
         app.buttons["news-find-close"].tap()
         XCTAssertTrue(field.waitForNonExistence(timeout: 10))
@@ -336,11 +338,10 @@ final class NewsExperienceUITests: XCTestCase {
         capture("Find-Anime-Menu", app)
         look.tap()
         XCTAssertTrue(field.waitForExistence(timeout: 10))
-        let result = app.buttons["news-listed-series"].firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 10))
         // Without an AniList account the plus says so on its card.
         let before = result.label
-        app.buttons["news-listed-series-add"].firstMatch.tap()
+        result.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -58, dy: 0)).tap()
         let told = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: result)
         XCTAssertEqual(XCTWaiter.wait(for: [told], timeout: 10), .completed)
         result.tap()
