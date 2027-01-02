@@ -2,6 +2,10 @@
 
 Everything in builds 310 and 312, plus the changes below. Build 311 was the same without 312. On main since 2027-01-02. Not released publicly yet.
 
+IPA: https://github.com/goon-123/AniNext/actions/runs/53280092141/artifacts/18459498693 (expires 2027-02-01), 82 MB
+
+CI (run 53280092141): the build, Core tests and both iPhone UI tests passed; the Swift runtime tests were still running when this was written. In the simulator the engine started, installed Internet Archive and showed its first row within about ten seconds. Opening a title there answered "Error loading: Invalid JSON response", the extension's text for any failure while it loads a title; the cause isn't known yet.
+
 - **Settings → Video sources → Cloudstream (trial):** installs an extension from Cloudstream's own list, shows its rows, searches, opens a title, finds its videos and plays what Apple's player can. Each step is timed, with the app's memory after it, and "Share the report" sends that without titles or search words.
 - **Only for measuring.** No own lists yet, no design, no MKV. It decides whether steps 2 to 5 of docs/CLOUDSTREAM_PLAN.md are worth it.
 - **Nothing starts by itself.** The engine is loaded with the first tap there and stays in memory until AniNext is closed.
@@ -22,6 +26,10 @@ Everything in builds 310 and 312, plus the changes below. Build 311 was the same
 ## Blocked sources load through a hidden web page (0.62.157, build 312)
 
 Everything in build 309, plus the changes below. On main since 2027-01-02. Not released publicly yet. Build 310 is not in it.
+
+IPA: https://github.com/goon-123/AniNext/actions/runs/53279392498/artifacts/18459257338 (expires 2027-02-01)
+
+CI (run 53279392498): the build, Core and runtime tests passed. UI tests were not run.
 
 - **When a website blocks AniNext's request**, AniNext opens it in a real web page behind the app and reads the answer there, by itself. This is for every source, not only Temple Scan: lists, search, series, chapters and pictures. The first load takes a few seconds longer; the page then stays open for a minute and a half, so the next ones are quick.
 - **Checks work as before:** if that page shows a check that passes by itself, the source goes on. One that wants a person still gets Verify.
@@ -44,7 +52,7 @@ Everything in build 309, plus the changes below. On main since 2027-01-02, with 
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53276572164/artifacts/18457069935 (expires 2027-02-01)
 
-CI (run 53276572164): the build, Core tests and the list test on iPhone and iPad passed.
+CI (run 53276572164): the build, Core and runtime tests passed, and the list test on iPhone and iPad.
 
 - **Installing from another list works where its repository was renamed.** AniNext stopped with "GitHub has no matching SHA-256 for this release file", because GitHub answers with the repository's new name while the list still has the old one. The same release and file name now count as the same file.
 - **No checksum on GitHub:** files from before GitHub published checksums are checked against the list's own signing key instead. Keiyoushi's packages are checked as strictly as before.
