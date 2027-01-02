@@ -2,7 +2,7 @@
 
 Everything in build 306, plus the changes below. Not on main until it's approved.
 
-IPA: building
+IPA: https://github.com/goon-123/AniNext/actions/runs/53245707484/artifacts/18445138423 (expires 2027-02-01)
 
 CI: running
 
