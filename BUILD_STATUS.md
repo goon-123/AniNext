@@ -2,6 +2,10 @@
 
 Everything in build 309, plus the changes below. On main since 2027-01-02. Not released publicly yet. Builds 310 and 311 (`claude/news-feeds`) are not in it.
 
+IPA: https://github.com/goon-123/AniNext/actions/runs/53279392498/artifacts/18459257338 (expires 2027-02-01)
+
+CI (run 53279392498): the build, Core and runtime tests passed. UI tests were not run.
+
 - **When a website blocks AniNext's request**, AniNext opens it in a real web page behind the app and reads the answer there, by itself. This is for every source, not only Temple Scan: lists, search, series, chapters and pictures. The first load takes a few seconds longer; the page then stays open for a minute and a half, so the next ones are quick.
 - **Checks work as before:** if that page shows a check that passes by itself, the source goes on. One that wants a person still gets Verify.
 - **If the website blocks the page too**, the source says so, and AniNext leaves it alone for ten minutes.
