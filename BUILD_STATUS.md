@@ -1,10 +1,10 @@
 ## The story reader for more publishers, and adult content for each device (0.62.151, build 306)
 
-Everything in build 305, plus the changes below. Not on main until it's approved.
+Everything in build 305, plus the changes below. On main since 2027-01-02. Public release v0.62.151.
 
-IPA: building
+IPA: https://github.com/goon-123/AniNext/actions/runs/53216982902/artifacts/18433621252 (expires 2027-02-01)
 
-CI: running
+CI (run 53216982902): the build, Core and runtime tests passed. On iPhone and iPad five of six News tests passed, and the reader speed test on iPhone. Two tests had outdated steps, not app errors: the next story is now one of any publisher, and on iPad the new "Fastest speed" row is below the visible part of the sheet.
 
 - **Adult content is for each device:** showing or hiding it, MangaBaka's choices for it and the hidden switch no longer sync. Until build 305 they did. Backups keep them, and give them back only to the same kind of device.
 - **Videos in stories stay on the device:** a line under the video says where it plays. Nothing goes to a TV until "Use a TV" is tapped, and "Keep it here" takes it back. If the sound is on a TV, the line says so and offers the way back. Screen Mirroring of the whole iPhone or iPad is iOS's own and still shows everything.
@@ -29,7 +29,7 @@ CI: running
 
 ## News for adults on Home, videos in stories, and a clearer setup (0.62.150, build 305)
 
-Everything in build 304, plus the changes below. Not on main until it's approved.
+Everything in build 304, plus the changes below. On main since 2027-01-02, with build 306.
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53200070027/artifacts/18428105902 (expires 2027-01-31)
 
@@ -57,7 +57,7 @@ CI (run 53200070027): the build and Core tests passed; on iPhone and iPad six of
 
 ## A better story reader, and older stories (0.62.149, build 304)
 
-Everything in build 303, plus the changes below. Not on main until it's approved.
+Everything in build 303, plus the changes below. On main since 2027-01-02, with build 306.
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53193732632/artifacts/18422494831 (expires 2027-01-31)
 
@@ -122,7 +122,7 @@ Tests: the remote, speed, keys, bar and settings on iPhone and iPad with iOS 18,
 
 ## A publisher whose stories open inside News (0.62.148, build 303)
 
-Everything in build 302, plus the changes below. Not on main until it's approved.
+Everything in build 302, plus the changes below. On main since 2027-01-02, with build 306.
 
 IPA: https://github.com/goon-123/AniNext/actions/runs/53168699045/artifacts/18414900380 (expires 2027-01-31)
 
