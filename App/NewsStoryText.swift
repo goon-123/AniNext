@@ -15,9 +15,11 @@ struct NewsSelectableText: UIViewRepresentable {
     }
     let blocks: [NewsStoryBody.Block]
     let style: Style
+    /// Looks for an anime with the selected words.
+    let find: (String) -> Void
     @Environment(\.openURL) private var openURL
 
-    init(_ blocks: [NewsStoryBody.Block], style: Style) { self.blocks = blocks; self.style = style }
+    init(_ blocks: [NewsStoryBody.Block], style: Style, find: @escaping (String) -> Void) { self.blocks = blocks; self.style = style; self.find = find }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
     func makeUIView(context: Context) -> UITextView {
@@ -31,6 +33,7 @@ struct NewsSelectableText: UIViewRepresentable {
     }
     func updateUIView(_ view: UITextView, context: Context) {
         context.coordinator.open = { openURL($0) }
+        context.coordinator.find = find
         let ink = UIColor(cgColor: style.ink.resolve(in: context.environment).cgColor)
         let accent = UIColor(cgColor: style.accent.resolve(in: context.environment).cgColor)
         let text = Self.text(blocks, style: style, ink: ink, accent: accent)
@@ -85,7 +88,17 @@ struct NewsSelectableText: UIViewRepresentable {
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var open: (URL) -> Void = { _ in }
+        var find: (String) -> Void = { _ in }
         var shown: NSAttributedString?
+        func textView(_ textView: UITextView, editMenuForTextIn range: NSRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
+            let whole = textView.text as NSString
+            guard range.length > 0, NSMaxRange(range) <= whole.length else { return nil }
+            let words = whole.substring(with: range)
+            guard words.contains(where: \.isLetter) else { return nil }
+            // First, so it stands in the menu without scrolling it.
+            let look = UIAction(title: L("Find anime"), image: UIImage(systemName: "magnifyingglass")) { [weak self] _ in self?.find(words) }
+            return UIMenu(children: [look] + suggestedActions)
+        }
         /// The page decides where a link goes: another story stays in the app.
         func textView(_ textView: UITextView, primaryActionFor textItem: UITextItem, defaultAction: UIAction) -> UIAction? {
             guard case .link(let url) = textItem.content else { return defaultAction }

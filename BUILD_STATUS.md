@@ -1,3 +1,27 @@
+## Every series in a story, and Find anime for any words (0.62.152, build 307)
+
+Everything in build 306, plus the changes below. Not on main until it's approved.
+
+IPA: building
+
+CI: running
+
+- **Stories about several series** (a look at the coming season, a list of favorites) have a small card under each name: cover, format, episodes, whether it is in your library, and a plus that adds it to Planning. A tap opens its page.
+- **A name without an exact match** gets "Find this anime" instead of a guess, in stories where most names are anime.
+- **Find anime for any words:** select words in a story and pick "Find anime" in the menu. The words can be changed there, and results have the same card and plus. With a few words too many, it also tries fewer.
+- Works in every story that opens in the app's reader: the publisher for adults, Crunchyroll and Anime Corner. Not in Anime News Network, which opens in a browser sheet.
+- Lists of manga, novels or games get no cards.
+
+**Not tried:** AniList's own answers, which can't be reached while building. The names were read correctly from a saved copy of a real story with 11 series.
+
+### Checklist
+1. Open a story about the coming season: most series have a card below their name.
+2. Tap a plus: the card says it is in your library, and it is in Planning.
+3. Hold a word in a story, move the handles over a name and tap "Find anime". Add one from there.
+4. Tap "Find this anime" under a name without a card, if there is one.
+
+---
+
 ## The story reader for more publishers, and adult content for each device (0.62.151, build 306)
 
 Everything in build 305, plus the changes below. On main since 2027-01-02. Public release v0.62.151.

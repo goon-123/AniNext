@@ -555,6 +555,25 @@ public actor AniListClient {
         let result: PageResponse = try await request(AniListQueries.search, variables: vars, bypassCache: refresh)
         return result.Page
     }
+    /// The best results for each of several names, ten names with one request. That
+    /// is less than Explore asks for at once.
+    public func search(names: [String], includeAdult: Bool = false) async throws -> [String: [Anime]] {
+        var seen = Set<String>(), found: [String: [Anime]] = [:]
+        let names = names.filter { !$0.isEmpty && seen.insert($0).inserted }
+        for start in stride(from: 0, to: names.count, by: Self.namesAtOnce) {
+            let group = names[start..<min(start + Self.namesAtOnce, names.count)].enumerated()
+            var vars: [String: QueryValue] = [:]
+            for (index, name) in group { vars["s\(index)"] = .string(String(name.prefix(150))) }
+            let declared = group.map { "$s\($0.offset): String!" }.joined(separator: ", ")
+            let pages = group.map { "s\($0.offset): Page(page: 1, perPage: 6) { media(type: ANIME, search: $s\($0.offset), isAdult: $isAdult, sort: SEARCH_MATCH) { ...AnimeCard } }" }
+            if !includeAdult { vars["isAdult"] = .bool(false) }
+            let query = "query NamedAnime(\(declared), $isAdult: Boolean) {\n" + pages.joined(separator: "\n") + "\n}\n" + AniListQueries.card
+            let result: [String: MediaPage] = try await request(query, variables: vars)
+            for (index, name) in group { found[name] = result["s\(index)"]?.media ?? [] }
+        }
+        return found
+    }
+    public static let namesAtOnce = 10
     public func browse(_ filters: DiscoveryFilters, page: Int = 1, refresh: Bool = false, includeAdult: Bool = false) async throws -> MediaPage {
         var vars = filters.variables(page: page)
         if !includeAdult { vars["isAdult"] = .bool(false) }

@@ -305,6 +305,48 @@ final class NewsExperienceUITests: XCTestCase {
         app.buttons["news-reader-close"].tap()
         select("Saved", app); waitForCount(1, app)
     }
+    /// A story about several series has a card for each, and any words can be looked up.
+    @MainActor func testSeriesInAStoryCanBeAddedAndWordsLookedUp() {
+        let app = launch(adult: true)
+        waitForCount(37, app)
+        let story = app.buttons["news-story-harbor-nights-part-1"], reading = app.scrollViews["news-reader"]
+        reveal(story, in: app); story.tap()
+        XCTAssertTrue(app.staticTexts["news-reader-title"].waitForExistence(timeout: 10))
+        func card(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "identifier == 'news-listed-series' AND label CONTAINS %@", name)).firstMatch }
+        XCTAssertTrue(card("Harbor Nights").waitForExistence(timeout: 15), app.debugDescription)
+        capture("Listed-Series", app)
+        func show(_ element: XCUIElement) { for _ in 0..<8 where !(element.exists && element.isHittable) { reading.swipeUp(velocity: .slow) } }
+        show(card("Paper Lantern")); XCTAssertTrue(card("Paper Lantern").exists)
+        // A name no anime has can be looked up with other words.
+        let find = app.buttons["news-reader-find-series"]
+        show(find); capture("Listed-Series-Unknown", app); find.tap()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10)); XCTAssertEqual(field.value as? String, "A Name Nobody Knows")
+        XCTAssertTrue(app.buttons["news-listed-series"].firstMatch.waitForExistence(timeout: 10))
+        capture("Find-Anime", app)
+        app.buttons["news-find-close"].tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 10))
+        show(card("Glass Harbor")); XCTAssertTrue(card("Glass Harbor").exists)
+        // Selected words have the same search in their menu.
+        let words = app.textViews.matching(NSPredicate(format: "value BEGINSWITH 'A quiet evening with Glass'")).firstMatch
+        show(words)
+        words.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.25)).press(forDuration: 1.2)
+        let look = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Find anime'")).firstMatch
+        XCTAssertTrue(look.waitForExistence(timeout: 5), app.debugDescription)
+        capture("Find-Anime-Menu", app)
+        look.tap()
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let result = app.buttons["news-listed-series"].firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 10))
+        // Without an AniList account the plus says so on its card.
+        let before = result.label
+        app.buttons["news-listed-series-add"].firstMatch.tap()
+        let told = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: result)
+        XCTAssertEqual(XCTWaiter.wait(for: [told], timeout: 10), .completed)
+        result.tap()
+        XCTAssertTrue(app.buttons["news-find-close"].waitForNonExistence(timeout: 10))
+        capture("Find-Anime-Page", app)
+    }
     /// Stories lead to each other, and one that was left opens where it was.
     @MainActor func testStoriesLinkToEachOtherKeepTheirPlaceAndGoOn() {
         let app = launch(adult: true)

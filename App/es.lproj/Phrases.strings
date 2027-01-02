@@ -855,6 +855,7 @@
 "Change layout" = "Cambiar diseño";
 "Change linked source" = "Cambiar la fuente vinculada";
 "Change the source this page reads from" = "Cambiar la fuente desde la que lee esta página";
+"Change the words above, or try fewer of them." = "Cambia las palabras de arriba o prueba con menos.";
 "Change this in My Library, under Categories." = "Cámbialo en Mi biblioteca, en Categorías.";
 "Change undone in AniList" = "Cambio deshecho en AniList";
 "Changes apply to all %@ selected series." = "Los cambios se aplican a las %@ series seleccionadas.";
@@ -1616,6 +1617,7 @@
 "Find a title or source" = "Buscar un título o fuente";
 "Find a widget" = "Buscar un widget";
 "Find an installed source" = "Buscar una fuente instalada";
+"Find anime" = "Buscar anime";
 "Find another source" = "Buscar otra fuente";
 "Find it on one of your sources to read it here." = "Búscalo en una de tus fuentes para leerlo aquí.";
 "Find manga" = "Buscar manga";
@@ -1624,6 +1626,7 @@
 "Find sources" = "Buscar fuentes";
 "Find streams" = "Buscar streams";
 "Find streams for episode %@" = "Buscar streams del episodio %@";
+"Find this anime" = "Buscar este anime";
 "Find your API key" = "Buscar tu clave API";
 "Find your TorBox API key" = "Buscar tu clave API de TorBox";
 "Find, link or switch sources" = "Buscar, vincular o cambiar de fuente";
@@ -2443,6 +2446,7 @@
 "No airing titles yet" = "Aún no hay títulos en emisión";
 "No anime is linked to this series." = "Ningún anime está vinculado a esta serie.";
 "No anime to show" = "No hay anime que mostrar";
+"No anime with that name" = "Ningún anime con ese nombre";
 "No artwork available" = "Sin ilustraciones disponibles";
 "No artwork is listed yet." = "Aún no hay ilustraciones.";
 "No artwork listed yet" = "Aún no hay ilustraciones";

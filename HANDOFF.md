@@ -1,3 +1,14 @@
+## Every series in a story, and Find anime for any words (0.62.152, build 307)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `NewsSeries.listed(in:headline:)` finds candidate names: headings, and paragraphs that are wholly bold right above a picture or video. It needs two of them and takes 40 at most. Only an exact `match` in AniList makes a card, so a wrong candidate costs nothing but its lookup.
+- `AniListClient.search(names:)` asks for ten names with one request (aliases `s0`…), six results each. Keep that below what `Explore` asks for: AniList limits how much one query may hold.
+- `NewsSelectableText` adds "Find anime" first in the selection menu. `NewsAnimeSearch` is the sheet; `NewsSeries.searches(for:)` is what it tries for picked words, one after the other.
+- `NewsSeriesCard` is the one card for all of them, `small` where several stand in a story. A candidate keeps its own row in `NewsStoryPage`, found or not, so a kept reading place stays right.
+
+---
+
 ## The story reader for more publishers, and adult content for each device (0.62.151, build 306)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

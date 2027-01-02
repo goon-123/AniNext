@@ -511,6 +511,7 @@
 "Change its name, icon, color, filters and sorting." = "Cambia su nombre, ícono, color, filtros y orden.";
 "Change layout" = "Cambiar diseño";
 "Change linked source" = "Cambiar la fuente vinculada";
+"Change the words above, or try fewer of them." = "Cambia las palabras de arriba o prueba con menos.";
 "Change this in My Library, under Categories." = "Cámbialo en Mi biblioteca, en Categorías.";
 "Changes apply to all %@ selected series." = "Los cambios se aplican a las %@ series seleccionadas.";
 "Changes apply to all %lld selected series." = "Los cambios se aplican a las %lld series seleccionadas.";
@@ -1038,10 +1039,12 @@
 "Find a title across %lld sources at once" = "Busca un título en %lld fuentes a la vez";
 "Find a title or source" = "Buscar un título o fuente";
 "Find a widget" = "Buscar un widget";
+"Find anime" = "Buscar anime";
 "Find manga" = "Buscar manga";
 "Find manga / manhwa" = "Buscar manga / manhwa";
 "Find sources" = "Buscar fuentes";
 "Find streams" = "Buscar streams";
+"Find this anime" = "Buscar este anime";
 "Find your API key" = "Buscar tu clave API";
 "Find your TorBox API key" = "Buscar tu clave API de TorBox";
 "Finding AniList discussions…" = "Buscando charlas en AniList…";
@@ -1549,6 +1552,7 @@
 "No airing titles yet" = "Aún no hay títulos en emisión";
 "No anime is linked to this series." = "Ningún anime está vinculado a esta serie.";
 "No anime to show" = "No hay anime que mostrar";
+"No anime with that name" = "Ningún anime con ese nombre";
 "No artwork available" = "Sin ilustraciones disponibles";
 "No artwork is listed yet." = "Aún no hay ilustraciones.";
 "No artwork listed yet" = "Aún no hay ilustraciones";

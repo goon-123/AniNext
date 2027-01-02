@@ -207,6 +207,49 @@ final class NewsPostsTests: XCTestCase {
             XCTAssertNil(NewsSeries.name(in: headline), headline)
         }
     }
+    func testAStoryAboutSeveralSeriesListsTheirNames() {
+        func bold(_ name: String) -> String { "<p><strong>\(name)</strong></p><p>&nbsp;</p><p><img src='https://fapservice.com/a.jpg' width='90' height='50' /></p><p>About <strong>it</strong>.</p>" }
+        let base = URL(string: "https://fapservice.com/a/")!
+        let page = "<p>Hello</p><p><strong>Not above a picture</strong></p><p>Words.</p><h1><strong>Harbor Nights: Second Tide</strong></h1><p>Text</p>" + bold("2. Paper&nbsp;Lantern (January 7)") + bold("Harbor Nights &#8211; Second Tide")
+            + bold("91 Lamps") + "<h2>Cast</h2><p>Names</p><h3>Episode 12: The End</h3><p>Words</p><h5>“A quote about it”</h5><p>End</p><h2>Last</h2>"
+        let story = NewsStoryBody(html: page, base: base)
+        let found = NewsSeries.listed(in: story, headline: "Winter 2027 Sneak Peek")
+        XCTAssertEqual(found.map(\.name), ["Harbor Nights: Second Tide", "Paper Lantern", "91 Lamps"])
+        guard let first = found.first, case .heading = story.blocks[first.block] else { return XCTFail("The place is the heading's") }
+        XCTAssertEqual(NewsSeries.listed(in: story, headline: "New manga this month"), [])
+        XCTAssertEqual(NewsSeries.listed(in: story, headline: "Manga that get an anime").count, 3)
+        XCTAssertEqual(NewsSeries.listed(in: NewsStoryBody(html: "<h2>Harbor Nights</h2><p>Only one</p>", base: base), headline: "News"), [])
+    }
+    func testPickedWordsAreTriedWholeAndThenWithLess() {
+        XCTAssertEqual(NewsSeries.searches(for: " “Harbor Nights”,\u{2028}"), ["Harbor Nights"])
+        XCTAssertEqual(NewsSeries.searches(for: "The Harbor: Second Tide of the Lanterns"), ["The Harbor: Second Tide of the Lanterns", "Second Tide of the Lanterns", "The Harbor", "The Harbor: Second Tide"])
+        XCTAssertEqual(NewsSeries.searches(for: " … – "), ["…"])
+    }
+    func testSeveralNamesAreLookedUpTenAtATime() async throws {
+        let transport = NamesTransport(), client = AniListClient(transport: transport, minimumRequestInterval: 0)
+        let names = (1...12).map { "Show \($0)" }
+        let found = try await client.search(names: names + ["Show 1", ""])
+        XCTAssertEqual(found.count, 12); XCTAssertEqual(found["Show 12"]?.first?.title?.english, "Show 12"); XCTAssertEqual(found["Show 3"], [])
+        let asked = await transport.asked
+        XCTAssertEqual(asked.map(\.count), [10, 2])
+        XCTAssertEqual(NewsSeries.match("Show 12", in: found["Show 12"] ?? [])?.id, 12)
+    }
+    private actor NamesTransport: HTTPTransport {
+        private(set) var asked: [[String]] = []
+        func data(for request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+            let body = try XCTUnwrap(JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: Any])
+            let query = try XCTUnwrap(body["query"] as? String), variables = try XCTUnwrap(body["variables"] as? [String: Any])
+            XCTAssertEqual(variables["isAdult"] as? Bool, false)
+            var pages: [String: Any] = [:]
+            for (key, value) in variables {
+                guard let name = value as? String else { continue }
+                XCTAssertTrue(query.contains("$\(key): String!") && query.contains("search: $\(key),"))
+                pages[key] = ["media": name == "Show 3" ? [] : [["id": Int(name.dropFirst(5)) ?? 0, "title": ["english": name]]]]
+            }
+            asked.append(variables.values.compactMap { $0 as? String })
+            return (try JSONSerialization.data(withJSONObject: ["data": pages]), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+    }
     func testOnlyAShowWithThatVeryNameMatches() throws {
         func show(_ id: Int, _ title: String, year: Int? = nil, romaji: String? = nil, synonyms: [String] = [], status: String = "FINISHED") throws -> Anime {
             var value: [String: Any] = ["id": id, "title": ["english": title, "romaji": romaji ?? title], "synonyms": synonyms, "status": status]

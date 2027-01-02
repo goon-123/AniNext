@@ -141,56 +141,20 @@ private struct NewsLinkedStory: View {
     }
 }
 
-/// The anime a review is about: its page with a tap, and into Planning with the plus.
-private struct NewsSeriesCard: View {
+/// The anime a review is about.
+private struct NewsReviewedSeries: View {
     @EnvironmentObject private var store: AppStore
     let article: NewsArticle
     let name: String
     let paper: NewsPaper
     @State private var anime: Anime?
     @State private var searching = true
-    @State private var saving = false
-    @State private var problem: String?
     var body: some View {
         Group {
-            if let anime { card(anime) }
+            if let anime { NewsSeriesCard(anime: anime, paper: paper) }
             // Keeps the text below from moving when the card comes.
-            else if searching { RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Spotlight.panel).frame(height: 104).overlay { ProgressView() } }
+            else if searching { NewsSeriesPlace(height: 104) }
         }.task { await find() }
-    }
-    private func card(_ anime: Anime) -> some View {
-        let entry = store.entry(for: anime.id)
-        return NavigationLink(value: AnimeRoute(id: anime.id, preview: anime)) {
-            HStack(spacing: 14) {
-                ArtworkImage(url: anime.coverURL, pointSize: 90) { $0.resizable().scaledToFill() } placeholder: { Rectangle().fill(Spotlight.panel) }
-                    .frame(width: 54, height: 80).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous)).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(anime.displayTitle).font(.headline).lineLimit(2).multilineTextAlignment(.leading)
-                    Text(detail(anime)).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                    Text(problem ?? state(entry)).font(.subheadline).foregroundStyle(paper.accent).lineLimit(2).multilineTextAlignment(.leading)
-                }.frame(maxWidth: .infinity, alignment: .leading)
-                if entry == nil { Color.clear.frame(width: 44, height: 44) }
-                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
-            }.padding(12).background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityIdentifier("news-reader-series")
-            .overlay(alignment: .trailing) {
-                if entry == nil {
-                    Button { Task { await add(anime) } } label: {
-                        Group { if saving { ProgressView().tint(paper.onAccent) } else { Image(systemName: "plus").font(.headline).foregroundStyle(paper.onAccent) } }
-                            .frame(width: 44, height: 44).background(paper.accent, in: Circle())
-                    }.buttonStyle(.plain).disabled(saving).padding(.trailing, 36)
-                        .accessibilityLabel("Add to Planning").accessibilityIdentifier("news-reader-series-add")
-                }
-            }
-    }
-    private func state(_ entry: LibraryEntry?) -> String {
-        guard let entry else { return L("Not in your library") }
-        return [L("In your library"), entry.status?.label].compactMap { $0 }.joined(separator: " · ")
-    }
-    private func detail(_ anime: Anime) -> String {
-        let format = anime.format.map { ["TV", "OVA", "ONA"].contains($0) ? $0 : tr($0.replacingOccurrences(of: "_", with: " ").capitalized) }
-        let episodes = anime.episodes.flatMap { $0 > 0 ? L($0, "1 episode", "\($0.formatted()) episodes") : nil }
-        return [format, episodes, anime.seasonYear.map(String.init)].compactMap { $0 }.joined(separator: " · ")
     }
     private func find() async {
         guard anime == nil, searching else { return }
@@ -199,12 +163,6 @@ private struct NewsSeriesCard: View {
         let year = article.publishedAt.map { Calendar.current.component(.year, from: $0) }
         anime = NewsSeries.match(name, in: found.filter { store.isVisible($0) }, year: year)
         searching = false
-    }
-    private func add(_ anime: Anime) async {
-        guard !saving else { return }
-        saving = true; problem = nil
-        defer { saving = false }
-        do { try await store.save(anime: anime, progress: 0, status: .planning) } catch { problem = error.localizedDescription }
     }
 }
 
@@ -222,7 +180,7 @@ private struct NewsStoryPage: View {
     @Binding var website: NewsWebsite?
     let read: (NewsArticle) -> Void
     /// What stands in one line of the page.
-    private enum Row { case block(NewsStoryBody.Block), text([NewsStoryBody.Block]), pictures([NewsStoryBody.Picture], ratio: Double) }
+    private enum Row { case block(NewsStoryBody.Block), series(NewsStoryBody.Block, name: String), text([NewsStoryBody.Block]), pictures([NewsStoryBody.Picture], ratio: Double) }
     private static let top = -1
     private static let across = UIDevice.current.userInterfaceIdiom == .pad ? 3 : 2
     @State private var rows: [Row]?
@@ -234,6 +192,11 @@ private struct NewsStoryPage: View {
     @State private var finished = false
     @State private var resumed = false
     @State private var playing: URL?
+    /// The series the story goes over, and the anime found for them.
+    @State private var listed: [String] = []
+    @State private var shows: [String: Anime] = [:]
+    @State private var looked: Set<String> = []
+    @State private var finding: NewsAnimeWords?
 
     var body: some View {
         ScrollView {
@@ -241,12 +204,13 @@ private struct NewsStoryPage: View {
                 VStack(alignment: .leading, spacing: 6) {
                     words([.heading([.init(article.title)])], .title2, bold: true, id: "news-reader-title")
                     Text([article.source.label, article.homeAge].compactMap { $0 }.joined(separator: " · ")).font(.subheadline).foregroundStyle(.secondary)
-                    if let name = NewsSeries.name(in: article.title) { NewsSeriesCard(article: article, name: name, paper: look.paper).padding(.top, 8) }
+                    if let name = NewsSeries.name(in: article.title) { NewsReviewedSeries(article: article, name: name, paper: look.paper).padding(.top, 8) }
                 }.padding(.bottom, 4).id(Self.top)
                 if let rows {
                     ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                         switch row {
                         case .block(let block): view(block)
+                        case .series(let block, let name): series(block, name: name)
                         case .text(let blocks): words(blocks, .body)
                         case .pictures(let pictures, let ratio): line(pictures, ratio: ratio)
                         }
@@ -269,7 +233,9 @@ private struct NewsStoryPage: View {
         .accessibilityIdentifier("news-reader")
         .overlay(alignment: .bottom) { if resumed { resumedNote } }
         .fullScreenCover(item: $picture) { AnimeImageViewer(preview: $0, gallery: previews) }
+        .sheet(item: $finding) { NewsAnimeSearch(words: $0.text) }
         .task(id: attempt) { await load() }
+        .task(id: listed) { await findListed() }
         .onDisappear { keepPlace() }
         .onChange(of: scenePhase) { _, phase in if phase != .active { keepPlace() } }
     }
@@ -309,6 +275,37 @@ private struct NewsStoryPage: View {
             }
     }
 
+    /// A name in a story about several series, with its card below.
+    private func series(_ block: NewsStoryBody.Block, name: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            words([block], .title3, bold: true)
+            if let anime = shows[name] { NewsSeriesCard(anime: anime, paper: look.paper, small: true) }
+            // Two headings can be anything, a whole row of them is a list of series.
+            else if !looked.contains(name) { if listed.count > 2 { NewsSeriesPlace(height: 78) } }
+            // Only where most names are anime: other headings are not worth a button.
+            else if shows.count > 1, shows.count * 2 > looked.count {
+                Button { finding = NewsAnimeWords(text: name) } label: {
+                    Label("Find this anime", systemImage: "magnifyingglass").font(.subheadline.weight(.semibold)).foregroundStyle(look.paper.accent)
+                        .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 46, alignment: .leading)
+                        .background(Spotlight.panel, in: RoundedRectangle(cornerRadius: 14, style: .continuous)).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityIdentifier("news-reader-find-series")
+            }
+        }.padding(.top, 10)
+    }
+    private func findListed() async {
+        // A look at the winter season is often written in December.
+        let year = article.publishedAt.map { Calendar.current.component(.year, from: $0.addingTimeInterval(45 * 86_400)) }
+        let names = listed.filter { !looked.contains($0) }
+        for start in stride(from: 0, to: names.count, by: AniListClient.namesAtOnce) {
+            let group = Array(names[start..<min(start + AniListClient.namesAtOnce, names.count)])
+            let found = (try? await store.aniList.search(names: group, includeAdult: store.includeAdult)) ?? [:]
+            guard !Task.isCancelled else { return }
+            for name in group {
+                shows[name] = NewsSeries.match(name, in: (found[name] ?? []).filter { store.isVisible($0) }, year: year)
+            }
+            looked.formUnion(group)
+        }
+    }
     @ViewBuilder private func view(_ block: NewsStoryBody.Block) -> some View {
         switch block {
         case .heading: words([block], .title3, bold: true).padding(.top, 10)
@@ -327,7 +324,7 @@ private struct NewsStoryPage: View {
     /// A heading is one text for VoiceOver, with its own trait.
     @ViewBuilder private func words(_ blocks: [NewsStoryBody.Block], _ style: UIFont.TextStyle, bold: Bool = false, quiet: Bool = false, id: String = "") -> some View {
         let text = NewsSelectableText(blocks, style: .init(size: look.points(style), bold: bold, spacing: look.spacing.points,
-                                                           ink: quiet ? look.paper.quietInk : look.paper.ink, accent: look.paper.accent))
+                                                           ink: quiet ? look.paper.quietInk : look.paper.ink, accent: look.paper.accent)) { finding = NewsAnimeWords(text: $0) }
         if bold {
             text.accessibilityRepresentation { Text(verbatim: blocks.flatMap(NewsSelectableText.runs).map(\.text).joined()).accessibilityAddTraits(.isHeader).accessibilityIdentifier(id) }
         } else { text }
@@ -342,10 +339,12 @@ private struct NewsStoryPage: View {
     /// One or two pictures go across the page, more of them stand in lines.
     /// Paragraphs that follow each other are one text, so a selection can go over
     /// several of them, but not so long that the place in it would be lost.
-    private static func rows(of story: NewsStoryBody) -> [Row] {
+    private static func rows(of story: NewsStoryBody, listed: [NewsSeries.Listed]) -> [Row] {
+        let names = Dictionary(uniqueKeysWithValues: listed.map { ($0.block, $0.name) })
         var rows: [Row] = [], open: [NewsStoryBody.Block] = [], length = 0
         func close() { if !open.isEmpty { rows.append(.text(open)) }; open = []; length = 0 }
-        for block in story.blocks {
+        for (index, block) in story.blocks.enumerated() {
+            if let name = names[index] { close(); rows.append(.series(block, name: name)); continue }
             switch block {
             case .paragraph(let runs), .item(let runs):
                 // About half an iPhone screen: a story opens at the top of the text it was left in.
@@ -378,9 +377,11 @@ private struct NewsStoryPage: View {
             let found = try await store.news.posts.story(article)
             guard !Task.isCancelled else { return }
             previews = found.pictures.map(preview)
-            let rows = Self.rows(of: found)
+            // A review has the card of its one series at the top.
+            let listed = NewsSeries.name(in: article.title) == nil ? NewsSeries.listed(in: found, headline: article.title) : []
+            let rows = Self.rows(of: found, listed: listed)
             guard !rows.isEmpty else { problem = L("This page can only be opened on the website."); return }
-            self.rows = rows
+            self.rows = rows; self.listed = listed.map(\.name)
             if let row = Self.places.row(in: article), row < rows.count {
                 // The rows have to be there before one of them can be gone to.
                 try? await Task.sleep(for: .milliseconds(80))

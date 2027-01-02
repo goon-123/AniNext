@@ -23,6 +23,14 @@ enum NewsPreview {
             let post: [String: Any] = ["link": "https://fapservice.com/harbor-nights-part-one/", "date_gmt": "2026-06-01T10:00:00", "title": ["rendered": "Harbor Nights &#8211; How it began"], "content": ["rendered": "<p>The first evening at the harbor.</p>"]]
             return (try? JSONSerialization.data(withJSONObject: [post])).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
         }
+        if slug == "harbor-nights-part-1" {
+            func series(_ name: String, _ number: Int) -> String {
+                "<p><strong>\(name)</strong></p><p>&nbsp;</p><p><img src='https://catalog-preview.invalid/banner/post-\(number).png' width='900' height='506' /></p><p>A quiet evening with \(name), and a few words about it.</p>"
+            }
+            let body = "<p>Lanterns are lit for the new season.</p><h1>Harbor Nights</h1><p>The crew comes back.</p>" + series("Paper Lantern", 2) + series("A Name Nobody Knows", 3) + series("Glass Harbor", 4) + "<p>That was the season.</p>"
+            let post: [String: Any] = ["link": "https://fapservice.com/harbor-nights-part-1/", "content": ["rendered": body]]
+            return (try? JSONSerialization.data(withJSONObject: [post])).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
+        }
         let link = "https://fapservice.com/harbor-nights-review/"
         func image(_ number: Int) -> String { "<a href='https://catalog-preview.invalid/banner/post-\(number).png'><img src='https://catalog-preview.invalid/banner/post-\(number).png' width='900' height='506' /></a>" }
         let body = "<p>Our look at the <strong>last two episodes</strong> of <em>Harbor Nights</em>.</p><p>Two long evenings by the water, told in one sitting.</p><iframe src='https://catalog-preview.invalid/embed-harbor.html'></iframe><h2>Episode 11</h2><p>\(image(1))</p><p>The crew returns to the lighthouse, and nobody is ready for what waits there. <a href='https://fapservice.com/harbor-nights-part-one/'>Our first review</a> has the start.</p><p>\(image(2))\(image(3))\(image(4))\(image(5))</p><h2>Episode 12</h2><blockquote><p>See you at the next tide.</p></blockquote><ul><li>Music: warm and quiet.</li><li>Drawings: steady to the end.</li></ul>" + (1...36).map { "<p>Note \($0): the tide turns, the lamps are lit, and the crew counts the boats once more before the night is over.</p>" }.joined() + "<p><iframe src='https://video.example.com/embed/1'></iframe></p>"
