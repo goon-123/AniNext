@@ -62,6 +62,8 @@ final class MangaRuntimeIssueTests: XCTestCase {
         XCTAssertEqual(MangaFailureOrigin.of(MangaExtensionError.websiteVerification), .website)
         XCTAssertEqual(MangaFailureOrigin.of(MangaExtensionError.websiteStalled), .website)
         XCTAssertFalse(MangaExtensionError.needsWebsiteVerification(MangaExtensionError.websiteStalled))
+        XCTAssertEqual(MangaFailureOrigin.of(MangaExtensionError.websiteBlocked), .website)
+        XCTAssertFalse(MangaExtensionError.needsWebsiteVerification(MangaExtensionError.websiteBlocked), "There is nothing to complete")
         XCTAssertEqual(MangaFailureOrigin.of(MangaExtensionError.runtimeFailure), .unknown)
         XCTAssertEqual(MangaFailureOrigin.of(MangaExtensionError.privateAddress), .source)
         XCTAssertTrue(MangaExtensionError.privateAddress.localizedDescription.contains("extension settings"))

@@ -1,3 +1,13 @@
+## A website's block is no longer called a check (0.62.154, build 309)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaWebsiteCheck.isBlock` goes by the words of Cloudflare's block page, not by its title, which an older captcha page shared. `cf-mitigated: challenge` always means a check. The bot script (`challenge-platform/scripts/jsd`) is added to ordinary and block pages too, so it proves nothing.
+- `MangaExtensionError.websiteBlocked` counts as the website's failure and never as `needsWebsiteVerification`, so neither Verify nor `MangaAutoVerifier` starts.
+- Temple Scan 1.6.76 carries `keiyoushi.lib.cronet` and sends its requests through Cronet on Android; without it the extension stays on OkHttp, which is `URLSession` here. Getting past the block by sending the request another way would be a bypass: not done.
+
+---
+
 ## Several extension lists at once (0.62.153, build 308)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.

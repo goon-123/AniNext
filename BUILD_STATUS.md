@@ -1,3 +1,18 @@
+## A website's block is no longer called a check (0.62.154, build 309)
+
+Everything in build 308, plus the changes below. On main since 2027-01-02. Not released publicly yet.
+
+- **Blocked is not "verify":** Cloudflare has two pages. One is a check a person can pass; the other says "you have been blocked" and has nothing to complete. AniNext took both for a check, so Verify was offered and then nothing happened. A block now says that it is one, without the Verify button.
+- **Temple Scan still doesn't load.** Version 1.6.76 of its extension reaches the website through Chrome's network code on Android. iPhones don't have that, and the website blocks AniNext's own request. See KNOWN_BUGS.md.
+
+**Not tried:** the website itself. The block page in the test is made up from the report of build 307.
+
+### Checklist
+1. Temple Scan, Popular: it says the website blocked the request, and there is no Verify button.
+2. A source with a real check still gets Verify, and loads after it.
+
+---
+
 ## Several extension lists at once (0.62.153, build 308)
 
 Everything in build 307, plus the changes below. On main since 2027-01-02. Not released publicly yet.

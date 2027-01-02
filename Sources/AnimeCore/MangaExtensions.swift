@@ -6,6 +6,9 @@ public enum MangaExtensionError: LocalizedError, Equatable {
     case invalidRepository, invalidCatalog, oversized, checksumUnavailable, checksumMismatch, packageMismatch, unsupportedAPI, sourceUnavailable, runtimeUnavailable, runtimeFailure
     /// The website answered with a bot check (for example Cloudflare) instead of content.
     case websiteVerification
+    /// The website refused the request with a block page. Unlike a bot check
+    /// there is nothing on it to complete.
+    case websiteBlocked
     /// The source asked for a local or private network address (a self-hosted
     /// server still on its default address); AniNext connects to public websites only.
     case privateAddress
@@ -40,6 +43,7 @@ public enum MangaExtensionError: LocalizedError, Equatable {
         case .runtimeUnavailable: return L("The on-device manga runtime is missing from this build. Install a build that includes it.")
         case .runtimeFailure: return L("This source could not run on this device. It may need a runtime update or the website may be unavailable.")
         case .websiteVerification: return L("This website wants a quick security check. Finish it on the website and AniNext tries again.")
+        case .websiteBlocked: return L("The website blocked AniNext’s request. This is not a check you can complete, so verifying won’t help. Try again later or on another network.")
         case .requestLimit: return L("This extension sent more website requests in one step than AniNext allows (\(Self.maxRequestsPerStep)). Try again, or open a smaller part of the series.")
         case .timeLimit: return L("This extension took longer than AniNext allows for one step (\(Int(Self.stepSeconds)) seconds). Try again; slow or rate-limited websites can need several tries.")
         case .websiteStalled: return L("The website’s page opened but nothing came of it, so AniNext stopped waiting. Open the website to see what it shows, then try again.")

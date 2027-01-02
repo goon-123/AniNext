@@ -515,14 +515,16 @@ private final class MangaRuntimeHTTP: @unchecked Sendable {
                 guard let key = key as? String else { return nil }; return [key, String(describing: value)]
             }.filter { !["content-encoding", "content-length"].contains($0[0].lowercased()) }
             if response.statusCode >= 400 {
-                let challenge = MangaWebsiteCheck.isChallenge(response, body: data)
+                let blocked = MangaWebsiteCheck.isBlock(response, body: data)
+                let challenge = !blocked && MangaWebsiteCheck.isChallenge(response, body: data)
                 if challenge {
                     if bulkSearch {
                         lock.lock(); siteCheckRequested = true; lock.unlock()
                     }
                     MangaWebsiteCheck.noteChallenge(source: sourceKey, url: MangaWebsiteCheck.verificationPage(for: url, response: response, body: data))
                 }
-                record(challenge ? MangaExtensionError.websiteVerification : MangaRuntimeIssue(kind: "httpStatus", status: response.statusCode))
+                record(blocked ? MangaExtensionError.websiteBlocked : challenge ? MangaExtensionError.websiteVerification
+                       : MangaRuntimeIssue(kind: "httpStatus", status: response.statusCode))
             }
             if (200..<300).contains(response.statusCode) {
                 let headers = request.headers.filter { $0.count == 2 }.map { SourcePictureRequests.Header($0[0], $0[1]) }
@@ -681,6 +683,15 @@ enum MangaWebsiteCheck {
         var front = URLComponents()
         front.scheme = url.scheme; front.host = url.host; front.port = url.port; front.path = "/"
         return front.url ?? url
+    }
+    /// Cloudflare's "Sorry, you have been blocked" page. Its title, "Attention
+    /// Required!", was also that of an older captcha page, so the words decide.
+    static func isBlock(_ response: HTTPURLResponse, body: Data) -> Bool {
+        guard [403, 429, 503].contains(response.statusCode),
+              response.value(forHTTPHeaderField: "cf-mitigated")?.lowercased() != "challenge" else { return false }
+        let text = String(decoding: body.prefix(32_768), as: UTF8.self).lowercased()
+        guard text.contains("you have been blocked") || text.contains("data-translate=\"block_headline\"") else { return false }
+        return !["_cf_chl_opt", "cf-chl-", "challenge-form", "cf-turnstile", "cf-captcha"].contains { text.contains($0) }
     }
     static func isChallenge(_ response: HTTPURLResponse, body: Data = Data()) -> Bool {
         guard [403, 429, 503].contains(response.statusCode) else { return false }

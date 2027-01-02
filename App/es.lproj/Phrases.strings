@@ -4083,6 +4083,7 @@
 "The website answered HTTP %@%@. Try again later, or open the website to check it." = "El sitio web respondió HTTP %@%@. Inténtalo más tarde o abre el sitio para comprobarlo.";
 "The website answered with an error." = "El sitio web respondió con un error.";
 "The website asked for verification." = "El sitio web pidió verificación.";
+"The website blocked AniNext’s request. This is not a check you can complete, so verifying won’t help. Try again later or on another network." = "El sitio web bloqueó la petición de AniNext. No es una comprobación que puedas completar, así que verificar no ayudará. Inténtalo más tarde o desde otra red.";
 "The website did not answer in time or could not be reached. Try again later." = "El sitio web no respondió a tiempo o no se pudo acceder. Inténtalo más tarde.";
 "The website is looking at the browser" = "El sitio web está revisando el navegador";
 "The website refused, erred or did not answer. Nothing in AniNext can fix these; try again later." = "El sitio web se negó, falló o no respondió. Nada en AniNext puede arreglarlo; inténtalo más tarde.";

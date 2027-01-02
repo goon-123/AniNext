@@ -23,15 +23,15 @@ AniNext reads this file: it is linked from `AGENTS.md`, `HANDOFF.md` and
 - Lead: its reader keeps one web page open for the whole chapter, while AniNext
   closes an extension's pages after each request.
 
-### Temple Scan never shows its titles
+### Temple Scan: the website blocks AniNext
 
-- Reported: 29 December 2026, on iPhone with builds 283 to 288.
-- Seen in the report from build 288: the website answers, its own scripts all load and run, but its comics page has no `<select>` menus and only
-  5 headings. Version 1.6.74 of the extension (`catalog.js`) waits for those menus and never goes on without them. Nothing in AniNext can finish
-  that: the extension needs an update for the page as it is now.
-- Not known: whether Android phones get the same page. No report at keiyoushi/extensions-source since the fix of 23 December (looked on
-  30 December 2026), so the website may show iPhones another page.
-- Look again when a version after 1.6.74 is out. Builds 285 to 288 fixed faults on AniNext's side that were found on the way.
+- Reported: 29 December 2026 with builds 283 to 288, and again on 2 January 2027 with build 307 and version 1.6.76 of the extension. That version works in
+  another app. Verifying changed nothing.
+- Seen in the report from build 307: `comics?sort=views` answers 403 in 30 ms with "Attention Required! | Cloudflare". That is the title of Cloudflare's block
+  page, which has no check to complete. Build 309 says so instead of offering Verify.
+- Cause, from the extension's code: version 1.6.76 no longer waits for the page's menus. It asks the website directly, on Android through Cronet
+  (Chrome's network code). iOS has no Cronet, so the request goes out as AniNext's own, and the website refuses that.
+- Not planned without the owner's decision: sending the request another way to get past the block. Look again when a version after 1.6.76 is out.
 
 ## Fixed
 

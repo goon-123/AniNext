@@ -157,7 +157,7 @@ public enum MangaFailureOrigin: String, Codable, Sendable, CaseIterable {
         if let error = error as? MangaExtensionError {
             switch error {
             case .unsupportedAPI, .runtimeUnavailable, .oversized, .requestLimit, .timeLimit: return .aniNext
-            case .websiteVerification, .websiteStalled: return .website
+            case .websiteVerification, .websiteBlocked, .websiteStalled: return .website
             case .sourceUnavailable, .privateAddress: return .source
             default: return .unknown
             }

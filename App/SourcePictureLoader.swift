@@ -146,7 +146,7 @@ final class SourcePictureLoader: NSObject, URLSessionTaskDelegate, @unchecked Se
                 return data
             }
             // Only a check that says so: a plain refusal can mean the source asks differently.
-            if response.value(forHTTPHeaderField: "cf-mitigated")?.lowercased() == "challenge" || MangaWebsiteCheck.isChallengeBody(data) {
+            if !MangaWebsiteCheck.isBlock(response, body: data), response.value(forHTTPHeaderField: "cf-mitigated")?.lowercased() == "challenge" || MangaWebsiteCheck.isChallengeBody(data) {
                 MangaWebsiteCheck.noteChallenge(source: source, url: MangaWebsiteCheck.verificationPage(for: url, response: response, body: data))
                 throw MangaExtensionError.websiteVerification
             }

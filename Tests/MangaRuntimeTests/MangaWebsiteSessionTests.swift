@@ -28,6 +28,26 @@ final class MangaWebsiteSessionTests: XCTestCase {
         let html = HTTPURLResponse(url: page, statusCode: 403, httpVersion: nil, headerFields: ["Content-Type": "text/html"])!
         XCTAssertEqual(MangaWebsiteCheck.verificationPage(for: page, response: html, body: Data("<title>Just a moment...</title>".utf8)), page)
     }
+    func testABlockPageIsNotACheck() throws {
+        let page = try XCTUnwrap(URL(string: "https://owned.example/comics?sort=views"))
+        func reply(_ status: Int = 403, _ extra: [String: String] = [:]) -> HTTPURLResponse {
+            HTTPURLResponse(url: page, statusCode: status, httpVersion: nil,
+                            headerFields: ["Content-Type": "text/html", "Server": "cloudflare"].merging(extra) { $1 })!
+        }
+        // The bot script Cloudflare adds to any page doesn't make it a check.
+        let blocked = Data("""
+        <title>Attention Required! | Cloudflare</title><div id="cf-error-details"><h1 data-translate="block_headline">Sorry, you have been blocked</h1></div>
+        <script src="/cdn-cgi/challenge-platform/scripts/jsd/main.js"></script>
+        """.utf8)
+        XCTAssertTrue(MangaWebsiteCheck.isBlock(reply(), body: blocked))
+        XCTAssertFalse(MangaWebsiteCheck.isBlock(reply(200), body: blocked))
+        // Real checks stay checks, also under the title the two share.
+        XCTAssertFalse(MangaWebsiteCheck.isBlock(reply(403, ["cf-mitigated": "challenge"]), body: blocked))
+        for check in ["<title>Just a moment...</title>", "<title>Attention Required! | Cloudflare</title><form id='challenge-form'></form>"] {
+            XCTAssertFalse(MangaWebsiteCheck.isBlock(reply(), body: Data(check.utf8)))
+            XCTAssertTrue(MangaWebsiteCheck.isChallenge(reply(), body: Data(check.utf8)))
+        }
+    }
     @MainActor
     func testChangingAWebsiteSessionInvalidatesOnlyThatSourcesImageIdentity() {
         let store = MangaExtensionStore()
