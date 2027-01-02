@@ -523,8 +523,9 @@ private final class MangaRuntimeHTTP: @unchecked Sendable {
                     }
                     MangaWebsiteCheck.noteChallenge(source: sourceKey, url: MangaWebsiteCheck.verificationPage(for: url, response: response, body: data))
                 }
-                record(blocked ? MangaExtensionError.websiteBlocked : challenge ? MangaExtensionError.websiteVerification
-                       : MangaRuntimeIssue(kind: "httpStatus", status: response.statusCode))
+                if blocked { record(MangaExtensionError.websiteBlocked) }
+                else if challenge { record(MangaExtensionError.websiteVerification) }
+                else { record(MangaRuntimeIssue(kind: "httpStatus", status: response.statusCode)) }
             }
             if (200..<300).contains(response.statusCode) {
                 let headers = request.headers.filter { $0.count == 2 }.map { SourcePictureRequests.Header($0[0], $0[1]) }
