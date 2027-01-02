@@ -342,7 +342,8 @@ final class NewsExperienceUITests: XCTestCase {
         for _ in 0..<20 where !(next.exists && next.isHittable) { reading.swipeUp() }
         capture("Story-End", app)
         next.tap()
-        let other = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "Part 1"), object: app.staticTexts["news-reader-title"])
+        // The next one that opens in the app, whoever published it.
+        let other = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "Summer Signal"), object: app.staticTexts["news-reader-title"])
         XCTAssertEqual(XCTWaiter.wait(for: [other], timeout: 10), .completed)
         app.buttons["news-reader-close"].tap()
 
