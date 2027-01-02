@@ -57,6 +57,7 @@ final class MangaRuntimeBrowser: @unchecked Sendable {
     }
     private var cancelled: Bool { lock.lock(); defer { lock.unlock() }; return stopped || !lifetime.isCurrent }
     @MainActor static func closeAllForReset() async {
+        MangaWebsiteReader.closeAll()
         let existing = sessions.values.flatMap { $0.values }
         sessions.removeAll()
         for session in existing { await session.close() }

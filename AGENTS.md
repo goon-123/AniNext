@@ -23,6 +23,14 @@ The essentials:
   solver services, no pretending to be another browser. At the user's request
   (build 235) AniNext does open the website in a real web view and let its check
   run by itself; one that wants a person goes to the Verify button.
+- One exception, at the user's request (2 January 2027, build 312): where a
+  website answers a source's request with a *block page*, AniNext asks again
+  through a real web view behind the app (`App/MangaWebsiteReader.swift`), under
+  WebKit's own name. Everything above still holds there: no taps, no solving,
+  and a page that is blocked too stays blocked.
+- The user's goal: one fix in the shared layer for all sources. A source should
+  stop working only when its own extension needs an update, never because of
+  something AniNext lacks.
 - Never send automated requests to manga sites while developing. Reproduce
   failures with saved or made-up responses.
 - Runtime fixes go in `Tools/MangaRuntime/src/*_compat.rs`.

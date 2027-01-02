@@ -307,6 +307,7 @@ final class MangaExtensionStore: ObservableObject, MangaCatalogLoading {
                     MangaSourceCookieJar.shared.clear(source: key)
                     MangaSessionKeeper.shared.forget(source: key)
                     MangaRuntime.pictureRequests.forget(source: key)
+                    MangaWebsiteReader.close(source: key)
                     MangaWebsiteProfiles.stores[key] = nil
                 }
             }

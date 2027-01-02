@@ -1,3 +1,22 @@
+## Blocked sources load through a hidden web page (0.62.157, build 312)
+
+Everything in build 309, plus the changes below. On main since 2027-01-02. Not released publicly yet. Builds 310 and 311 (`claude/news-feeds`) are not in it.
+
+- **When a website blocks AniNext's request**, AniNext opens it in a real web page behind the app and reads the answer there, by itself. This is for every source, not only Temple Scan: lists, search, series, chapters and pictures. The first load takes a few seconds longer; the page then stays open for a minute and a half, so the next ones are quick.
+- **Checks work as before:** if that page shows a check that passes by itself, the source goes on. One that wants a person still gets Verify.
+- **If the website blocks the page too**, the source says so, and AniNext leaves it alone for ten minutes.
+- "Check this source" and a report say when something was read "through a web page behind the app".
+
+**Not tried:** the websites themselves. The tests use made-up pages.
+
+### Checklist
+1. Temple Scan, Popular, Latest and search: titles load after a few seconds.
+2. Temple Scan: covers show. Open a series and read a chapter.
+3. If it fails: hold Temple Scan, Check that it works, Copy results, and send them.
+4. Other sources load as before.
+
+---
+
 ## A website's block is no longer called a check (0.62.154, build 309)
 
 Everything in build 308, plus the changes below. On main since 2027-01-02. Not released publicly yet.

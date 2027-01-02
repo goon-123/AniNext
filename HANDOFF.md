@@ -1,3 +1,14 @@
+## Blocked sources load through a hidden web page (0.62.157, build 312)
+
+IPA link, CI and phone checks: see BUILD_STATUS.md.
+
+- `MangaRuntimeHTTP.request` hands a GET whose answer is `MangaWebsiteCheck.isBlock` to `MangaWebsiteReader`, and that website's next ones right away (`isNeeded`, for this launch). Other methods keep the block.
+- The reader opens the address, or the front page for data and pictures, in the source's own WebKit profile, waits until it is neither blocked nor checked, and then uses `fetch` in an isolated content world. So the extension gets the website's bytes, not the page its scripts made. Only the same origin can be read: a redirect to another website fails.
+- Headers that say who asks (`User-Agent`, `Referer`, `Sec-…`, cookies) are left to WebKit (`passedOn`).
+- Two pages at once at most, closed after 90 seconds without use. One answer is at most 16 MB.
+
+---
+
 ## A website's block is no longer called a check (0.62.154, build 309)
 
 IPA link, CI and phone checks: see BUILD_STATUS.md.
